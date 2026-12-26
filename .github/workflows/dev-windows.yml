@@ -20,6 +20,25 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: {name: windows, path: packed/Slide-Replay-Setup.exe, compression-level: 0}
       - uses: LABSN/sound-ci-helpers@v1
+      - name: Speed
+        if: always()
+        shell: python
+        run: |
+          import _winapi, os, msvcrt, subprocess, time
+          for w, h in ((2560, 1440), (3840, 2160)):
+              size = w * h * 3 // 2
+              read, write = _winapi.CreatePipe(None, size)
+              os.set_handle_inheritable(read, True)
+              said = subprocess.Popen(["ffmpeg", "-hide_banner", "-nostats", "-v", "error", "-probesize", "32", "-analyzeduration", "0", "-f", "rawvideo", "-pixel_format", "nv12", "-video_size", f"{w}x{h}", "-framerate", "60", "-i", "pipe:0", "-f", "null", "-"],
+                                      stdin=msvcrt.open_osfhandle(read, os.O_RDONLY))
+              out, frame = os.fdopen(msvcrt.open_osfhandle(write, 0), "wb", 0), os.urandom(size)
+              began = time.perf_counter()
+              for _ in range(300):
+                  at = 0
+                  while at < size:
+                      at += out.write(frame[at:])
+              out.close(); said.wait()
+              print(w, h, round(300 / (time.perf_counter() - began)), "pictures a second")
       - name: Phone
         if: always()
         run: python replay/tools/test_phone.py

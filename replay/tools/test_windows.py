@@ -320,6 +320,8 @@ def system(root):
     for one in [subprocess.Popen([sys.executable, "-c", code]) for _ in range(4)]:
         one.wait()
     check("four at once count right with a lock", counter.read_text(), "200")
+    code = f"import sys; sys.path.insert(0, {str(HERE.parent / 'windows')!r}); import system; from pathlib import Path; sys.exit(system.alone(Path({str(root / 'alone')!r})))"
+    check("only one can be alone", [asked.alone(root / "alone"), subprocess.run([sys.executable, "-c", code]).returncode], [True, 0])
     new = root / "new"
     new.write_text("new")
     with counter.open() as held:
@@ -427,7 +429,8 @@ def installed(root):
     check("a second start doesn't bring a second service", service(), first)
     said = subprocess.run([app / "slide-replay.cmd", "find"], capture_output=True, text=True).stdout.strip()
     check("the command for the terminal", said, str(retail))
-    settings = ask("settings", {**ask("settings"), "discord": True})
+    check("it can look for alts", subprocess.run([app / "Slide Replay.exe", "index"], timeout=60).returncode, 0)
+    ask("settings", {**ask("settings"), "discord": True})
 
     # A real match: the log is written like WoW writes it, the recorder records the window of the stand-in.
     playing = StandIn(retail, "Wow", "World of Warcraft", "flash")

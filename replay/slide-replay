@@ -2875,11 +2875,16 @@ def busy():
 
 def index_characters():
     """Fills the index, the players already met first, then from the top of the leaderboards down."""
-    lock = (DATA / "alts.lock").open("w")
-    try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        return
+    if WINDOWS:
+        system.be_quiet()
+        if not system.alone(DATA / "alts.lock"):
+            return
+    else:
+        lock = (DATA / "alts.lock").open("w")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return
     met, region = {}, ""
     for match in matches():
         home = next((p["realm"] for p in match["players"] if p["guid"] == match["me"]), "")
@@ -2952,7 +2957,7 @@ def keep_indexing():
     while True:
         time.sleep(30)
         if KEY.exists() and KEY.read_text().strip():
-            subprocess.run(["nice", "-n", "19", sys.executable, __file__, "index"], check=False)
+            subprocess.run(system.myself("index") if WINDOWS else ["nice", "-n", "19", sys.executable, __file__, "index"], check=False)
         time.sleep(6 * 3600)
 
 

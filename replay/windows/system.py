@@ -52,6 +52,8 @@ os.environ["PATH"] = os.pathsep.join([str(HERE.parent / "bin"), os.environ.get("
 
 # ---- for the whole app
 
+# Installed, the app is a program of its own (start.cpp) that never has a terminal.
+PACKED = Path(sys.executable).stem == "Slide Replay"
 NO_WINDOW, ABOVE_NORMAL, IDLE = 0x08000000, 0x8000, 0x40
 quiet_threads = set()
 
@@ -110,6 +112,21 @@ def locked(path):
         finally:
             file.seek(0)
             msvcrt.locking(file.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+alone_with = []
+
+
+def alone(path):
+    """Holds this file until the process ends. False if another process does already."""
+    file = path.open("ab")
+    try:
+        file.seek(0)
+        msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+    except OSError:
+        return False
+    alone_with.append(file)
+    return True
 
 
 declare(kernel32, "CreateFileW", HANDLE, wintypes.LPCWSTR, DWORD, DWORD, ctypes.c_void_p, DWORD, DWORD, HANDLE)
@@ -501,13 +518,13 @@ done = threading.Event()
 
 
 def begin(data):
-    """Before anything else in the service. Who isn't started from a terminal writes a log, kept short."""
+    """Before anything else in the service. Without a terminal it writes a log, kept short."""
     global log
     with suppress(AttributeError, OSError):
         # Else sizes of windows and icons are those of a small screen, blown up.
         user32.SetProcessDpiAwarenessContext(HANDLE(-4))
     shell32.SetCurrentProcessExplicitAppUserModelID(ctypes.c_wchar_p("wrecks-code.SlideReplay"))
-    if sys.stderr is None:
+    if PACKED:
         file = data / "log.txt"
         with suppress(OSError):
             if file.stat().st_size > 1e6:
@@ -527,7 +544,7 @@ def leave():
 
 def myself(*asked):
     """How to start this app once more. Installed it is a program of its own, otherwise a script of Python."""
-    if Path(sys.executable).stem == "Slide Replay":
+    if PACKED:
         return [sys.executable, *asked]
     return [sys.executable, *sys.orig_argv[1:len(sys.orig_argv) - len(sys.argv) + 1], *asked]
 
