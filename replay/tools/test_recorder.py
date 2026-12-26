@@ -7,6 +7,7 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import random
 import re
 import shutil
 import signal
@@ -159,9 +160,13 @@ class Place:
         self.log = self.root / "Logs/WoWCombatLog-010226_120000.txt"
         self.log.touch()
         self.output = (self.root / "output").open("w")
-        with socket.socket() as free:
-            free.bind(("127.0.0.1", 0))
-            self.port = free.getsockname()[1]
+        self.port = None
+        while not self.port:
+            # Below the ports the system gives to connections, so none of them takes it before the app does.
+            port = random.randrange(20000, 32000)
+            with suppress(OSError), socket.socket() as free:
+                free.bind(("127.0.0.1", port))
+                self.port = port
         self.gates = int(time.time()) - 60
 
     def check(self, name, found, wanted=True):
@@ -317,7 +322,7 @@ def the_recorder_dies(place):
     place.recorder(lives=1.5)
     place.start()
     place.begins()
-    place.until("the app notices", lambda: place.status()["problem"])
+    place.until("the app notices", lambda: place.status()["problem"] and place.lines("alerts"))
     place.check("it says so at once", [len(place.lines("alerts")), place.status()["recording"]], [1, None])
     place.ends()
     place.check("what it recorded becomes the video", round(place.video()["gatesAt"]), 10)
