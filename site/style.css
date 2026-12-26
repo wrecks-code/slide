@@ -260,7 +260,7 @@ html:not(.script) .only-script { display: none; }
 .companion { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--gap); align-items: center; padding-block: var(--room); }
 .companion .lead { margin-top: 28px; }
 .companion .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.companion__picture { width: clamp(240px, 24vw, 360px); border: 1px solid var(--color-edge); border-radius: 32px; }
+.companion__picture { width: clamp(300px, 32vw, 480px); height: auto; }
 
 .get { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap); padding-block: clamp(72px, 9vw, 144px); border-top: 1px solid var(--color-edge); }
 .get .lead { margin-top: 28px; }

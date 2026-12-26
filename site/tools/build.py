@@ -138,7 +138,7 @@ def card(picture):
 
 
 def companion():
-    """The app on the phone, once there is a picture of it: img/companion.webp."""
+    """The app on the phone, once there is a picture of it: img/companion.webp, drawn by ../replay/tools/phones.py."""
     file = ROOT / "img/companion.webp"
     if not file.exists():
         return ""
