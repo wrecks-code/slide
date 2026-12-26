@@ -39,8 +39,11 @@ jobs:
     container: archlinux:base
     steps:
       - name: Programs that go into it
+        # The container leaves out the folder with documents, where the licence of xz lies.
         run: >
-          pacman -Syu --noconfirm --needed git squashfs-tools binutils gpu-screen-recorder ffmpeg qrencode deepfilternet-cli
+          sed -i '/^NoExtract/d' /etc/pacman.conf &&
+          pacman -Syu --noconfirm xz &&
+          pacman -S --noconfirm --needed git squashfs-tools binutils gpu-screen-recorder ffmpeg qrencode deepfilternet-cli
           python python-cryptography python-gobject libdbusmenu-glib libnotify libpulse procps-ng glib2 pipewire mesa intel-media-driver libva-intel-driver
       - uses: actions/checkout@v7
       - name: Pack
