@@ -41,7 +41,7 @@ jobs:
       - name: Programs that go into it
         run: >
           pacman -Syu --noconfirm --needed git squashfs-tools binutils gpu-screen-recorder ffmpeg qrencode deepfilternet-cli
-          python python-cryptography python-gobject libdbusmenu-glib libnotify libpulse procps-ng glib2 mesa intel-media-driver libva-intel-driver
+          python python-cryptography python-gobject libdbusmenu-glib libnotify libpulse procps-ng glib2 pipewire mesa intel-media-driver libva-intel-driver
       - uses: actions/checkout@v7
       - name: Pack
         run: |
