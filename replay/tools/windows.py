@@ -69,11 +69,16 @@ def compiler():
     return dict(line.split("=", 1) for line in said.splitlines() if "=" in line)
 
 
+def numbers_of(version):
+    """Windows wants four numbers, whatever else stands in a version."""
+    return (re.findall(r"\d+", version) + ["0"] * 4)[:4]
+
+
 def compile(work, out, version):
     """Our two programs. They need nothing beside them, no runtime of Visual C++ either."""
     out.mkdir(parents=True, exist_ok=True)
     environment, source = compiler(), HERE / "windows"
-    numbers = ",".join((re.findall(r"\d+", version) + ["0"] * 4)[:4])
+    numbers = ",".join(numbers_of(version))
     dll = "python" + "".join(re.search(r"python-(\d+)\.(\d+)", PARTS["python"][0]).groups()) + ".dll"
 
     def build(name, code, about, *how, icon=False, libraries=()):
@@ -149,7 +154,7 @@ def main():
     if sys.argv[3:] == ["programs"]:
         return compile(folder, folder, version)
     gather(folder, folder / "app", version)
-    subprocess.run([PROGRAMS / "Inno Setup 6/ISCC.exe", "/Qp", f"/DVersion={version}", f"/DApp={folder / 'app'}", f"/O{folder}", HERE / "windows/setup.iss"], check=True)
+    subprocess.run([PROGRAMS / "Inno Setup 6/ISCC.exe", "/Qp", f"/DVersion={version}", f"/DNumbers={'.'.join(numbers_of(version))}", f"/DApp={folder / 'app'}", f"/O{folder}", HERE / "windows/setup.iss"], check=True)
 
 
 if __name__ == "__main__":

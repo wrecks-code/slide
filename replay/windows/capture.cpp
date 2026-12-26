@@ -711,6 +711,8 @@ int record(const std::vector<wstring>& asked) {
     com_ptr<ID3D11DeviceContext> context;
     device->GetImmediateContext(context.put());
     device.as<ID3D11Multithread>()->SetMultithreadProtected(TRUE);
+    // The game keeps the card busy, and what is asked for here is little. If Windows says no, it goes on without.
+    if (auto dxgi = device.try_as<IDXGIDevice>()) dxgi->SetGPUThreadPriority(7);
 
     std::unique_ptr<Camera> camera;
     auto open = [&]() -> HRESULT {
