@@ -10,53 +10,58 @@ const brush = new IntersectionObserver((seen) => seen.forEach(({ isIntersecting,
 }), { rootMargin: "0px 0px -15% 0px" });
 all(".stroke").forEach((stroke) => brush.observe(stroke));
 
-// The screen grows from a preview to the full window while it scrolls to the top. There the clip stops and its parts can be pointed at.
+// Where you are, under the entry in the bar.
+const near = all("[data-near]").flatMap((link) => link.dataset.near.split(" ").map((id) => [link, document.getElementById(id)]));
+const here = () => {
+  const middle = innerHeight * 0.45;
+  const now = near.filter(([, part]) => { const { top, bottom } = part.getBoundingClientRect(); return top < middle && bottom > middle; });
+  const link = (now.find(([, part]) => part.matches(":target")) ?? now[0])?.[0];
+  near.forEach(([one]) => link === one ? one.setAttribute("aria-current", "true") : one.removeAttribute("aria-current"));
+};
+let waiting = false, scrolled = 0;
+addEventListener("scroll", () => {
+  scrolled = performance.now();
+  if (shown && !pinned) open(null);
+  if (!waiting) requestAnimationFrame(() => { waiting = false; here(); });
+  waiting = true;
+}, { passive: true });
+addEventListener("hashchange", here);
+
+// The clip runs while it is in sight. Once the mouse rests on it, a still takes its place whose parts can be pointed at. Scrolling past never does that.
+const screen = document.querySelector(".screen");
 const explore = document.querySelector(".explore");
 const video = document.querySelector(".screen__video");
-if (root.classList.contains("moving")) {
-  const show = document.querySelector(".show");
-  const stage = document.querySelector(".show__stage");
-  const screen = document.querySelector(".screen");
-  const wide = matchMedia("(min-width: 900px)");
-  let waiting = false;
-  const draw = () => {
-    waiting = false;
-    if (!wide.matches) {
-      screen.style.transform = "";
-      explore.classList.remove("on");
-      video.classList.remove("over");
-      video.play().catch(() => {});
-      return;
-    }
-    const top = show.getBoundingClientRect().top;
-    const grown = 1 - Math.min(1, Math.max(0, top / Math.min(show.offsetTop, innerHeight)));
-    const above = (stage.clientHeight - screen.offsetHeight) / 2;
-    screen.style.transform = `translateY(${-above * (1 - grown)}px) scale(${0.84 + 0.16 * grown})`;
-    const full = grown > 0.93;
-    if (full === explore.classList.contains("on")) return;
-    explore.classList.toggle("on", full);
-    video.classList.toggle("over", full);
-    if (full) video.pause();
-    else {
-      open(null);
-      video.play().catch(() => {});
-    }
-  };
-  const later = () => {
-    if (!waiting) requestAnimationFrame(draw);
-    waiting = true;
-  };
-  addEventListener("scroll", later, { passive: true });
-  addEventListener("resize", later);
-  video.play().catch(() => {});
-  later();
-} else explore.classList.add("on");
+const moving = root.classList.contains("moving");
+let seen = false, looking = false, still = false, dwell;
+const look = (on) => {
+  clearTimeout(dwell);
+  looking = on || still || !moving;
+  explore.classList.toggle("on", looking);
+  const wide = innerWidth >= 900;
+  video.classList.toggle("over", looking && wide);
+  if (!looking) open(null);
+  if (moving && seen && !(looking && wide)) video.play().catch(() => {});
+  else video.pause();
+};
+new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; look(looking); }, { threshold: 0.15 }).observe(screen);
+const resting = (event) => event.pointerType === "mouse" && (event.movementX || event.movementY) && performance.now() - scrolled > 300;
+screen.addEventListener("pointermove", (event) => {
+  if (looking || !resting(event)) return;
+  clearTimeout(dwell);
+  dwell = setTimeout(look, 120, true);
+});
+screen.addEventListener("pointerleave", () => { clearTimeout(dwell); dwell = setTimeout(look, 400, false); });
+screen.addEventListener("pointerenter", () => clearTimeout(dwell));
+screen.addEventListener("click", () => look(true));
+screen.addEventListener("focusin", () => look(true));
+screen.addEventListener("focusout", (event) => { if (!screen.contains(event.relatedTarget)) look(false); });
 
 // Looking around: a part opens after a moment and stays while the mouse is on it, on what grew out of it or on its text.
 const parts = all(".part");
-let shown = null, pinned = false, timer;
+let shown = null, next = null, pinned = false, timer;
 function open(part, pin = false) {
   clearTimeout(timer);
+  next = null;
   pinned = pin;
   if (part === shown) return;
   shown?.classList.remove("part--on");
@@ -68,12 +73,17 @@ const later = (part, wait) => {
   timer = setTimeout(open, wait, part);
 };
 parts.forEach((part) => {
+  part.addEventListener("pointermove", (event) => {
+    if (part === shown || pinned || part === next || !resting(event)) return;
+    next = part;
+    later(part, shown ? 220 : 90);
+  });
   part.addEventListener("pointerover", (event) => {
     if (event.pointerType !== "mouse" || pinned) return;
     if (part === shown) clearTimeout(timer);
-    else later(part, shown ? 220 : 90);
   });
   part.addEventListener("pointerout", (event) => {
+    if (part === next && !part.contains(event.relatedTarget)) next = null;
     if (event.pointerType === "mouse" && !pinned && !part.contains(event.relatedTarget)) later(null, 350);
   });
   part.addEventListener("focusin", (event) => { if (event.target.matches(":focus-visible")) open(part, true); });
@@ -83,6 +93,8 @@ document.addEventListener("click", (event) => {
   if (scene) {
     all("[data-scene]").forEach((one) => one.setAttribute("aria-pressed", one === scene));
     all(".scene").forEach((one) => { one.hidden = one.id !== scene.dataset.scene; });
+    still = scene.dataset.scene !== "scene-arena"; // only the arena has a clip
+    look(false);
   }
   const part = event.target.closest(".part");
   if (part) open(part, true);
@@ -97,10 +109,6 @@ document.addEventListener("keydown", (event) => {
   event.preventDefault();
   near[(at + step + near.length) % near.length].querySelector("button").focus();
 });
-
-// The signs without colours.
-const colours = document.querySelector("[data-colours]");
-colours.addEventListener("click", () => colours.setAttribute("aria-pressed", colours.getAttribute("aria-pressed") !== "true"));
 
 // The action bars in three layouts. Places are pixels of the picture, 56.5 from button to button.
 const buttons = all(".desk__screen i");
@@ -154,3 +162,7 @@ spells.forEach((spell) => spell.addEventListener("click", () => {
     return icon;
   }));
 }));
+
+// The alerts: every line is a switch.
+all('[role="switch"]').forEach((one) => one.addEventListener("click", () => one.setAttribute("aria-checked", one.getAttribute("aria-checked") !== "true")));
+here();

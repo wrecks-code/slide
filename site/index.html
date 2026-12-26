@@ -26,62 +26,61 @@
 <script src="script.js" defer></script>
 </head>
 <body>
-<header class="bar wrap">
-  <nav aria-label="Page">
-    <a class="bar__here" href="#explore">Slide UI</a>
-    <a href="#replay"><span>Slide </span>Replay</a>
-    <a href="#companion"><span>Slide </span>Companion</a>
-    <a href="#get">Download</a>
-    <a href="https://github.com/wrecks-code/slide">Code</a>
-  </nav>
+<svg hidden>
+  <symbol id="i-ui" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 10h6v9M14 14h7"/></symbol>
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.600-5.900M4 3v5h5M10.500 9l4.500 3-4.500 3z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M8 3h8v18H8zM11 18h2M4.500 8.500v5M19.500 8.500v5"/></symbol>
+  <symbol id="i-get" viewBox="0 0 24 24"><path d="M12 4v11M7 10.500l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-github" viewBox="0 0 16 16"><path d="M8 0C3.580 0 0 3.580 0 8c0 3.540 2.290 6.530 5.470 7.590.4.070.550-.170.550-.380 0-.190-.010-.820-.010-1.490-2.010.370-2.530-.490-2.690-.940-.090-.230-.480-.940-.820-1.130-.280-.150-.680-.520-.010-.530.630-.010 1.080.580 1.230.820.720 1.210 1.870.870 2.330.660.070-.520.280-.870.510-1.070-1.780-.2-3.640-.890-3.640-3.950 0-.870.310-1.590.820-2.150-.080-.2-.360-1.020.080-2.120 0 0 .670-.210 2.200.820.640-.180 1.320-.270 2-.270s1.360.090 2 .270c1.530-1.040 2.200-.820 2.200-.820.440 1.100.160 1.920.080 2.120.510.560.820 1.270.820 2.150 0 3.070-1.870 3.750-3.650 3.950.290.250.540.730.540 1.480 0 1.070-.010 1.930-.010 2.200 0 .210.150.460.550.380A8.010 8.010 0 0 0 16 8c0-4.420-3.580-8-8-8z"/></symbol>
+</svg>
+<header class="bar">
+  <div class="wrap">
+    <a class="bar__home" href="#top" aria-label="Slide, to the top"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M35.29 7.21L35.22 7.11L35.10 7.02L34.96 6.98L34.84 6.98L34.70 7.02L34.58 7.11L34.49 7.23L34.46 7.35L34.49 9.06L34.57 11.36L34.69 13.65L34.80 15.35L34.94 17.04L35.10 18.73L35.35 20.96L35.58 22.61L35.83 24.27L36.11 25.91L36.65 28.60L37.14 30.75L37.55 32.33L37.84 33.38L38.48 35.47L38.99 37.01L39.36 38.04L40.14 40.07L40.77 41.56L41.21 42.55L42.15 44.50L43.17 46.43L44.25 48.32L45.42 50.17L46.66 51.97L47.99 53.74L49.03 55.04L52.39 58.91L52.52 58.98L52.68 59.00L59.67 59.00L60.05 58.97L60.46 58.90L60.71 58.82L61.09 58.66L61.42 58.47L61.62 58.32L61.90 58.08L62.08 57.89L62.31 57.60L62.44 57.38L62.60 57.04L62.69 56.81L62.79 56.45L62.83 56.20L62.86 55.82L62.85 55.57L62.80 55.20L62.74 54.95L62.62 54.60L62.52 54.37zM1.58 54.19L1.40 54.56L1.26 54.95L1.17 55.36L1.15 55.61L1.15 56.03L1.21 56.45L1.31 56.81L1.46 57.20L1.67 57.56L1.82 57.77L2.10 58.08L2.41 58.35L2.72 58.56L3.10 58.75L3.49 58.88L3.90 58.97L4.35 59.00L29.41 59.00L29.53 58.98L29.64 58.94L29.73 58.87L29.81 58.77L29.85 58.66L29.86 58.55L29.82 58.35L28.77 56.52L27.76 54.64L26.81 52.75L26.21 51.48L25.64 50.21L25.09 48.93L24.31 47.00L23.58 45.07L22.91 43.13L22.28 41.19L21.71 39.25L21.18 37.30L20.70 35.34L20.25 33.37L19.73 30.77L19.28 28.17L18.91 25.74L18.83 25.55L18.69 25.44L18.53 25.38L18.35 25.40L18.20 25.47L18.08 25.61z"/><path class="lane" d="M19.46 4.06L19.41 4.20L19.39 4.32L19.34 6.00L19.37 8.05L19.43 10.37L19.59 14.77L19.68 16.60L19.77 17.91L19.94 19.20L20.52 22.58L20.93 25.73L21.30 28.09L21.63 29.93L22.07 32.03L22.87 35.43L23.55 38.05L25.15 43.55L25.66 45.12L26.06 46.15L26.52 47.17L27.01 48.16L28.06 50.18L30.00 54.19L30.56 55.29L30.71 55.44L30.80 55.48L30.94 55.52L30.98 55.55L31.62 56.61L32.18 57.45L33.07 58.71L33.11 58.74L33.17 58.75L33.24 58.70L33.25 58.62L32.79 57.70L32.80 57.63L32.85 57.58L32.92 57.58L32.96 57.62L34.30 59.45L35.71 61.27L36.06 61.83L36.71 63.00L37.01 63.48L37.07 63.52L37.14 63.50L37.18 63.45L37.18 63.38L36.93 62.83L36.36 61.41L36.14 60.96L35.89 60.56L35.88 60.50L35.90 60.45L35.98 60.41L36.06 60.44L36.63 61.19L36.69 61.21L36.75 61.19L36.78 61.14L36.78 61.07L35.43 58.65L34.83 57.52L34.17 56.07L34.17 55.99L34.23 55.94L34.28 55.94L34.33 55.97L35.61 57.57L35.69 57.61L35.77 57.57L35.79 57.49L35.56 57.05L35.55 57.00L35.57 56.95L35.62 56.92L35.68 56.92L35.73 56.95L36.38 57.98L37.08 59.19L37.47 59.76L37.70 60.04L38.05 60.42L39.46 61.78L39.90 62.32L40.46 63.14L40.51 63.17L40.57 63.17L40.63 63.11L40.63 63.03L40.26 62.26L39.99 61.80L39.58 61.24L38.47 59.90L38.17 59.48L37.99 59.18L37.75 58.72L37.03 57.14L36.86 56.84L36.31 55.97L36.30 55.91L36.32 55.85L36.39 55.81L36.46 55.84L37.00 56.43L37.05 56.45L37.11 56.45L37.17 56.39L37.17 56.33L37.13 56.23L37.15 56.16L37.21 56.12L37.29 56.15L38.21 57.37L39.36 58.82L39.87 59.53L39.93 59.57L40.00 59.56L40.04 59.51L40.05 59.44L39.83 59.01L39.49 58.38L38.83 57.28L38.82 57.22L38.86 57.16L38.92 57.14L38.98 57.16L39.95 58.38L41.11 59.96L41.19 60.04L41.27 60.03L41.32 59.97L41.32 59.91L40.49 58.35L40.19 57.83L39.02 55.93L38.38 54.76L38.37 54.70L38.39 54.64L38.45 54.60L38.52 54.62L39.04 55.30L39.43 55.74L39.51 55.76L39.57 55.72L39.60 55.65L39.54 55.54L39.55 55.48L39.60 55.42L39.69 55.43L40.17 55.87L40.94 56.52L41.29 56.85L41.49 57.10L41.76 57.50L42.37 58.66L42.63 59.08L42.83 59.34L43.27 59.82L43.71 60.26L43.78 60.29L43.83 60.27L43.86 60.24L43.88 60.19L43.87 60.14L43.22 59.23L42.96 58.82L42.76 58.36L42.34 57.27L42.06 56.69L41.89 56.43L41.69 56.18L40.91 55.37L40.60 55.01L40.23 54.50L40.06 54.22L40.06 54.16L40.10 54.11L40.17 54.09L40.23 54.12L40.60 54.58L41.02 55.06L42.01 56.07L42.44 56.54L42.52 56.57L42.58 56.54L42.61 56.48L42.60 56.43L42.53 56.31L42.19 55.79L41.16 54.36L40.58 53.41L40.57 53.32L40.65 53.26L40.74 53.29L41.45 54.23L42.43 55.62L42.66 55.90L42.71 55.93L42.76 55.93L42.82 55.87L42.82 55.79L42.53 55.25L42.06 54.28L42.06 54.22L42.09 54.17L42.15 54.15L42.21 54.18L43.22 55.07L43.54 55.40L43.72 55.63L43.97 56.00L44.54 57.06L44.78 57.44L44.98 57.68L45.38 58.08L45.45 58.10L45.52 58.06L45.54 58.00L45.52 57.95L45.12 57.37L44.98 57.10L44.80 56.68L44.42 55.67L44.15 55.14L43.80 54.67L43.01 53.79L42.64 53.33L42.40 52.97L41.50 51.47L41.50 51.38L41.54 51.34L41.59 51.33L41.65 51.35L41.83 51.54L41.90 51.54L41.95 51.50L41.96 51.41L41.78 51.05L41.77 51.00L41.80 50.95L41.88 50.93L41.95 50.96L43.35 52.73L43.81 53.20L44.69 54.00L44.97 54.28L45.31 54.67L45.91 55.40L45.96 55.43L46.02 55.42L46.07 55.38L46.08 55.32L45.73 54.67L45.32 54.02L45.01 53.62L44.27 52.73L43.89 52.22L43.10 50.91L42.39 49.71L42.03 49.02L42.01 48.85L41.96 48.72L41.42 47.65L40.18 45.06L38.99 42.70L38.40 41.40L38.04 40.51L37.66 39.38L36.42 35.27L35.92 33.42L35.23 30.64L34.59 28.32L34.27 26.92L33.98 25.25L33.62 22.86L33.47 21.65L33.40 20.94L33.35 19.95L33.31 17.76L33.27 16.78L32.94 13.11L32.85 11.87L32.77 9.64L32.70 5.64L32.48 2.56L32.45 2.41L32.38 2.27L32.25 2.15L32.10 2.09L31.95 2.07L31.60 2.11L30.61 2.27L30.27 2.30L29.32 2.33L27.64 2.56L27.33 2.59L27.05 2.57L26.63 2.46L25.69 2.02L25.35 1.88L25.02 1.81L24.70 1.82L24.36 1.91L23.99 2.07L23.68 2.26L22.72 2.88L22.35 3.07L22.02 3.19L20.40 3.63L19.75 3.84L19.58 3.93zM31.36 39.64L31.37 39.56L31.43 39.52L31.49 39.52L31.55 39.57L31.88 40.48L32.25 41.35L32.67 42.21L33.64 44.12L34.13 45.19L34.49 46.08L35.23 48.10L35.61 48.99L36.16 50.06L37.25 51.94L37.71 52.77L37.71 52.85L37.67 52.90L37.60 52.91L37.54 52.88L36.62 51.74L36.02 50.96L35.61 50.35L35.34 49.94L35.10 49.52L34.88 49.08L34.68 48.64L34.41 47.97L33.63 45.68L33.38 45.00L32.28 42.36L31.93 41.47L31.63 40.57zM30.85 31.66L30.86 31.59L30.92 31.54L31.00 31.55L31.04 31.61L31.42 33.03L31.80 34.14L32.12 34.95L33.23 37.65L34.23 40.38L35.70 44.17L35.98 45.01L36.67 47.28L37.04 48.40L37.03 48.47L36.97 48.53L36.90 48.52L36.85 48.48L36.59 47.98L36.21 47.17L35.10 44.43L34.41 42.81L33.77 41.17L33.29 39.78L32.58 37.55L31.81 35.34L31.45 34.23L31.15 33.10zM36.66 55.20L36.68 55.28L36.63 55.34L36.57 55.36L36.50 55.33L36.16 54.82L35.92 54.44L35.91 54.37L35.94 54.31L36.02 54.29L36.09 54.33zM28.67 42.27L28.67 42.21L28.70 42.16L28.75 42.14L28.81 42.15L28.85 42.18L28.95 42.39L29.21 42.95L29.43 43.52L30.14 45.68L30.52 46.64L30.99 47.57L32.02 49.38L32.42 50.12L34.09 53.50L34.18 53.70L34.18 53.76L34.13 53.81L34.07 53.82L34.02 53.79L33.75 53.45L33.12 52.59L32.53 51.71L32.20 51.17L31.06 49.15L30.38 47.84L30.05 47.08L29.84 46.48L29.61 45.68L29.07 43.44L28.89 42.85z"/></svg><b>Slide</b></a>
+    <nav aria-label="Page">
+      <a href="#explore" data-near="explore yours"><svg aria-hidden="true"><use href="#i-ui"/></svg><span>Slide UI</span></a>
+      <a href="#replay" data-near="replay"><svg aria-hidden="true"><use href="#i-replay"/></svg><span>Replay</span></a>
+      <a href="#companion" data-near="companion"><svg aria-hidden="true"><use href="#i-phone"/></svg><span>Companion</span></a>
+    </nav>
+    <a href="https://github.com/wrecks-code/slide" class="bar__github"><svg aria-hidden="true"><use href="#i-github"/></svg><span>GitHub</span></a>
+    <a href="#get" class="button bar__get"><svg aria-hidden="true"><use href="#i-get"/></svg><span>Download</span></a>
+  </div>
 </header>
 
 <main id="top">
   <section class="hero wrap">
-    <div class="hero__text">
-      <h1>Slide <span>UI</span></h1>
-      <p class="hero__line">The World of Warcraft interface that makes every arena readable at a glance.</p>
-      <div class="hero__actions">
-        <a class="button" href="#get">Download the beta</a>
-        <a class="button button--quiet" href="#explore">Look around</a>
-      </div>
-      <p class="hero__note">Free and open source, for Retail and WoW Forever</p>
+    <div>
+      <h1>Slide UI makes every World of Warcraft arena readable <span class="mark">at a glance</span></h1>
+      <p>One addon for your frames, nameplates, bars and alerts. Free and open source, for Retail and WoW Forever.</p>
     </div>
-    <div class="hero__picture" aria-hidden="true">
-      <img src="img/triangle.webp" srcset="img/triangle-small.webp 800w, img/triangle.webp 1600w" sizes="(min-width: 900px) 58vw, 100vw" width="1600" height="1531" alt="">
-      <img class="pull" src="img/slide.webp" srcset="img/slide-small.webp 800w, img/slide.webp 1600w" sizes="(min-width: 900px) 58vw, 100vw" width="1600" height="1531" fetchpriority="high" alt="" onload="this.classList.add('pulled')">
-    </div>
+    <a class="button" href="#get"><svg aria-hidden="true"><use href="#i-get"/></svg>Download the beta</a>
   </section>
 
-  <section class="show" aria-label="A real arena, part by part">
-    <span class="show__end" id="explore"></span>
-    <div class="show__stage">
-      <div class="screen">
-        <img class="screen__picture" src="img/arena.webp" srcset="img/arena-small.webp 1600w, img/arena.webp 2560w" sizes="100vw" width="2560" height="1440" alt="A Solo Shuffle round with Slide UI: team on the left, enemies on the right, action bars in the middle">
-        <video class="screen__video" muted loop playsinline preload="auto" poster="img/arena-first.webp" width="1920" height="1080" aria-hidden="true"><source src="img/arena.webm" type="video/webm"><source src="img/arena.mp4" type="video/mp4"></video>
-        <div class="explore">
-          <p class="explore__hint">Point at anything to see what it does</p>
-          <div class="scene__dim"></div>
+  <section class="show wrap" id="explore" aria-label="A real arena, part by part">
+    <div class="screen">
+      <img class="screen__picture" src="img/arena.webp" srcset="img/arena-small.webp 1600w, img/arena.webp 2560w" sizes="(min-width: 1700px) 1480px, 100vw" width="2560" height="1440" alt="A Solo Shuffle round with Slide UI: team on the left, enemies on the right, action bars in the middle">
+      <video class="screen__video" muted loop playsinline preload="none" poster="img/arena-first.webp" width="1920" height="1080" aria-hidden="true"><source src="img/arena.webm" type="video/webm"><source src="img/arena.mp4" type="video/mp4"></video>
+      <div class="explore">
+        <div class="scene__dim"></div>
         <ul class="scene" id="scene-arena">
           <li class="part">
-            <button class="part__spot" style="left:26.953%;top:11.111%;width:20.508%;height:16.111%" aria-describedby="arena-plate"><span class="hidden">Nameplates</span></button>
-            <img class="part__lens" style="left:26.953%;top:11.111%;width:20.508%;height:16.111%;--grow:2.4;--x:1.429%;--y:66.379%" src="img/arena-plate.webp" width="1050" height="464" alt="">
-            <div class="part__text" style="left:63.438%;top:10.528%" id="arena-plate"><h2>Nameplates</h2><p>One look at an enemy is enough: the big cooldown on top, the cast to kick, then slows and your own debuffs. The cross marks a healer. The number is the one your macros use.</p></div>
+            <button class="part__spot" style="left:33.320%;top:24.167%;width:20.312%;height:13.889%" aria-describedby="arena-plate"><span class="hidden">Nameplates</span></button>
+            <img class="part__lens" style="left:33.320%;top:24.167%;width:20.312%;height:13.889%;--grow:2.4;--x:-29.423%;--y:-9.000%" src="img/arena-plate.webp" width="1040" height="400" alt="">
+            <div class="part__text" style="left:63.203%;top:13.194%" id="arena-plate"><h2>Nameplates</h2><p>One look at an enemy is enough: its big cooldowns on top, your own debuffs below, and the cast to kick when there is one. The number is the one your macros use.</p></div>
           </li>
           <li class="part">
-            <button class="part__spot" style="left:14.453%;top:32.361%;width:18.359%;height:19.444%" aria-describedby="arena-team"><span class="hidden">Party frames</span></button>
-            <img class="part__lens" style="left:14.453%;top:32.361%;width:18.359%;height:19.444%;--grow:2;--x:-1.064%;--y:12.143%" src="img/arena-team.webp" width="940" height="560" alt="">
-            <div class="part__text" style="left:43.125%;top:25.000%" id="arena-team"><h2>Party frames</h2><p>You first, then your healer, or any order you like. Trinkets count down on the left, running cooldowns on the right.</p></div>
+            <button class="part__spot" style="left:14.453%;top:32.361%;width:20.703%;height:19.444%" aria-describedby="arena-team"><span class="hidden">Party frames</span></button>
+            <img class="part__lens" style="left:14.453%;top:32.361%;width:20.703%;height:19.444%;--grow:2;--x:-2.830%;--y:12.143%" src="img/arena-team.webp" width="1060" height="560" alt="">
+            <div class="part__text" style="left:46.250%;top:25.000%" id="arena-team"><h2>Party frames</h2><p>You first, then your healer, or any order you like. Trinkets count down on the left, running cooldowns on the right.</p></div>
           </li>
           <li class="part">
-            <button class="part__spot" style="left:66.992%;top:32.639%;width:21.289%;height:19.097%" aria-describedby="arena-enemies"><span class="hidden">Arena frames</span></button>
-            <img class="part__lens" style="left:66.992%;top:32.639%;width:21.289%;height:19.097%;--grow:2;--x:-16.055%;--y:11.818%" src="img/arena-enemies.webp" width="1090" height="550" alt="">
-            <div class="part__text" style="right:48.398%;top:25.347%" id="arena-enemies"><h2>Arena frames</h2><p>Their healer is always the same number, in every arena, so your macros hit the right one. The icons on the left count down diminishing returns.</p></div>
+            <button class="part__spot" style="left:62.109%;top:32.639%;width:29.297%;height:19.097%" aria-describedby="arena-enemies"><span class="hidden">Arena frames</span></button>
+            <img class="part__lens" style="left:62.109%;top:32.639%;width:29.297%;height:19.097%;--grow:2;--x:-32.667%;--y:11.818%" src="img/arena-enemies.webp" width="1500" height="550" alt="">
+            <div class="part__text" style="right:63.438%;top:25.347%" id="arena-enemies"><h2>Arena frames</h2><p>Their healer is always the same number, in every arena, so your macros hit the right one. The icons on the left count down diminishing returns.</p></div>
           </li>
           <li class="part">
-            <button class="part__spot" style="left:76.758%;top:61.458%;width:5.469%;height:12.500%" aria-describedby="arena-mates"><span class="hidden">Your team in the world</span></button>
-            <img class="part__lens" style="left:76.758%;top:61.458%;width:5.469%;height:12.500%;--grow:3.8;--x:-382.143%;--y:-119.444%" src="img/arena-mates.webp" width="280" height="360" alt="">
-            <div class="part__text" style="left:70.312%;top:29.028%" id="arena-mates"><h2>Your team in the world</h2><p>No health bars over your own team. Class, mark and a cross for the healer are enough to find them, the rest is on the party frames.</p></div>
+            <button class="part__spot" style="left:68.945%;top:70.139%;width:6.641%;height:15.972%" aria-describedby="arena-mates"><span class="hidden">Your team in the world</span></button>
+            <img class="part__lens" style="left:68.945%;top:70.139%;width:6.641%;height:15.972%;--grow:3;--x:-205.882%;--y:-158.696%" src="img/arena-mates.webp" width="340" height="460" alt="">
+            <div class="part__text" style="left:69.883%;top:28.819%" id="arena-mates"><h2>Your team in the world</h2><p>No health bars over your own team. Class, mark and a cross for the healer are enough to find them, the rest is on the party frames.</p></div>
           </li>
           <li class="part">
             <button class="part__spot" style="left:47.109%;top:72.083%;width:5.781%;height:5.694%" aria-describedby="arena-running"><span class="hidden">My cooldowns</span></button>
@@ -94,14 +93,14 @@
             <div class="part__text" style="left:74.766%;top:62.361%" id="arena-bars"><h2>Action bars</h2><p>Charges are small lines, a sign on each macro tells who it is for, and the keys can hide until the mouse is there.</p></div>
           </li>
           <li class="part">
-            <button class="part__spot" style="left:46.680%;top:1.528%;width:7.031%;height:8.542%" aria-describedby="arena-match"><span class="hidden">Arena info</span></button>
-            <img class="part__lens" style="left:46.680%;top:1.528%;width:7.031%;height:8.542%;--grow:3.5;--x:-2.778%;--y:135.366%" src="img/arena-match.webp" width="360" height="246" alt="">
-            <div class="part__text" style="left:63.633%;top:2.413%" id="arena-match"><h2>Arena info</h2><p>Round and wins, dampening, and the time until Shadow Sight. No window to open for it.</p></div>
+            <button class="part__spot" style="left:41.992%;top:1.389%;width:16.602%;height:3.611%" aria-describedby="arena-match"><span class="hidden">Arena info</span></button>
+            <img class="part__lens" style="left:41.992%;top:1.389%;width:16.602%;height:3.611%;--grow:3;--x:-1.765%;--y:392.308%" src="img/arena-match.webp" width="850" height="104" alt="">
+            <div class="part__text" style="left:25.098%;top:24.861%" id="arena-match"><h2>Arena info</h2><p>Rounds won and lost, dampening, and the time until Shadow Sight. No window to open for it.</p></div>
           </li>
           <li class="part">
-            <button class="part__spot" style="left:76.172%;top:1.528%;width:23.047%;height:15.139%" aria-describedby="arena-buffs"><span class="hidden">Buffs and debuffs</span></button>
-            <img class="part__lens" style="left:76.172%;top:1.528%;width:23.047%;height:15.139%;--grow:1.9;--x:-50.000%;--y:54.587%" src="img/arena-buffs.webp" width="1180" height="436" alt="">
-            <div class="part__text" style="left:54.277%;top:33.826%" id="arena-buffs"><h2>Buffs and debuffs</h2><p>Debuffs have a red rim and a row of their own. During a round they step back, until you point at their corner.</p></div>
+            <button class="part__spot" style="left:75.977%;top:1.250%;width:23.438%;height:25.486%" aria-describedby="arena-buffs"><span class="hidden">Buffs and debuffs</span></button>
+            <img class="part__lens" style="left:75.977%;top:1.250%;width:23.438%;height:25.486%;--grow:1.7;--x:-49.167%;--y:40.463%" src="img/arena-buffs.webp" width="1200" height="734" alt="">
+            <div class="part__text" style="left:56.250%;top:48.052%" id="arena-buffs"><h2>Buffs and debuffs</h2><p>Debuffs have a red rim and a row of their own. During a round they step back, until you point at their corner.</p></div>
           </li>
           <li class="part">
             <button class="part__spot" style="left:0.859%;top:1.389%;width:12.031%;height:3.333%" aria-describedby="arena-clock"><span class="hidden">FPS and time</span></button>
@@ -147,181 +146,80 @@
             <div class="part__text" style="left:56.797%;top:81.347%" id="world-meter"><h2>Damage meter</h2><p>The numbers are the game&#x27;s own, only the look is ours. It steps back after the fight too.</p></div>
           </li>
         </ul>
-          <div class="scenes" role="group" aria-label="Scene"><button aria-pressed="true" data-scene="scene-arena">Arena</button><button aria-pressed="false" data-scene="scene-world">Open world</button></div>
+      </div>
+    </div>
+    <div class="show__foot only-script">
+      <p>Point at anything to see what it does</p>
+      <div class="scenes" role="group" aria-label="Scene"><button type="button" aria-pressed="true" data-scene="scene-arena">Arena</button><button type="button" aria-pressed="false" data-scene="scene-world">Open world</button></div>
+    </div>
+  </section>
+
+  <section class="wrap yours" id="yours">
+    <h2>Make it yours</h2>
+    <p class="lead">It is ready after one click. And every part can be moved, resized or switched off. Try three of them:</p>
+    <div class="tries">
+      <div class="try">
+        <div class="desk__screen" role="img" aria-label="The same action buttons in three different layouts"><i data-block="0" style="--x:397.0;--y:505.5;background-position:1.28% 4.14%"></i><i data-block="0" style="--x:453.6;--y:505.5;background-position:11.58% 4.14%"></i><i data-block="0" style="--x:510.2;--y:505.5;background-position:21.89% 4.14%"></i><i data-block="0" style="--x:566.8;--y:505.5;background-position:32.20% 4.14%"></i><i data-block="0" style="--x:397.0;--y:561.9;background-position:1.28% 35.30%"></i><i data-block="0" style="--x:453.6;--y:561.9;background-position:11.58% 35.30%"></i><i data-block="0" style="--x:510.2;--y:561.9;background-position:21.89% 35.30%"></i><i data-block="0" style="--x:566.8;--y:561.9;background-position:32.20% 35.30%"></i><i data-block="0" style="--x:397.0;--y:618.3;background-position:1.28% 66.46%"></i><i data-block="0" style="--x:453.6;--y:618.3;background-position:11.58% 66.46%"></i><i data-block="0" style="--x:510.2;--y:618.3;background-position:21.89% 66.46%"></i><i data-block="0" style="--x:566.8;--y:618.3;background-position:32.20% 66.46%"></i><i data-block="0" style="--x:397.0;--y:674.7;background-position:1.28% 97.62%"></i><i data-block="0" style="--x:453.6;--y:674.7;background-position:11.58% 97.62%"></i><i data-block="0" style="--x:510.2;--y:674.7;background-position:21.89% 97.62%"></i><i data-block="0" style="--x:566.8;--y:674.7;background-position:32.20% 97.62%"></i><i data-block="1" style="--x:636.5;--y:505.5;background-position:44.90% 4.14%"></i><i data-block="1" style="--x:693.1;--y:505.5;background-position:55.21% 4.14%"></i><i data-block="1" style="--x:749.7;--y:505.5;background-position:65.52% 4.14%"></i><i data-block="1" style="--x:636.5;--y:561.9;background-position:44.90% 35.30%"></i><i data-block="1" style="--x:693.1;--y:561.9;background-position:55.21% 35.30%"></i><i data-block="1" style="--x:749.7;--y:561.9;background-position:65.52% 35.30%"></i><i data-block="1" style="--x:636.5;--y:618.3;background-position:44.90% 66.46%"></i><i data-block="1" style="--x:693.1;--y:618.3;background-position:55.21% 66.46%"></i><i data-block="1" style="--x:749.7;--y:618.3;background-position:65.52% 66.46%"></i><i data-block="1" style="--x:636.5;--y:674.7;background-position:44.90% 97.62%"></i><i data-block="1" style="--x:693.1;--y:674.7;background-position:55.21% 97.62%"></i><i data-block="1" style="--x:749.7;--y:674.7;background-position:65.52% 97.62%"></i><i data-block="2" style="--x:819.5;--y:505.5;background-position:78.23% 4.14%"></i><i data-block="2" style="--x:876.1;--y:505.5;background-position:88.54% 4.14%"></i><i data-block="2" style="--x:932.7;--y:505.5;background-position:98.85% 4.14%"></i><i data-block="2" style="--x:819.5;--y:561.9;background-position:78.23% 35.30%"></i><i data-block="2" style="--x:876.1;--y:561.9;background-position:88.54% 35.30%"></i><i data-block="2" style="--x:932.7;--y:561.9;background-position:98.85% 35.30%"></i><i data-block="2" style="--x:819.5;--y:618.3;background-position:78.23% 66.46%"></i><i data-block="2" style="--x:876.1;--y:618.3;background-position:88.54% 66.46%"></i><i data-block="2" style="--x:932.7;--y:618.3;background-position:98.85% 66.46%"></i><i data-block="2" style="--x:819.5;--y:674.7;background-position:78.23% 97.62%"></i><i data-block="2" style="--x:876.1;--y:674.7;background-position:88.54% 97.62%"></i><i data-block="2" style="--x:932.7;--y:674.7;background-position:98.85% 97.62%"></i></div>
+        <h3>Your bars, in your order</h3>
+        <div class="choice only-script" role="group" aria-label="Layout">
+          <button type="button" aria-pressed="true" data-layout="0">Block</button>
+          <button type="button" aria-pressed="false" data-layout="1">Rows</button>
+          <button type="button" aria-pressed="false" data-layout="2">Apart</button>
         </div>
       </div>
-    </div>
-  </section>
-
-  <section class="wrap signs" id="signs">
-    <div class="signs__head">
-      <div>
-        <h2>Clear without colours</h2>
-        <img class="stroke" src="img/stroke.svg" width="240" height="18" alt="">
-        <p class="lead">Everything that matters also has a shape or a sign. Switch the colours off and see for yourself.</p>
-      </div>
-      <button type="button" class="signs__switch only-script" aria-pressed="true" data-colours>Colours</button>
-    </div>
-    <ul>
-      <li><img src="img/sign-dying.webp" width="1004" height="320" loading="lazy" alt="Health bar of an enemy at 16 percent with a broken heart"><h3>Almost dead</h3><p>A broken heart below 20 percent health. You can choose the limit.</p></li>
-      <li><img src="img/sign-locked.webp" width="1004" height="320" loading="lazy" alt="A cast below a health bar, with stripes over it and a lock on its icon"><h3>Can’t be kicked</h3><p>Stripes over the whole cast and a lock on its icon.</p></li>
-      <li><img src="img/sign-immune.webp" width="1004" height="320" loading="lazy" alt="The icon of an enemy with a crossed out shield over it"><h3>Immune</h3><p>Your spell with a crossed out shield, for one second.</p></li>
-      <li><img src="img/sign-target.webp" width="1004" height="320" loading="lazy" alt="Icon and health bar with a white line around them"><h3>Your target</h3><p>A white line around it. Your focus has four white corners.</p></li>
-    </ul>
-  </section>
-
-  <section class="wrap setup" id="setup">
-    <div>
-      <h2>Install, <span>log in,</span> play</h2>
-      <p class="lead">Nothing to configure. At your first login one window asks, and one click puts bars, frames and settings in place.</p>
-      <p>It switches your other addons off, so nothing shows up twice. You can keep the ones you like, and one command brings all of them back.</p>
-      <p>Tick “For all my characters” and your alts take over the same choice.</p>
-    </div>
-    <img src="img/setup.webp" width="1536" height="1526" loading="lazy" alt="The window of the first login: which addons are switched off, the layout, the size of the screen, how many alerts you want, and one large button, Set up and play">
-  </section>
-
-  <section class="yours" id="yours">
-    <div class="wrap">
-      <h2>Your bars, <span>in your order</span></h2>
-      <p class="lead">One block is only a start. Pull each bar where you want it.</p>
-    </div>
-    <div class="desk wrap">
-      <div class="desk__screen" role="img" aria-label="The same action buttons in three different layouts"><i data-block="0" style="--x:397.0;--y:505.5;background-position:1.28% 4.14%"></i><i data-block="0" style="--x:453.6;--y:505.5;background-position:11.58% 4.14%"></i><i data-block="0" style="--x:510.2;--y:505.5;background-position:21.89% 4.14%"></i><i data-block="0" style="--x:566.8;--y:505.5;background-position:32.20% 4.14%"></i><i data-block="0" style="--x:397.0;--y:561.9;background-position:1.28% 35.30%"></i><i data-block="0" style="--x:453.6;--y:561.9;background-position:11.58% 35.30%"></i><i data-block="0" style="--x:510.2;--y:561.9;background-position:21.89% 35.30%"></i><i data-block="0" style="--x:566.8;--y:561.9;background-position:32.20% 35.30%"></i><i data-block="0" style="--x:397.0;--y:618.3;background-position:1.28% 66.46%"></i><i data-block="0" style="--x:453.6;--y:618.3;background-position:11.58% 66.46%"></i><i data-block="0" style="--x:510.2;--y:618.3;background-position:21.89% 66.46%"></i><i data-block="0" style="--x:566.8;--y:618.3;background-position:32.20% 66.46%"></i><i data-block="0" style="--x:397.0;--y:674.7;background-position:1.28% 97.62%"></i><i data-block="0" style="--x:453.6;--y:674.7;background-position:11.58% 97.62%"></i><i data-block="0" style="--x:510.2;--y:674.7;background-position:21.89% 97.62%"></i><i data-block="0" style="--x:566.8;--y:674.7;background-position:32.20% 97.62%"></i><i data-block="1" style="--x:636.5;--y:505.5;background-position:44.90% 4.14%"></i><i data-block="1" style="--x:693.1;--y:505.5;background-position:55.21% 4.14%"></i><i data-block="1" style="--x:749.7;--y:505.5;background-position:65.52% 4.14%"></i><i data-block="1" style="--x:636.5;--y:561.9;background-position:44.90% 35.30%"></i><i data-block="1" style="--x:693.1;--y:561.9;background-position:55.21% 35.30%"></i><i data-block="1" style="--x:749.7;--y:561.9;background-position:65.52% 35.30%"></i><i data-block="1" style="--x:636.5;--y:618.3;background-position:44.90% 66.46%"></i><i data-block="1" style="--x:693.1;--y:618.3;background-position:55.21% 66.46%"></i><i data-block="1" style="--x:749.7;--y:618.3;background-position:65.52% 66.46%"></i><i data-block="1" style="--x:636.5;--y:674.7;background-position:44.90% 97.62%"></i><i data-block="1" style="--x:693.1;--y:674.7;background-position:55.21% 97.62%"></i><i data-block="1" style="--x:749.7;--y:674.7;background-position:65.52% 97.62%"></i><i data-block="2" style="--x:819.5;--y:505.5;background-position:78.23% 4.14%"></i><i data-block="2" style="--x:876.1;--y:505.5;background-position:88.54% 4.14%"></i><i data-block="2" style="--x:932.7;--y:505.5;background-position:98.85% 4.14%"></i><i data-block="2" style="--x:819.5;--y:561.9;background-position:78.23% 35.30%"></i><i data-block="2" style="--x:876.1;--y:561.9;background-position:88.54% 35.30%"></i><i data-block="2" style="--x:932.7;--y:561.9;background-position:98.85% 35.30%"></i><i data-block="2" style="--x:819.5;--y:618.3;background-position:78.23% 66.46%"></i><i data-block="2" style="--x:876.1;--y:618.3;background-position:88.54% 66.46%"></i><i data-block="2" style="--x:932.7;--y:618.3;background-position:98.85% 66.46%"></i><i data-block="2" style="--x:819.5;--y:674.7;background-position:78.23% 97.62%"></i><i data-block="2" style="--x:876.1;--y:674.7;background-position:88.54% 97.62%"></i><i data-block="2" style="--x:932.7;--y:674.7;background-position:98.85% 97.62%"></i></div>
-      <div class="choice only-script" role="group" aria-label="Layout">
-        <button type="button" aria-pressed="true" data-layout="0">Side by side</button>
-        <button type="button" aria-pressed="false" data-layout="1">On top of each other</button>
-        <button type="button" aria-pressed="false" data-layout="2">Each on its own</button>
-      </div>
-    </div>
-  </section>
-
-  <section class="quiet wrap">
-    <h2>As much help as you want</h2>
-    <div class="quiet__grid">
-      <div>
+      <div class="try">
         <div class="spells">
           <img src="img/proc.webp" width="1280" height="720" loading="lazy" alt="Your character in the arena">
           <div class="spells__lit" aria-live="polite"><img src="img/icons/34026.webp" width="50" height="50" alt="Kill Command"><img src="img/icons/53351.webp" width="50" height="50" alt="Kill Shot"></div>
         </div>
-        <h3>Procs, spell by spell</h3>
-        <p>Switch single spells on or off, or all of them. Try it.</p>
-        <div class="toggles only-script">
-            <button type="button" aria-pressed="true" data-proc="34026"><img src="img/icons/34026.webp" width="50" height="50" alt=""><span>Kill Command</span></button>
-            <button type="button" aria-pressed="true" data-proc="53351"><img src="img/icons/53351.webp" width="50" height="50" alt=""><span>Kill Shot</span></button>
-            <button type="button" aria-pressed="false" data-proc="19434"><img src="img/icons/19434.webp" width="50" height="50" alt=""><span>Aimed Shot</span></button>
-            <button type="button" aria-pressed="false" data-proc="257044"><img src="img/icons/257044.webp" width="50" height="50" alt=""><span>Rapid Fire</span></button>
-            <button type="button" aria-pressed="false" data-proc="466930"><img src="img/icons/466930.webp" width="50" height="50" alt=""><span>Black Arrow</span></button>
-            <button type="button" aria-pressed="false" data-proc="212431"><img src="img/icons/212431.webp" width="50" height="50" alt=""><span>Explosive Shot</span></button>
-        </div>
+        <h3>Only the procs you want</h3>
+        <div class="toggles only-script" role="group" aria-label="Procs"><button type="button" aria-pressed="true" data-proc="34026" aria-label="Kill Command" title="Kill Command"><img src="img/icons/34026.webp" width="50" height="50" alt=""></button><button type="button" aria-pressed="true" data-proc="53351" aria-label="Kill Shot" title="Kill Shot"><img src="img/icons/53351.webp" width="50" height="50" alt=""></button><button type="button" aria-pressed="false" data-proc="19434" aria-label="Aimed Shot" title="Aimed Shot"><img src="img/icons/19434.webp" width="50" height="50" alt=""></button><button type="button" aria-pressed="false" data-proc="257044" aria-label="Rapid Fire" title="Rapid Fire"><img src="img/icons/257044.webp" width="50" height="50" alt=""></button><button type="button" aria-pressed="false" data-proc="466930" aria-label="Black Arrow" title="Black Arrow"><img src="img/icons/466930.webp" width="50" height="50" alt=""></button><button type="button" aria-pressed="false" data-proc="212431" aria-label="Explosive Shot" title="Explosive Shot"><img src="img/icons/212431.webp" width="50" height="50" alt=""></button></div>
       </div>
-      <div>
-        <img class="quiet__window" src="img/alerts.webp" width="900" height="966" loading="lazy" alt="Settings of the ability alerts: five kinds with a switch each, and a sound for two of them">
-        <h3>Alerts are an offer</h3>
-        <p>One icon tells you what to press. Keep the kinds that help you and switch off the rest.</p>
+      <div class="try">
+        <ul class="switches"><li><button type="button" role="switch" aria-checked="true">Crowd control on their healer</button></li><li><button type="button" role="switch" aria-checked="true">You are in danger</button></li><li><button type="button" role="switch" aria-checked="false">A team mate in danger</button></li><li><button type="button" role="switch" aria-checked="false">A cast to interrupt</button></li><li><button type="button" role="switch" aria-checked="false">A strong buff on an enemy</button></li></ul>
+        <h3>As much help as you like</h3>
+        <p>One icon tells you what to press, for these moments or for none.</p>
       </div>
+    </div>
+    <div class="more">
+      <div><h3>Also in both games</h3><ul><li><img src="img/icons/bags.webp" width="192" height="192" loading="lazy" alt="">Bags, bank and auction house</li><li><img src="img/icons/map.webp" width="192" height="192" loading="lazy" alt="">World map and minimap</li><li><img src="img/icons/macros.webp" width="192" height="192" loading="lazy" alt="">Macro generator</li><li><img src="img/icons/vendor.webp" width="192" height="192" loading="lazy" alt="">Grey items sold, gear repaired</li><li><img src="img/icons/lists.webp" width="192" height="192" loading="lazy" alt="">Spells checked after every patch</li></ul></div>
+      <div><h3>In Retail</h3><ul><li><img src="img/icons/enemies.webp" width="192" height="192" loading="lazy" alt="">Diminishing returns and trinkets</li><li><img src="img/icons/sorting.webp" width="192" height="192" loading="lazy" alt="">Your own order of the team</li><li><img src="img/icons/score.webp" width="192" height="192" loading="lazy" alt="">Battleground bases and flags</li><li><img src="img/icons/builds.webp" width="192" height="192" loading="lazy" alt="">Gear and talents of the best</li><li><img src="img/icons/guard.webp" width="192" height="192" loading="lazy" alt="">Rounds, dampening, Shadow Sight</li></ul></div>
+      <div><h3>In WoW Forever, a first test</h3><ul><li><img src="img/icons/raid.webp" width="192" height="192" loading="lazy" alt="">Raid frames for 40</li><li><img src="img/icons/plates.webp" width="192" height="192" loading="lazy" alt="">Threat on nameplates</li><li><img src="img/icons/learning.webp" width="192" height="192" loading="lazy" alt="">What your trainer teaches next</li><li><img src="img/icons/needs.webp" width="192" height="192" loading="lazy" alt="">Missing buffs before a fight</li><li><img src="img/icons/actionbars.webp" width="192" height="192" loading="lazy" alt="">New ranks go onto your bars</li></ul></div>
     </div>
   </section>
 
-  <section class="source" id="source">
-    <div class="wall" aria-hidden="true"><div><img src="img/spells-1.webp" width="2366" height="56" loading="lazy" alt=""><img src="img/spells-2.webp" width="2366" height="56" loading="lazy" alt=""><img src="img/spells-3.webp" width="2366" height="56" loading="lazy" alt=""><img src="img/spells-4.webp" width="2366" height="56" loading="lazy" alt=""><img src="img/spells-5.webp" width="2366" height="56" loading="lazy" alt=""></div></div>
-    <div class="wrap source__text">
-      <h2>Spells you can rely on</h2>
-      <p class="lead">Cooldowns, defensives, crowd control and procs for all 13 classes. Last checked on 24 December 2026.</p>
-      <ul>
-        <li><img src="img/icons/guard.webp" width="192" height="192" alt=""><div><h3>Straight from the game</h3><p>WoW itself says what is crowd control or a big defensive. That stays right after a patch.</p></div></li>
-        <li><img src="img/icons/lists.webp" width="192" height="192" alt=""><div><h3>Checked after every patch</h3><p>Our own lists are compared with the game’s data tables.</p></div></li>
-        <li><img src="img/icons/builds.webp" width="192" height="192" alt=""><div><h3>Measured against the best</h3><p>Compared with arena guides for every spec and what top 3v3 players use on murlok.io.</p></div></li>
-        <li><img src="img/icons/game.webp" width="192" height="192" alt=""><div><h3>Open to you</h3><p>Every list can be seen and changed in the settings.</p></div></li>
-      </ul>
-    </div>
-  </section>
-
-  <section class="wrap covers" id="parts">
-    <h2>One addon, both games</h2>
-    <p class="lead">The same folder works in Retail and in WoW Forever. Every part can be switched off.</p>
-    <div class="games">
-      <div class="game">
-        <h3>Retail</h3>
-        <ul>
-          <li><img src="img/icons/calls.webp" width="192" height="192" loading="lazy" alt=""><span>Ability alerts for every class</span></li>
-          <li><img src="img/icons/sorting.webp" width="192" height="192" loading="lazy" alt=""><span>Your own order of the team</span></li>
-          <li><img src="img/icons/score.webp" width="192" height="192" loading="lazy" alt=""><span>Battleground bases and flags</span></li>
-          <li><img src="img/icons/builds.webp" width="192" height="192" loading="lazy" alt=""><span>Gear and talents of the best</span></li>
-          <li><img src="img/icons/bags.webp" width="192" height="192" loading="lazy" alt=""><span>Sorted bags and bank</span></li>
-          <li><img src="img/icons/auction.webp" width="192" height="192" loading="lazy" alt=""><span>Quick auction house</span></li>
-        </ul>
-      </div>
-      <div class="game game--forever">
-        <h3>WoW Forever</h3>
-        <p>A first test version, hardly played yet.</p>
-        <ul>
-          <li><img src="img/icons/lists.webp" width="192" height="192" loading="lazy" alt=""><span>All nine classes, every rank</span></li>
-          <li><img src="img/icons/raid.webp" width="192" height="192" loading="lazy" alt=""><span>Raid frames for 40</span></li>
-          <li><img src="img/icons/plates.webp" width="192" height="192" loading="lazy" alt=""><span>Threat on nameplates</span></li>
-          <li><img src="img/icons/learning.webp" width="192" height="192" loading="lazy" alt=""><span>What your trainer teaches next</span></li>
-          <li><img src="img/icons/needs.webp" width="192" height="192" loading="lazy" alt=""><span>Missing buffs before a fight</span></li>
-          <li><img src="img/icons/actionbars.webp" width="192" height="192" loading="lazy" alt=""><span>New ranks go onto your bars</span></li>
-        </ul>
-      </div>
-      <div class="game game--both">
-        <h3>Small things, in both games</h3>
-        <ul>
-          <li><img src="img/icons/vendor.webp" width="192" height="192" loading="lazy" alt=""><span>Grey items sold, gear repaired</span></li>
-          <li><img src="img/icons/macros.webp" width="192" height="192" loading="lazy" alt=""><span>Macro generator</span></li>
-          <li><img src="img/icons/all_world.webp" width="192" height="192" loading="lazy" alt=""><span>Quest enemies marked</span></li>
-          <li><img src="img/icons/map.webp" width="192" height="192" loading="lazy" alt=""><span>More on the world map</span></li>
-          <li><img src="img/icons/chat.webp" width="192" height="192" loading="lazy" alt=""><span>Quests by number keys</span></li>
-          <li><img src="img/icons/middle.webp" width="192" height="192" loading="lazy" alt=""><span>Shake the mouse to find it</span></li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <section class="replay" id="replay">
+  <section class="wrap others" id="others">
     <span id="kill-window"></span>
-    <div class="wrap">
+    <article class="other" id="replay">
       <h2><img src="img/name-replay.svg" width="356" height="68" alt="Slide Replay"></h2>
-      <p class="lead">An app for the PC, beside the game. It records every arena by itself and shows what to do better next time. Slide UI works without it.</p>
+      <p class="lead">The app for your PC. It records every arena by itself and shows what to do better next time.</p>
       <picture>
         <source media="(max-width: 760px)" srcset="img/replay-small.webp" width="550" height="1000">
         <img class="replay__picture" src="img/replay.webp" width="1700" height="1063" loading="lazy" alt="Slide Replay with a Solo Shuffle: the arena from above, and beside it what to work on and what to keep doing">
       </picture>
-      <div class="facts">
-        <div><h3>What it finds</h3><p>Mistakes, good plays and kill attempts of both teams. A click jumps to the moment in the video.</p></div>
-        <div><h3>What it goes by</h3><p>The combat log of the game. It only judges what is written there.</p></div>
-        <div><h3>What stays with you</h3><p>Videos, matches and notes stay on your PC.</p></div>
-        <div><h3>What it needs</h3><p>Linux with systemd and PipeWire, and Retail. You set it up from its <a href="https://github.com/wrecks-code/slide/tree/main/replay">code</a>, there is no download to click yet.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="wrap companion" id="companion">
-    <div>
+      <p class="other__foot">For Retail on Linux. Videos and notes stay on your PC. <a href="https://github.com/wrecks-code/slide/tree/main/replay#install">Install it from GitHub</a></p>
+    </article>
+    <article class="other" id="companion">
       <h2><img src="img/name-companion.svg" width="459" height="68" alt="Slide Companion"></h2>
-      <p class="lead">The app for your phone. It rings when a queue is ready and shows which one, and the seconds left to accept.</p>
-      <div class="facts">
-        <div><h3>What it needs</h3><p>Slide Replay on your PC, and a phone: Android with Chrome, or an iPhone with iOS 16.4 or newer.</p></div>
-        <div><h3>Adding a phone</h3><p>Click “Add a phone” in Slide Replay and scan the picture with the phone. Then tap Install and Pair. On an iPhone you put it on the Home Screen instead of tapping Install.</p></div>
-        <div><h3>How alerts arrive</h3><p>Through the push service of Google or Apple, as with every app.</p></div>
-      </div>
-    </div>
-    <img class="companion__picture" src="img/companion.webp" width="880" height="1220" loading="lazy" alt="Slide Companion on a phone: Solo Shuffle popped, with the seconds left to accept">
+      <p class="lead">The app for your phone. It rings when a queue is ready and counts the seconds left.</p>
+      <img class="companion__picture" src="img/companion.webp" width="880" height="1220" loading="lazy" alt="Slide Companion on a phone: Solo Shuffle popped, with the seconds left to accept">
+      <p class="other__foot">For Android and iPhone, together with Slide Replay. <a href="https://github.com/wrecks-code/slide/tree/main/replay#slide-companion-on-your-phone">How to add a phone</a></p>
+    </article>
   </section>
 
   <section class="wrap get" id="get">
     <div>
       <h2>Try the beta</h2>
       <img class="stroke" src="img/stroke.svg" width="240" height="18" alt="">
-      <p class="lead">Slide UI is free, for Retail and WoW Forever. It is still being tested, so expect a mistake here and there. If you find one, <a href="https://github.com/wrecks-code/slide/issues">report it on GitHub</a>.</p>
-      <a class="button" href="download/SlideUI-beta.zip" download>Download the beta</a>
+      <p class="lead">Free, for Retail and WoW Forever. If something goes wrong, <a href="https://github.com/wrecks-code/slide/issues">tell us on GitHub</a>.</p>
+      <a class="button" href="download/SlideUI-beta.zip" download><svg aria-hidden="true"><use href="#i-get"/></svg>Download Slide UI</a>
       <p class="get__file"><!-- beta --></p>
-      <p class="get__file">Open source under the GPL-3.0: <a href="https://github.com/wrecks-code/slide/tree/main/ui">see the code</a></p>
+      <ol>
+        <li><h3>Unzip it into your addons</h3><p><code>World of Warcraft/<wbr>_retail_/<wbr>Interface/<wbr>AddOns</code>, for WoW Forever <code>_forever_</code> in place of <code>_retail_</code>.<!-- former --></p></li>
+        <li><h3>Log in and click once</h3><p>It sets everything up and switches your other addons off. <code>/slide test off</code> brings them back.</p></li>
+      </ol>
     </div>
-    <ol>
-      <li><h3>Unzip it</h3><p>You get the folder SlideUI.<!-- former --></p></li>
-      <li><h3>Move it to your addons</h3><p>Into <code>World of Warcraft/<wbr>_retail_/<wbr>Interface/<wbr>AddOns</code>. For WoW Forever it is <code>_forever_</code> in place of <code>_retail_</code>.</p></li>
-      <li><h3>Start the game and log in</h3><p>One window asks, one click sets everything up. If you don’t like it, type <code>/slide test off</code> and your other addons are back.</p></li>
-    </ol>
+    <img src="img/setup.webp" width="1536" height="1526" loading="lazy" alt="The window of the first login: which addons are switched off, the layout, the size of the screen, how many alerts you want, and one large button, Set up and play">
   </section>
 </main>
 

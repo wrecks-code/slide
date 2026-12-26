@@ -1,6 +1,7 @@
 """Cuts the parts out of the pictures of all scenes and writes index.html. Run after changing SCENES or page.html.
 The version and size of the download are written in by pages.sh.
 A new scene is a 2560x1440 picture tools/<key>.png and an entry in SCENES; the buttons to switch come with the second one."""
+import re
 from html import escape
 from pathlib import Path
 from PIL import Image, ImageFilter, ImageStat
@@ -9,22 +10,22 @@ ROOT = Path(__file__).parent.parent
 WIDTH, HEIGHT = 2560, 1440
 # key: (part of the picture), growth, (middle once grown), side of the text, name, text
 ARENA = {
-    "plate": ((690, 160, 1215, 392), 2.4, (960, 430), "right", "Nameplates",
-              "One look at an enemy is enough: the big cooldown on top, the cast to kick, then slows and your own debuffs. The cross marks a healer. The number is the one your macros use."),
-    "team": ((370, 466, 840, 746), 2, (600, 640), "right", "Party frames",
+    "plate": ((853, 348, 1373, 548), 2.4, (960, 430), "right", "Nameplates",
+             "One look at an enemy is enough: its big cooldowns on top, your own debuffs below, and the cast to kick when there is one. The number is the one your macros use."),
+    "team": ((370, 466, 900, 746), 2, (620, 640), "right", "Party frames",
              "You first, then your healer, or any order you like. Trinkets count down on the left, running cooldowns on the right."),
-    "enemies": ((1715, 470, 2260, 745), 2, (1900, 640), "left", "Arena frames",
-                "Their healer is always the same number, in every arena, so your macros hit the right one. The icons on the left count down diminishing returns."),
-    "mates": ((1965, 885, 2105, 1065), 3.8, (1500, 760), "right", "Your team in the world",
-              "No health bars over your own team. Class, mark and a cross for the healer are enough to find them, the rest is on the party frames."),
+    "enemies": ((1590, 470, 2340, 745), 2, (1720, 640), "left", "Arena frames",
+             "Their healer is always the same number, in every arena, so your macros hit the right one. The icons on the left count down diminishing returns."),
+    "mates": ((1765, 1010, 1935, 1240), 3, (1500, 760), "right", "Your team in the world",
+             "No health bars over your own team. Class, mark and a cross for the healer are enough to find them, the rest is on the party frames."),
     "running": ((1206, 1038, 1354, 1120), 4, (1280, 960), "right", "My cooldowns",
                 "How long your burst still lasts, right where you look. When it is over, the icon is gone."),
     "bars": ((980, 1138, 1580, 1370), 2, (1280, 1130), "right", "Action bars",
              "Charges are small lines, a sign on each macro tells who it is for, and the keys can hide until the mouse is there."),
-    "match": ((1195, 22, 1375, 145), 3.5, (1280, 250), "right", "Arena info",
-              "Round and wins, dampening, and the time until Shadow Sight. No window to open for it."),
-    "buffs": ((1950, 22, 2540, 240), 1.9, (1950, 250), "below", "Buffs and debuffs",
-              "Debuffs have a red rim and a row of their own. During a round they step back, until you point at their corner."),
+    "match": ((1075, 20, 1500, 72), 3, (1280, 250), "below", "Arena info",
+             "Rounds won and lost, dampening, and the time until Shadow Sight. No window to open for it."),
+    "buffs": ((1945, 18, 2545, 385), 1.7, (1950, 350), "below", "Buffs and debuffs",
+             "Debuffs have a red rim and a row of their own. During a round they step back, until you point at their corner."),
     "clock": ((22, 20, 330, 68), 3, (500, 110), "below", "FPS and time",
               "Queue times join this line while you wait, so you can close the window."),
 }
@@ -146,6 +147,12 @@ def companion():
     return f'<img class="companion__picture" src="img/companion.webp" width="{width}" height="{height}" loading="lazy" alt="Slide Companion on a phone: Solo Shuffle popped, with the seconds left to accept">'
 
 
+def sign():
+    """The sign for the bar at the top. Its slide is a part of its own, so it can be pulled again."""
+    triangle, slide = re.findall(r'<path d="([^"]+)" fill="#', (ROOT / "img/sign.svg").read_text())
+    return f'<path d="{triangle}"/><path class="lane" d="{slide}"/>'
+
+
 scenes, buttons = [], []
 for number, (scene, (label, alt, parts)) in enumerate(SCENES.items()):
     picture = Image.open(ROOT / f"tools/{scene}.png").convert("RGB")
@@ -156,7 +163,7 @@ for number, (scene, (label, alt, parts)) in enumerate(SCENES.items()):
     scenes.append(f"""        <ul class="scene" id="scene-{scene}"{" hidden" if number else ""}>
 {items}
         </ul>""")
-    buttons.append(f'<button aria-pressed="{"false" if number else "true"}" data-scene="scene-{scene}">{escape(label)}</button>')
+    buttons.append(f'<button type="button" aria-pressed="{"false" if number else "true"}" data-scene="scene-{scene}">{escape(label)}</button>')
 
 arena = Image.open(ROOT / "tools/arena.png").convert("RGB")
 arena.save(ROOT / "img/arena.webp", quality=82, method=6)
@@ -167,7 +174,7 @@ page = (ROOT / "tools/page.html").read_text()
 for mark, text in {
     "scenes": "\n".join(scenes),
     "switch": f'<div class="scenes" role="group" aria-label="Scene">{"".join(buttons)}</div>' if len(buttons) > 1 else "",
-    "buttons": desk(arena), "alt": escape(SCENES["arena"][1]), "companion": companion(),
+    "buttons": desk(arena), "alt": escape(SCENES["arena"][1]), "companion": companion(), "sign": sign(),
 }.items():
     page = page.replace(f"<!-- {mark} -->", text)
 (ROOT / "index.html").write_text(page)

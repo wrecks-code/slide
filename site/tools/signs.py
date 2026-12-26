@@ -1,4 +1,4 @@
-"""The signs of a fight as img/sign-*.webp, drawn by the addon itself in its simulator, with the icons Slide Replay has."""
+"""The signs of a fight for the README of the addon, ../ui/docs/sign-*.webp, drawn by the addon itself in its simulator, with the icons Slide Replay has."""
 import os, re, subprocess, tempfile
 from io import BytesIO
 from pathlib import Path
@@ -48,4 +48,4 @@ with tempfile.TemporaryDirectory() as work:
         part = drawing.replace('width="2560" height="1440">', f'width="{WIDE * 2}" height="{HIGH * 2}" viewBox="{x - WIDE / 2} {y - HIGH / 2} {WIDE} {HIGH}">', 1)
         (work / f"{name}.svg").write_text(part)
         subprocess.run(["rsvg-convert", work / f"{name}.svg", "-o", work / f"{name}.png"], check=True)
-        Image.open(work / f"{name}.png").save(ROOT / f"img/sign-{name}.webp", quality=90, method=6)
+        Image.open(work / f"{name}.png").save(ADDON / f"docs/sign-{name}.webp", quality=90, method=6)

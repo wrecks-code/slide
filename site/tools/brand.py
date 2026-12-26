@@ -35,7 +35,7 @@ def mixed(amount, *colours):
 
 def save(colour, cover, name):
     picture = Image.fromarray(numpy.dstack([colour, cover * 255]).clip(0, 255).astype(numpy.uint8), "RGBA")
-    for width, ending in ((1600, ""), (800, "-small")):
+    for width, ending in ((1600, ""),):
         picture.resize((width, round(picture.height * width / picture.width)), Image.LANCZOS).save(ROOT / f"img/{name}{ending}.webp", quality=84, method=6)
 
 
@@ -95,9 +95,6 @@ with TemporaryDirectory() as folder:
     save(triangle(cover), cover, "triangle")
     save(*slide(draw(brand["SLIDE"]), brand["slide"]), "slide")
 
-    # the wide stroke the spells are seen through
-    wide = brand["stroke"](lambda t: (3 + 250 * t, 27 + 3 * numpy.sin(numpy.pi * t * 1.15)), 44, 21, bristles=34, fray=0.13, rough=0.5, slits=9, foot=1.04, head=0.012, slant=0.01, dry=0.34)
-    (ROOT / "img/spells.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 58" preserveAspectRatio="none"><path d="{brand["path"](wide)}"/></svg>\n')
     # what uncovers a stroke while it is painted: closed as far as the stroke is long, then the bristles in front
     dice = numpy.random.default_rng(8)
     ends = [(place / 110 * 100, 112 + 17 * numpy.sin(place / 6.1) + 20 * reach) for place, reach in enumerate(dice.random(111))]

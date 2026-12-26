@@ -9,11 +9,11 @@ from places import folder
 ROOT = Path(__file__).parent.parent
 FONT = folder() / "Manrope.ttf"
 WIDTH, HEIGHT, RATE = 2560, 1440, 60
-# where a name begins and ends, middle of its line, a row of the bar above the letters
-SLOTS = [(447, 562, 510, 490), (475, 592, 607, 590), (447, 562, 710, 690), (1886, 2000, 505, 489), (1860, 1972, 610, 591), (1860, 1972, 710, 690)]
+# where a name begins and ends, middle of its line, a row of the bar without letters or marks
+SLOTS = [(447, 562, 510, 531), (475, 592, 607, 590), (447, 562, 710, 731), (1886, 2002, 505, 489), (1860, 2002, 610, 591), (1860, 2002, 710, 690)]
 # a Solo Shuffle mixes the teams, so every round has its own order
 CLIP = ("Thornwick", "Calmira", "Grimvar", "Lumenna", "Vexhollow", "Rimeheart")
-STILL = ("Thornwick", "Calmira", "Rimeheart", "Lumenna", "Grimvar", "Vexhollow")
+STILL = CLIP
 font = ImageFont.truetype(str(FONT), 21)
 
 
