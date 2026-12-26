@@ -4,14 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Slide UI, a World of Warcraft interface built for arenas</title>
-<meta name="description" content="One addon for frames, nameplates, action bars, bags, map and alerts in World of Warcraft. Free and open source, in beta for Retail and WoW Forever.">
-<meta name="theme-color" content="#f3f4f4">
+<meta name="description" content="One addon for frames, nameplates, action bars, bags, map and alerts in World of Warcraft. Free and open source, a beta for Retail and an alpha for WoW Forever.">
+<meta name="theme-color" content="#dadde2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1d21" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://wrecks-code.github.io/slide/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Slide">
 <meta property="og:url" content="https://wrecks-code.github.io/slide/">
 <meta property="og:title" content="Slide UI for World of Warcraft">
-<meta property="og:description" content="A World of Warcraft interface built for arenas. One addon, free and open source, in beta for Retail and WoW Forever.">
+<meta property="og:description" content="A World of Warcraft interface built for arenas. One addon, free and open source, a beta for Retail and an alpha for WoW Forever.">
 <meta property="og:image" content="https://wrecks-code.github.io/slide/img/card.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -21,7 +22,7 @@
 <link rel="apple-touch-icon" href="img/touch.png">
 <link rel="preload" href="fonts/archivo-expanded.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<script>if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.className = "moving"</script>
+<script>if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.className = "moving"; try { document.documentElement.dataset.theme = localStorage.theme || "" } catch {}</script>
 <link rel="stylesheet" href="style.css">
 <script src="script.js" defer></script>
 </head>
@@ -34,6 +35,7 @@
     <a href="#companion" data-near="companion">Companion</a>
   </nav>
   <a class="bar__github" href="https://github.com/wrecks-code/slide">GitHub</a>
+  <button class="bar__theme only-script" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2.2v15.6a7.8 7.8 0 0 1 0-15.6Z" fill-rule="evenodd"/></svg></button>
 </header>
 
 <main>
@@ -43,7 +45,7 @@
         <h1>An interface for World&nbsp;of&nbsp;Warcraft, built for arenas</h1>
         <p>Slide UI is one addon for your frames, nameplates, action bars, bags, map and alerts. It is free and open source.</p>
         <a class="button" href="https://github.com/wrecks-code/slide/releases/latest/download/SlideUI.zip">Download Slide UI</a>
-        <p class="label__file"><!-- beta --> Beta, for Retail and WoW Forever. <a href="#get">How to install it</a></p>
+        <p class="label__file"><!-- beta --> Beta for Retail, alpha for WoW&nbsp;Forever. <a href="#get">How&nbsp;to&nbsp;install&nbsp;it</a></p>
       </div>
       <img class="screen__picture" src="img/arena.webp" srcset="img/arena-small.webp 1600w, img/arena.webp 2560w" sizes="100vw" width="2560" height="1440" alt="<!-- alt -->">
       <video class="screen__video" muted loop playsinline preload="none" poster="img/arena-first.webp" width="1920" height="1080" aria-hidden="true"><source src="img/arena.webm" type="video/webm"><source src="img/arena.mp4" type="video/mp4"></video>
@@ -84,7 +86,7 @@
       <div><dt>Bags, bank, auction house</dt><dd>In the same look. Grey items are sold and your gear is repaired at every merchant.</dd></div>
       <div><dt>Map, chat, tooltip, damage meter</dt><dd>They step back during a round and return after it.</dd></div>
       <div><dt>Macros</dt><dd>Pick a spell and who it is for, then drag the finished macro onto a bar.</dd></div>
-      <div><dt>Only in WoW Forever</dt><dd>Threat, raid frames for 40, missing buffs and food before a fight, and what your trainer teaches next. This part is a first test version.</dd></div>
+      <div><dt>Only in WoW Forever</dt><dd>Threat, raid frames for 40, missing buffs and food before a fight, and what your trainer teaches next. An alpha: it has hardly been played yet.</dd></div>
     </dl>
   </section>
 

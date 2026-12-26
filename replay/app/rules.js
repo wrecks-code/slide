@@ -28,6 +28,15 @@ const spec = id => (SPECS[id] || ["Spec " + id, ""]).join(" ");
 /* A session ends with a break of an hour, so there can be several a day, and one can run past midnight. */
 const BREAK = 3600, sessions = new Map();
 const session = s => sessions.get(s);
+/* Your characters by name. The realm joins it where two share one; a renamed character goes by its latest name. */
+let owners = new Map();
+const owner = m => owners.get(m.me) || m.mine.name;
+function learnOwners() {
+  const latest = [...Map.groupBy(all, m => m.me)].map(([id, [m]]) => [id, m.mine]);
+  owners = new Map(latest.map(([id, p]) => [id, latest.filter(([, o]) => o.name === p.name).length > 1 && p.realm ? `${p.name}, ${p.realm}` : p.name]));
+}
+/* What belongs together: one sitting with one character in one spec, so ratings and scores of two never mix. */
+const sittings = ms => [...Map.groupBy(ms, m => `${session(m.start)} ${m.me} ${m.mine.spec}`).values()];
 function findSessions(matches) {
   let from, until = -Infinity;
   for (const m of [...matches].sort((a, b) => a.start - b.start)) { if (m.start - until > BREAK) from = m.start; until = m.start + m.duration; for (const part of [m, ...m.rounds || []]) sessions.set(part.start, from); }

@@ -69,13 +69,13 @@ The same folder runs in both games and notices which one it is in. In WoW Foreve
 | **PvP in the world** | Your frame says PvP while others may attack you, and players nearby are announced. |
 | **Your class** | Combo points of the target, a reminder for a missing pet, keys in the bags, the experience bar always visible. |
 
-This part is a first test version, checked outside the game only.
+WoW Forever is an alpha: it has hardly been played there yet. Retail is a beta, played in many arenas.
 
 ## Install
 
 <img src="docs/setup.webp" width="420" align="right" alt="The window of the first login: how the action bars stand, when the interface fades, how many alerts you get, and one large button, Set up and play">
 
-1. [Download the beta](https://github.com/wrecks-code/slide/releases/latest/download/SlideUI.zip) and unzip it.
+1. [Download SlideUI.zip](https://github.com/wrecks-code/slide/releases/latest/download/SlideUI.zip) and unzip it.
 2. Move the folder `SlideUI` into `World of Warcraft/_retail_/Interface/AddOns`. For WoW Forever it is `_forever_` in place of `_retail_`.
 3. Start WoW and log in. One window asks, one click sets everything up and switches your other addons off.
 

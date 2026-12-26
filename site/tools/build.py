@@ -81,18 +81,21 @@ def part(picture, scene, key, box, growth, middle, side, name, text):
 
 
 def card(picture):
-    """What a link to the page shows in Discord and the like: the same as its first view, the arena and the name in the empty corner."""
+    """What a link to the page shows in Discord and the like: the same as its first view, the arena, and the name in the corner that fades into the page."""
     from subprocess import run
     from tempfile import TemporaryDirectory
     with TemporaryDirectory() as folder:
         folder = Path(folder)
         picture.resize((1200, 675), Image.LANCZOS).crop((0, 0, 1200, 630)).save(folder / "arena.png")
-        name = (ROOT / "../brand/name-ui-on-light.svg").read_text()
+        name = (ROOT / "../brand/name-ui.svg").read_text()
         name = name[name.index("<svg"):].replace("<svg", '<svg x="40" y="398"', 1)
         name = re.sub(r' width="[^"]*"| height="[^"]*"', "", name[:name.index(">")]).replace("<svg", '<svg width="283" height="78"', 1) + name[name.index(">"):]
         (folder / "card.svg").write_text(f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630">
-<image width="1200" height="630" xlink:href="arena.png"/><rect y="370" width="450" height="260" fill="#f3f4f4"/>{name}
-<g font-family="Manrope" fill="#0e0f13" font-size="30" font-weight="600"><text x="46" y="530">An interface for World of</text><text x="46" y="570">Warcraft, built for arenas</text></g></svg>""")
+<defs><linearGradient id="up" x1="0" y1="1" x2="0" y2="0"><stop offset="0.6" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="on"><stop offset="0.72" stop-color="#1c1d21"/><stop offset="1" stop-color="#1c1d21" stop-opacity="0"/></linearGradient>
+<mask id="fade"><rect y="300" width="560" height="330" fill="url(#up)"/></mask></defs>
+<image width="1200" height="630" xlink:href="arena.png"/><rect y="300" width="560" height="330" fill="url(#on)" mask="url(#fade)"/>{name}
+<g font-family="Manrope" fill="#e4e6eb" font-size="30" font-weight="600"><text x="46" y="530">An interface for World of</text><text x="46" y="570">Warcraft, built for arenas</text></g></svg>""")
         run(["rsvg-convert", folder / "card.svg", "-o", folder / "card.png"], check=True)
         Image.open(folder / "card.png").convert("RGB").save(ROOT / "img/card.jpg", quality=88)
 

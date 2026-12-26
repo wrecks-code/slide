@@ -25,7 +25,7 @@
 
 Each works without the others. Together they know of each other: Slide UI has the switches of Slide Replay in its settings, and Slide Replay brings the numbers of the best players into Slide UI.
 
-Slide UI is a beta. All of it is free and stays free.
+Slide UI is a beta for Retail, played in many arenas, and an alpha for WoW Forever, where it has hardly been played yet. All of it is free and stays free.
 
 ## What is where
 

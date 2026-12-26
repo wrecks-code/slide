@@ -2,6 +2,7 @@
 local _, ns = ...
 local readable = ns.readable
 local EYES, EYES_AFTER = 34709, 93 -- seconds from the start of a round
+local DAMPENING = 110310
 local updates = {}
 
 function ns.updateMiddle()
@@ -330,13 +331,17 @@ local function startTop()
         fields[i] = newField(row, i)
         fields[i]:SetPoint("CENTER", (i - 3.5) * STEP, 0)
     end
-    local percent = ns.text(panel, 16, "text", "OUTLINE")
-    percent:SetPoint("CENTER", panel, "LEFT", WING / 2, 0)
-    local eyes = ns.flatIcon(panel, 18)
-    eyes:SetPoint("LEFT", panel, "RIGHT", 12 - WING, 0)
-    eyes.cooldown:Hide()
-    eyes.art:SetTexture(C_Spell.GetSpellTexture(EYES))
-    local clock = ns.text(panel, 16, "text", "OUTLINE")
+    local function newPart(spell)
+        local icon = ns.flatIcon(panel, 18)
+        icon.cooldown:Hide()
+        icon.art:SetTexture(C_Spell.GetSpellTexture(spell))
+        return icon, ns.text(panel, 16, "text", "OUTLINE")
+    end
+    local weak, percent = newPart(DAMPENING)
+    percent:SetPoint("RIGHT", panel, "LEFT", WING - 12, 0)
+    weak:SetPoint("RIGHT", percent, "LEFT", -5, 0)
+    local eyes, clock = newPart(EYES)
+    eyes:SetPoint("LEFT", panel, "RIGHT", 11 - WING, 0) -- beside a number, which is narrower than the sign on the other side
     clock:SetPoint("LEFT", eyes, "RIGHT", 5, 0)
 
     local began, last, old -- last: the dampening just shown, old: that of the round before, until the game has a new one
@@ -416,6 +421,7 @@ local function startTop()
         panel:SetWidth(math.max(before + after + (rounds and ROUNDS or 0), 1))
         panel:SetPoint("LEFT", anchor.body, "CENTER", rounds and -ROUNDS / 2 - before or -(before + after) / 2, 0)
         row:SetShown(rounds)
+        weak:SetShown(less)
         percent:SetShown(less)
         if less then
             percent:SetText(damp .. "%")

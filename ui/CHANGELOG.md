@@ -1,5 +1,9 @@
 # What is new in Slide UI
 
+## Next version
+
+- **The line with the rounds** has an icon in front of the dampening, as the time until Shadow Sight has one. Both stand equally far from the rounds, which stay in the middle.
+
 ## 0.7.0
 
 The first version under this name.
