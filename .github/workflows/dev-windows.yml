@@ -1,0 +1,56 @@
+name: Dev Windows
+on:
+  push:
+    branches: [slide-replay-windows]
+jobs:
+  look:
+    strategy:
+      fail-fast: false
+      matrix: {os: [windows-2022, windows-2025]}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Look around
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          [Environment]::OSVersion.Version.ToString()
+          "session $((Get-Process -Id $PID).SessionId)"; query session
+          Get-CimInstance Win32_VideoController | Format-List Name, DriverVersion, CurrentHorizontalResolution, CurrentVerticalResolution
+          Get-CimInstance Win32_SoundDevice | Format-List Name, Status
+          Get-Service Audiosrv, AudioEndpointBuilder | Format-Table Name, Status, StartType
+          Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\Include" | Select-Object Name
+          whoami /groups | Select-String "Mandatory"
+      - name: ffmpeg
+        shell: pwsh
+        run: |
+          curl.exe -fsSL https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-full_build-shared.7z -o ff.7z
+          if (-not $?) { curl.exe -sSL https://api.github.com/repos/GyanD/codexffmpeg/releases/latest | Select-String browser_download }
+          7z x ff.7z -off | Select-Object -Last 3
+          Get-ChildItem -Recurse ff -Include *.exe, *.dll | Format-Table Name, Length
+          $bin = (Get-ChildItem -Recurse ff -Filter ffmpeg.exe).Directory.FullName
+          "$bin" >> $env:GITHUB_PATH
+      - name: Capture
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"; $PSNativeCommandUseErrorActionPreference = $false
+          Start-Process notepad; Start-Sleep 2
+          $f = "-hide_banner", "-y"
+          ffmpeg @f -v verbose -init_hw_device d3d11va -filter_complex "gfxcapture=monitor_idx=0,hwdownload,format=bgra,format=yuv420p" -t 3 -c:v libx264 -preset ultrafast wgc.mkv 2>&1 | Select-Object -Last 50
+          "---- dda"
+          ffmpeg @f -v verbose -filter_complex "ddagrab,hwdownload,format=bgra,format=yuv420p" -t 3 -c:v libx264 -preset ultrafast dda.mkv 2>&1 | Select-Object -Last 40
+          "---- window"
+          ffmpeg @f -v verbose -filter_complex "gfxcapture=window_exe=(?i)notepad:max_framerate=60,hwdownload,format=bgra,format=yuv420p" -t 3 -c:v libx264 -preset ultrafast win.mkv 2>&1 | Select-Object -Last 40
+          ffmpeg @f -i wgc.mkv -frames:v 1 wgc.png; ffmpeg @f -i dda.mkv -frames:v 1 dda.png; ffmpeg @f -i win.mkv -frames:v 1 win.png
+      - name: Sound
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = "Continue"
+          Start-Service Audiosrv; Get-Service Audiosrv, AudioEndpointBuilder | Format-Table Name, Status
+          Get-CimInstance Win32_SoundDevice | Format-List Name, Status
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: "look-${{ matrix.os }}", path: "*.png"}
