@@ -487,6 +487,8 @@ def installed(root):
 
 
 def main():
+    if os.name != "nt":
+        return print("ok only on Windows")
     groups = {"recorder": recorder, "system": system, "installed": installed}
     kept = Path(os.environ["KEEP"]) if os.environ.get("KEEP") else None
     for name in sys.argv[1:] or groups:

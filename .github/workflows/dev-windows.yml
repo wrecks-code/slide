@@ -58,6 +58,7 @@ jobs:
         with: {name: kept-build, path: kept}
   try:
     needs: build
+    if: always()
     strategy:
       fail-fast: false
       matrix: {os: [windows-2022, windows-2025]}

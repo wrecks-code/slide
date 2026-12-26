@@ -63,6 +63,9 @@ exec {shutil.which("ffmpeg")} "$@"
 }
 
 if WINDOWS:
+    # A file that is being replaced can't be read for a moment. The app waits for that, and so do the checks.
+    sys.path.insert(0, str(HERE.parent / "windows"))
+    import system  # noqa: F401
     TOOLS = {"all": (), "no recorder": ("slide-capture",), "few": ("deep-filter",)}
     # The same as scripts of Python, because Windows has no others that can be stopped like a program.
     STAND_INS = {
@@ -106,6 +109,8 @@ def on_windows(app):
 
     def start(process, asked, **more):
         script = tools / f"{Path(asked[0]).stem}.py" if isinstance(asked, list) else tools
+        if isinstance(asked, list) and Path(asked[0]).stem in STAND_INS and not script.is_file():
+            raise FileNotFoundError(asked[0])
         begin(process, [sys.executable, str(script), *asked[1:]] if script.is_file() else asked, **more)
 
     def tell(_, text):
