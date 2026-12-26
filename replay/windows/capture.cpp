@@ -506,13 +506,8 @@ public:
         size = {std::max(size.Width, 1), std::max(size.Height, 1)};
         pool = Direct3D11CaptureFramePool::CreateFreeThreaded(device, FORM, 3, size);
         session = pool.CreateCaptureSession(item);
-        if (borderless()) try {
-            // Without asking for it first, Windows leaves the border and says nothing.
-            GraphicsCaptureAccess::RequestAccessAsync(GraphicsCaptureAccessKind::Borderless).get();
-            session.IsBorderRequired(false);
-        } catch (const winrt::hresult_error& error) {
-            fprintf(stderr, "slide-capture: with a yellow border (0x%08lX)\n", (unsigned long)error.code().value);
-        }
+        if (borderless()) session.IsBorderRequired(false);
+        else fprintf(stderr, "slide-capture: with a yellow border\n");
         session.StartCapture();
     }
 
@@ -520,9 +515,19 @@ public:
         try { session.Close(); pool.Close(); } catch (const winrt::hresult_error&) {}
     }
 
-    // Before Windows 11 there is always a yellow border around what is recorded.
+    // Before Windows 11 there is always a yellow border around what is recorded. From then on Windows leaves it out for those who ask first,
+    // unless its settings say no (Privacy, Screenshot borders).
     static bool borderless() {
-        return winrt::Windows::Foundation::Metadata::ApiInformation::IsPropertyPresent(L"Windows.Graphics.Capture.GraphicsCaptureSession", L"IsBorderRequired");
+        static const bool allowed = [] {
+            if (!winrt::Windows::Foundation::Metadata::ApiInformation::IsPropertyPresent(L"Windows.Graphics.Capture.GraphicsCaptureSession", L"IsBorderRequired")) return false;
+            try {
+                auto answer = GraphicsCaptureAccess::RequestAccessAsync(GraphicsCaptureAccessKind::Borderless).get();
+                return answer == winrt::Windows::Security::Authorization::AppCapabilityAccess::AppCapabilityAccessStatus::Allowed;
+            } catch (const winrt::hresult_error&) {
+                return false;
+            }
+        }();
+        return allowed;
     }
 
     ID3D11Texture2D* look(Size& area) override {

@@ -45,6 +45,16 @@ jobs:
       - name: Scenarios
         if: always()
         run: python replay/tools/test_recorder.py
+      - name: Border
+        if: always()
+        run: |
+          $store = "SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\graphicsCaptureWithoutBorder"
+          foreach ($root in "HKLM:", "HKCU:") { "== $root"; Get-Item "$root\$store" -ErrorAction SilentlyContinue | Format-List; Get-ChildItem -Recurse "$root\$store" -ErrorAction SilentlyContinue | Format-List }
+          slide-capture list
+          foreach ($path in "HKCU:\$store", "HKCU:\$store\NonPackaged") { New-Item -Force $path | Out-Null; Set-ItemProperty $path Value Allow }
+          slide-capture list
+          Set-ItemProperty "HKLM:\$store" Value Allow -ErrorAction Continue
+          slide-capture list
       - name: Recorder
         if: always()
         env: {SOUND: 1, KEEP: kept}

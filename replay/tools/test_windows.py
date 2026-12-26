@@ -212,7 +212,10 @@ def recorder(root):
             raw = ffmpeg("-f", "gdigrab", "-i", "desktop", "-frames:v", "1", "-vf", "format=rgb24", "-f", "rawvideo", "-")
             yellow.append(sum(r > 200 and g > 170 and b < 90 for r, g, b in zip(raw[::3], raw[1::3], raw[2::3])))
         file, picture = record("window", 6, meanwhile=border)
-        check("window: no yellow border around it", yellow, lambda count: count[0] < 1000)
+        if json.loads(listed.stdout)["borderless"]:
+            check("window: no yellow border around it", yellow, lambda count: count[0] < 1000)
+        else:
+            print("    Windows doesn't allow it without a yellow border here:", yellow)
         if picture:
             print("   ", picture)
             check("window: colours are marked for players", (picture.get("color_space"), picture.get("color_range")), ("bt709", "tv"))
