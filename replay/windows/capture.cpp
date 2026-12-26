@@ -28,6 +28,7 @@
 #include <winrt/Windows.Foundation.Metadata.h>
 #include <winrt/Windows.Graphics.Capture.h>
 #include <winrt/Windows.Graphics.DirectX.Direct3D11.h>
+#include <winrt/Windows.Security.Authorization.AppCapabilityAccess.h>
 #include <algorithm>
 #include <atomic>
 #include <condition_variable>
@@ -505,7 +506,13 @@ public:
         size = {std::max(size.Width, 1), std::max(size.Height, 1)};
         pool = Direct3D11CaptureFramePool::CreateFreeThreaded(device, FORM, 3, size);
         session = pool.CreateCaptureSession(item);
-        if (borderless()) try { session.IsBorderRequired(false); } catch (const winrt::hresult_error&) {}
+        if (borderless()) try {
+            // Without asking for it first, Windows leaves the border and says nothing.
+            GraphicsCaptureAccess::RequestAccessAsync(GraphicsCaptureAccessKind::Borderless).get();
+            session.IsBorderRequired(false);
+        } catch (const winrt::hresult_error& error) {
+            fprintf(stderr, "slide-capture: with a yellow border (0x%08lX)\n", (unsigned long)error.code().value);
+        }
         session.StartCapture();
     }
 
