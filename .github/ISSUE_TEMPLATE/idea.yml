@@ -1,0 +1,18 @@
+name: Suggest something
+description: Something is missing or could be better.
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: part
+    attributes:
+      label: For which part?
+      options: [Slide UI in Retail, Slide UI in WoW Forever, Slide UI in both games, Slide Replay, Slide Companion]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What do you miss?
+      description: Tell when you would need it. Everything you write here is public.
+    validations:
+      required: true

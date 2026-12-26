@@ -1,0 +1,79 @@
+# Slide: names, sign, colours
+
+The one place that decides how Slide looks and what it is called. The folders beside it take their files from here.
+
+## Names
+
+| What | Name | Technical |
+|---|---|---|
+| The interface for World of Warcraft | **Slide UI** (WoW Forever: Slide UI Forever) | addon folder `SlideUI`, in `ui/` |
+| The app on the PC that records arenas and shows what to improve | **Slide Replay** | command, service, desktop file and data folder `slide-replay`, in `replay/` |
+| The small addon the app needs from people without Slide UI | **Slide Replay** | addon folder `SlideReplay`, in `replay/addon/` |
+| The app on the phone that rings when a queue is ready | **Slide Companion** | in `replay/phone/`; under the icon only "Slide" |
+| All of it | **Slide** | |
+
+"Slide" alone only where it is clear what is meant. Never "SlideUI" or "Slide-UI" in a text.
+
+### What the projects share
+
+Both sides rely on these, so nobody changes one alone. Until 0.6 Slide UI was Gatefall UI, and Slide Replay was Kill Window.
+
+| Old | New |
+|---|---|
+| Addon `GatefallUI` | `SlideUI` |
+| Its globals and frames `Gatefall…`, `GatefallUI…` | `SlideUI…` (`GatefallWindow` becomes `SlideUIWindow`): the whole prefix, since "Slide" alone is too common for a global name |
+| Saved: `GatefallSettings`, `GatefallProfiles`, `GatefallStock`, `GatefallUIOptions`, `GatefallUIDB` | `SlideUISettings`, `SlideUIProfiles`, `SlideUIStock`, `SlideUIOptions`, `SlideUIDB` |
+| Addon and global `GatefallBuilds`, written by the app once a day, read by Slide UI | `SlideBuilds`, both |
+| Addon `KillWindowCompanion` | `SlideReplay` |
+| Global `KillWindowCompanion` | `SlideReplay` |
+| Saved: `KillWindowCompanionDB`, `KillWindowCompanionOptions` | `SlideReplayDB`, `SlideReplayOptions` |
+| `Companion.lua`, the same file in both addons | `Replay.lua`, still the same file in both, a check compares them |
+| `/gf`, `/gatefall` | `/slide`. The old ones keep working and are not mentioned |
+| `/kwc`, `/killwindow` | `/slidereplay`. The old ones keep working and are not mentioned |
+| `kill-window`, `KILL_WINDOW_…`, `~/.local/share/kill-window` | `slide-replay`, `SLIDE_REPLAY_…`, `~/.local/share/slide-replay` |
+| Page `/kill-window` | `/slide-replay`, the old address leads there. Port 47810 stays |
+| `wrecks-code.github.io/gatefall-ui/` | `wrecks-code.github.io/slide/`, the old address leads there |
+| `wrecks-code/gatefall-ui-issues` | The issues of `wrecks-code/slide` |
+
+Old names only stay where old settings and data are taken over.
+
+## Sign
+
+A white triangle, and in front of it a blue slide painted with one pull of the brush: steep at the top, running out at the foot, where the bristles fray. **It is one drawing for every size and every product.** No second version, no other number of triangles, no other angle.
+
+| File | For |
+|---|---|
+| `sign.svg` | On dark, the usual one |
+| `sign-on-light.svg` | On light |
+| `sign-white.svg`, `sign-black.svg` | Where only one colour is possible |
+| `app.svg`, `app-full.svg` | Icon of an app, with corners and without (for systems that cut it themselves) |
+| `name….svg` | Sign with the name, letters as shapes. Each also `-on-light` |
+| `stroke.svg` | The stroke alone |
+| `sign-watercolour.svg` | A picture for a poster or a page header, never the logo |
+
+`make.py` draws all of them. Leave a quarter of its width free around the sign. No glow, no shadow, no gradient, no frame.
+
+## Colours
+
+| Name | Colour | For |
+|---|---|---|
+| Blue | `#2f6bff` | The slide, buttons, what is on or chosen. White text on it has a contrast of 4 |
+| Light blue | `#7fa6ff` | Blue text, thin lines and links on dark, hover: the blue itself is too dark there |
+| Pale blue | `#a9c4ff` | The brightest step, focus rings |
+| Deep blue | `#14296b` | Quiet areas behind something blue |
+| White | `#f1f3f7` | The triangle, text |
+| Soft | `#a9afba` | Second text |
+| Paper, raised, edge | `#0e0f13`, `#1b1d22`, `#30343c` | Backs and rims |
+
+Orange stays the enemy, gold stays "low" and "help". Neither is ever decoration. Nothing is told by colour alone.
+
+## Type
+
+- **Archivo, expanded, 800** (`archivo-expanded.woff2`, free licence): the name, and the big headings of the website. Nothing else.
+- **Manrope**: everything else.
+
+## How it feels
+
+Flat, dark, calm, much space; and then one thing painted by hand. That contrast is the look. So the stroke or the big sign shows **once per view**: under the main heading, behind the page you are on, in the window of the first start. Never as a pattern, never on every button, and never on what is on the screen in a fight: there it stays as flat and quiet as it is.
+
+The sign takes up the idea of a painted blue slide in front of triangles. It is drawn from scratch: no covers, no lettering and no names of others anywhere near it.

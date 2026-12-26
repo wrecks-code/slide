@@ -1,0 +1,67 @@
+## Interface: 120107, 16001
+## Title: Slide UI
+## Notes: The whole interface in one quiet, flat look: nameplates, frames, bars, bags, map and arena helpers. /slide
+## DefaultState: enabled
+## Version: 0.7.0
+## IconTexture: Interface\AddOns\SlideUI\icon
+## AddonCompartmentFunc: SlideUI_Open
+## SavedVariables: SlideUISettings, SlideUIProfiles, SlideUIStock, SlideUIOptions, SlideUIDB
+## OptionalDeps: SlideReplay, SlideBuilds, GatefallUI, KillWindowCompanion
+
+Theme.lua
+Suite.lua
+Former.lua
+Errors.lua
+Spells.lua
+Blocks.lua
+Profiles.lua
+Reminders.lua
+Replay.lua
+App.lua
+Bars.lua
+ClassCalls.lua
+Calls.lua
+Forever.lua
+Arena.lua
+Order.lua
+Dots.lua
+Threat.lua [AllowLoadGameType camelot]
+Nameplates.lua
+Frames.lua
+Units.lua
+Resource.lua
+Middle.lua
+Sorting.lua
+Versus.lua
+Score.lua
+Raid.lua
+TrainerData.lua [AllowLoadGameType camelot]
+Learning.lua [AllowLoadGameType camelot]
+TrainerPages.lua [AllowLoadGameType camelot]
+QuestSign.lua
+Nearby.lua
+Needs.lua [AllowLoadGameType camelot]
+Experience.lua [AllowLoadGameType camelot]
+Professions.lua [AllowLoadGameType camelot]
+Talk.lua
+Everyday.lua
+Others.lua
+Join.lua
+Game.lua
+Bags.lua
+ActionBars.lua
+BarBlocks.lua
+Chat.lua
+MapData.lua
+MapDataForever.lua [AllowLoadGameType camelot]
+Map.lua
+Minimap.lua
+Tooltip.lua
+Rounds.lua
+Windows.lua
+Gear.lua
+Builds.lua
+Teleports.lua
+Owned.lua
+Auction.lua
+Settings.lua

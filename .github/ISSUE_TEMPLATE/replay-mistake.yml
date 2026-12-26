@@ -1,0 +1,45 @@
+name: "Slide Replay or Companion: report a mistake"
+description: Something in the app on the PC or on the phone looks wrong or doesn't work.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: English or German, both are fine. Everything you write here is public.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options:
+        - Recording
+        - The app on the PC
+        - A match was judged wrongly
+        - Slide Companion on the phone
+        - The installation
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, and what did you expect instead?
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Your system
+      description: Linux distribution and desktop. For Slide Companion also the phone and its browser.
+      placeholder: CachyOS, Hyprland
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: What the log says
+      description: "Run this in a terminal and copy the text: journalctl --user -u slide-replay -n 50. Names of players can be in it, delete what nobody should see."
+      render: text
+  - type: textarea
+    id: picture
+    attributes:
+      label: Picture
+      description: Drag it in here. Please cover the names of other players.

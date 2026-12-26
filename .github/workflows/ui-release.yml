@@ -1,0 +1,32 @@
+# A tag ui-v0.7.0 becomes a release with the addon as a zip. CurseForge gets it too as soon as the secret CURSEFORGE_TOKEN and the
+# variable CURSEFORGE_PROJECT (the number of the project) are set.
+name: Release of Slide UI
+
+on:
+  push:
+    tags: ["ui-v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy luajit
+          ui/tools/test.sh
+      - name: Pack
+        run: ui/tools/pack.sh "$RUNNER_TEMP/packed" "${GITHUB_REF_NAME#ui-v}"
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "Slide UI ${GITHUB_REF_NAME#ui-v}" --notes-file "$RUNNER_TEMP/packed/notes.md" "$RUNNER_TEMP"/packed/*.zip
+      - name: CurseForge
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_PROJECT: ${{ vars.CURSEFORGE_PROJECT }}
+        run: ui/tools/curseforge.sh "$RUNNER_TEMP"/packed/*.zip "$RUNNER_TEMP/packed/notes.md"

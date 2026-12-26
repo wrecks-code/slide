@@ -1,0 +1,6 @@
+## Interface: 120107, 16001
+## Title: Gatefall UI (now Slide UI)
+## Notes: Holds the old settings until Slide UI has taken them over. Can be deleted after that.
+## Version: 0.7.0
+## LoadOnDemand: 1
+## SavedVariables: GatefallSettings, GatefallProfiles, GatefallStock, GatefallUIOptions, GatefallUIDB

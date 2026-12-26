@@ -1,0 +1,1061 @@
+-- WoW Forever (FOREVER=1 CLASS=MAGE): everything switched on, alone, in a group of five and in a fight, in a dungeon and in a raid.
+local class, failed = os.getenv("CLASS"), {}
+local function is(name, a, b)
+    print(a == b and "ok" or "FAIL", "Forever " .. class .. " " .. name, a == b and "" or tostring(a) .. " ~= " .. tostring(b))
+end
+geterrorhandler = function()
+    return function(text)
+        text = tostring(text):gsub("\n.*", "")
+        if not failed[text] then
+            failed[text] = true
+            print("FAIL Forever " .. class .. ": " .. text)
+        end
+    end
+end
+Clamp = Clamp or function(value, low, high) return math.min(math.max(value, low), high) end
+C_AddOns.LoadAddOn = C_AddOns.LoadAddOn or function() end
+C_UIWidgetManager = C_UIWidgetManager or {GetTopCenterWidgetSetID = function() return 1 end, GetAllWidgetsBySetID = function() return {} end}
+UIWidgetTopCenterContainerFrame.widgetFrames = {}
+MultiBarLeft = MultiBarLeft or CreateFrame("Frame", nil, UIParent)
+BARPARTS()
+GAMEWINDOW()
+local function run(call, ...)
+    xpcall(call, geterrorhandler(), ...)
+end
+local size, raid = 0, false
+-- An event for the frames of one file: fire() only reaches Reminders.lua.
+local function send(file, event, ...)
+    for i = 1, #allobjs do
+        local frame = allobjs[i]
+        local call = frame.scripts.OnEvent
+        if call and debug.getinfo(call).source:find("/" .. file .. ".lua") then
+            run(call, frame, event, ...)
+        end
+    end
+end
+IsInGroup, IsInRaid = function() return size > 0 end, function() return raid end
+GetNumGroupMembers = function() return size > 0 and size + 1 or 0 end
+local exists = UnitExists
+function UnitExists(unit)
+    local mate = unit:match("^party(%d)$")
+    if mate then
+        return tonumber(mate) <= size
+    end
+    return exists(unit)
+end
+W.names = {player = "Me", party1 = "One", party2 = "Two", party3 = "Three", party4 = "Four", target = "Kobold"}
+W.level.party1, W.level.target, W.unitKind.target = 14, -1, "elite"
+
+local known = {}
+for _, module in ipairs(ns.modules()) do
+    known[module.key] = true
+end
+for _, key in ipairs({"calls", "match", "builds", "arena", "sorting", "join", "enemies", "recording", "phone"}) do
+    is("without " .. key, known[key], nil)
+    is(key .. " is off", ns.isOn(key), false)
+end
+is("resource only for rogues and druids", known.resource == true, class == "ROGUE" or class == "DRUID")
+SlideUISettings = {modules = {}}
+for key in pairs(known) do
+    SlideUISettings.modules[key] = key ~= "map" -- needs a window that only tests.lua builds
+end
+run(fire, "PLAYER_LOGIN")
+run(fire, "PLAYER_ENTERING_WORLD")
+local function play()
+    for _ = 1, 3 do
+        run(tick, 1)
+        for i = 1, #allobjs do
+            local frame = allobjs[i]
+            local call = frame.shown and frame.scripts.OnUpdate
+            if call and debug.getinfo(call).source:find("SlideUI") then
+                run(call, frame, 0.1)
+            end
+        end
+    end
+end
+local group = ns.frameGroups.party
+local function rows()
+    local list = {}
+    for _, block in ipairs(group.blocks) do
+        list[#list + 1] = block.unit
+    end
+    return table.concat(list, " ")
+end
+play()
+is("alone no party frames", rows(), "")
+is("the game's party frames stay alone", CompactPartyFrame == nil or CompactPartyFrame:GetParent() ~= nil, true)
+size = 4
+run(fire, "GROUP_ROSTER_UPDATE")
+play()
+is("all four mates", rows(), "party1 party2 party3 party4")
+do
+    local block = group.blocks[2]
+    is("icons of a mate in sight", block.saves.unit, "party2")
+    W.away.party2 = true tick(1)
+    is("none of one far away", block.saves.unit .. block.control.unit .. block.tend.unit .. block.free.unit, "nonenonenonenone")
+    is("the others stay", group.blocks[1].saves.unit, "party1")
+    W.away.party2 = nil tick(1)
+    is("back in sight", block.saves.unit, "party2")
+end
+is("the name alone", group.blocks[1].name.text, "One")
+is("the level in its own box", group.blocks[1].level.text.text, "14")
+is("no trinket", group.blocks[1].trinket.shown, false)
+is("everybody's power", group.blocks[3].mana.shown, true)
+W.combat, size = true, 2
+run(fire, "GROUP_ROSTER_UPDATE")
+play()
+is("nothing moves in a fight", rows(), "party1 party2 party3 party4")
+W.combat = false
+play()
+is("two are left", rows(), "party1 party2")
+W.inst = "party"
+run(fire, "PLAYER_ENTERING_WORLD")
+play()
+is("the same in dungeons", rows(), "party1 party2")
+raid = true
+W.roster = {1, 1, 3, 3, 3}
+send("Raid", "GROUP_ROSTER_UPDATE")
+play()
+is("not in a raid", rows(), "")
+local raiders = ns.frameGroups.raid
+is("a button for everybody who may come", #raiders.blocks, 40)
+local function corner(index)
+    local x, y = rect(raiders.blocks[index].click)
+    local left, top = rect(raiders.blocks[1].click)
+    return math.floor(x - left + 0.5) .. " " .. math.floor(top - y + 0.5)
+end
+is("same group beside each other", corner(2), "76 0")
+is("the next group below, the empty one takes no room", corner(3) .. ", " .. corner(5), "0 36, 152 36")
+is("a free place for who comes in a fight", corner(6), "152 0")
+is("names in the raid", raiders.blocks[4].name.text, "raid4")
+W.threat = {raid4 = 3}
+play()
+is("who is attacked", raiders.blocks[4].aggro.shown, true)
+is("who is not", raiders.blocks[3].aggro.shown, false)
+W.threat = {}
+W.combat = true
+W.roster[6] = 1
+send("Raid", "GROUP_ROSTER_UPDATE")
+play()
+is("whoever comes in a fight is drawn", raiders.blocks[6].name.text, "raid6")
+W.combat, W.roster = false, {}
+raid, size, W.inst = false, 0, nil
+run(fire, "PLAYER_ENTERING_WORLD")
+
+W.target = true
+is("far above you", ns.levelText("target"), "??+")
+W.level.target, W.unitKind.target = 9, "rare"
+is("a rare one", ns.levelText("target"), "9R")
+run(fire, "PLAYER_TARGET_CHANGED")
+play()
+
+-- The preview shows sample raiders, and none of them stays.
+do
+    local function raiders()
+        local n = 0
+        for _, block in ipairs(ns.frameGroups.raid.blocks) do n = n + (visible(block.click) and 1 or 0) end
+        return n
+    end
+    do -- the sign of a fight
+    local was, sign = UnitAffectingCombat, nil
+    for i = 1, 60 do
+        local name, value = debug.getupvalue(ns.frameGroups.units.update, i)
+        if name == "blocks" then sign = value.player.fight end
+    end
+    UnitAffectingCombat = function() return true end
+    run(ns.frameGroups.units.update)
+    is("crossed swords in a fight", sign.shown, true)
+    UnitAffectingCombat = function() return false end
+    run(ns.frameGroups.units.update)
+    is("and none after it", sign.shown, false)
+    UnitAffectingCombat = was
+end
+do -- first and last name
+    local was, text = UnitName, ns.text(UIParent, 12)
+    UnitName = function(unit) if unit == "player" then return "Tessa", "Stormscale" elseif unit == "target" then return "Tessa", "Capped" end return "Wolf" end
+    ns.nameUnit(text, "target")
+    is("both names", text.text, "Tessa Capped")
+    ns.nameUnit(text, "pet")
+    is("creatures have one", text.text, "Wolf")
+    is("me", ns.isMe("Tessa-Stormscale") and ns.isMe("Tessa Stormscale"), true)
+    is("somebody with my first name", ns.isMe("Tessa Capped") or ns.isMe(nil), false)
+    is("not the same", ns.sameUnit("target", "player"), false)
+    is("one key for both ways", ns.nameKey("Tessa-Stormscale"), ns.nameKey("Tessa Stormscale"))
+    UnitName = was
+end
+run(ns.setPreview, true)
+    is("raiders in the preview", raiders(), 10)
+    run(ns.setPreview, false)
+    is("none after it", raiders(), 0)
+end
+
+-- Only the highest rank of a kick counts.
+is("no kick known", ns.kickReady(), nil)
+local names = C_Spell.GetSpellName
+C_Spell.GetSpellName = function(spell) return spell >= 1766 and spell <= 1769 and "Kick" or names(spell) end
+W.known = {[1766] = true, [1769] = true}
+local time = GetTime()
+GetTime = function() return time + 10 end
+is("kick ready", ns.kickReady(), true)
+W.cd[1769] = "cd"
+is("kick gone, a lower rank is no kick", ns.kickReady(), false)
+W.cd[1769] = nil
+-- What you add or take away on the page counts too.
+W.known = {[1769] = true, [12345] = true}
+time = time + 10
+ns.setSpell("kicks", 12345, true)
+W.cd[1769] = "cd"
+is("a kick you added", ns.kickReady(), true)
+time = time + 10
+ns.setSpell("kicks", 12345, false)
+is("and took away again", ns.kickReady(), false)
+W.cd[1769], W.known = nil, nil
+
+if known.resource then
+    W.combat, W.combo, W.form = true, 3, class == "DRUID" and 1 or nil
+    for _, frame in ipairs(allobjs) do
+        local call = frame.scripts.OnEvent
+        if call and debug.getinfo(call).source:find("/Resource.lua") then
+            run(call, frame, "COMBO_TARGET_CHANGED")
+        end
+    end
+    local fields, full = 0, 0
+    for _, o in ipairs(allobjs) do
+        if o.kind == "StatusBar" and o.h == 10 and o.mark and visible(o) then
+            fields, full = fields + 1, full + (o.v >= o.hi and 1 or 0)
+        end
+    end
+    is("points on the target", full .. " of " .. fields, "3 of 5")
+    W.combat = false
+end
+
+-- Threat on a nameplate, seen by somebody who tanks and somebody who doesn't. Secret answers must go through.
+do
+    local plate = {bar = CreateFrame("Frame", nil, UIParent)}
+    setmetatable(plate, {__index = CreateFrame("Frame", nil, UIParent)})
+    ns.questSign(plate)
+    ns.threatSigns(plate)
+    local player, fights = UnitIsPlayer, UnitAffectingCombat
+    UnitIsPlayer, UnitAffectingCombat, size = function() return false end, function() return true end, 4
+    local function signs(role, has, share)
+        ns.saved.threatRole, W.tanking = role, {has, share}
+        run(ns.drawThreat, plate, "target")
+        return plate.aggro.alpha > 0 and plate.aggro.text or plate.percent.alpha > 0 and plate.percent.text or ""
+    end
+    is("on you", signs("other", true, 100), "On you")
+    is("how close you are", signs("other", false, 72), "72%")
+    is("a tank has it", signs("tank", true, 100), "")
+    is("a tank lost it", signs("tank", false, 40), "Lost")
+    is("a tank was never on it", signs("tank", nil), "Lost")
+    W.tapped = true
+    is("a tank and somebody else's creature", signs("tank", nil) .. signs("tank", false, 40), "")
+    W.tapped = nil
+    is("a tank and one of the own group", signs("tank", false, 40), "Lost")
+    signs("other", W.SECRET, 72)
+    size = 0
+    is("alone it says nothing", signs("other", true, 100), "")
+    UnitIsPlayer, UnitAffectingCombat, ns.saved.threatRole, W.tanking = player, fights, "auto", nil
+end
+
+-- The trainer: what there is now and next, and a new rank only where the highest was.
+do
+    local now, cost, later = ns.toLearn(60)
+    is("something for every class", #now > 60 and cost > 100000 and #later == 0, true)
+    local lines = {}
+    ns.trainerLines({AddLine = function(_, text) lines[#lines + 1] = text end, AddDoubleLine = function(_, a, b) assert(a and b) lines[#lines + 1] = a end})
+    is("it is in the tooltip", #lines > 4, true)
+    -- Quests teach some of them: they stay in the list, but the trainer has nothing to do with them.
+    local quests, count, paid = 0, 0, 0
+    for _, one in ipairs(now) do
+        if one.quest then quests = quests + 1 else count, paid = count + 1, paid + one.cost end
+    end
+    is("some come from quests", quests > 0, class ~= "DRUID" and class ~= "SHAMAN") -- the stand-in is a human
+    is("the cost without them", cost, paid)
+    local tell, told = ns.tell, nil
+    ns.tell = function(title, detail) told = title .. ", " .. detail end
+    send("Learning", "PLAYER_LEVEL_UP", 60)
+    is("a new level counts what the trainer teaches", told, count .. " new to learn, " .. GetMoneyString(paid) .. " at your trainer")
+    ns.tell = tell
+    -- At the highest level there is no experience line any more.
+    local owned, level, add = GameTooltip.IsOwned, UnitLevel, GameTooltip.AddLine
+    GameTooltip.IsOwned = function(_, by) return by == SpellbookMicroButton end
+    UnitLevel = function() return 60 end
+    local head
+    GameTooltip.AddLine = function(_, text) head = head or type(text) == "string" and text:match("^To learn now") end
+    SpellbookMicroButton.scripts.OnEnter(SpellbookMicroButton)
+    is("the list is on the spellbook button too", head, "To learn now")
+    GameTooltip.IsOwned, UnitLevel, GameTooltip.AddLine = owned, level, add
+    if class == "MAGE" then
+        local function open(level, spell)
+            for _, one in ipairs((ns.toLearn(level))) do
+                if one.spell == spell then return true end
+            end
+            return false
+        end
+        is("the second rank", open(6, 143), true)
+        is("not before its level", open(5, 143), false)
+        W.learned = {[145] = true}
+        is("whoever has the third has the second", open(12, 143), false)
+        is("a talent's ranks need the talent", open(60, 12505), false)
+        W.learned[11366] = true
+        is("then they are there", open(60, 12505), true)
+        W.learned = nil
+    end
+    W.book = {{"Fireball", 143}}
+    W.actions = {[1] = 143, [2] = 133}
+    send("Learning", "SPELLS_CHANGED")
+    play()
+    W.book = {{"Fireball", 145}}
+    send("Learning", "SPELLS_CHANGED")
+    play()
+    is("the new rank is on the bar", W.actions[1], 145)
+    is("a lower one stays", W.actions[2], 133)
+    W.actions, W.book = nil, nil
+end
+
+-- The pages in the spellbook: every page can be turned to, narrow and wide, and the page goes with the game's tabs.
+do
+    BOOK()
+    send("TrainerPages", "ADDON_LOADED")
+    local book = PlayerSpellsFrame.SpellBookFrame
+    local function tabs(file)
+        for _, o in ipairs(allobjs) do
+            if o.icon and o.Light and visible(o) and (o.icon.file == file) then return o end
+        end
+    end
+    local tab = tabs("Interface\\Icons\\INV_Misc_Book_11")
+    is("a tab of its own", tab ~= nil, true)
+    is("behind the last one", (rect(tab)) >= (rect(book.CategoryTabSystem.tabs[5])) + 44, true)
+    tab.scripts.OnClick(tab)
+    local function count(word)
+        local n = 0
+        for _, o in ipairs(allobjs) do
+            if type(o.text) == "string" and o.text:find(word) and visible(o) then n = n + 1 end
+        end
+        return n
+    end
+    is("a page is open", count("^Page 1 / %d+$"), 1)
+    is("what is ready comes first", count("^Ready to learn$"), 1)
+    local groups = {}
+    for _, group in ipairs(ns.allToLearn(1)) do groups[group.title:match("^%a+")] = #group.list end
+    is("weapons", (groups.Weapons or 0) > 2, true)
+    is("later levels", (groups.Level or 0) > 0, true)
+    local mixed, alone = false, false
+    for _, group in ipairs(ns.allToLearn(1)) do
+        local own, pet = false, false
+        for _, one in ipairs(group.list) do
+            own, pet = own or not one.pet, pet or one.pet ~= nil
+        end
+        mixed = mixed or own and pet
+        alone = alone or group.title:find("Grimoire") ~= nil
+    end
+    is("pets stand with their level", mixed and not alone, class == "HUNTER" or class == "WARLOCK")
+    if class == "WARLOCK" then
+        W.learned = {[7799] = true}
+        send("Learning", "SPELLS_CHANGED")
+        W.learned = nil
+    end
+    book:SetTab(1)
+    is("the game's tab closes it", count("^Page %d+ / %d+$"), 0)
+    tab.scripts.OnClick(tab)
+    is("open again", count("^Page 1 / %d+$"), 1)
+    local over = tabs(book.CategoryTabSystem.tabs[1].Icon.file)
+    is("the open tab of the game can be clicked", over ~= nil, true)
+    over.scripts.OnClick(over)
+    is("and leads back", count("^Page %d+ / %d+$"), 0)
+end
+
+-- A quest enemy: the number comes from the game's own tooltip, and only from your own lines.
+do
+    local player, related, lines, guid = UnitIsPlayer, true, nil, 0
+    UnitIsPlayer = function() return false end
+    C_QuestLog.UnitIsRelatedToActiveQuest = function() return related end
+    C_TooltipInfo.GetUnit = function() return {lines = lines} end
+    local own = UnitGUID
+    UnitGUID = function(u) return u == "nameplate9" and "Creature-" .. guid or own(u) end
+    local function quest(...)
+        guid, lines = guid + 1, {...}
+        return ns.questOf("nameplate9")
+    end
+    local kinds = Enum.TooltipDataLineType
+    local function goal(text, completed) return {type = kinds.QuestObjective, leftText = text, completed = completed} end
+    C_QuestLog.GetNumQuestLogEntries, C_QuestLog.GetQuestIDForLogIndex = function() return 1 end, function() return 7 end
+    C_QuestLog.GetQuestObjectives = function() return {{text = "1/4 Tusks", type = "item"}, {text = "3/8 Boars slain", type = "monster"}} end
+    local fights = UnitCanAttack
+    UnitCanAttack = function() return true end
+    is("a sword", select(2, quest(goal(" - 3/8 Boars slain"))), "monster")
+    is("a bag", select(2, quest(goal(" - 1/4 Tusks"))), "item")
+    is("anything else", select(2, quest(goal(" - 0/1 Altar seen"))), "other")
+    UnitCanAttack = function() return false end
+    is("somebody to talk to", select(2, quest(goal(" - 3/8 Boars slain"))), "other")
+    UnitCanAttack = fights
+    is("how many", quest({type = kinds.QuestTitle, leftText = "Boars"}, goal("3/8 Boars slain")), "3/8")
+    is("the open one of two", quest(goal("8/8 Boars slain"), goal("1/4 Tusks")), "1/4")
+    is("all done", quest(goal("8/8 Boars slain")), false)
+    is("only a mate's", quest({type = kinds.QuestPlayer, leftText = "Somebody"}, goal("3/8 Boars slain")), false)
+    is("percent", quest(goal("Forest cleared: 40%")), "40%")
+    is("without a number", quest(goal("Kill the chief")), "")
+    related = false
+    is("no quest", quest(goal("3/8 Boars slain")), false)
+    is("secret", (function() related = W.SECRET return quest(goal("3/8 Boars slain")) end)(), false)
+    UnitIsPlayer, UnitGUID, C_TooltipInfo.GetUnit = player, own, nil
+end
+
+-- What is missing before a fight.
+local function needs()
+    play()
+    local words = {}
+    for _, o in ipairs(allobjs) do
+        if o.word and o.icon and visible(o) then
+            words[#words + 1] = o.word.text
+        end
+    end
+    return table.concat(words, " ")
+end
+do
+    W.pet, W.target = false, false
+    is("nothing missing", needs(), class == "HUNTER" and "0" or "")
+    W.known = {[1459] = true, [1243] = true, [687] = true, [1126] = true, [13165] = true, [324] = true}
+    local buff = ({MAGE = 1, PRIEST = 1, WARLOCK = 1, DRUID = 1, HUNTER = 1, SHAMAN = 1})[class]
+    is("a buff is missing", needs(), (buff and "Buff" or "") .. (class == "HUNTER" and " 0" or ""))
+    W.worn = 10
+    is("worn gear", needs():match("%d+%%"), "10%")
+    send("Needs", "PLAYER_REGEN_DISABLED") -- comes just before the lock
+    W.combat = true
+    is("never in a fight", needs(), "")
+    W.combat = false
+    send("Needs", "PLAYER_REGEN_ENABLED")
+    W.worn, W.known = nil, nil
+end
+
+-- What the click does: the best armor you know or else the one worn last, and what belongs on a weapon.
+do
+    local function click(word)
+        play()
+        for _, o in ipairs(allobjs) do
+            if o.word and o.icon and visible(o) and o.word.text == word then
+                return o.attr.spell or o.attr.item, o.attr["target-slot"]
+            end
+        end
+    end
+    local function all(...)
+        W.known = {}
+        for _, spell in ipairs({...}) do W.known[spell] = true end
+    end
+    local best = {MAGE = {6117, 7302, 168}, WARLOCK = {706, 687}, PALADIN = {465, 7294, 19746}, SHAMAN = {324, 24398}}
+    local mine = best[class]
+    if mine then
+        all(unpack(mine))
+        is("the best one you know", click("Buff"), "Spell" .. mine[1])
+        W.buffed = {["Spell" .. mine[2]] = true}
+        is("one is enough", click("Buff"), nil)
+        W.buffed = nil
+        is("the one worn last", click("Buff"), "Spell" .. mine[2])
+        all(mine[1])
+        is("unless you don't know it any more", click("Buff"), "Spell" .. mine[1])
+    end
+    if class == "PALADIN" then
+        all(19740)
+        is("a blessing", click("Buff"), "Spell19740")
+    end
+    local bags, item, about = W.bags, GetInventoryItemID, C_Item.GetItemInfoInstant
+    local kind = 15
+    GetInventoryItemID = function(_, slot) return slot == 16 and 7001 or nil end
+    C_Item.GetItemInfoInstant = function(id) if id == 7001 then return id, "", "", "", 1, 2, kind end return about(id) end
+    local function carry(...)
+        W.bags = {[0] = {size = 8}}
+        for i, id in ipairs({...}) do W.bags[0][i] = {id = id, name = "Item " .. id, quality = 1, class = 0} end
+    end
+    W.known = {}
+    if class == "ROGUE" then
+        all(2842)
+        carry(3775, 6947, 6949)
+        is("the best poison in the bags", table.concat({click("Poison")}, " on "), "0 3 on 16")
+        W.tooHigh = {[6949] = true}
+        is("that you can use", click("Poison"), "0 2")
+        carry()
+        play()
+        is("none left: only the sign", needs() .. tostring(click("Poison")), "Poisonnil")
+    elseif class == "WARRIOR" then
+        carry(2862, 3239, 2863)
+        is("a stone for a blade", table.concat({click("Weapon")}, " on "), "0 3 on 16")
+        kind = 4
+        is("and for a mace", click("Weapon"), "0 2")
+        kind = 13
+        is("none for a fist", click("Weapon"), nil)
+        carry()
+        kind = 15
+        is("without a stone nothing", needs(), "")
+    elseif class == "SHAMAN" then
+        all(8017, 8024)
+        is("the last enchant you know", click("Weapon"), "Spell8024")
+    end
+    W.oiled = true
+    is("already on it", click("Weapon") or click("Poison"), nil)
+    W.oiled, W.tooHigh, W.known, W.bags, GetInventoryItemID, C_Item.GetItemInfoInstant = nil, nil, nil, bags, item, about
+end
+
+-- Something to eat and to drink: the best you may use, only what is not full, and one key for both.
+do
+    local FOODS = { -- [item] = {spell, its name, how much, level, price}
+        [8101] = {433, "Spell433", "Restores 61 health over 18 sec. Must remain seated while eating.", 1, 1},
+        [8102] = {434, "Spell433", "Restores 1,392 health over 30 sec.", 35, 200},
+        [8103] = {434, "Spell433", "Restores 1392 health over 30 sec.", 35, 0},
+        [8104] = {435, "Spell433", "Restores 2148 health over 30 sec.", 90, 400},
+        [8105] = {430, "Spell430", "Restores 151 mana over 18 sec.", 1, 1},
+        [8106] = {436, "Odd Fish", "Eat me.", 1, 1},
+    }
+    local bags, about, spellOf, text = W.bags, C_Item.GetItemInfo, C_Item.GetItemSpell, C_Spell.GetSpellDescription
+    local power, powerMax, level, rest = UnitPower, UnitPowerMax, UnitLevel, IsResting
+    C_Item.GetItemSpell = function(id) local one = FOODS[id] if one then return one[2], one[1] end end
+    C_Item.GetItemInfo = function(id)
+        local one = FOODS[id]
+        if one then return "Item", "", 1, 1, one[4], "", "", 20, "", id, one[5] end
+        return about(id)
+    end
+    C_Spell.GetSpellDescription = function(spell)
+        for _, one in pairs(FOODS) do if one[1] == spell and (spell ~= 434 or W.comma ~= (one[5] == 0)) then return one[3] end end
+        return text(spell)
+    end
+    local mana, most = 20, 100
+    UnitLevel = function() return 40 end
+    UnitPower, UnitPowerMax = function() return mana end, function(_, kind) return kind == Enum.PowerType.Mana and most or 100 end
+    IsResting = function() return W.town or false end
+    local function carry(...)
+        W.bags = {[0] = {size = 8}}
+        for i, id in ipairs({...}) do W.bags[0][i] = {id = id, name = "Item " .. id, quality = 1, class = 0, count = 3} end
+    end
+    local function drink()
+        play()
+        for _, o in ipairs(allobjs) do
+            if o.word and o.icon and visible(o) and o.word.text == "Drink" then return o.attr.macrotext end
+        end
+        return nil
+    end
+    local function key()
+        SlideUIEat.scripts.PreClick(SlideUIEat)
+        local does = SlideUIEat.attr.macrotext:gsub("\n", " ")
+        SlideUIEat.scripts.PostClick(SlideUIEat)
+        is("the key does nothing afterwards", SlideUIEat.attr.macrotext, "")
+        return does
+    end
+    W.known, W.pet = {}, false
+    for _, comma in ipairs({true, false}) do
+        W.comma = comma
+        carry(8101, 8102, 8103, 8104, 8106, 8105)
+        is("the key: the best you may use, the free one first", key(), "/use item:8103 /use item:8105")
+    end
+    is("low mana: the sign", drink(), "/use item:8105")
+    mana = 60
+    is("not that low: no sign, but the key", tostring(drink()) .. key(), "nil/use item:8103 /use item:8105")
+    mana = 100
+    is("full: only food", key(), "/use item:8103")
+    mana = W.SECRET
+    is("secret mana: no sign, but the key", tostring(drink()) .. key(), "nil/use item:8103 /use item:8105")
+    mana, W.buffed = 20, {Spell433 = true}
+    is("eating already: only water", key(), "/use item:8105")
+    W.buffed = {Spell430 = true}
+    is("drinking already", tostring(drink()) .. key(), "nil/use item:8103")
+    W.buffed, most = nil, 0
+    is("no mana, no water", tostring(drink()) .. key(), "nil/use item:8103")
+    most = 100
+    send("Needs", "PLAYER_REGEN_DISABLED") -- comes just before the lock
+    W.combat = true
+    is("never in a fight", drink(), nil)
+    W.combat = false
+    send("Needs", "PLAYER_REGEN_ENABLED")
+    mana = 100
+    carry(8106)
+    is("nothing to eat, nothing happens", key(), "")
+    W.town = true
+    carry(8101, 8105)
+    is("in town: runs low", select(2, needs():gsub("%f[%d]3%f[%D]", "")), class == "MAGE" and 1 or 2)
+    carry(8101, 8101, 8105, 8105)
+    is("enough of both", needs():find("6"), nil)
+    W.town, W.bags, W.known, W.comma = nil, bags, nil, nil
+    C_Item.GetItemInfo, C_Item.GetItemSpell, C_Spell.GetSpellDescription = about, spellOf, text
+    UnitPower, UnitPowerMax, UnitLevel, IsResting = power, powerMax, level, rest
+end
+
+-- Too near to shoot and too far to strike, and who may attack you.
+do
+    local range, item = C_Spell.IsSpellInRange, C_Item.IsItemInRange
+    local far
+    C_Spell.IsSpellInRange = function(spell) if spell == 75 then return far >= 8 and far <= 35 end return far <= 5 end
+    C_Item.IsItemInRange = function() return far <= 10 end
+    for _, one in ipairs({{3, false}, {6, true}, {20, false}, {50, false}}) do
+        far = one[1]
+        is("dead zone at " .. far, ns.isTooNear("target"), class == "HUNTER" and one[2])
+    end
+    C_Spell.IsSpellInRange, C_Item.IsItemInRange = range, item
+    local flagged, free = UnitIsPVP, UnitIsPVPFreeForAll
+    local function says()
+        ns.apply()
+        for _, o in ipairs(allobjs) do if o.kind == "text" and o.text == "PvP" and visible(o) then return true end end
+        return false
+    end
+    ns.setPreview(false)
+    UnitIsPVP, UnitIsPVPFreeForAll = function() return false end, function() return false end
+    is("peaceful: no word", says(), false)
+    UnitIsPVP = function() return true end
+    is("others may attack you", says(), true)
+    UnitIsPVP, UnitIsPVPFreeForAll = flagged, free
+end
+
+-- The pet: only who can call one is reminded.
+local function reminded()
+    W.pet, W.combat, W.inst = false, true, "party"
+    for _ = 1, 4 do
+        time = time + 3
+        play()
+    end
+    local seen = false
+    for _, o in ipairs(allobjs) do
+        seen = seen or (o.file == "spell:883" or o.file == "spell:688") and visible(o)
+    end
+    W.combat, W.inst = false, nil
+    return seen
+end
+is("no pet learned yet", reminded(), false)
+W.known = {[883] = true, [688] = true}
+is("a pet is missing", reminded(), class == "HUNTER" or class == "WARLOCK")
+if class == "WARLOCK" then
+    W.known[18788] = true
+    is("given up for power", reminded(), false)
+end
+W.known = nil
+
+is("menu, bags and the game's experience are hidden", MicroMenuContainer.alpha + BagsBar.alpha + MainStatusTrackingBarContainer.alpha, 0)
+W.over = MicroMenuContainer
+play()
+is("the menu comes with the mouse", MicroMenuContainer.alpha > 0, true)
+W.over = MainStatusTrackingBarContainer
+play()
+is("the game's experience doesn't", MainStatusTrackingBarContainer.alpha, 0)
+W.over = nil
+local blocks
+for i = 1, 60 do
+    local name, value = debug.getupvalue(ns.frameGroups.units.update, i)
+    blocks = name == "blocks" and value or blocks
+end
+is("no focus sign on yourself", blocks.player.focus.shown, false)
+local line = ns.elementFrame("experience")
+local view
+for _, frame in ipairs(allobjs) do
+    view = frame.parent == line.body and frame.fill and frame or view
+end
+is("experience has a thin line", view.shown ~= false and line:GetHeight() < 10, true)
+W.maxLevel = true
+run(ns.frameGroups.experience.update)
+is("gone at the highest level", view.shown, false)
+local function fame()
+    for _, frame in ipairs(allobjs) do
+        if frame.parent == line.body and frame.fill and frame ~= view then return frame end
+    end
+end
+is("nothing tracked, no second line", fame().shown, false)
+W.faction = {factionID = 47, name = "Ironforge", reaction = 5, currentReactionThreshold = 3000, nextReactionThreshold = 9000, currentStanding = 3693}
+run(ns.frameGroups.experience.update)
+local _, alone = rect(fame())
+W.maxLevel = nil
+run(ns.frameGroups.experience.update)
+local _, below = rect(fame())
+local _, above = rect(view)
+is("the tracked reputation shows", visible(fame()), true)
+is("below the experience", below < above - 5, true)
+is("both end above the menu buttons", ns.barsBottom() - below < 13.5, true)
+is("in its place at the highest level", alone > below, true)
+W.faction = nil
+run(ns.frameGroups.experience.update)
+is("gone when no longer tracked", fame().shown, false)
+
+run(ns.setPreview, true)
+play()
+is("preview with four", group.blocks[4].name.text, "Morrak")
+is("classes, not specs", group.blocks[1].icon.art.atlas, "classicon-priest")
+run(ns.setPreview, false)
+run(ns.setUnlocked, true)
+play()
+is("everything in one place", visible(group.blocks[1].name) and visible(ns.elementFrame("player")), true)
+run(ns.setUnlocked, false)
+for key, value in pairs(ns.DEFAULTS) do
+    local other
+    if type(value) == "boolean" then
+        other = not value
+    elseif type(value) == "number" then
+        other = ns.ranges[key] and ns.ranges[key][2] or value
+    end
+    if other ~= nil then
+        ns.db[key] = other
+        run(ns.apply)
+        ns.db[key] = value
+    end
+end
+run(ns.apply)
+play()
+
+-- The settings are lost, the chat windows are not: they are taken again, and what is there twice goes.
+do
+    local before = W.wins
+    W.wins = {}
+    local function window(name, list) W.wins[#W.wins + 1] = {name = name, list = list, shown = true} end
+    window("General", {"SAY", "PARTY", "PARTY_LEADER"}) window("Log", {}) window("Voice", {})
+    for _ = 1, 2 do window(PARTY, {"PARTY", "PARTY_LEADER"}) end
+    window("Trade", {"PARTY", "PARTY_LEADER"})
+    for i = 7, 10 do W.wins[i] = {name = "", list = {}, shown = false} end
+    SlideUIProfiles.chatTabs = nil
+    for _, module in ipairs(ns.modules()) do
+        if module.key == "chat" then module.stop() end
+    end
+    SlideUIProfiles.chatTabs = {[UnitGUID("player")] = {party = 5}}
+    for _, module in ipairs(ns.modules()) do
+        if module.key == "chat" then module.stop() end
+    end
+    play()
+    play()
+    is("no window of ours is left", W.wins[4].shown or W.wins[5].shown, false)
+    is("one of your own stays", W.wins[6].shown, true)
+    W.wins = before
+end
+
+-- Your own pet has a sign, the pets of others are never seen, whoever switched their plates on.
+do
+    local pet = class == "HUNTER" or class == "WARLOCK"
+    W.cvars.nameplateShowFriendlyPlayerPets, W.inst, W.combat, ns.saved.petBefore = "0", nil, false, nil
+    run(ns.updatePlates)
+    is("the game shows pets", W.cvars.nameplateShowFriendlyPlayerPets, pet and "1" or "0")
+    do -- the settings of somebody else in between
+        local before = ns.saved
+        ns.openSettings(ns.readProfile(ns.exportProfile()))
+        ns.db.platesPet = false
+        run(ns.updatePlates)
+        is("after an import the pets go back as well", W.cvars.nameplateShowFriendlyPlayerPets, "0")
+        ns.openSettings(before)
+        ns.saved.petBefore = nil
+        run(ns.updatePlates)
+    end
+    W.inst = "party"
+    send("Nameplates", "PLAYER_ENTERING_WORLD")
+    is("not in dungeons", W.cvars.nameplateShowFriendlyPlayerPets, "0")
+    W.inst = nil
+    local attack, same = UnitCanAttack, ns.sameUnit
+    UnitCanAttack = function() return false end
+    ns.sameUnit = function(a, b) return a == "nameplate5" and b == "pet" end
+    local plate = PLATE("nameplate5", {name = "Bear", friend = true})
+    send("Nameplates", "NAME_PLATE_UNIT_ADDED", "nameplate5")
+    local sign
+    for _, o in ipairs(allobjs) do
+        if o.parent == plate and o.look then sign = o end
+    end
+    is("a sign over the pet", sign ~= nil and sign.icon ~= nil and sign.icon.shown, true)
+    send("Nameplates", "NAME_PLATE_UNIT_REMOVED", "nameplate5")
+    ns.sameUnit = function() return false end
+    run(ns.updatePlates)
+    for name, owned in pairs({["Guard"] = false, ["Something of a player"] = true}) do
+        plate = PLATE("nameplate5", {name = name, friend = true, owned = owned})
+        send("Nameplates", "NAME_PLATE_UNIT_ADDED", "nameplate5")
+        is(name .. ": the game's plate", plate.UnitFrame.alpha, owned and 0 or 1)
+        send("Nameplates", "NAME_PLATE_UNIT_REMOVED", "nameplate5")
+    end
+    do -- a player of the other side is no mate, one of your own is
+        local player, side = UnitIsPlayer, UnitFactionGroup
+        UnitIsPlayer = function() return true end
+        for _, other in ipairs({"Horde", "Alliance"}) do
+            UnitFactionGroup = function(unit) local mine = unit == "player" and "Alliance" or other return mine, mine end
+            plate = PLATE("nameplate5", {name = "Stranger", friend = true})
+            send("Nameplates", "NAME_PLATE_UNIT_ADDED", "nameplate5")
+            local star = false
+            for _, o in ipairs(allobjs) do
+                if o.parent == plate and o.star and visible(o) then star = true end
+            end
+            is("a sign over somebody of the " .. other, star, other == "Alliance")
+            send("Nameplates", "NAME_PLATE_UNIT_REMOVED", "nameplate5")
+        end
+        UnitIsPlayer, UnitFactionGroup = player, side
+    end
+    W.plates.nameplate5, UnitCanAttack, ns.sameUnit = nil, attack, same
+end
+
+-- What stands beside the nameplate of your target: nothing lies on the arrows.
+do
+    ns.setPreview(true)
+    run(ns.updatePlates)
+    local seen = 0
+    for _, o in ipairs(allobjs) do
+        if o.arrows and o.quest and visible(o) then
+            seen = seen + 1
+            o.target:Hide()
+            is("without a target the quest sign is at the bar", o.quest.pts.LEFT[3], 0)
+            o.target:Show()
+            is("behind the arrow of the target", o.quest.pts.LEFT[3], 36)
+            is("the dead zone is a sign for hunters only", o.near ~= nil, class == "HUNTER")
+            if o.near then
+                local x, _, w = rect(o.near)
+                is("left of everything", x + w <= rect(o.arrows[1]), true)
+            end
+        end
+    end
+    is("plates to look at", seen > 0, true)
+    ns.setPreview(false)
+    run(ns.updatePlates)
+end
+
+-- Damage still to come: from the text of the spell, tick by tick, off when it was resisted, never against players.
+do
+    local parts = {IsInInstance, UnitGUID, UnitIsPlayer, UnitCanAttack, UnitIsDeadOrGhost, C_Spell.GetSpellDescription, UnitChannelInfo, W.target}
+    W.target, W.inst, W.combat = true, nil, false
+    UnitGUID = function(unit) return unit == "target" and "Creature-1" or unit end
+    UnitIsPlayer, UnitCanAttack, UnitIsDeadOrGhost = function() return W.versus or false end, function() return true end, function() return false end
+    UnitChannelInfo = function() end
+    local text
+    C_Spell.GetSpellDescription = function() return text end
+    local now, clock = GetTime(), GetTime
+    GetTime = function() return now end
+    local line = ns.dotLine(ns.bar(UIParent, 200, 20, "plates"), 2, 20)
+    line:Set("target")
+    local cast = 0
+    local function dot(words)
+        cast, text = cast + 1, words
+        for _, o in ipairs(allobjs) do
+            local call = o.events and o.events.UNIT_SPELLCAST_SENT and o.scripts.OnEvent
+            if call and debug.getinfo(call).source:find("/Dots.lua") then
+                run(call, o, "UNIT_SPELLCAST_SENT", "player", "Kobold", "cast" .. cast, 100 + cast)
+                run(call, o, "UNIT_SPELLCAST_SUCCEEDED", "player", "cast" .. cast, 100 + cast)
+            end
+        end
+        return line.clip.shown and line.eats.v or 0
+    end
+    local function near(name, a, b) is(name, math.floor(a * 10 + 0.5), math.floor(b * 10 + 0.5)) end
+    near("a whole DoT", dot("Causes 1,200 Shadow damage over 18 sec."), 1200)
+    is("the skull hears about it", line.reach.v, 1200)
+    is("against the hidden health", line.reach.hi, W.SECRET)
+    near("the hit before it does not count", dot("Burns for 11 Fire damage and then an additional 20 Fire damage over 15 sec.") , 1220)
+    is("an area counts for nobody", dot("Burns all enemies in the area for 90 Fire damage over 8 sec."), 1220)
+    is("no DoT, no change", dot("Hurls a bolt for 50 Shadow damage."), 1220)
+    now = now + 9.1
+    line.draw(now)
+    near("half of it gone", line.eats.v, 600 + 8)
+    W.versus = true
+    line.draw(now)
+    is("not against players", line.clip.shown, false)
+    ns.db.dotsPvP = true
+    line.draw(now)
+    is("unless you want it", line.clip.shown, true)
+    ns.db.dotsPvP, W.versus = false, false
+    local guid = UnitGUID -- where the game hides who somebody is
+    UnitGUID = function() return W.SECRET end
+    for _, unit in ipairs({"arena1", "targettarget", "focus", "party1", "mouseover"}) do
+        send("Dots", "UNIT_COMBAT", unit, "WOUND", "", 5, 32) -- run() tells of an error
+    end
+    UnitGUID = guid
+    now = now + 30
+    line.draw(now)
+    is("over", line.clip.shown, false)
+    dot("30 Nature damage over 15 sec.")
+    send("Dots", "UNIT_COMBAT", "target", "MISS", "", 0, 1)
+    line.draw(now)
+    is("somebody's swing misses", line.clip.shown, true)
+    send("Dots", "UNIT_COMBAT", "target", "RESIST", "", 0, 8)
+    line.draw(now)
+    is("resisted", line.clip.shown, false)
+    now = now + 60
+    line.draw(now)
+    dot("20 Nature damage over 15 sec.") -- an arrow that flies for 1.2 seconds
+    local shot = now
+    for tick = 1, 4 do
+        now = shot + 1.2 + tick * 3
+        send("Dots", "UNIT_COMBAT", "target", "WOUND", "", 0, 1)
+        send("Dots", "UNIT_COMBAT", "target", "WOUND", "", 0, 8)
+        line.draw(now)
+        near("after tick " .. tick .. " of a late one", line.clip.shown and line.eats.v or 0, 20 - tick * 4)
+    end
+    now = shot + 15.6
+    line.draw(now)
+    near("its last tick still comes", line.clip.shown and line.window.shown and line.eats.v or 0, 4)
+    now = shot + 16.7
+    line.draw(now)
+    is("then it is over", line.clip.shown, false)
+    line:Set(nil)
+    GetTime = clock
+    IsInInstance, UnitGUID, UnitIsPlayer, UnitCanAttack, UnitIsDeadOrGhost, C_Spell.GetSpellDescription, UnitChannelInfo, W.target = unpack(parts, 1, 8)
+end
+
+-- The icons over the target tell what they are, and clicks go through them.
+do
+    ns.setOn("units", true) ns.startModules()
+    local seen, wrong = 0, 0
+    for _, o in ipairs(allobjs) do
+        if o.filter and o.tipAt then
+            seen = seen + 1
+            wrong = wrong + ((o.motion ~= true or o.mouse ~= false) and 1 or 0)
+        elseif o.filter and o.motion then
+            wrong = wrong + 1
+        end
+    end
+    is("icons with a tooltip", seen >= 18, true)
+    is("they leave the clicks alone", wrong, 0)
+end
+
+-- Procs: those that are buffs are filled by the game, the others show once they can be pressed.
+do
+    local function rows()
+        local list = {}
+        for _, o in ipairs(allobjs) do
+            if o.groups and o.unit == "player" and o.groups[1] and o.groups[1].w == 46 then list[#list + 1] = o end
+        end
+        return list
+    end
+    run(ns.updateProcs)
+    local procs = ns.PROC_BUFFS or {}
+    is("a row for the procs", #rows(), #procs > 0 and 1 or 0)
+    is("every class has procs", #procs > 0 or class == "WARRIOR", true)
+    if #procs > 0 then
+        is("one icon each", #rows()[1].groups, #procs)
+        is("it can be seen", visible(rows()[1]), true)
+        ns.db.ignored[procs[1].buff] = true
+        run(ns.updateProcs)
+        is("one switched off", rows()[1] and #rows()[1].groups or 0, #procs - 1)
+        ns.db.ignored[procs[1].buff] = nil
+        run(ns.updateProcs)
+        is("and on again", #rows()[1].groups, #procs)
+        ns.db.procs = false
+        run(ns.updateProcs)
+        is("all off", #rows(), 0)
+        ns.db.procs = true
+        run(ns.updateProcs)
+    end
+    local seen = {}
+    for _, proc in ipairs(ns.seenProcs()) do seen[proc.spells[1]] = true end
+    for _, proc in ipairs(procs) do is("in the settings " .. proc.buff, seen[proc.buff], true) end
+end
+
+-- Small numbers, as damage per second is on low levels, have nothing behind the point.
+is("short numbers", table.concat({ns.short(279.35714285714), ns.short(0.4), ns.short(999.9), ns.short(3911), ns.short(54321)}, " "), "279 0 999 3.9K 54.3K")
+
+-- After a change of target or focus the icons over the bar are read anew, also in a fight.
+do
+    local fight = W.combat
+    W.combat = true
+    for _, unit in ipairs({"target", "focus"}) do
+        local row
+        for _, o in ipairs(allobjs) do
+            if o.groups and o.unit == unit and o.Again then row = o end
+        end
+        local steps, hide, show, set = {}, row.Hide, row.Show, row.SetUnit
+        function row:Hide() steps[#steps + 1] = "hide" hide(self) end
+        function row:Show() steps[#steps + 1] = "show" show(self) end
+        function row:SetUnit(u) steps[#steps + 1] = u set(self, u) end
+        local last -- the module may have been started twice by now
+        for _, o in ipairs(allobjs) do
+            local call = o.scripts and o.scripts.OnEvent
+            if call and debug.getinfo(call).source:find("Units.lua") and o.events and o.events.UNIT_PET then last = o end
+        end
+        last.scripts.OnEvent(last, unit == "target" and "PLAYER_TARGET_CHANGED" or "PLAYER_FOCUS_CHANGED")
+        is("new " .. unit, table.concat(steps, " "), "none " .. unit .. " hide show")
+        is("it stays with the " .. unit, row.unit == unit and row.shown ~= false, true)
+        row.Hide, row.Show, row.SetUnit = nil, nil, nil
+    end
+    W.combat = fight
+end
+
+-- No power looks like the health of its class.
+do
+    local function color(...) return ("%.1f %.1f %.1f"):format(ns.powerColor(...)) end
+    is("mana is bright", color("MANA", "WARLOCK"), "0.2 0.9 1.0")
+    is("another one for mages", color("MANA", "MAGE") ~= color("MANA", "WARLOCK"), true)
+    is("hidden: like mana", color(nil, nil), color("MANA", "PRIEST"))
+    is("energy of a rogue", color("ENERGY", "ROGUE") ~= color("ENERGY", "DRUID"), true)
+end
+
+-- 1 to 4 above 5 to 8.
+do
+    local bar, keep, before = CreateFrame("Frame", nil, UIParent), MainActionBar, ns.saved.blocksDown
+    bar:SetSize(200, 100) bar:SetPoint("BOTTOMLEFT", 300, 100)
+    bar.shownButtonContainers = {}
+    for i = 1, 8 do
+        local box = CreateFrame("Frame", nil, bar)
+        box:SetSize(45, 45)
+        box:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", (i - 1) % 4 * 50, i > 4 and 50 or 0)
+        bar.shownButtonContainers[i] = box
+    end
+    MainActionBar = bar
+    local function low(i) local _, y = ns.rectOf(bar.shownButtonContainers[i]) return math.floor(y + 0.5) end
+    ns.saved.blocksDown = true
+    run(ns.placeBlocks) run(ns.placeBlocks)
+    is("first row on top", low(1) - low(5), 50)
+    is("the same column", (ns.rectOf(bar.shownButtonContainers[6])), (ns.rectOf(bar.shownButtonContainers[2])))
+    ns.saved.blocksDown = false
+    run(ns.placeBlocks) run(ns.placeBlocks)
+    is("as the game has it", low(5) - low(1), 50)
+    MainActionBar, ns.saved.blocksDown = keep, before
+end
+
+-- The world map: dungeons and ships on it, at their place and size whatever the zoom.
+do
+    local canvas = CreateFrame("Frame", nil, UIParent) canvas:SetSize(1000, 600)
+    local map, zoom, here = CreateFrame("Frame", nil, UIParent), 1, 1434
+    WorldMapFrame, map.ScrollContainer, map.BlackoutFrame = map, CreateFrame("Frame", nil, map), CreateFrame("Frame", nil, map)
+    function map:GetCanvas() return canvas end
+    function map:GetCanvasScale() return zoom end
+    function map:GetMapID() return here end
+    function map:EnumeratePinsByTemplate() return function() end end
+    function map:OnMapChanged() end
+    function map:OnCanvasScaleChanged() end
+    C_ChatInfo = C_ChatInfo or {} C_ChatInfo.CancelEmote = C_ChatInfo.CancelEmote or function() end
+    Enum.UIMapType = {World = 1, Continent = 2}
+    CreateVector2D = function(x, y) return {x = x, y = y} end
+    GetRealZoneText = function(id) return "Dungeon " .. id end
+    local info, position = C_Map.GetMapInfo, C_Map.GetMapPosFromWorldPos
+    C_Map.GetMapInfo = function(id) return {mapType = id == 947 and 1 or 3, name = "Zone " .. id} end
+    -- Stranglethorn, with the numbers of the game's own table.
+    C_Map.GetMapPosFromWorldPos = function(continent, at)
+        if continent == 0 then return 1434, {x = (2220.8 - at.y) / 6381, y = (-11168.7 - at.x) / 4254} end
+    end
+    for _, module in ipairs(ns.modules()) do if module.key == "map" then module.start() end end
+    local function seen()
+        local list = {}
+        for _, o in ipairs(allobjs) do if o.parent == canvas and o.names and o.shown then list[#list + 1] = o end end
+        return list
+    end
+    map:OnMapChanged()
+    local all, words = seen(), {}
+    for _, icon in ipairs(all) do for _, name in ipairs(icon.names) do words[name] = icon end end
+    is("the raid in the jungle", words["Dungeon 309"] ~= nil and words["Dungeon 309"].art.atlas, "raid")
+    is("the ship", words["Ship to Zone 1413"] ~= nil and words["Ship to Zone 1413"].art.atlas, "flightmasterferry")
+    is("both zeppelins, one spot, one icon", words["Ship to Zone 1411"] ~= nil and words["Ship to Zone 1411"], words["Ship to Zone 1420"])
+    is("nothing of other zones", words["Dungeon 329"], nil)
+    local ship = words["Ship to Zone 1413"]
+    is("at its place", math.floor(ship.x / 10 + 0.5) .. " " .. math.floor(-ship.y / 6 + 0.5), "26 73")
+    zoom = 2 map:OnCanvasScaleChanged()
+    is("closer: the same size", seen()[1].scale, 0.5)
+    here = 947 map:OnMapChanged() is("not on the whole world", #seen(), 0)
+    here = 1434 ns.saved.mapPlaces = false ns.updateMap() is("switched off", #seen(), 0) ns.saved.mapPlaces = true
+    C_Map.GetMapInfo, C_Map.GetMapPosFromWorldPos = info, position
+end
+
+-- The macro generator: no numbers, and what holds you back can be ended, whatever its rank.
+do
+    local book, lines, line, ranged, macros = W.book, C_SpellBook.GetNumSpellBookSkillLines, C_SpellBook.GetSpellBookSkillLineInfo, C_Spell.SpellHasRange, W.macros
+    C_SpellBook.GetNumSpellBookSkillLines = function() return 2 end
+    C_SpellBook.GetSpellBookSkillLineInfo = function(i) return {itemIndexOffset = i - 1, numSpellBookItems = 1} end
+    C_Spell.SpellHasRange = function(id) return id ~= 1020 end
+    W.book, W.macros = {{"General", 1}, {"One", 133}}, {}
+    local info = C_Map.GetMapInfo
+    C_Map.GetMapInfo = function() end
+    if not SlideUIWindow or not visible(SlideUIWindow) then SlideUI_Open() end
+    ns.openPage("macros")
+    local function tiles(id)
+        W.book = {{"General", 1}, {"One", id}}
+        ns.refreshSettings()
+        local list = {}
+        for _, o in ipairs(allobjs) do
+            if visible(o) and o.label and o.tick then list[#list + 1] = o.label.text end
+        end
+        return table.concat(list, ", ")
+    end
+    is("a macro for an enemy", tiles(133), "Target, Mouseover, Focus, Else your target, Stop casting first, Shift: your focus")
+    is("one for a mate", tiles(1022), "Target, Mouseover, Focus, You, Else your target, Stop casting first, Shift: yourself")
+    is("a shield that can be ended", tiles(1020), "Stop casting first, Press again to end it")
+    C_Map.GetMapInfo = info
+    W.book, C_SpellBook.GetNumSpellBookSkillLines, C_SpellBook.GetSpellBookSkillLineInfo, C_Spell.SpellHasRange, W.macros = book, lines, line, ranged, macros
+end

@@ -1,0 +1,135 @@
+<div align="center">
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../brand/name-ui-on-light.svg"><img src="../brand/name-ui.svg" width="420" alt="Slide UI"></picture>
+
+**The World of Warcraft interface that makes every arena readable at a glance.**
+
+Retail 12.1.7 · WoW Forever 1.60.1 · free · [GPL-3.0](SlideUI/LICENSE)
+
+[Website](https://wrecks-code.github.io/slide/) · [Install](#install) · [Use](#use) · [WoW Forever](#wow-forever) · [Report a mistake](#report-a-mistake)
+
+![A Solo Shuffle round: your team on the left, the enemies on the right, their nameplates above, your action bars below](docs/arena.webp)
+
+</div>
+
+One addon instead of a pile of them: one look, one settings window, and every part can be switched off on its own. In fights it shows as little as possible, and only what helps right now.
+
+## Clear without colours
+
+Nothing is told by colour alone. What matters also has a shape or a sign.
+
+| | |
+|:--|:--|
+| ![A broken heart on the health bar](docs/sign-dying.webp)<br>**Almost dead:** a broken heart below 20 percent health | ![Stripes over a cast, a lock on its icon](docs/sign-locked.webp)<br>**Can't be kicked:** stripes over the cast and a lock |
+| ![A crossed out shield on the icon](docs/sign-immune.webp)<br>**Immune:** your spell with a crossed out shield | ![A white line around icon and bar](docs/sign-target.webp)<br>**Your target:** a white line, your focus has four corners |
+
+## What it does
+
+| | |
+|---|---|
+| **Frames** | You, target, focus, team and arena enemies, with trinkets, crowd control and diminishing returns. |
+| **Nameplates** | The same look, with your debuffs, the cast to kick and the number your macros use. Totems and a Psyfiend are icons, the ones to kill at once are big. |
+| **Ability alerts** | One icon for what to press now, one at a time: crowd control on their healer, or a defensive when you are in danger. Casts to interrupt, buffs to remove and team mates in danger are there if you want them. For every class. |
+| **CC and cooldowns** | Procs, your running cooldowns and defensives, class resource, health, cast bar, crowd control on you and your healer. |
+| **Arena info** | Rounds won and lost, dampening, Shadow Sight, and the numbers of each round once it is over. |
+| **PvP** | Queue times and quick queue buttons, your own order of you, healer, tank and damage in frames and macros. In battlegrounds score, bases, flag carriers, both teams, and calls with one click, up to 40 against 40. |
+| **Best players** | What the best of your spec wear and choose, next to yours: gear, enchants, gems and talents. The numbers come from [murlok.io](https://murlok.io) and Blizzard through the app Slide Replay. |
+| **Everything else** | Action bars, bags and bank, minimap, world map, chat, tooltip, damage meter, auction house, gear check, teleports. |
+
+During a round the minimap, chat, tooltips and your own buffs step back. Each has a switch.
+
+<details>
+<summary><b>Small things in both games</b></summary>
+
+- **Mouse:** a ring around it in combat. Shake it, and a big one shows where it is.
+- **Macro generator:** pick a spell and who it is for (target, mouseover, focus, cursor, you, in Retail also enemy and team 1 to 3), tick extras such as stopcasting, else your target or Shift for your focus, and drag the finished macro onto a bar.
+- **World map:** portals and where they go in Retail, dungeon entrances, ships and zeppelins in WoW Forever.
+- **Quest enemies:** a sword to kill, a bag to loot, an exclamation mark for anything else, on nameplates and in the tooltip, which also says how many you have.
+- **Your DoTs:** what they still take from an enemy is dark on its health bar, with a skull once that kills it. Only against creatures unless you want it in PvP, and only with English spell texts.
+- **NPC windows:** 1 to 9 choose and Space goes on. The number stands before each choice. Not in fights.
+- **Merchants:** grey items are sold and everything is repaired with your own money.
+- **Creatures:** red attacks you, yellow leaves you alone until you attack it, grey belongs to somebody else.
+- **Your pet:** a sign over it, as over friends.
+- **Bars with several rows** start at the top, so 1 is above 5. The game does it the other way round; Retail keeps that unless you switch it on.
+- **Zygor**, and in WoW Forever **BigWigs**, get places that leave the rest free, in a profile of their own named Slide UI. Zygor's list replaces the game's, and it is away in battlegrounds and arenas.
+
+</details>
+
+## WoW Forever
+
+The same folder runs in both games and notices which one it is in. In WoW Forever everything that is only about arenas is gone, and all nine classes have their own spell lists with every rank.
+
+| | |
+|---|---|
+| **Groups** | Threat on nameplates, who has aggro, party frames with level and power, raid frames for up to 40. |
+| **Before a fight** | Missing buffs, poisons and stones for your weapon, an unhappy pet, ammunition, reagents, worn gear, full bags, low mana, little food or water. A click casts, feeds, drinks or puts it on. One key eats and drinks the best you carry. |
+| **Levelling** | New ranks go onto the bars by themselves. The spellbook button and the experience line show what you can learn now and next. |
+| **Trainer pages** | A tab in the spellbook with everything: later levels, pets, grimoires, weapons and where to learn them. |
+| **Enemies** | The level beside the nameplate in the game's colours, `+` for an elite, a skull for what is far above you. Hunters see when a target is too close to shoot and too far to strike. |
+| **PvP in the world** | Your frame says PvP while others may attack you, and players nearby are announced. |
+| **Your class** | Combo points of the target, a reminder for a missing pet, keys in the bags, the experience bar always visible. |
+
+This part is a first test version, checked outside the game only.
+
+## Install
+
+<img src="docs/setup.webp" width="420" align="right" alt="The window of the first login, with one large button: Set up and play">
+
+1. Download the beta from the [website](https://wrecks-code.github.io/slide/#get) or from the [releases](https://github.com/wrecks-code/slide/releases) and unzip it.
+2. Move the folder `SlideUI` into `World of Warcraft/_retail_/Interface/AddOns`. For WoW Forever it is `_forever_` in place of `_retail_`.
+3. Start WoW and log in. One window asks, one click sets everything up and switches your other addons off.
+
+In the same window you can keep addons, except those that do the same as Slide UI. `/slide test off` brings all of them back, `/slide setup` asks again. If nothing happens, tick Slide UI in the addon list of the character screen.
+
+<br clear="right">
+
+To update, replace the folder. Your settings are kept elsewhere and stay. [CHANGELOG.md](CHANGELOG.md) says what is new.
+
+With the code from here it is one command (needs `rsync`). The path can also stand in a file named `.wow` beside the script:
+
+```sh
+WOW="/path/to/World of Warcraft/_retail_" ./install.sh
+```
+
+## Use
+
+| Command | |
+|---|---|
+| `/slide` | Settings. **Edit mode** in there moves and sizes everything: click something for its settings, Revert changes takes back what you did to it since you opened edit mode. |
+| `/slide test` | Everything on, the addons it replaces off. `/slide test off` undoes it. |
+| `/slide errors` | Addon errors |
+| `/slide cpu` | What the addon costs, measured while you play |
+| `/slide phone` | Phone alert on or off: *Slide Companion* on your phone rings when a queue is ready |
+
+Profiles can be kept per character or per specialization and shared as text, under General. Font, bars and colours are under Look, with two colour sets for colour blindness.
+
+**[Slide Replay](../replay)** is a separate app for the PC that records arenas, and **Slide Companion** its app for the phone that rings when a queue is ready. The two switches for them, Recording and Phone alert, are under PvP > Slide Replay app and off at first. With Slide UI the small addon *Slide Replay* is not needed.
+
+## Good to know
+
+- WoW hides a lot from addons in arenas, such as exact health and most enemy buffs. Slide UI shows what the game allows and leaves out the rest.
+- The calls follow the arena guides on skill-capped.com and what top players pick on murlok.io, patch 12.1. Hunter is the class it is played with; the others are checked outside the game only.
+- The battleground part has not been seen in a real match yet.
+
+## Report a mistake
+
+[Here](https://github.com/wrecks-code/slide/issues), in English or German. It helps most with the version (at the bottom left of `/slide`), what you did, and the text from `/slide errors`. A picture says a lot too; please cover the names of other players.
+
+## Working on it
+
+[SUITE.md](SUITE.md) holds the rules for every module and what the game allows.
+
+| | |
+|---|---|
+| `tools/test.sh` | Checks the addon outside WoW (needs `luajit`) |
+| `tools/test.sh shots <folder>` | Draws settings and previews as pictures (also needs `rsvg-convert`) |
+| `tools/pack.sh <folder>` | Packs the addon as a zip. A tag such as `ui-v0.7.0` does it on GitHub and makes a release |
+| `tools/docs.sh` | Draws the picture of the first login and the one for CurseForge anew |
+| `tools/spells.py` | After a patch: which class spells are new, gone or changed. `wowxptr` behind it asks the test realm. |
+| `tools/mapdata.py` | After a patch with new zones: writes the map data anew: portals for Retail, dungeon entrances and stops of ships for WoW Forever |
+
+After a patch, bring [Spells.lua](SlideUI/Spells.lua) and [ClassCalls.lua](SlideUI/ClassCalls.lua) up to date, then run `tools/spells.py --save`.
+
+## Licence
+
+[GPL-3.0](SlideUI/LICENSE). You may use, change and share it; what you share has to stay under the same licence. Thanks to What's Training? by Sveng ([MIT License](SlideUI/WhatsTraining-LICENSE.txt)) for the numbers of the trainers and to DoesItDie by Joe Greive ([MIT License](SlideUI/DoesItDie-LICENSE.txt)) for the idea with the DoTs. The font Manrope is under the [SIL Open Font License](SlideUI/Manrope-OFL.txt), the icons of the settings are [Material Symbols](https://fonts.google.com/icons) by Google under the [Apache License 2.0](SlideUI/MaterialSymbols-LICENSE.txt).

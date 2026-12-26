@@ -1,0 +1,422 @@
+-- The look of the action buttons: the flat block of the suite around the icons. Places, keys and slots stay the game's.
+-- What the buttons hide, grey out and light up is in Bars.lua.
+local _, ns = ...
+local readable = ns.readable
+local COUNTS = {ActionButton = 12, MultiBarBottomLeftButton = 12, MultiBarBottomRightButton = 12, MultiBarRightButton = 12,
+    MultiBarLeftButton = 12, MultiBar5Button = 12, MultiBar6Button = 12, MultiBar7Button = 12, PetActionButton = 10, StanceButton = 10}
+-- Second pictures of what the cast bar and the swipe already show.
+local DOUBLES = {"SpellCastAnimFrame", "InterruptDisplay", "CooldownFlash"}
+local marks = {} -- [button] = {veil, line} for out of range and its rim
+local slots = {} -- [button] = {frame, rim} of an empty one
+
+local BAR_OF = {ActionButton = "MainActionBar", PetActionButton = "PetActionBar", StanceButton = "StanceBar"}
+local bars = {} -- [button] = name of its bar
+local pointed = {} -- [name of a bar] = true while the mouse is on its block
+
+local function drawKey(button)
+    local when = ns.db.barKeys
+    ns.tint(button.HotKey, ns.COLORS.text, (when == "always" or when == "hover" and pointed[bars[button]]) and 1 or 0)
+end
+
+function ns.pointBar(name, on)
+    if on ~= (pointed[name] or false) then
+        pointed[name] = on
+        for button in pairs(marks) do
+            if bars[button] == name then
+                drawKey(button)
+            end
+        end
+    end
+end
+
+-- Charges as dashes, white for each one there is. How many there are is secret in arenas, so a bar behind bars counts them.
+local MOST = 6
+local function drawCharges(button)
+    local mark = marks[button]
+    local info = C_ActionBar.HasAction(button.action) and C_ActionBar.GetActionCharges(button.action)
+    local most = info and readable(info.maxCharges) or 0
+    local on = ns.db.barCharges == "dashes" and most > 1 and most <= MOST
+    button.Count:SetAlpha(on and 0 or 1)
+    if not on then
+        if mark.charges then
+            mark.charges:Hide()
+        end
+        return
+    end
+    local bar = mark.charges
+    if not bar then
+        bar = CreateFrame("StatusBar", nil, button)
+        bar:SetFrameLevel(button.cooldown:GetFrameLevel() + 2)
+        bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+        bar:SetStatusBarColor(1, 1, 1)
+        bar.back = ns.block(bar, "dark", "BACKGROUND")
+        bar.gaps = {}
+        mark.charges = bar
+    end
+    -- Along the whole lower edge of the icon, one equal part for each.
+    local one = ns.px(button, 1)
+    local width, height, gap = button.icon:GetWidth(), 5 * one, 2 * one
+    bar:SetPoint("BOTTOMLEFT", button.icon)
+    bar:SetPoint("BOTTOMRIGHT", button.icon)
+    bar:SetHeight(height)
+    bar.back:SetPoint("TOPLEFT", 0, gap)
+    bar.back:SetPoint("BOTTOMRIGHT")
+    for i = 1, math.max(most - 1, #bar.gaps) do
+        bar.gaps[i] = bar.gaps[i] or ns.block(bar, "dark", "OVERLAY")
+        bar.gaps[i]:SetShown(i < most)
+        bar.gaps[i]:SetSize(gap, height)
+        bar.gaps[i]:SetPoint("LEFT", math.floor(i * width / most / one + 0.5) * one - gap / 2, 0)
+    end
+    bar:SetMinMaxValues(0, most)
+    bar:SetValue(info.currentCharges)
+    bar:Show()
+end
+
+local function placeKey(button)
+    button.HotKey:ClearAllPoints()
+    button.HotKey:SetPoint("TOPRIGHT", button, "TOPRIGHT", -3, -3)
+    button.HotKey:SetSize(button:GetWidth() - 4, math.max(button:GetWidth() * 0.32, 11) + 2)
+end
+
+local function wash(texture, button, alpha)
+    texture:SetColorTexture(1, 1, 1, alpha)
+    texture:ClearAllPoints()
+    texture:SetAllPoints(button.icon)
+end
+
+-- The game puts its own art back whenever a bar changes.
+local function drawArt(button)
+    for _, name in ipairs({"NormalTexture", "SlotArt", "SlotBackground"}) do
+        if button[name] then
+            button[name]:SetTexture(nil)
+        end
+    end
+    wash(button.PushedTexture, button, 0.25)
+end
+
+-- The edge is two pixels on the screen, so it depends on the size of the bar.
+local function fit(button)
+    local edge = ns.px(button, 3)
+    button.icon:SetPoint("TOPLEFT", edge, -edge)
+    button.icon:SetPoint("BOTTOMRIGHT", -edge, edge)
+    marks[button].rim.fit()
+    if slots[button] then
+        slots[button].rim.fit()
+    end
+    marks[button].active.fit()
+    marks[button].line:SetThickness(ns.px(button, 3))
+    local width = button:GetWidth()
+    local number = button.cooldown:GetCountdownFontString()
+    number:ClearAllPoints()
+    number:SetPoint("CENTER", 0, ns.db.barKeys == "always" and -width * 0.12 or 0) -- clear of the key above
+    if button.Name then
+        -- The number of a macro stands above the dashes, below the middle otherwise.
+        local side = ns.db.barCharges == "dashes" and "RIGHT" or ""
+        button.Name:ClearAllPoints()
+        button.Name:SetPoint("BOTTOM" .. side, side == "" and 0 or -3, side == "" and 3 or 9)
+        button.Name:SetJustifyH(side == "" and "CENTER" or "RIGHT")
+    end
+    if button.action then
+        drawCharges(button)
+    end
+end
+
+-- Not usable: grey and dark. Not enough focus: only dark. The game tells them apart by a blue tint.
+local function drawUsable(button)
+    local icon, own = button.icon, false
+    local function draw(_, red, _, blue)
+        if own or not readable(red) then
+            return
+        end
+        own = true
+        local poor = red < 1 and blue == 1
+        if poor then
+            icon:SetVertexColor(0.45, 0.45, 0.45)
+        end
+        icon:SetDesaturated(red < 1 and not poor)
+        own = false
+    end
+    draw(icon, icon:GetVertexColor())
+    hooksecurefunc(icon, "SetVertexColor", draw)
+end
+
+local function drawRange(button, checks, inside)
+    local mark = marks[button]
+    if mark then
+        local far = readable(checks) == true and readable(inside) == false
+        mark.veil:SetShown(far)
+        mark.line:SetShown(far)
+        if button.HotKey:GetText() == RANGE_INDICATOR then
+            button.HotKey:Hide()
+        end
+        drawKey(button)
+    end
+end
+
+local function readRange(button)
+    local inside
+    if C_ActionBar.HasAction(button.action) then
+        inside = readable(C_ActionBar.IsActionInRange(button.action))
+    end
+    drawRange(button, inside ~= nil, inside)
+end
+
+-- A white frame: this one is running. A line at the bottom would look like a charge, and anything behind the icon shines
+-- through while the bars are faint.
+local function newActive(button)
+    local active, icon, sides = CreateFrame("Frame", nil, button), button.icon, {}
+    active:SetAllPoints(icon)
+    for i = 1, 4 do
+        sides[i] = active:CreateTexture(nil, "OVERLAY")
+        sides[i]:SetColorTexture(1, 1, 1)
+    end
+    local top, bottom, left, right = unpack(sides)
+    function active.fit()
+        local wide = ns.px(button, 3)
+        top:SetPoint("BOTTOMLEFT", icon, "TOPLEFT", -wide, 0)
+        top:SetPoint("BOTTOMRIGHT", icon, "TOPRIGHT", wide, 0)
+        top:SetHeight(wide)
+        bottom:SetPoint("TOPLEFT", icon, "BOTTOMLEFT", -wide, 0)
+        bottom:SetPoint("TOPRIGHT", icon, "BOTTOMRIGHT", wide, 0)
+        bottom:SetHeight(wide)
+        left:SetPoint("TOPRIGHT", icon, "TOPLEFT")
+        left:SetPoint("BOTTOMRIGHT", icon, "BOTTOMLEFT")
+        left:SetWidth(wide)
+        right:SetPoint("TOPLEFT", icon, "TOPRIGHT")
+        right:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT")
+        right:SetWidth(wide)
+    end
+    return active
+end
+
+-- The game also calls a spell active while you cast it. The cast bar tells that.
+local function isCast(button)
+    if not button.action then
+        return false
+    end
+    local kind, id, sub = GetActionInfo(button.action)
+    -- A macro can be casting something else than the spell it shows, as the demon whose sacrifice comes next.
+    if kind == "macro" and type((UnitCastingInfo("player"))) ~= "nil" then
+        return true
+    end
+    local spell = kind == "spell" and id or kind == "macro" and (sub == "spell" and id or GetMacroSpell and GetMacroSpell(id)) or nil
+    local info = spell and C_Spell.GetSpellInfo(spell)
+    return info ~= nil and (ns.readable(info.castTime) or 0) > 0 or spell ~= nil and ns.readable((select(8, UnitChannelInfo("player")))) == spell
+end
+
+-- It can also call a spell active that can't be used at all, as the sacrifice of a demon that is gone. Low mana is no reason:
+-- what runs keeps running.
+local function isGrey(button)
+    if not button.action then
+        return false
+    end
+    local usable, poor = C_ActionBar.IsUsableAction(button.action)
+    return readable(usable) == false and readable(poor) == false
+end
+
+local function drawActive(button)
+    local on = button:GetChecked()
+    if not issecretvalue(on) and on and (isCast(button) or isGrey(button)) then
+        on = false
+    end
+    ns.alphaFrom(marks[button].active, on, 1, 0)
+end
+
+local function newMark(button)
+    local veil = button:CreateTexture(nil, "BORDER")
+    veil:SetAllPoints(button.icon)
+    veil:SetColorTexture(0, 0, 0, 0.5)
+    local line = button:CreateLine(nil, "BORDER", nil, 1)
+    line:SetColorTexture(unpack(ns.COLORS.text))
+    line:SetStartPoint("TOPLEFT", button.icon)
+    line:SetEndPoint("BOTTOMRIGHT", button.icon)
+    veil:Hide()
+    line:Hide()
+    marks[button] = {veil = veil, line = line, rim = ns.rim(button, button.icon), active = newActive(button)}
+end
+
+-- The frame of an empty slot. The button itself is gone then, with its key and whether the game shows it or not.
+function ns.drawSlot(button, show)
+    local slot = slots[button]
+    if not slot then
+        if not show or not marks[button] then
+            return
+        end
+        local frame = CreateFrame("Frame", nil, button.container or button:GetParent())
+        frame:SetAllPoints(button)
+        slot = {frame = frame, rim = ns.hollow(frame, button.icon)}
+        slots[button] = slot
+    end
+    slot.frame:SetShown(show)
+end
+
+local function skin(button)
+    local width = button:GetWidth()
+    button.icon:RemoveMaskTexture(button.IconMask)
+    button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    newMark(button)
+    drawArt(button)
+
+    wash(button.HighlightTexture, button, 0.15)
+    wash(button.NewActionTexture, button, 0.2)
+    wash(button.SpellHighlightTexture, button, 0.4)
+    button.Border:SetTexture(nil)
+    button.Flash:SetTexture(nil)
+    button.CheckedTexture:SetAlpha(0)
+    hooksecurefunc(button, "SetChecked", drawActive)
+    drawActive(button)
+    fit(button)
+
+    for _, cooldown in ipairs({button.cooldown, button.lossOfControlCooldown, button.chargeCooldown}) do
+        cooldown:ClearAllPoints()
+        cooldown:SetAllPoints(button.icon)
+        cooldown:SetSwipeColor(0, 0, 0, 0.6)
+    end
+    button.lossOfControlCooldown:SetDrawEdge(false)
+    local number = button.cooldown:GetCountdownFontString()
+    number:SetFont(ns.FONT, math.max(width * 0.45, 8), "OUTLINE")
+    number:SetTextColor(1, 1, 1)
+    button.cooldown:SetCountdownAbbrevThreshold(0) -- "2m" and never "1:33", which is as wide as the button and runs into the charges
+    for _, name in ipairs(DOUBLES) do
+        button[name]:SetAlpha(0)
+    end
+
+    button.Count:SetFont(ns.FONT, math.max(width * 0.3, 8), "OUTLINE")
+    button.Count:ClearAllPoints()
+    button.Count:SetPoint("BOTTOMRIGHT", -3, 5)
+    button.HotKey:SetFont(ns.FONT, math.max(width * 0.32, 11), "OUTLINE")
+    if button.Name then
+        button.Name:SetFont(ns.FONT, math.max(width * 0.28, 10), "OUTLINE")
+    end
+    placeKey(button)
+    drawKey(button)
+    drawUsable(button)
+
+    hooksecurefunc(button, "UpdateButtonArt", function()
+        drawArt(button)
+        fit(button)
+    end)
+    if button.action then
+        hooksecurefunc(button, "UpdateHotkeys", placeKey)
+        hooksecurefunc(button, "Update", readRange)
+        hooksecurefunc(button, "UpdateCount", drawCharges)
+        readRange(button)
+    end
+end
+
+local function start()
+    for name, count in pairs(COUNTS) do
+        for i = 1, count do
+            local button = _G[name .. i]
+            if button then
+                bars[button] = BAR_OF[name] or name:gsub("Button$", "")
+                skin(button)
+            end
+        end
+    end
+    hooksecurefunc("ActionButton_UpdateRangeIndicator", drawRange)
+    -- The gryphons are parts of their own in WoW Forever, and a layout made before can still have them.
+    if ns.forever and MainActionBar and MainActionBar.EndCaps then
+        MainActionBar.EndCaps:SetAlpha(0)
+    end
+    ns.updateBars()
+    -- What ends is often cleared by the game itself, without a call that could be hooked.
+    C_Timer.NewTicker(0.15, function()
+        for button in pairs(marks) do
+            drawActive(button)
+        end
+    end)
+
+    -- The size of a bar is set after login, and again with every other layout.
+    local events = CreateFrame("Frame")
+    for _, event in ipairs({"PLAYER_ENTERING_WORLD", "EDIT_MODE_LAYOUTS_UPDATED", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED"}) do
+        events:RegisterEvent(event)
+    end
+    events:SetScript("OnEvent", function()
+        C_Timer.After(0, function()
+            for button in pairs(marks) do
+                fit(button)
+            end
+        end)
+    end)
+end
+
+function ns.updateActionBars()
+    for button in pairs(marks) do
+        fit(button)
+        drawKey(button)
+    end
+end
+
+-- Buttons as they look on the bar, for the pictures in the settings. each(icon, i) adds what it is about.
+local SAMPLES = {853, 118, 1022, 133, 139}
+function ns.sampleButtons(frame, count, each)
+    for i = 1, count do
+        local icon = ns.flatIcon(frame, 40)
+        icon:SetPoint("CENTER", (i - (count + 1) / 2) * 43, 0)
+        icon.art:SetTexture(C_Spell.GetSpellTexture(SAMPLES[i]))
+        icon.over = CreateFrame("Frame", nil, icon)
+        icon.over:SetAllPoints()
+        icon.over:SetFrameLevel(icon:GetFrameLevel() + 5)
+        each(icon.over, i)
+    end
+end
+local function sampleKey(icon, i)
+    local key = ns.text(icon, 13, "text", "OUTLINE")
+    key:SetPoint("TOPRIGHT", -3, -3)
+    key:SetText(({"1", "2", "E"})[i])
+end
+local function sampleMouse(frame)
+    local mouse = frame:CreateTexture(nil, "OVERLAY", nil, 7)
+    mouse:SetTexture("Interface\\CURSOR\\Point")
+    mouse:SetSize(24, 24)
+    return mouse
+end
+
+local function page(on)
+    ns.kit.pictures(on, "barKeys", "Keybinds on the buttons", nil, {
+        {"always", "Always", function(frame) ns.sampleButtons(frame, 3, sampleKey) end},
+        {"hover", "Under the mouse", function(frame)
+            ns.sampleButtons(frame, 3, function(icon, i)
+                sampleKey(icon, i)
+                if i == 2 then
+                    sampleMouse(icon):SetPoint("TOPLEFT", icon, "CENTER", -4, 4)
+                end
+            end)
+        end},
+        {"never", "Never", function(frame) ns.sampleButtons(frame, 3, function() end) end}})
+    ns.kit.pictures(on, "hideMacroNames", "Names of macros", "Names that are just a number always stay.", {
+        {true, "Hidden", function(frame) ns.sampleButtons(frame, 1, function() end) end},
+        {false, "Shown", function(frame)
+            ns.sampleButtons(frame, 1, function(icon)
+                local name = ns.text(icon, 11, "text", "OUTLINE")
+                name:SetPoint("BOTTOM", 0, 2)
+                name:SetText("Stun")
+            end)
+        end}})
+    ns.kit.pictures(on, "barCharges", "Charges of a spell", "Here two of three are ready.", {
+        {"dashes", "Dashes", function(frame)
+            ns.sampleButtons(frame, 1, function(icon)
+                for i = 1, 3 do
+                    local dash = ns.block(icon, i < 3 and "text" or "dark")
+                    dash:SetSize(11, 5)
+                    dash:SetPoint("BOTTOMLEFT", 2 + (i - 1) * 12.5, 2)
+                end
+            end)
+        end},
+        {"number", "Number", function(frame)
+            ns.sampleButtons(frame, 1, function(icon)
+                local number = ns.text(icon, 16, "text", "OUTLINE")
+                number:SetPoint("BOTTOMRIGHT", -3, 2)
+                number:SetText("2")
+            end)
+        end}})
+    local row = ns.kit.toggle(on, "buttonGlow", "Glow on the spell to press now", "What an alert or a proc suggests.")
+    local sample = CreateFrame("Frame", nil, row)
+    sample:SetSize(40, 40)
+    sample:SetScale(0.8)
+    sample:SetPoint("RIGHT", -75, 0)
+    ns.sampleButtons(sample, 1, ns.runningGlow)
+end
+
+ns.module({key = "actionbars", name = "Action bars", text = "The look of your action buttons and what is shown on them.", default = false, start = start, page = page})

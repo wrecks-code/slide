@@ -1,0 +1,12 @@
+World of Warcraft, its names and its pictures are trademarks and property of Blizzard Entertainment, Inc.
+
+These pictures in this repository come from the game. The licence of Slide Replay does not cover them:
+
+  app/maps      the arenas from above
+  app/ranks     the pictures of the ranks
+  app/talents   the frames of the talent window
+  docs          what pictures of the app show of the game
+
+Icons of spells, items, races and specs are not part of this repository. The app fetches them from the web when it needs them.
+
+Slide Replay is a fan project. It is not connected with Blizzard Entertainment and not endorsed by it.

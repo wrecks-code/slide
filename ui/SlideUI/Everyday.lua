@@ -1,0 +1,385 @@
+-- Flat buffs at the minimap, faster loot and the questions the game asks although the answer is always yes.
+local _, ns = ...
+local readable = ns.readable
+
+-- Several parts may ask for it. The game's list can't be hidden in a fight, but it can be faded.
+local reasons, gone = {}, false
+function ns.hideQuests(reason, on)
+    reasons[reason] = on or nil
+    local hide = next(reasons) ~= nil
+    if not hide and not gone then
+        return
+    end
+    ObjectiveTrackerFrame:SetAlpha(hide and 0 or 1)
+    if not InCombatLockdown() then
+        if hide then
+            ObjectiveTrackerFrame:Hide()
+        elseif gone then
+            ObjectiveTrackerFrame:Show()
+        end
+        gone = hide
+    end
+end
+
+local function flatBuffs(frame)
+    for _, button in ipairs(frame.auraFrames) do
+        if button.Icon and not button.isAuraAnchor and not button.flat then -- anchors have a frame of that name, not a picture
+            button.flat = true
+            button.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            local rim = ns.rim(button, button.Icon)
+            if frame == DebuffFrame then -- a thin red line in place of the game's thick frame
+                rim[1]:SetColorTexture(unpack(ns.COLORS.hostile))
+                button.DebuffBorder:SetAlpha(0)
+            end
+            button.Duration:SetFont(ns.FONT, 11, "OUTLINE")
+        end
+    end
+end
+
+-- Buffs stand left of the minimap with the same upper edge, without it as far from the edges as the FPS. Debuffs below, equally
+-- large. Without a buff they are in its place, level with the map: alone further down they look lost.
+local GAP, MAP_GAP, DEBUFF_GAP = 20, 13, 16
+local function put(frame, x, y)
+    local point, _, _, oldX, oldY = frame:GetPoint(1)
+    if point ~= "TOPRIGHT" or math.abs(oldX - x) > 0.5 or math.abs(oldY - y) > 0.5 then
+        (frame.ClearAllPointsBase or frame.ClearAllPoints)(frame) -- not edit mode's versions, which remember who called
+        ;(frame.SetPointBase or frame.SetPoint)(frame, "TOPRIGHT", UIParent, "TOPRIGHT", x, y)
+    end
+end
+
+local function placeBuffs()
+    local editing = EditModeManagerFrame and EditModeManagerFrame:IsShown()
+    if editing and IsMouseButtonDown("LeftButton") or InCombatLockdown() and BuffFrame:IsProtected() then
+        return
+    end
+    local right, down, wide, top = GAP, GAP, UIParent:GetWidth(), UIParent:GetHeight()
+    local left, low, _, high = nil, nil, nil, nil
+    if Minimap:IsVisible() then
+        left, low, _, high = ns.rectOf(Minimap)
+    end
+    if left and left > wide * 0.75 and low > top / 2 then
+        right, down = wide - left + MAP_GAP, top - low - high
+    end
+    -- The arrow that folds them takes room at the edge.
+    local arrow = BuffFrame.CollapseAndExpandButton
+    arrow:SetAlpha(0)
+    arrow:EnableMouse(false)
+    put(BuffFrame, arrow:GetWidth() - right, -down)
+    local buffs, debuffs = BuffFrame.AuraContainer:GetScale(), DebuffFrame.AuraContainer:GetScale()
+    local lowest = nil
+    for _, button in ipairs(BuffFrame.auraFrames) do
+        if button.Icon and not button.isAuraAnchor and button:IsShown() then
+            local _, bottom = ns.rectOf(button)
+            lowest = math.min(lowest or bottom or top, bottom or top)
+        end
+    end
+    local scale = buffs / debuffs
+    if math.abs(DebuffFrame:GetScale() - scale) > 0.001 then
+        DebuffFrame:SetScale(scale)
+    end
+    put(DebuffFrame, -right / scale, (lowest and lowest - top - DEBUFF_GAP or -down) / scale)
+end
+
+-- The text of the chat ends where the action bars do. Below it is only the line to type in.
+local function placeChat()
+    if IsMouseButtonDown("LeftButton") then
+        return
+    end
+    for _, window in ipairs(ChattynatorHyperlinkHandler and {ChattynatorHyperlinkHandler:GetChildren()} or {}) do
+        local lines = window.ScrollingMessagesWrapper
+        local _, bottom = nil, nil
+        if lines and window:IsVisible() and window:GetNumPoints() == 1 then
+            _, bottom = ns.rectOf(lines)
+        end
+        local up = bottom and ns.barsBottom() - bottom or 0
+        if math.abs(up) > 0.5 and math.abs(up) < 80 then
+            local point, to, on, x, y = window:GetPoint(1)
+            window:SetPoint(point, to, on, x, y + up)
+        end
+    end
+end
+
+local function sayYes(which)
+    C_Timer.After(0, function() -- the game may ask only after this event
+        local _, dialog = StaticPopup_Visible(which)
+        if dialog then
+            dialog:GetButton1():Click()
+        end
+    end)
+end
+
+local function isFriend(guid)
+    guid = readable(guid)
+    return guid and (C_FriendList.IsFriend(guid) or IsGuildMember(guid) or C_BattleNet.GetAccountInfoByGUID(guid) ~= nil)
+end
+
+local ANSWERS = {
+    LOOT_BIND_CONFIRM = function() sayYes("LOOT_BIND") end,
+    CONFIRM_LOOT_ROLL = function() sayYes("CONFIRM_LOOT_ROLL") end,
+    PARTY_INVITE_REQUEST = function(_, _, _, _, _, _, _, guid)
+        if isFriend(guid) then
+            sayYes("PARTY_INVITE")
+        end
+    end,
+    RESURRECT_REQUEST = function(name)
+        if not readable(UnitAffectingCombat(name)) then
+            for _, which in ipairs({"RESURRECT", "RESURRECT_NO_SICKNESS", "RESURRECT_NO_TIMER"}) do
+                sayYes(which)
+            end
+        end
+    end,
+    CONFIRM_SUMMON = function()
+        if not InCombatLockdown() then
+            sayYes("CONFIRM_SUMMON")
+        end
+    end,
+}
+
+local function answer()
+    local events = CreateFrame("Frame")
+    for event in pairs(ANSWERS) do
+        events:RegisterEvent(event)
+    end
+    events:SetScript("OnEvent", function(_, event, ...)
+        if ns.db.everydayYes then
+            ANSWERS[event](...)
+        end
+    end)
+    if LFDRoleCheckPopup then -- not in WoW Forever
+        LFDRoleCheckPopup:HookScript("OnShow", function()
+            if ns.db.everydayYes then
+                LFDRoleCheckPopupAcceptButton:Click()
+            end
+        end)
+    end
+end
+
+-- At a merchant: junk goes, and what is broken gets repaired with your own money.
+-- What belongs to a gear set stays, and so does what lies in a bag the game itself sells nothing from. kept: there is some.
+local function junk()
+    local list, worth, kept, sets = {}, 0, false, ns.gearSets()
+    for bag = 0, NUM_BAG_SLOTS do
+        local spared
+        if bag == 0 then
+            spared = C_Container.GetBackpackSellJunkDisabled()
+        else
+            spared = C_Container.GetBagSlotFlag(bag, Enum.BagSlotFlags.ExcludeJunkSell)
+        end
+        for slot = 1, C_Container.GetContainerNumSlots(bag) do
+            local info = C_Container.GetContainerItemInfo(bag, slot)
+            local grey = info and info.quality == Enum.ItemQuality.Poor and not info.hasNoValue and not info.isLocked
+            if grey and (spared or sets[bag] and sets[bag][slot]) then
+                kept = true
+            elseif grey then
+                list[#list + 1] = {bag, slot}
+                worth = worth + (select(11, C_Item.GetItemInfo(info.itemID)) or 0) * info.stackCount
+            end
+        end
+    end
+    return list, worth, kept
+end
+
+local function sell()
+    local list, worth, kept = junk()
+    if #list == 0 then
+        return
+    end
+    if C_MerchantFrame.IsSellAllJunkEnabled() and not kept then
+        C_MerchantFrame.SellAllJunkItems()
+    else
+        for _, place in ipairs(list) do
+            C_Container.UseContainerItem(place[1], place[2])
+        end
+    end
+    ns.tell("Junk sold", "+ " .. GetMoneyString(worth))
+end
+
+local function repair()
+    local cost, needed = GetRepairAllCost()
+    if CanMerchantRepair() and needed and cost > 0 and cost <= GetMoney() then
+        RepairAllItems()
+        ns.tell("Repaired", "- " .. GetMoneyString(cost))
+    end
+end
+
+local function trade()
+    local events = CreateFrame("Frame")
+    events:RegisterEvent("MERCHANT_SHOW")
+    events:SetScript("OnEvent", function()
+        if ns.db.everydaySell then
+            sell()
+        end
+        if ns.db.everydayRepair then
+            repair()
+        end
+    end)
+end
+
+-- Red texts at the top say what you see anyway. These few stay.
+local ERRORS = {}
+for _, name in ipairs({"ERR_INV_FULL", "ERR_QUEST_LOG_FULL", "ERR_PET_SPELL_DEAD", "ERR_NOT_ENOUGH_MONEY"}) do
+    if _G[name] then
+        ERRORS[_G[name]] = true
+    end
+end
+
+local AGAIN = 3 -- seconds before the same text comes again, however often you press
+local group = {}
+local function calmErrors()
+    local said = {}
+    function group.errors()
+        UIErrorsFrame[ns.db.everydayErrors and "UnregisterEvent" or "RegisterEvent"](UIErrorsFrame, "UI_ERROR_MESSAGE")
+    end
+    local events = CreateFrame("Frame")
+    events:RegisterEvent("UI_ERROR_MESSAGE")
+    events:SetScript("OnEvent", function(_, _, _, message)
+        message = readable(message)
+        local shown = message == ERR_PET_SPELL_DEAD and ns.isOn("pet") -- as an icon
+        if ns.db.everydayErrors and message and ERRORS[message] and not shown and GetTime() - (said[message] or 0) > AGAIN then
+            said[message] = GetTime()
+            UIErrorsFrame:AddMessage(message, 1, 0.3, 0.3)
+        end
+    end)
+end
+
+-- Whether this bar of the game shows experience or reputation, which have lines of their own, see Experience.lua.
+function ns.ownExperience(container)
+    local kinds, shown = StatusTrackingBarInfo.BarsEnum, container.shownBarIndex
+    return ns.forever and ns.isOn("experience") and shown ~= nil and (shown == kinds.Experience or shown == kinds.Reputation)
+end
+
+-- Menu buttons, the bag bar and experience only show with the mouse on them.
+local LINGER = 0.1
+local function fadeCorners()
+    local corners = {}
+    for _, name in ipairs({"MicroMenuContainer", "BagsBar", "MainStatusTrackingBarContainer", ns.forever and "SecondaryStatusTrackingBarContainer" or nil}) do
+        if _G[name] then
+            corners[#corners + 1] = {frame = _G[name], alpha = 0, left = 0}
+            _G[name]:SetAlpha(0)
+        end
+    end
+    for _, bar in pairs({MicroMenu or false, BagsBar or false}) do -- only WoW Forever puts a frame around them
+        for _, name in ipairs({"BorderArt", "BackgroundArt"}) do
+            if bar and type(bar[name]) == "table" then
+                bar[name]:SetAlpha(0)
+            end
+        end
+    end
+    local since, moving = 0, false
+    CreateFrame("Frame"):SetScript("OnUpdate", function(_, elapsed)
+        since = since + elapsed
+        if not moving and since < 0.1 then
+            return
+        end
+        elapsed, since, moving = moving and since or math.min(since, 0.02), 0, false
+        local editing = EditModeManagerFrame and EditModeManagerFrame:IsShown()
+        for _, corner in ipairs(corners) do
+            local shows = editing or not ns.db.everydayCorners or corner.frame:IsMouseOver()
+            corner.left = shows and not ns.ownExperience(corner.frame) and LINGER or corner.left - elapsed
+            moving = moving or corner.left > 0 or corner.alpha > 0
+            local step = (corner.left > 0 and 1 or -1) * elapsed / ns.FADE
+            corner.alpha = Clamp(corner.alpha + step, 0, 1)
+            if corner.frame:GetAlpha() ~= corner.alpha then
+                corner.frame:SetAlpha(corner.alpha)
+            end
+        end
+    end)
+end
+
+-- Faster loot needs the game's own auto loot. Once, so whoever switches that off in the game's options keeps it off.
+local function autoLoot()
+    if not ns.db.everydayLoot then
+        ns.restoreCVars("everyday", "autoLootDefault")
+        ns.saved.autoLoot = nil
+    elseif not ns.saved.autoLoot then
+        ns.saved.autoLoot = true
+        if not GetCVarBool("autoLootDefault") then
+            ns.setCVar("everyday", "autoLootDefault", "1")
+        end
+    end
+end
+
+-- Need or greed and "You receive" come where the action bars of the game would end, which is on top of ours. They grow upwards
+-- beside the bars, small enough that four of them stay below the target.
+local POPUP = 0.7
+local function placeRolls()
+    local anchor = ns.anchor("rolls", "Loot", 0, 0, 280, 300)
+    function anchor.home()
+        return "BOTTOM", UIParent, "BOTTOM", 392, ns.barsBottom()
+    end
+    local fit, busy = anchor.fit, false
+    function anchor.fit(...)
+        fit(...)
+        for i = 1, NUM_GROUP_LOOT_FRAMES or 4 do
+            local roll = _G["GroupLootFrame" .. i]
+            if roll then
+                roll:SetScale(ns.db.rollsScale)
+            end
+        end
+    end
+    anchor.fit()
+    anchor.place()
+    for _, frame in ipairs({GroupLootContainer or false, AlertFrame or false}) do
+        if frame then
+            local function put()
+                if not busy then
+                    busy = true
+                    anchor.place() -- the bars may have moved
+                    frame:ClearAllPoints()
+                    frame:SetPoint("BOTTOM", anchor, "BOTTOM")
+                    busy = false
+                end
+            end
+            hooksecurefunc(frame, "SetPoint", put) -- the game lines it up again with everything else down there
+            put()
+        end
+    end
+    if AlertFrame then
+        hooksecurefunc(AlertFrame, "AddAlertFrame", function(_, popup) popup:SetScale(POPUP * ns.db.rollsScale) end)
+    end
+end
+
+local function start()
+    answer()
+    placeRolls()
+    calmErrors()
+    trade()
+    fadeCorners()
+    xpcall(ns.startTalk, geterrorhandler())
+    function group.update()
+        group.errors()
+        autoLoot()
+    end
+    group.update()
+    ns.frameGroups.everyday = group
+    if C_AddOns.IsAddOnLoaded("Chattynator") then
+        C_Timer.NewTicker(1, placeChat)
+    end
+    ObjectiveTrackerFrame.Header.Background:SetAlpha(0)
+    local events = CreateFrame("Frame")
+    events:RegisterEvent("LOOT_READY")
+    events:SetScript("OnEvent", function()
+        if ns.db.everydayLoot and GetCVarBool("autoLootDefault") ~= IsModifiedClick("AUTOLOOTTOGGLE") then
+            for slot = GetNumLootItems(), 1, -1 do
+                LootSlot(slot)
+            end
+        end
+    end)
+end
+
+ns.module({key = "everyday", name = "Quality of life", text = "Faster loot, automatic repair, selling junk and accepting invites.", default = false, start = start, page = function(on)
+    ns.kit.tiles(on, {{"everydayLoot", "bags", "Faster loot", "Takes all loot at once without the loot window."},
+        {"everydayYes", "join", "Auto accept", "Role checks, invites from friends, resurrections, summons, bound loot."},
+        {"everydaySell", "vendor", "Sell junk", "Sells grey items when you open a merchant."},
+        {"everydayRepair", "professions", "Auto repair", "Repairs all gear at a merchant with your own gold."},
+        {"everydayErrors", "denied", "Hide errors", "The red messages. Important ones stay, such as full bags or not enough gold."}})
+end})
+ns.module({key = "auras", name = "Buffs and debuffs", text = "The look of your buffs and debuffs next to the minimap.", hidden = true,
+    get = function() return ns.isOn("minimap") end, set = function() end, start = function()
+    for _, frame in ipairs({BuffFrame, DebuffFrame}) do
+        hooksecurefunc(frame, "UpdateAuraButtons", flatBuffs)
+        flatBuffs(frame)
+    end
+    placeBuffs()
+    C_Timer.NewTicker(0.25, placeBuffs)
+end})

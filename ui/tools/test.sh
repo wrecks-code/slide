@@ -1,0 +1,97 @@
+#!/bin/sh
+# Runs the addon outside WoW. test.sh checks it, test.sh shots <folder> [name ...] draws the settings and previews as PNG.
+here=$(dirname "$(readlink -f "$0")")
+addon="$here/../SlideUI"
+if [ "$1" = shots ]; then
+    out=$2
+    shift 2
+    mkdir -p "$out"
+    # Beside the pictures, from elsewhere rsvg takes nothing.
+    for name in "$addon"/*.tga; do name=${name##*/}; magick "$addon/$name" "$out/${name%.tga}.png"; done
+    SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/shots.lua" &
+    SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/setup.lua" | grep '^FAIL' &
+    SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/waiting.lua" | grep '^FAIL' &
+    wait
+    # Manrope from the addon, wherever this runs.
+    printf '<fontconfig><include>/etc/fonts/fonts.conf</include><dir>%s</dir></fontconfig>' "$(readlink -f "$addon")" > "$out/fonts.conf"
+    export FONTCONFIG_FILE="$out/fonts.conf"
+    [ $# -gt 0 ] || set -- $(cd "$out" && ls *.svg | sed 's/\.svg$//')
+    printf '%s\n' "$@" | xargs -P 16 -I{} rsvg-convert "$out/{}.svg" -o "$out/{}.png"
+    exit
+fi
+# Everything at once, each part into a file of its own.
+parts=$(mktemp -d)
+drawn=$(mktemp -d)
+trap 'rm -rf "$parts" "$drawn"' EXIT
+luajit "$here/sim.lua" "$addon" "$here/tests.lua" > "$parts/tests" 2>&1 || echo "FAIL the tests broke off" >> "$parts/tests" &
+{ luajit "$here/sim.lua" "$addon" "$here/pages.lua" 2>&1 || echo "FAIL the pages broke off"; } | grep -v '^stubbed' > "$parts/pages" &
+{ luajit "$here/sim.lua" "$addon" "$here/fight.lua" 2>&1 || echo "FAIL the fights broke off"; } | sed -n '/^== fights/,$p' | grep '^FAIL\|^luajit' > "$parts/fights" &
+for class in DEATHKNIGHT DEMONHUNTER DRUID EVOKER MAGE MONK PALADIN PRIEST ROGUE SHAMAN WARLOCK WARRIOR; do
+    { CLASS=$class luajit "$here/sim.lua" "$addon" "$here/classes.lua" 2>&1 || echo "FAIL $class broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/$class" &
+done
+for class in ROGUE DRUID PALADIN WARLOCK EVOKER DEATHKNIGHT MONK MAGE SHAMAN HUNTER DEMONHUNTER; do
+    { CLASS=$class luajit "$here/sim.lua" "$addon" "$here/resource.lua" 2>&1 || echo "FAIL $class resource broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/resource_$class" &
+done
+{ CLASS=PRIEST FRESH=1 luajit "$here/sim.lua" "$addon" "$here/healer.lua" 2>&1 || echo "FAIL healer broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/healer" &
+{ luajit "$here/sim.lua" "$addon" "$here/look.lua" 2>&1 || echo "FAIL look broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/look" &
+{ luajit "$here/sim.lua" "$addon" "$here/setup.lua" 2>&1 || echo "FAIL setup broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/setup" &
+{ FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/setup.lua" 2>&1 || echo "FAIL Forever setup broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/setup-forever" &
+{ SHOTS="$drawn/" luajit "$here/sim.lua" "$addon" "$here/waiting.lua" 2>&1 || echo "FAIL the waiting room broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/waiting" &
+{ luajit "$here/sim.lua" "$addon" "$here/builds.lua" 2>&1 || echo "FAIL builds broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/builds" &
+{ SHOTS="$drawn/" luajit "$here/sim.lua" "$addon" "$here/shots.lua" 2>&1 || echo "FAIL the previews broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/shots" &
+# WoW Forever: every class in the open world and in a group, and every page of the settings.
+for class in WARRIOR PALADIN HUNTER ROGUE PRIEST SHAMAN MAGE WARLOCK DRUID; do
+    { FOREVER=1 CLASS=$class luajit "$here/sim.lua" "$addon" "$here/forever.lua" 2>&1 || echo "FAIL Forever $class broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/forever_$class" &
+done
+for class in MAGE HUNTER WARRIOR; do
+    { FOREVER=1 CLASS=$class luajit "$here/sim.lua" "$addon" "$here/pages.lua" 2>&1 || echo "FAIL the Forever pages broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/forever_pages_$class" &
+done
+for count in 10 15 40; do
+    { COUNT=$count CLASS=WARLOCK luajit "$here/sim.lua" "$addon" "$here/battle.lua" 2>&1 || echo "FAIL battle $count broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/battle_$count" &
+    { FOREVER=1 COUNT=$count CLASS=WARLOCK luajit "$here/sim.lua" "$addon" "$here/battle.lua" 2>&1 || echo "FAIL Forever battle $count broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/battle_forever_$count" &
+done
+{ luajit "$here/sim.lua" "$addon" "$here/world.lua" 2>&1 || echo "FAIL world broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/world" &
+{ FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/world.lua" 2>&1 || echo "FAIL Forever world broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/world_forever" &
+{ FOREVER=1 CLASS=ROGUE luajit "$here/sim.lua" "$addon" "$here/professions.lua" 2>&1 || echo "FAIL professions broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/professions" &
+{ FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/nearby.lua" 2>&1 || echo "FAIL nearby broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/nearby" &
+{ luajit "$here/sim.lua" "$addon" "$here/tabs.lua" 2>&1 || echo "FAIL tabs broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/tabs" &
+for place in arena pvp party none; do
+    for forever in "" 1; do
+        { FOREVER=$forever PLACE=$place luajit "$here/sim.lua" "$addon" "$here/late.lua" 2>&1 || echo "FAIL reload in $place broke off"; } | sed 's/^ERR/FAIL reload in a fight:/' | grep -A3 '^FAIL\|^luajit' > "$parts/late_$place$forever" &
+    done
+done
+# Once more with the longest names there are: they may end in three dots, but nothing runs into anything (words.lua).
+long() {
+    part=$1 script=$2
+    shift 2
+    { env LONG=1 "$@" luajit "$here/sim.lua" "$addon" "$here/$script.lua" 2>&1 || echo "FAIL overlap $part broke off"; } | grep '^FAIL overlap\|^luajit' | sed "s/^FAIL overlap/FAIL long names,/" > "$parts/long_$part" &
+}
+for forever in 0 1; do
+    [ $forever = 1 ] && game=FOREVER=1 || game=LONG=1
+    long pages$forever pages $game CLASS=MAGE
+    long world$forever world $game
+    long late$forever late $game PLACE=arena
+    for count in 10 15 40; do long battle$forever$count battle $game COUNT=$count CLASS=WARLOCK; done
+done
+long waiting waiting
+long shots shots SHOTS="$drawn/"
+long healer healer CLASS=PRIEST FRESH=1
+long tabs tabs
+for class in ROGUE PRIEST WARLOCK; do long forever_$class forever FOREVER=1 CLASS=$class; done
+long nearby nearby FOREVER=1
+long professions professions FOREVER=1 CLASS=ROGUE
+# The map is missing: it needs a window that only tests.lua builds.
+for key in none $(grep -oh 'ns.module({key = "[a-z]*"' "$addon"/*.lua | sed 's/.*"\(.*\)"/\1/' | sort -u | grep -vx map); do
+    { ONLY=$key luajit "$here/sim.lua" "$addon" "$here/alone.lua" 2>&1 || echo "FAIL $key alone broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/alone_$key" &
+done
+{ OWN=1 luajit "$here/sim.lua" "$addon" "$here/own.lua" 2>&1 || echo "FAIL own broke off"; } | grep -A3 '^FAIL\|^luajit\|attempt' > "$parts/own" &
+# The same file here and in the small addon of the app, whose folder lies beside this one.
+twin="$here/../../replay/addon/SlideReplay/Replay.lua"
+[ ! -e "$twin" ] || cmp -s "$twin" "$addon/Replay.lua" || echo "FAIL Replay.lua differs from $twin" >> "$parts/twin"
+# Settings from before the new name: the empty folder, the old addon still on or off, nothing at all.
+for case in stub asleep running sleeping broken fresh late app; do
+    { OWN=1 CASE=$case luajit "$here/sim.lua" "$addon" "$here/former.lua" 2>&1 || echo "FAIL former $case broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/former_$case" &
+done
+wait
+cat "$parts"/* | grep -v '^ok' | grep .
+! grep -q '^FAIL' "$parts"/*

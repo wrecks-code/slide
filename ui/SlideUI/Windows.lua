@@ -1,0 +1,735 @@
+-- The game's damage meter: a dark head with the name of the list, below it bars like the health bars.
+-- Its rows are written with secret values, so nothing here reads one. Its buttons only show while the mouse is on it.
+local _, ns = ...
+local WHITE = "Interface\\Buttons\\WHITE8X8"
+local HEAD, GAP = 24, 2 -- height of the head, pixels around a bar
+local BUTTONS = {"MinimizeButton", "SettingsDropdown"}
+
+local dressed = {} -- [part of the game] = what belongs to it here
+
+local function isRegion(part)
+    return type(part) == "table" and part.GetObjectType ~= nil
+end
+
+local function clear(region)
+    if isRegion(region) and region:GetAlpha() ~= 0 then
+        region:SetAlpha(0)
+    end
+end
+
+local function clearAll(frame, keys)
+    for _, key in ipairs(keys) do
+        clear(frame[key])
+    end
+end
+
+local function wash(texture, frame)
+    if texture then
+        texture:SetTexture(WHITE)
+        texture:SetVertexColor(1, 1, 1)
+        texture:SetAlpha(0.1)
+        texture:ClearAllPoints()
+        texture:SetAllPoints(frame)
+    end
+end
+
+local function grey(frame)
+    for _, region in ipairs({frame:GetRegions()}) do
+        if region:GetObjectType() == "Texture" then
+            region:SetDesaturated(true)
+        end
+    end
+end
+
+local function dressScrollBar(frame)
+    local thumb = frame.Track.Thumb
+    clearAll(frame.Track, {"Begin", "Middle", "End"})
+    clearAll(thumb, {"Begin", "Middle", "End"})
+    if not dressed[frame] then
+        local flat = ns.block(thumb, "soft", "ARTWORK")
+        flat:SetPoint("TOP")
+        flat:SetPoint("BOTTOM")
+        flat:SetWidth(4)
+        dressed[frame] = {}
+    end
+end
+
+local function dressClose(frame)
+    clear(frame:GetNormalTexture())
+    clear(frame:GetPushedTexture())
+    clear(frame:GetDisabledTexture())
+    if not dressed[frame] then
+        dressed[frame] = {}
+        for _, turn in ipairs({45, -45}) do
+            local line = ns.block(frame, "text", "ARTWORK")
+            line:SetSize(13, 2)
+            line:SetPoint("CENTER")
+            line:SetRotation(math.rad(turn))
+        end
+        wash(frame:GetHighlightTexture(), frame)
+    end
+end
+
+-- The game paints and places a row anew with every change of its look.
+local function layRow(row)
+    local bar, icon = row.StatusBar, row.Icon
+    clearAll(bar, {"Background", "BackgroundEdge"})
+    local gap = ns.px(row, GAP)
+    local size = (ns.readable(row:GetHeight()) or 24) - 2 * gap
+    icon:ClearAllPoints()
+    icon:SetPoint("LEFT", gap, 0)
+    icon:SetSize(size, size)
+    bar:ClearAllPoints()
+    bar:SetPoint("TOPLEFT", row:ShouldShowBarIcons() and size + 2 * gap or gap, -gap)
+    bar:SetPoint("BOTTOMRIGHT", -gap, gap)
+    bar.Name:ClearAllPoints()
+    bar.Name:SetPoint("LEFT", 6, 0)
+    bar.Name:SetPoint("RIGHT", bar.Value, "LEFT", -8, 0)
+    bar.Value:ClearAllPoints()
+    bar.Value:SetPoint("RIGHT", -6, 0)
+end
+
+local function there(value)
+    return issecretvalue(value) or value ~= nil
+end
+
+-- Short numbers, and no sign of the faction in front of enemies. Rows of the list have a source, those of its details a spell.
+local function writeRow(row)
+    local bar = row.StatusBar
+    if row.deathRecapID and row.deathRecapID ~= 0 then
+        return -- a time, not a number
+    end
+    if there(row.sourceName) and not row:GetClassificationAtlasElement() then
+        bar.Name:SetFormattedText("%d. %s", row.index, row.sourceName)
+    end
+    local first, second = row.value, row.valuePerSecond
+    if not there(first) then
+        return
+    end
+    if row:ShowsValuePerSecondAsPrimary() and there(second) then
+        first, second = second, first
+    elseif row.suppressValuePerSecond then
+        second = nil
+    end
+    local numbers, say = row:GetNumberDisplayType(), ns.db.meterShort and ns.short or BreakUpLargeNumbers
+    local all, share = ns.readable(row.sessionTotalValue), ""
+    if numbers == Enum.DamageMeterNumbers.Complete and all and all > 0 and ns.readable(row.value) then
+        share = ("  %.0f%%"):format(row.value / all * 100)
+    end
+    if numbers ~= Enum.DamageMeterNumbers.Minimal and there(second) then
+        bar.Value:SetFormattedText("%s (%s)%s", say(first), say(second), share)
+    else
+        bar.Value:SetFormattedText("%s%s", say(first), share)
+    end
+end
+
+local function dressRow(row)
+    if dressed[row] or not row.StatusBar then
+        return
+    end
+    dressed[row] = {}
+    ns.glassBehind(row)
+    local bar = row.StatusBar
+    local fill = bar:GetStatusBarTexture()
+    fill:SetTexture(ns.BAR)
+    local veil = bar:CreateTexture(nil, "ARTWORK", nil, 1)
+    veil:SetAllPoints(fill)
+    veil:SetColorTexture(unpack(ns.VEIL))
+    fill:SetVertexColor(ns.shade(fill:GetVertexColor()))
+    hooksecurefunc(row, "SetStatusBarColor", function(_, color)
+        fill:SetVertexColor(ns.shade(color:GetRGB()))
+    end)
+    for _, text in ipairs({bar.Name, bar.Value}) do
+        text:SetFont(ns.FONT, 13, "OUTLINE")
+        text:SetTextColor(unpack(ns.COLORS.text))
+    end
+    layRow(row)
+    for _, change in ipairs({"UpdateStyle", "UpdateBackground", "SetBarHeight"}) do
+        hooksecurefunc(row, change, layRow)
+    end
+    writeRow(row)
+    for _, change in ipairs({"UpdateName", "UpdateValue"}) do
+        hooksecurefunc(row, change, writeRow)
+    end
+end
+
+local function dressList(list)
+    local function rows()
+        for _, row in ipairs({list.ScrollBox.ScrollTarget:GetChildren()}) do
+            dressRow(row)
+        end
+    end
+    rows()
+    hooksecurefunc(list.ScrollBox, "Update", rows)
+    dressScrollBar(list.ScrollBar)
+end
+
+local function dressMeter(meter)
+    local list, head = meter.MinimizeContainer, meter.Header
+    local own = {}
+    dressed[meter] = own
+    clear(head)
+    head:SetHeight(HEAD)
+    clear(list.Background)
+    ns.back(own, meter)
+    own.rim:ClearAllPoints()
+    own.rim:SetPoint("TOPLEFT", head, 5, 0) -- as wide as the rows below
+    own.rim:SetPoint("BOTTOMRIGHT", head, -1, 0)
+
+    local time, kind, session = meter.SessionTimer, meter.DamageMeterTypeDropdown, meter.SessionDropdown
+    time:ClearAllPoints()
+    time:SetPoint("LEFT", head, 13, 0)
+    kind:ClearAllPoints()
+    kind:SetPoint("LEFT", time, "RIGHT")
+    kind:SetHitRectInsets(0, -100, 0, 0) -- the name opens the list, the arrow is gone
+    session:ClearAllPoints()
+    session:SetPoint("RIGHT", head, -7, 0)
+    meter.SettingsDropdown:ClearAllPoints()
+    meter.SettingsDropdown:SetPoint("RIGHT", session, "LEFT", -2, 0)
+    meter.MinimizeButton:ClearAllPoints()
+    meter.MinimizeButton:SetPoint("RIGHT", meter.SettingsDropdown, "LEFT", -2, 0)
+    kind.TypeName:ClearAllPoints()
+    kind.TypeName:SetPoint("LEFT", kind)
+    kind.TypeName:SetPoint("RIGHT", meter.MinimizeButton, "LEFT", -4, 0)
+    clear(kind.Arrow)
+    clearAll(session, {"Background", "Arrow"})
+    for text, color in pairs({[time] = "soft", [kind.TypeName] = "text", [session.SessionName] = "soft", [list.NotActive] = "soft"}) do
+        text:SetFont(ns.FONT, 13, "OUTLINE")
+        text:SetTextColor(unpack(ns.COLORS[color]))
+    end
+
+    grey(meter.SettingsDropdown)
+    local fold = meter.MinimizeButton
+    clear(fold:GetNormalTexture())
+    clear(fold:GetPushedTexture())
+    wash(fold:GetHighlightTexture(), fold)
+    own.unfold = ns.block(fold, "soft")
+    own.unfold:SetSize(2, 10)
+    own.unfold:SetPoint("CENTER")
+    local dash = ns.block(fold, "soft")
+    dash:SetSize(10, 2)
+    dash:SetPoint("CENTER")
+
+    dressList(list)
+    dressRow(list.LocalPlayerEntry)
+    local source = list.SourceWindow
+    clear(source.Background)
+    ns.glassBehind(source, true)
+    dressList(source)
+    dressClose(source.CloseButton)
+end
+
+-- Six whole rows without a scroll bar, down to where the action bars end. Resizing the window from here would run the game's
+-- list with this addon's hands and break it on secret values, so its place goes into the edit mode layout, once. The game
+-- applies that itself at the next load.
+local ROWS, METER_LEAST, EDGE_GAP = 6, 120, 20
+local LAYOUT = "Slide UI"
+local function seatMeter()
+    if ns.saved.meterSeated or InCombatLockdown() or IsInInstance() then
+        return
+    end
+    local bar, gap = DamageMeter:GetBarHeight(), DamageMeter:GetBarSpacing()
+    local height = math.max(math.ceil(HEAD + 2 + ROWS * bar + (ROWS - 1) * gap + 6 + 1), METER_LEAST)
+    local right, bottom = EDGE_GAP - 1, ns.barsBottom() - 6 -- what the game leaves free around the rows
+    local left, low, wide, high = ns.rectOf(DamageMeter)
+    if left and math.abs(high - height) < 1 and math.abs(low - bottom) < 1 and math.abs(UIParent:GetWidth() - left - wide - right) < 1 then
+        ns.saved.meterSeated = true
+        return
+    end
+    local info = C_EditMode.GetLayouts()
+    local layouts = EditModePresetLayoutManager:GetCopyOfPresetLayouts() -- the number of the active one counts these too
+    tAppendAll(layouts, info.layouts)
+    info.layouts = layouts
+    local active = layouts[info.activeLayout]
+    if not active or active.layoutName ~= LAYOUT and not tContains(ns.FORMER.layouts, active.layoutName) then -- a layout of your own stays as it is
+        return
+    end
+    for _, system in ipairs(active.systems) do
+        if system.system == DamageMeter.system and system.systemIndex == DamageMeter.systemIndex then
+            system.anchorInfo = {point = "BOTTOMRIGHT", relativeTo = "UIParent", relativePoint = "BOTTOMRIGHT", offsetX = -right, offsetY = bottom}
+            system.anchorInfo2, system.isInDefaultPosition = nil, false
+            for _, setting in ipairs(system.settings) do
+                if setting.setting == Enum.EditModeDamageMeterSetting.FrameHeight then
+                    setting.value = height - METER_LEAST
+                end
+            end
+            C_EditMode.SaveLayouts(info)
+            return
+        end
+    end
+end
+
+local function watchMeters()
+    local i = 1
+    while _G["DamageMeterSessionWindow" .. i] do
+        local meter = _G["DamageMeterSessionWindow" .. i]
+        if meter:IsVisible() then
+            if not dressed[meter] then
+                xpcall(dressMeter, geterrorhandler(), meter)
+            end
+            local over = meter:IsMouseOver()
+            if dressed[meter].rim then
+                dressed[meter].rim:SetAlpha(ns.db.meterBack)
+                dressed[meter].back:SetAlpha(ns.db.meterBack)
+            end
+            for _, key in ipairs(BUTTONS) do
+                ns.glide(meter[key], over and 1 or 0)
+            end
+            if dressed[meter].unfold then
+                dressed[meter].unfold:SetShown(not meter.MinimizeContainer:IsShown())
+            end
+        end
+        i = i + 1
+    end
+end
+
+ns.module({key = "meter", name = "Damage meter", text = "Changes the look of the game's own damage meter.", start = function()
+    ns.startRounds()
+    watchMeters()
+    C_Timer.NewTicker(0.2, watchMeters)
+    C_Timer.After(6, seatMeter)
+end, page = function(on)
+    ns.kit.inArenas(on, "hideMeter", "hidden, it keeps counting")
+    ns.kit.toggle(on, "meterRound", "Show last Solo Shuffle round", "Shows damage and healing of the last round until the next one starts.")
+    ns.kit.toggle(on, "meterShort", "Short numbers", "1.2M in place of 1,234,567.")
+    ns.kit.slider(on, "meterBack", "Title bar opacity", 0, 1, 0.05, ns.kit.percent)
+end})
+
+-- The game's windows go where they are pulled to by their title and get the size they are pulled to at the corner.
+local NEVER = {GameMenuFrame = true, EditModeManagerFrame = true}
+local LEAST, MOST = 0.5, 1.8
+local taken = {} -- [window] = {strip, grip, before: its own scale}
+local placing = false
+
+local function locked(window)
+    return InCombatLockdown() and window:IsProtected()
+end
+
+local function whole(window) -- the large map covers the screen
+    return window == WorldMapFrame and window:IsMaximized()
+end
+
+local function putWindow(window)
+    local kept = (ns.saved.windows or {})[window:GetName()]
+    if placing or not kept or locked(window) or whole(window) then
+        return
+    end
+    placing = true
+    if kept[3] and window:GetScale() ~= kept[3] then
+        window:SetScale(kept[3])
+    end
+    local ratio = window:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local left = Clamp(kept[1], 60 - window:GetWidth() * ratio, UIParent:GetWidth() - 60)
+    local top = Clamp(kept[2], 60, UIParent:GetHeight())
+    window:ClearAllPoints()
+    window:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left / ratio, top / ratio)
+    placing = false
+end
+
+-- The arrow in the title is only there while there is something to put back.
+local function showBack(window)
+    local back = taken[window] and taken[window].back
+    if back then
+        back:SetShown(ns.saved.windows ~= nil and ns.saved.windows[window:GetName()] ~= nil)
+    end
+end
+
+local function keepWindow(window)
+    local left, bottom, _, height = ns.rectOf(window)
+    if left then
+        ns.saved.windows = ns.saved.windows or {}
+        ns.saved.windows[window:GetName()] = {left, bottom + height, taken[window].grip and window:GetScale() or nil}
+        showBack(window)
+    end
+end
+
+local function giveBack(window)
+    if ns.saved.windows and not locked(window) then
+        ns.saved.windows[window:GetName()] = nil
+        window:SetScale(taken[window].before)
+        UpdateUIPanelPositions(window)
+        showBack(window)
+    end
+end
+
+local function newBack(window, strip)
+    local back = CreateFrame("Button", nil, strip)
+    back:SetSize(20, 20)
+    back:SetPoint("RIGHT", -2, 0)
+    back.sign = ns.sign(back, "undo", 16, "lightblue")
+    back.sign:SetPoint("CENTER")
+    back.sign:SetAlpha(0.8)
+    back:SetScript("OnClick", function() giveBack(window) end)
+    back:SetScript("OnEnter", function()
+        back.sign:SetAlpha(1)
+        GameTooltip:SetOwner(back, "ANCHOR_TOP")
+        GameTooltip:SetText("Reset this window")
+        GameTooltip:AddLine("Back to its normal size and place.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    back:SetScript("OnLeave", function()
+        back.sign:SetAlpha(0.8)
+        GameTooltip:Hide()
+    end)
+    return back
+end
+
+local function newStrip(window)
+    local title = window.TitleContainer or window.BorderFrame and window.BorderFrame.TitleContainer or window
+    local strip = CreateFrame("Frame", nil, window)
+    strip:SetPoint("TOPLEFT")
+    strip:SetPoint("TOPRIGHT", -56, 0) -- its buttons are there
+    strip:SetHeight(24)
+    strip:SetFrameLevel(title:GetFrameLevel() + 1)
+    strip:EnableMouse(true)
+    strip:SetPropagateMouseClicks(true)
+    strip:SetPropagateMouseMotion(true)
+    strip:RegisterForDrag("LeftButton")
+    strip:SetScript("OnDragStart", function()
+        if not locked(window) and not whole(window) then
+            strip.pulls = true
+            window:SetMovable(true)
+            window:StartMoving()
+        end
+    end)
+    strip:SetScript("OnDragStop", function()
+        if strip.pulls then
+            strip.pulls = nil
+            window:StopMovingOrSizing()
+            window:SetUserPlaced(false) -- else the game keeps a place of its own
+            keepWindow(window)
+            putWindow(window)
+        end
+    end)
+    strip:SetScript("OnMouseUp", function(_, key)
+        if key == "RightButton" then
+            giveBack(window)
+        end
+    end)
+    return strip
+end
+
+local function newGrip(window, level)
+    local grip = CreateFrame("Button", nil, window)
+    grip:SetSize(16, 16)
+    grip:SetPoint("BOTTOMRIGHT", -2, 2)
+    grip:SetFrameLevel(level)
+    grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+    grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+    grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+    local function pull()
+        local x = GetCursorPosition() / UIParent:GetEffectiveScale()
+        local kept = ns.saved.windows[window:GetName()]
+        kept[3] = Clamp(grip.scale * (x - kept[1]) / grip.wide, LEAST, MOST)
+        putWindow(window)
+    end
+    grip:SetScript("OnMouseDown", function(_, key)
+        if key == "LeftButton" and not locked(window) then
+            keepWindow(window)
+            local _, _, wide = ns.rectOf(window)
+            grip.scale, grip.wide = window:GetScale(), wide
+            grip:SetScript("OnUpdate", pull)
+        end
+    end)
+    local function done()
+        grip:SetScript("OnUpdate", nil)
+    end
+    grip:SetScript("OnMouseUp", done)
+    grip:SetScript("OnHide", done)
+    grip:SetScript("OnEnter", function()
+        GameTooltip:SetOwner(grip, "ANCHOR_RIGHT")
+        GameTooltip:SetText("Drag to change the size")
+        GameTooltip:AddLine("Ctrl + mouse wheel does the same, anywhere on the window. Drag the title to move it. The arrow in the title resets the window.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    grip:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return grip
+end
+
+-- Ctrl and the wheel, anywhere on a window. What scrolls in there would take the wheel, so while Ctrl is down something lies over
+-- the window that only knows the wheel. Clicks go through it.
+local wheel = CreateFrame("Frame", nil, UIParent)
+wheel:SetFrameStrata("TOOLTIP")
+wheel:EnableMouse(false)
+wheel:EnableMouseWheel(true)
+wheel:Hide()
+
+local function windowUnderMouse()
+    local best
+    for window, own in pairs(taken) do
+        if own.grip and window:IsVisible() and window:IsMouseOver() and not locked(window)
+                and (not best or window:GetFrameLevel() > best:GetFrameLevel()) then
+            best = window
+        end
+    end
+    return best
+end
+
+local function aimWheel()
+    local window = IsControlKeyDown() and windowUnderMouse() or nil
+    if window ~= wheel.window then
+        wheel.window = window
+        wheel:ClearAllPoints()
+        if window then
+            wheel:SetAllPoints(window)
+        end
+    end
+    wheel:SetShown(window ~= nil)
+end
+
+-- What is under the mouse stays under it.
+wheel:SetScript("OnMouseWheel", function(_, delta)
+    local window = wheel.window
+    if not window or locked(window) then
+        return
+    end
+    keepWindow(window)
+    local kept = ns.saved.windows[window:GetName()]
+    local x, y = GetCursorPosition()
+    local screen, before = UIParent:GetEffectiveScale(), window:GetScale()
+    x, y = x / screen, y / screen
+    local after = Clamp(before + delta * 0.05, LEAST, MOST)
+    kept[1], kept[2], kept[3] = x - (x - kept[1]) * after / before, y + (kept[2] - y) * after / before, after
+    putWindow(window)
+end)
+
+local ctrl = CreateFrame("Frame")
+local function whileDown()
+    aimWheel()
+    if not IsControlKeyDown() then
+        ctrl:SetScript("OnUpdate", nil)
+    end
+end
+ctrl:SetScript("OnEvent", function()
+    if IsControlKeyDown() then
+        ctrl:SetScript("OnUpdate", whileDown)
+    end
+end)
+
+local function takeWindow(window)
+    local name = window and window:GetName()
+    if not name or not window:IsShown() then
+        return
+    elseif taken[window] then
+        putWindow(window)
+        showBack(window)
+        return
+    end
+    local panel = UIPanelWindows[name]
+    local area = panel and panel.area or window:GetAttribute("UIPanelLayout-area")
+    if NEVER[name] or area == "full" or InCombatLockdown() then -- in a fight at its next opening
+        return
+    end
+    local own = {before = window:GetScale(), strip = newStrip(window)}
+    taken[window] = own
+    own.back = newBack(window, own.strip)
+    showBack(window)
+    if window ~= WorldMapFrame then -- the map finds the mouse only in its own size
+        own.grip = newGrip(window, own.strip:GetFrameLevel())
+    end
+    hooksecurefunc(window, "SetPoint", function() putWindow(window) end)
+    putWindow(window)
+end
+
+ns.module({key = "windows", name = "Move Blizzard windows", text = "Drag them by their title. Ctrl + mouse wheel changes their size.", start = function()
+    hooksecurefunc("ShowUIPanel", takeWindow)
+    ctrl:RegisterEvent("MODIFIER_STATE_CHANGED")
+    for name in pairs(UIPanelWindows) do -- those open already
+        if type(_G[name]) == "table" and _G[name].GetName then
+            takeWindow(_G[name])
+        end
+    end
+end, page = function(on)
+    ns.kit.tell(on, "The arrow in the title of a window puts that one back, the arrow at the top of this page all of them.")
+    ns.kit.owns(on, "windows", function()
+        for window, own in pairs(taken) do
+            if not locked(window) then
+                window:SetScale(own.before)
+                if window:IsShown() then
+                    UpdateUIPanelPositions(window)
+                end
+                showBack(window)
+            end
+        end
+    end)
+end})
+
+-- The edit mode layout that belongs to all this: {system, its number, place or false, settings}. Everything hangs on an edge or
+-- the middle of the screen and the interface is always equally high, so it fits every resolution.
+local SCALE = 0.8
+local SYSTEMS = {
+    {0, 1, {"TOPRIGHT", "MultiBarBottomRight", "TOPLEFT", -4, 0}, "0=0 1=2 2=8 3=3 4=2 6=1 8=1 9=1"},
+    {0, 2, {"TOPLEFT", "UIParent", "BOTTOM", -189.8, 122.4}, "0=0 1=2 2=8 3=3 4=2 5=0 9=1"},
+    {0, 3, {"TOPLEFT", "UIParent", "BOTTOM", -37, 198}, "0=0 1=4 2=12 3=3 4=2 5=0 9=1"},
+    {0, 4, {"BOTTOMLEFT", "MultiBarBottomRight", "BOTTOMRIGHT", 4, 0}, "0=1 1=3 2=12 3=3 4=2 5=0 9=1"},
+    {0, 5, {"BOTTOMLEFT", "MultiBarRight", "BOTTOMRIGHT", 4, 0}, "0=1 1=3 2=12 3=3 4=2 5=0 9=1"},
+    {0, 6, {"BOTTOM", "UIParent", "BOTTOM", 385, 242}, "0=0 1=3 2=12 3=5 4=2 5=0 9=0"},
+    {0, 7, {"BOTTOMLEFT", "MainActionBar", "BOTTOMRIGHT", 4, 0}, "0=0 1=3 2=12 3=5 4=2 5=0 9=0"},
+    {0, 8, {"TOPLEFT", "UIParent", "TOPLEFT", 0, 0}, "0=1 1=1 2=12 3=5 4=2 5=0 9=0"},
+    {0, 11, {"BOTTOM", "UIParent", "BOTTOM", 0, 202}, "0=0 1=1 3=5 4=2"}, -- stances: nobody has them and a pet
+    {0, 12, {"BOTTOM", "UIParent", "BOTTOM", 0, 202}, "0=0 1=1 3=5 4=2 9=0"},
+    {0, 13, false, "0=0 1=1 3=5 4=2"},
+    {1, 0, {"CENTER", "UIParent", "CENTER", 0, -227.2}, "0=0 1=0 2=0"},
+    {2, 0, false, "0=0 1=0 2=5 3=5"},
+    {6, 1, {"TOPLEFT", "UIParent", "TOP", 246, -22}, "0=0 1=0 2=0 3=11 5=5 6=5"},
+    {6, 2, {"TOPRIGHT", "BuffFrame", "BOTTOMRIGHT", -15, -4}, "0=0 1=0 2=0 4=8 5=5 6=5 10=1"},
+    {6, 3, {"TOPLEFT", "UIParent", "TOPLEFT", 483.2, -457.5}, "0=0 1=0 2=0 3=11 5=5 6=5 8=0"},
+    {7, 0, {"TOP", "UIParent", "TOP", -33, -162}, ""},
+    {8, 0, {"TOPLEFT", "UIParent", "BOTTOMLEFT", 40.3, 178}, "0=3 1=89 2=1 3=20"},
+    {9, 0, {"TOPLEFT", "UIParent", "BOTTOM", -278, 394}, ""},
+    {11, 0, {"TOPLEFT", "UIParent", "BOTTOMRIGHT", -307.4, 304}, ""},
+    {12, 0, {"TOPLEFT", "UIParent", "TOPRIGHT", -277.4, -211}, "0=0 1=0 2=0"},
+    {13, 0, {"TOP", "UIParent", "TOP", 0, -922}, "0=0 1=0 2=3"},
+    -- In WoW Forever the raid is above the chat, so the bags go into the corner, the first one outermost.
+    {14, 0, ns.forever and {"BOTTOMRIGHT", "UIParent", "BOTTOMRIGHT", -19, 4} or {"BOTTOM", "UIParent", "BOTTOM", -734, 282}, ns.forever and "0=0 1=0 2=5" or "0=0 1=1 2=5"},
+    {15, 1, {"TOP", "UIParent", "TOP", 0, -2}, "3=10"},
+    {15, 2, {"TOP", "UIParent", "TOP", 0, -2}, "3=10"},
+    {16, 0, {"TOPRIGHT", "MainActionBar", "TOPLEFT", -4, 0}, "0=5"},
+    {17, 0, false, "0=0"},
+    {18, 0, false, "0=10"},
+    {19, 0, false, "0=0"},
+    {20, 1, {"CENTER", "UIParent", "CENTER", 0, 100.4}, "0=0 1=12 2=1 3=5 4=2 6=0 8=1 9=1 10=1"},
+    {20, 2, {"CENTER", "UIParent", "CENTER", 0, 0}, "0=0 1=7 2=1 3=5 4=2 6=0 8=1 9=1 10=1"},
+    {20, 3, {"CENTER", "UIParent", "CENTER", 0, 200}, "0=1 1=1 2=1 3=4 4=5 6=0 8=0 9=1 10=1"},
+    {20, 4, false, "0=1 1=1 2=0 3=5 4=5 6=2 7=0 8=1 9=1 10=1"},
+    {21, 0, {"TOPLEFT", "UIParent", "BOTTOM", -77, 414.1}, "0=1 2=1 3=0 4=5 5=5 6=0 8=0 9=3 10=0 11=0 12=5 13=0 14=1 15=0"},
+    {22, 1, {"TOPLEFT", "UIParent", "TOP", 206.6, -192.6}, "0=1 1=1 2=0 3=5 4=3 5=0 6=50 7=1 8=1 9=1 10=1 11=0 12=50 13=0"},
+    {22, 2, false, "3=5 4=3 6=50 7=0 8=1"},
+    {22, 3, false, "3=5 4=3 6=50 7=0 8=1"},
+    {22, 4, false, "3=5 4=3 6=50 7=0 8=1"},
+    {23, 0, {"BOTTOMRIGHT", "UIParent", "BOTTOMRIGHT", -19, 42.8}, "0=0 1=0 2=1 4=29 5=2 6=50 8=1 9=1 10=1 11=5 12=50"},
+    {25, 0, {"BOTTOM", "UIParent", "BOTTOM", 0, 202}, ""}, -- totems, where others have their pet
+    {26, 1, false, "0=1"}, -- the two gryphons, in WoW Forever a part of their own
+    {26, 2, false, "0=1"},
+    {27, 0, false, "0=10"},
+    {28, 0, false, "0=5"},
+}
+
+-- only: just these systems, else all. A number of its own, as "0:11", is one of several.
+local function putOurs(layout, only)
+    for _, system in ipairs(layout.systems) do
+        for _, ours in ipairs(SYSTEMS) do
+            if (not only or only[ours[1]] or only[ours[1] .. ":" .. ours[2]]) and ours[1] == system.system and ours[2] == (system.systemIndex or 0) then
+                local at, values = ours[3], {}
+                if at then
+                    system.anchorInfo = {point = at[1], relativeTo = at[2], relativePoint = at[3], offsetX = at[4], offsetY = at[5]}
+                    system.anchorInfo2, system.isInDefaultPosition = nil, false
+                end
+                for setting, value in ours[4]:gmatch("(%d+)=(%d+)") do
+                    values[tonumber(setting)] = tonumber(value)
+                end
+                for _, setting in ipairs(system.settings) do
+                    setting.value = values[setting.setting] or setting.value
+                end
+            end
+        end
+    end
+end
+
+local function newLayout()
+    local layout = EditModePresetLayoutManager:GetCopyOfPresetLayouts()[1]
+    layout.layoutName, layout.layoutType, layout.layoutIndex = LAYOUT, Enum.EditModeLayoutType.Account, nil
+    putOurs(layout)
+    return layout
+end
+
+-- All layouts as the game counts them, its own first, and which of them is ours.
+local function layouts()
+    local info = C_EditMode.GetLayouts()
+    local all, account = EditModePresetLayoutManager:GetCopyOfPresetLayouts(), 0
+    local last = #all
+    tAppendAll(all, info.layouts)
+    info.layouts = all
+    local ours, former
+    for i, layout in ipairs(all) do
+        if layout.layoutType == Enum.EditModeLayoutType.Account then
+            account, last = account + 1, i
+            ours = layout.layoutName == LAYOUT and i or ours
+            former = tContains(ns.FORMER.layouts, layout.layoutName) and i or former
+        end
+    end
+    return info, ours, former, last, account
+end
+
+function ns.renameLayout()
+    local info, ours, former = layouts()
+    if former and not ours then
+        info.layouts[former].layoutName = LAYOUT
+        C_EditMode.SaveLayouts(info)
+    end
+end
+
+function ns.nameLayout()
+    local info, ours = layouts()
+    -- Layouts from the first day in WoW Forever have gryphons, and totems on top of the bars.
+    if ns.forever and ours and not SlideUIProfiles.noGryphons then
+        putOurs(info.layouts[ours], {[25] = true, [26] = true})
+        C_EditMode.SaveLayouts(info)
+        SlideUIProfiles.noGryphons = true
+    end
+    if ns.forever and ours and not SlideUIProfiles.bagsLeft then
+        putOurs(info.layouts[ours], {[14] = true})
+        C_EditMode.SaveLayouts(info)
+        SlideUIProfiles.bagsLeft = true
+    end
+    if ours and not SlideUIProfiles.stancesMiddle then
+        for _, system in ipairs(info.layouts[ours].systems) do
+            if system.system == 0 and system.systemIndex == 11 and system.isInDefaultPosition then -- else you have moved it
+                putOurs(info.layouts[ours], {["0:11"] = true})
+                C_EditMode.SaveLayouts(info)
+                break
+            end
+        end
+        SlideUIProfiles.stancesMiddle = true
+    end
+end
+
+function ns.hasLook()
+    local info, ours = layouts()
+    return ours ~= nil and info.activeLayout == ours and math.abs(UIParent:GetHeight() - 768 / SCALE) < 1
+end
+
+-- The game remembers the layout for every specialization of every character.
+function ns.lookSlot()
+    return UnitGUID("player") .. "#" .. (C_SpecializationInfo.GetSpecialization() or 0)
+end
+
+function ns.takeLook()
+    local info, ours, _, last, account = layouts()
+    local active = info.layouts[info.activeLayout]
+    if active and info.activeLayout ~= ours then
+        SlideUIProfiles.layoutBefore = SlideUIProfiles.layoutBefore or {}
+        SlideUIProfiles.layoutBefore[ns.lookSlot()] = active.layoutName
+    end
+    if ours then
+        if info.activeLayout ~= ours then
+            C_EditMode.SetActiveLayout(ours)
+        end
+    elseif account < Constants.EditModeConsts.EditModeMaxLayoutsPerType then
+        table.insert(info.layouts, last + 1, newLayout())
+        SlideUIProfiles.noGryphons, SlideUIProfiles.bagsLeft, SlideUIProfiles.stancesMiddle = true, true, true
+        C_EditMode.SaveLayouts(info)
+        C_EditMode.OnLayoutAdded(last + 1, true, false)
+    else
+        ns.tell("No room for the edit mode layout", "Delete one of yours, then /slide setup.")
+    end
+    if math.abs(UIParent:GetHeight() - 768 / SCALE) >= 1 then
+        ns.setCVar("setup", "useUiScale", "1")
+        ns.setCVar("setup", "uiScale", tostring(SCALE))
+    end
+end
+
+-- The layout from before, on this specialization.
+function ns.leaveLook()
+    local before = (SlideUIProfiles.layoutBefore or {})[ns.lookSlot()]
+    local info, ours = layouts()
+    if before and info.activeLayout == ours then
+        for i, layout in ipairs(info.layouts) do
+            if layout.layoutName == before then
+                C_EditMode.SetActiveLayout(i)
+                break
+            end
+        end
+    end
+    ns.restoreCVars("setup")
+end

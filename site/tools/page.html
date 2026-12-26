@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slide: an interface for World of Warcraft, made for arenas first</title>
+<meta name="description" content="Slide UI makes every World of Warcraft arena readable at a glance. Free and open source, in beta for Retail and WoW Forever. Look around in a real arena and see what every part does.">
+<meta name="theme-color" content="#0e0f13">
+<link rel="canonical" href="https://wrecks-code.github.io/slide/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Slide">
+<meta property="og:url" content="https://wrecks-code.github.io/slide/">
+<meta property="og:title" content="Slide UI for World of Warcraft">
+<meta property="og:description" content="Every arena readable at a glance. Free and open source, in beta for Retail and WoW Forever.">
+<meta property="og:image" content="https://wrecks-code.github.io/slide/img/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Slide UI: a blue slide painted in front of a white triangle, over an arena fight">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/app.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/touch.png">
+<link rel="preload" href="fonts/archivo-expanded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<script>if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.className = "moving"</script>
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<header class="bar wrap">
+  <nav aria-label="Page">
+    <a class="bar__here" href="#explore">Slide UI</a>
+    <a href="#replay"><span>Slide </span>Replay</a>
+    <a href="#companion"><span>Slide </span>Companion</a>
+    <a href="#get">Download</a>
+    <a href="https://github.com/wrecks-code/slide">Code</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="hero wrap">
+    <div class="hero__text">
+      <h1>Slide <span>UI</span></h1>
+      <p class="hero__line">The World of Warcraft interface that makes every arena readable at a glance.</p>
+      <div class="hero__actions">
+        <a class="button" href="#get">Download the beta</a>
+        <a class="button button--quiet" href="#explore">Look around</a>
+      </div>
+      <p class="hero__note">Free and open source, for Retail and WoW Forever</p>
+    </div>
+    <div class="hero__picture" aria-hidden="true">
+      <img src="img/triangle.webp" srcset="img/triangle-small.webp 800w, img/triangle.webp 1600w" sizes="(min-width: 900px) 58vw, 100vw" width="1600" height="1531" alt="">
+      <img class="pull" src="img/slide.webp" srcset="img/slide-small.webp 800w, img/slide.webp 1600w" sizes="(min-width: 900px) 58vw, 100vw" width="1600" height="1531" fetchpriority="high" alt="" onload="this.classList.add('pulled')">
+    </div>
+  </section>
+
+  <section class="show" aria-label="A real arena, part by part">
+    <span class="show__end" id="explore"></span>
+    <div class="show__stage">
+      <div class="screen">
+        <img class="screen__picture" src="img/arena.webp" srcset="img/arena-small.webp 1600w, img/arena.webp 2560w" sizes="100vw" width="2560" height="1440" alt="<!-- alt -->">
+        <video class="screen__video" muted loop playsinline preload="auto" poster="img/arena-first.webp" width="1920" height="1080" aria-hidden="true"><source src="img/arena.webm" type="video/webm"><source src="img/arena.mp4" type="video/mp4"></video>
+        <div class="explore">
+          <p class="explore__hint">Point at anything to see what it does</p>
+          <div class="scene__dim"></div>
+<!-- scenes -->
+          <!-- switch -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap signs" id="signs">
+    <div class="signs__head">
+      <div>
+        <h2>Clear without colours</h2>
+        <img class="stroke" src="img/stroke.svg" width="240" height="18" alt="">
+        <p class="lead">Everything that matters also has a shape or a sign. Switch the colours off and see for yourself.</p>
+      </div>
+      <button type="button" class="signs__switch only-script" aria-pressed="true" data-colours>Colours</button>
+    </div>
+    <ul>
+      <li><img src="img/sign-dying.webp" width="1004" height="320" loading="lazy" alt="Health bar of an enemy at 16 percent with a broken heart"><h3>Almost dead</h3><p>A broken heart below 20 percent health. You can choose the limit.</p></li>
+      <li><img src="img/sign-locked.webp" width="1004" height="320" loading="lazy" alt="A cast below a health bar, with stripes over it and a lock on its icon"><h3>Can’t be kicked</h3><p>Stripes over the whole cast and a lock on its icon.</p></li>
+      <li><img src="img/sign-immune.webp" width="1004" height="320" loading="lazy" alt="The icon of an enemy with a crossed out shield over it"><h3>Immune</h3><p>Your spell with a crossed out shield, for one second.</p></li>
+      <li><img src="img/sign-target.webp" width="1004" height="320" loading="lazy" alt="Icon and health bar with a white line around them"><h3>Your target</h3><p>A white line around it. Your focus has four white corners.</p></li>
+    </ul>
+  </section>
+
+  <section class="wrap setup" id="setup">
+    <div>
+      <h2>Install, <span>log in,</span> play</h2>
+      <p class="lead">Nothing to configure. At your first login one window asks, and one click puts bars, frames and settings in place.</p>
+      <p>It switches your other addons off, so nothing shows up twice. You can keep the ones you like, and one command brings all of them back.</p>
+      <p>Tick “For all my characters” and your alts take over the same choice.</p>
+    </div>
+    <img src="img/setup.webp" width="1536" height="1526" loading="lazy" alt="The window of the first login: which addons are switched off, the layout, the size of the screen, how many alerts you want, and one large button, Set up and play">
+  </section>
+
+  <section class="yours" id="yours">
+    <div class="wrap">
+      <h2>Your bars, <span>in your order</span></h2>
+      <p class="lead">One block is only a start. Pull each bar where you want it.</p>
+    </div>
+    <div class="desk wrap">
+      <div class="desk__screen" role="img" aria-label="The same action buttons in three different layouts"><!-- buttons --></div>
+      <div class="choice only-script" role="group" aria-label="Layout">
+        <button type="button" aria-pressed="true" data-layout="0">Side by side</button>
+        <button type="button" aria-pressed="false" data-layout="1">On top of each other</button>
+        <button type="button" aria-pressed="false" data-layout="2">Each on its own</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="quiet wrap">
+    <h2>As much help as you want</h2>
+    <div class="quiet__grid">
+      <div>
+        <div class="spells">
+          <img src="img/proc.webp" width="1280" height="720" loading="lazy" alt="Your character in the arena">
+          <div class="spells__lit" aria-live="polite"><img src="img/icons/34026.webp" width="50" height="50" alt="Kill Command"><img src="img/icons/53351.webp" width="50" height="50" alt="Kill Shot"></div>
+        </div>
+        <h3>Procs, spell by spell</h3>
+        <p>Switch single spells on or off, or all of them. Try it.</p>
+        <div class="toggles only-script">
+            <button type="button" aria-pressed="true" data-proc="34026"><img src="img/icons/34026.webp" width="50" height="50" alt=""><span>Kill Command</span></button>
+            <button type="button" aria-pressed="true" data-proc="53351"><img src="img/icons/53351.webp" width="50" height="50" alt=""><span>Kill Shot</span></button>
+            <button type="button" aria-pressed="false" data-proc="19434"><img src="img/icons/19434.webp" width="50" height="50" alt=""><span>Aimed Shot</span></button>
+            <button type="button" aria-pressed="false" data-proc="257044"><img src="img/icons/257044.webp" width="50" height="50" alt=""><span>Rapid Fire</span></button>
+            <button type="button" aria-pressed="false" data-proc="466930"><img src="img/icons/466930.webp" width="50" height="50" alt=""><span>Black Arrow</span></button>
+            <button type="button" aria-pressed="false" data-proc="212431"><img src="img/icons/212431.webp" width="50" height="50" alt=""><span>Explosive Shot</span></button>
+        </div>
+      </div>
+      <div>
+        <img class="quiet__window" src="img/alerts.webp" width="900" height="966" loading="lazy" alt="Settings of the ability alerts: five kinds with a switch each, and a sound for two of them">
+        <h3>Alerts are an offer</h3>
+        <p>One icon tells you what to press. Keep the kinds that help you and switch off the rest.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="source" id="source">
+    <div class="wall" aria-hidden="true"><div><img src="img/spells-1.webp" width="2366" height="56" loading="lazy" alt=""><img src="img/spells-2.webp" width="2366" height="56" loading="lazy" alt=""><img src="img/spells-3.webp" width="2366" height="56" loading="lazy" alt=""><img src="img/spells-4.webp" width="2366" height="56" loading="lazy" alt=""><img src="img/spells-5.webp" width="2366" height="56" loading="lazy" alt=""></div></div>
+    <div class="wrap source__text">
+      <h2>Spells you can rely on</h2>
+      <p class="lead">Cooldowns, defensives, crowd control and procs for all 13 classes. Last checked on 24 December 2026.</p>
+      <ul>
+        <li><img src="img/icons/guard.webp" width="192" height="192" alt=""><div><h3>Straight from the game</h3><p>WoW itself says what is crowd control or a big defensive. That stays right after a patch.</p></div></li>
+        <li><img src="img/icons/lists.webp" width="192" height="192" alt=""><div><h3>Checked after every patch</h3><p>Our own lists are compared with the game’s data tables.</p></div></li>
+        <li><img src="img/icons/builds.webp" width="192" height="192" alt=""><div><h3>Measured against the best</h3><p>Compared with arena guides for every spec and what top 3v3 players use on murlok.io.</p></div></li>
+        <li><img src="img/icons/game.webp" width="192" height="192" alt=""><div><h3>Open to you</h3><p>Every list can be seen and changed in the settings.</p></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="wrap covers" id="parts">
+    <h2>One addon, both games</h2>
+    <p class="lead">The same folder works in Retail and in WoW Forever. Every part can be switched off.</p>
+    <div class="games">
+      <div class="game">
+        <h3>Retail</h3>
+        <ul>
+          <li><img src="img/icons/calls.webp" width="192" height="192" loading="lazy" alt=""><span>Ability alerts for every class</span></li>
+          <li><img src="img/icons/sorting.webp" width="192" height="192" loading="lazy" alt=""><span>Your own order of the team</span></li>
+          <li><img src="img/icons/score.webp" width="192" height="192" loading="lazy" alt=""><span>Battleground bases and flags</span></li>
+          <li><img src="img/icons/builds.webp" width="192" height="192" loading="lazy" alt=""><span>Gear and talents of the best</span></li>
+          <li><img src="img/icons/bags.webp" width="192" height="192" loading="lazy" alt=""><span>Sorted bags and bank</span></li>
+          <li><img src="img/icons/auction.webp" width="192" height="192" loading="lazy" alt=""><span>Quick auction house</span></li>
+        </ul>
+      </div>
+      <div class="game game--forever">
+        <h3>WoW Forever</h3>
+        <p>A first test version, hardly played yet.</p>
+        <ul>
+          <li><img src="img/icons/lists.webp" width="192" height="192" loading="lazy" alt=""><span>All nine classes, every rank</span></li>
+          <li><img src="img/icons/raid.webp" width="192" height="192" loading="lazy" alt=""><span>Raid frames for 40</span></li>
+          <li><img src="img/icons/plates.webp" width="192" height="192" loading="lazy" alt=""><span>Threat on nameplates</span></li>
+          <li><img src="img/icons/learning.webp" width="192" height="192" loading="lazy" alt=""><span>What your trainer teaches next</span></li>
+          <li><img src="img/icons/needs.webp" width="192" height="192" loading="lazy" alt=""><span>Missing buffs before a fight</span></li>
+          <li><img src="img/icons/actionbars.webp" width="192" height="192" loading="lazy" alt=""><span>New ranks go onto your bars</span></li>
+        </ul>
+      </div>
+      <div class="game game--both">
+        <h3>Small things, in both games</h3>
+        <ul>
+          <li><img src="img/icons/vendor.webp" width="192" height="192" loading="lazy" alt=""><span>Grey items sold, gear repaired</span></li>
+          <li><img src="img/icons/macros.webp" width="192" height="192" loading="lazy" alt=""><span>Macro generator</span></li>
+          <li><img src="img/icons/all_world.webp" width="192" height="192" loading="lazy" alt=""><span>Quest enemies marked</span></li>
+          <li><img src="img/icons/map.webp" width="192" height="192" loading="lazy" alt=""><span>More on the world map</span></li>
+          <li><img src="img/icons/chat.webp" width="192" height="192" loading="lazy" alt=""><span>Quests by number keys</span></li>
+          <li><img src="img/icons/middle.webp" width="192" height="192" loading="lazy" alt=""><span>Shake the mouse to find it</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="replay" id="replay">
+    <span id="kill-window"></span>
+    <div class="wrap">
+      <h2><img src="img/name-replay.svg" width="356" height="68" alt="Slide Replay"></h2>
+      <p class="lead">An app for the PC, beside the game. It records every arena by itself and shows what to do better next time. Slide UI works without it.</p>
+      <picture>
+        <source media="(max-width: 760px)" srcset="img/replay-small.webp" width="550" height="1000">
+        <img class="replay__picture" src="img/replay.webp" width="1700" height="1063" loading="lazy" alt="Slide Replay with a Solo Shuffle: the arena from above, and beside it what to work on and what to keep doing">
+      </picture>
+      <div class="facts">
+        <div><h3>What it finds</h3><p>Mistakes, good plays and kill attempts of both teams. A click jumps to the moment in the video.</p></div>
+        <div><h3>What it goes by</h3><p>The combat log of the game. It only judges what is written there.</p></div>
+        <div><h3>What stays with you</h3><p>Videos, matches and notes stay on your PC.</p></div>
+        <div><h3>What it needs</h3><p>Linux with systemd and PipeWire, and Retail. You set it up from its <a href="https://github.com/wrecks-code/slide/tree/main/replay">code</a>, there is no download to click yet.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap companion" id="companion">
+    <div>
+      <h2><img src="img/name-companion.svg" width="459" height="68" alt="Slide Companion"></h2>
+      <p class="lead">Your phone rings when a queue is ready. It shows which one, and the seconds left to accept.</p>
+      <div class="facts">
+        <div><h3>What it needs</h3><p>Slide Replay on your PC, and a phone: Android with Chrome, or an iPhone with iOS 16.4 or newer.</p></div>
+        <div><h3>Adding a phone</h3><p>Click “Add a phone” in Slide Replay and scan the picture with the phone. Then tap Install and Pair. On an iPhone you put it on the Home Screen instead of tapping Install.</p></div>
+        <div><h3>How alerts arrive</h3><p>Through the push service of Google or Apple, as with every app.</p></div>
+      </div>
+    </div>
+    <!-- companion -->
+  </section>
+
+  <section class="wrap get" id="get">
+    <div>
+      <h2>Try the beta</h2>
+      <img class="stroke" src="img/stroke.svg" width="240" height="18" alt="">
+      <p class="lead">Slide UI is free, for Retail and WoW Forever. It is still being tested, so expect a mistake here and there. If you find one, <a href="https://github.com/wrecks-code/slide/issues">report it on GitHub</a>.</p>
+      <a class="button" href="download/SlideUI-beta.zip" download>Download the beta</a>
+      <p class="get__file"><!-- beta --></p>
+      <p class="get__file">Open source under the GPL-3.0: <a href="https://github.com/wrecks-code/slide/tree/main/ui">see the code</a></p>
+    </div>
+    <ol>
+      <li><h3>Unzip it</h3><p>You get the folder SlideUI.<!-- former --></p></li>
+      <li><h3>Move it to your addons</h3><p>Into <code>World of Warcraft/<wbr>_retail_/<wbr>Interface/<wbr>AddOns</code>. For WoW Forever it is <code>_forever_</code> in place of <code>_retail_</code>.</p></li>
+      <li><h3>Start the game and log in</h3><p>One window asks, one click sets everything up. If you don’t like it, type <code>/slide test off</code> and your other addons are back.</p></li>
+    </ol>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <a href="#top"><img src="img/name.svg" width="188" height="68" alt="Slide, back to the top"></a>
+  <div>
+    <p>Made by wrecks-code. Player names in the pictures are made up.</p>
+    <p>World of Warcraft and its artwork belong to Blizzard Entertainment. This is a fan project and not connected with Blizzard.</p>
+  </div>
+</footer>
+</body>
+</html>

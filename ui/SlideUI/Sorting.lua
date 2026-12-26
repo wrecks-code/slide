@@ -1,0 +1,842 @@
+-- Marks the enemy healer with one click before the gates open and writes the order into macros: a macro with the line
+-- "#Slide E1" gets enemy 1 behind its first @, "T2" is the second of the own team, "x" leaves one out. FrameSort's
+-- "#FrameSort EF1" and "F2" work as well, so no macro has to change. Does nothing while FrameSort itself runs.
+local _, ns = ...
+local readable = ns.readable
+local ICON, QUESTION_MARK = 56, "INV_Misc_QuestionMark"
+local specs, asked = {}, nil -- [name of a mate] = spec
+
+local function matchState()
+    return select(2, IsInInstance()) == "arena" and readable(C_PvP.GetActiveMatchState()) or nil
+end
+
+local function unitFor(word, enemies, team)
+    local kind, number = word:lower():match("^(%a+)(%d*)$")
+    number = tonumber(number) or 1
+    local list = (kind == "e" or kind == "ef" or kind == "enemyframe") and enemies or (kind == "t" or kind == "f" or kind == "frame") and team
+    if list then
+        return list[number] and list[number].unit or "none"
+    end
+    list = (kind == "eh" or kind == "enemyhealer") and enemies or (kind == "h" or kind == "healer") and team
+    for _, entry in ipairs(list or {}) do
+        if entry.healer then
+            return entry.unit
+        end
+    end
+    return list and "none" or word
+end
+
+-- The new text of a macro, or nil if it carries no mark.
+function ns.sortedMacro(body, enemies, team)
+    local words = body:match("#[Ss][Ll][Ii][Dd][Ee]([^\n]*)") or body:match("#[Ff][Rr][Aa][Mm][Ee][Ss][Oo][Rr][Tt]([^\n]*)") or body:match("#[Ff][Ss] ([^\n]*)")
+    if not words then
+        return nil
+    end
+    local units = {}
+    for word in words:gmatch("%w+") do
+        units[#units + 1] = word:lower() == "x" and "x" or unitFor(word, enemies, team)
+    end
+    local at = 0
+    return (body:gsub("@[^%s,%]]+", function(old)
+        at = at + 1
+        return units[at] and units[at] ~= "x" and "@" .. units[at] or old
+    end))
+end
+
+-- Macros for the game's "party1" and "party2", which stand for whoever joined first, get a mark, so 1 is your healer there as well.
+local PARTY = {party1 = "T2", party2 = "T3"}
+function ns.markedMacro(body)
+    if ns.forever or not body:find("@party[12]") or body:find("#[Ss][Ll][Ii][Dd][Ee]") or body:find("#[Ff][Rr][Aa][Mm][Ee][Ss][Oo][Rr][Tt]") or body:find("#[Ff][Ss] ") then
+        return nil
+    end
+    local words = {}
+    for unit in body:gmatch("@([^%s,%]]+)") do
+        words[#words + 1] = PARTY[unit] or "x"
+    end
+    local mark = "#Slide " .. table.concat(words, " ") .. "\n"
+    local first = body:match("^#showtooltip[^\n]*\n") or ""
+    local new = first .. mark .. body:sub(#first + 1)
+    return #new <= 255 and new or nil
+end
+
+-- The same for the keys of the game that target party 1 and 2, in arenas.
+local partyKeys
+local function bindParty()
+    partyKeys = partyKeys or CreateFrame("Frame")
+    ClearOverrideBindings(partyKeys)
+    if ns.forever or select(2, IsInInstance()) ~= "arena" then
+        return
+    end
+    for i = 1, 2 do
+        for _, key in ipairs({GetBindingKey("TARGETPARTYMEMBER" .. i)}) do
+            SetOverrideBindingClick(partyKeys, false, key, "FSTarget" .. i + 1)
+        end
+    end
+end
+
+local function writeMacros()
+    if InCombatLockdown() then
+        return
+    end
+    local arena = select(2, IsInInstance()) == "arena"
+    local enemies, team = arena and ns.enemies() or {}, ns.team()
+    local account, character = GetNumMacros()
+    local first = Constants.MacroConsts.MAX_ACCOUNT_MACROS
+    for i = 1, account + character do
+        local index = i <= account and i or first + i - account
+        local _, _, body = GetMacroInfo(index)
+        body = body and ns.markedMacro(body) or body
+        -- Outside arenas numbers mean nobody, so a macro that knows another way, [], takes the target. Mates too.
+        local new = body and ns.sortedMacro(body, enemies, not arena and body:find("[]", 1, true) and {} or team)
+        if new and new ~= body then
+            EditMacro(index, nil, nil, new)
+        end
+    end
+    -- Keys bound to FrameSort's target buttons keep working.
+    for i = 1, 3 do
+        local button = _G["FSTarget" .. i] or CreateFrame("Button", "FSTarget" .. i, UIParent, "SecureActionButtonTemplate")
+        button:RegisterForClicks("AnyDown", "AnyUp")
+        button:SetAttribute("type", "target")
+        button:SetAttribute("unit", team[i] and team[i].unit or "none")
+    end
+    bindParty()
+end
+
+local STEP, HEAD, CHOICE, NONE = 112, 54, 96, 34
+-- The specs of the enemies, until one is clicked or the gates open.
+local function newWindow(changed)
+    local anchor = ns.anchor("healer", "Who heals?", 0, 240 - (HEAD + CHOICE + NONE) / 2, 3 * STEP + 24, HEAD + CHOICE + NONE)
+    anchor.strata = "HIGH"
+    anchor.place()
+    anchor.fit()
+    local window = CreateFrame("Frame", nil, anchor.body)
+    window:SetPoint("TOPLEFT")
+    window:SetPoint("TOPRIGHT")
+    ns.box(window)
+    ns.topLight(window, 90)
+    ns.appear(window)
+    ns.healerPlace = anchor.body
+    local title = ns.text(window, 18, "text")
+    title:SetPoint("CENTER", window, "TOP", 13, -28)
+    title:SetText("Who heals?")
+    ns.picture(window, "healer", 20):SetPoint("RIGHT", title, "LEFT", -7, 0)
+    window.none = CreateFrame("Button", nil, window)
+    window.none:SetSize(120, NONE)
+    window.none.label = ns.text(window.none, 14, "soft")
+    window.none.label:SetPoint("CENTER")
+    window.none.label:SetText("No healer")
+    window.none:SetScript("OnEnter", function() window.none.label:SetTextColor(unpack(ns.COLORS.text)) end)
+    window.none:SetScript("OnLeave", function() window.none.label:SetTextColor(unpack(ns.COLORS.soft)) end)
+    window.none:SetScript("OnClick", function()
+        ns.markedHealer = nil
+        window.closed = true
+        window:Hide()
+        changed()
+        ns.updateFrames()
+    end)
+    window.none:SetPoint("BOTTOM", 0, 3)
+    window.rows = {}
+    for i = 1, 3 do
+        local unit = "arena" .. i
+        local button = CreateFrame("Button", nil, window)
+        button:SetSize(STEP - 8, CHOICE)
+        button.icon = ns.pickIcon(button, ICON)
+        button.icon.place:SetPoint("TOP", 0, -4)
+        button.line = ns.outline(button.icon)
+        button.sign = ns.healerSign(button.icon, 20)
+        button.sign:SetPoint("CENTER", button.icon, "BOTTOMRIGHT", -4, 4)
+        button.name = ns.text(button, 14)
+        button.name:SetPoint("TOP", button.icon.place, "BOTTOM", 0, -11)
+        button.name:SetWidth(STEP - 8)
+        button:SetScript("OnClick", function()
+            if not ns.isSample("sorting") then
+                ns.markedHealer = unit
+                window.closed = true
+                changed()
+                ns.updateFrames()
+            end
+        end)
+        window.rows[i] = button
+    end
+    return window
+end
+
+-- The large "Round Won" stands right where the window is. In the waiting room it stays away, in Solo Shuffle all the time: the
+-- line at the top has the round and the wins. Unseen it would still take the mouse, and stays as long as the mouse is on it, so it also goes behind.
+local away, level = false, nil
+local function clearBanners(on)
+    if on == away then
+        return
+    end
+    away = on
+    level = on and EventToastManagerFrame:GetFrameStrata() or level
+    EventToastManagerFrame:SetAlpha(on and 0 or 1)
+    EventToastManagerFrame:SetFrameStrata(on and "BACKGROUND" or level)
+end
+
+local SAMPLE = {{257, "Holy"}, {70, "Retribution"}, {102, "Balance"}}
+local function drawWindow(window)
+    local sample, state = ns.isSample("sorting"), matchState()
+    local states = Enum.PvPMatchState
+    local known = GetNumArenaOpponentSpecs()
+    clearBanners(select(2, IsInInstance()) == "arena" and (C_PvP.IsSoloShuffle() and ns.isOn("match")
+        or state ~= states.Engaged and state ~= states.PostRound and state ~= states.Complete))
+    window:SetShown(sample or not window.closed and known > 0
+        and state == states.StartUp)
+    local count = sample and 3 or known
+    window.none:SetShown(count < 3) -- one of three always heals
+    window:SetHeight(HEAD + CHOICE + (count < 3 and NONE or 8))
+    for i, button in ipairs(window.rows) do
+        button:SetPoint("TOP", (i - (count + 1) / 2) * STEP, -HEAD)
+        button:EnableMouse(not sample)
+        local marked = sample and i == 1 or not sample and ns.markedHealer == "arena" .. i
+        button.line:SetShown(marked)
+        button.sign:SetShown(marked)
+        if sample then
+            button:Show()
+            button.icon.art:SetTexture((select(4, GetSpecializationInfoByID(SAMPLE[i][1]))))
+            button.name:SetText(SAMPLE[i][2])
+        else
+            button:SetShown(i <= known)
+            local info = i <= known and UnitFrameUtil.GetArenaOpponentSpecDisplayInfo(i)
+            if info then
+                button.icon.art:SetTexture(info.specIcon)
+                button.name:SetText(info.specName)
+            end
+        end
+    end
+end
+
+-- The specs of the own team are asked from the game one after the other.
+function ns.partySpec(unit)
+    return ns.sorts and specs[readable(UnitName(unit)) or ""] or nil
+end
+
+local function askSpecs()
+    if asked and GetTime() - asked < 3 or InCombatLockdown() or InspectFrame and InspectFrame:IsShown() then
+        return
+    end
+    for _, unit in ipairs({"party1", "party2"}) do
+        local name = UnitExists(unit) and readable(UnitName(unit))
+        if name and not specs[name] and readable(CanInspect(unit)) then
+            asked = GetTime()
+            NotifyInspect(unit)
+            return
+        end
+    end
+end
+
+-- In arenas and battlegrounds your key for the nearest enemy skips pets and totems.
+local NEAREST, NEAREST_PLAYER = "TARGETNEARESTENEMY", "TARGETNEARESTENEMYPLAYER"
+local function targetPlayers()
+    local owner = CreateFrame("Frame")
+    local function bind()
+        if InCombatLockdown() then
+            return
+        end
+        ClearOverrideBindings(owner)
+        local _, place = IsInInstance()
+        if ns.db.everydayTab and (place == "arena" or place == "pvp") then
+            for _, key in ipairs({GetBindingKey(NEAREST)}) do
+                SetOverrideBinding(owner, false, key, NEAREST_PLAYER)
+            end
+        end
+    end
+    owner:RegisterEvent("PLAYER_ENTERING_WORLD")
+    owner:RegisterEvent("PLAYER_REGEN_ENABLED")
+    owner:SetScript("OnEvent", bind)
+    ns.frameGroups.targeting = {update = bind}
+    bind()
+end
+
+-- The macro generator: a spell, whom it is for, extras, and the finished macro to pull out. Sign and number are those the macro
+-- has on the bar later. {name, unit, sign, how the sentence below names it}.
+local WHO = {
+    {name = "Target", mark = "enemies", said = "your target"},
+    {name = "Mouseover", unit = "mouseover", sign = "mouseover", said = "who is under your mouse"},
+    {name = "Focus", unit = "focus", sign = "focus", said = "your focus"},
+    {name = "Cursor", unit = "cursor", sign = "cursor", bare = true, said = "the ground at your mouse"},
+    {name = "You", unit = "player", sign = "player", bare = true, said = "yourself"},
+}
+if not ns.forever then -- the numbers follow your healer in arenas
+    for _, one in ipairs({{"E", "Enemy", "enemy "}, {"T", "Team", "team mate "}}) do
+        for i = 1, 3 do
+            WHO[#WHO + 1] = {name = one[2] .. " " .. i, unit = "none", sign = one[1] == "T" and "team" or nil, side = one[1], number = i, said = one[3] .. i}
+        end
+    end
+end
+
+-- Only what makes sense for the spell. What the lists don't know is asked from the game.
+local aims
+local function aimOf(spell)
+    if not aims then
+        aims = {}
+        for aim, list in pairs(ns.AIMS) do
+            for id in list:gmatch("%d+") do
+                aims[tonumber(id)] = aim
+            end
+        end
+    end
+    if aims[spell] or not C_Spell.SpellHasRange(spell) then
+        return aims[spell] or "none"
+    end
+    local enemy, friend = C_Spell.IsSpellHarmful(spell), C_Spell.IsSpellHelpful(spell)
+    return enemy and friend and "both" or enemy and "enemy" or friend and "friend" or "none"
+end
+
+local FITS = {enemy = "Target Mouseover Focus E", friend = "Target Mouseover Focus You T", others = "Target Mouseover Focus T",
+    both = "Target Mouseover Focus You E T", ground = "Cursor You", dead = "Target Mouseover", none = ""}
+-- What the one has to be. Over a friend an attack then still goes to your target.
+local IS = {enemy = "harm,nodead", friend = "help,nodead", others = "help,nodead", both = "exists,nodead", dead = "help,dead"}
+local function fits(who, spell)
+    if who.side == "T" and ns.teamWords()[who.number] == "You" then
+        return false
+    end
+    return (" " .. FITS[aimOf(spell)] .. " "):find(" " .. (who.side or who.name) .. " ", 1, true) ~= nil
+end
+
+-- Your trinket with a use, but never the one that frees you.
+local function trinket()
+    for slot = INVSLOT_TRINKET1, ns.forever and 0 or INVSLOT_TRINKET2 do
+        local item = GetInventoryItemID("player", slot)
+        local use = item and select(2, C_Item.GetItemSpell(item))
+        if use and use ~= 336126 then
+            return (C_Item.GetItemInfo(item))
+        end
+    end
+end
+local function isBurst(spell)
+    local kit = ns.callSpells
+    return kit and kit.burst and kit.burst[spell] or ns.spells("burst")[spell]
+end
+-- While Shift is held: a second one for the same button.
+local function shifted(who, spell)
+    local aim = aimOf(spell)
+    if aim == "enemy" then
+        return who.name ~= "Focus" and "focus"
+    end
+    return who.name ~= "You" and (" " .. FITS[aim] .. " "):find(" You ", 1, true) and "player"
+end
+
+-- {key, name, what it does, for which macros}
+local EXTRAS = {
+    {"target", "Else your target", "If nobody is there, the spell goes to your target.", function(who) return who.unit and not who.bare end},
+    {"stop", "Stop casting first", "Breaks off what you are casting, so the spell comes at once.",
+        function(_, spell) return C_Spell.GetSpellInfo(spell).castTime == 0 end}, -- one with a cast time would only stop itself
+    {"shift", function(who, spell) return shifted(who, spell) == "focus" and "Shift: your focus" or "Shift: yourself" end,
+        "A second one on the same button, for while you hold Shift.", shifted},
+    {"off", "Press again to end it", "A second press takes the effect off you, so you can act again.",
+        function(who, spell) return (aimOf(spell) == "none" or who.name == "You") and (" " .. ns.ENDS .. " "):find(" " .. spell .. " ", 1, true) end},
+    {"trinket", "Use your trinket too", "The trinket goes off with the spell. Never the one that frees you.",
+        function(_, spell) return isBurst(spell) and trinket() end},
+}
+-- picks: spell, wish: the one of WHO that was clicked, who: the one it is, picks[key of an extra] = true.
+local function has(picks, key)
+    for _, extra in ipairs(EXTRAS) do
+        if extra[1] == key then
+            return picks[key] and extra[4](picks.who, picks.spell) and true or false
+        end
+    end
+end
+
+-- nil where the spell itself does the same.
+local function bodyOf(picks)
+    local who, spell, name = picks.who, picks.spell, C_Spell.GetSpellName(picks.spell)
+    local target, stop, shift, off, use = has(picks, "target"), has(picks, "stop"), has(picks, "shift"), has(picks, "off"), has(picks, "trinket")
+    if not (who.unit or stop or shift or off or use) then
+        return nil
+    end
+    local is, lines, ways = IS[aimOf(spell)], {"#showtooltip"}, ""
+    if who.number then
+        lines[#lines + 1] = ("#Slide %s%s%d"):format(shift and "x " or "", who.side, who.number)
+    end
+    if off then
+        lines[#lines + 1] = "/cancelaura " .. name
+    end
+    if stop then
+        lines[#lines + 1] = "/stopcasting"
+    end
+    if shift then
+        ways = shifted(who, spell) == "focus" and "[mod:shift,@focus," .. is .. "]" or "[mod:shift,@player]"
+    end
+    if who.unit then
+        ways = ways .. "[@" .. who.unit .. (who.bare and "" or "," .. (who.number and "exists,nodead" or is)) .. "]"
+    end
+    lines[#lines + 1] = "/cast " .. ways .. ((target or shift and not who.unit) and "[]" or "") .. name
+    if use then
+        lines[#lines + 1] = "/use " .. trinket()
+    end
+    return table.concat(lines, "\n")
+end
+
+local function sentenceOf(picks)
+    local who, name = picks.who, C_Spell.GetSpellName(picks.spell)
+    if not bodyOf(picks) then
+        return "This is just the spell. Choose more above, and it becomes a macro."
+    end
+    local words = name
+    if FITS[aimOf(picks.spell)] ~= "" then
+        words = words .. " on " .. who.said
+    end
+    if has(picks, "target") then
+        words = words .. (who.number and ", outside arenas on your target" or ", else on your target")
+    elseif who.side == "E" then
+        words = words .. ", only in arenas"
+    end
+    words = words .. "."
+    if has(picks, "stop") then
+        words = words .. " Stops your cast first."
+    end
+    if has(picks, "shift") then
+        words = words .. " With Shift on " .. (shifted(who, picks.spell) == "focus" and "your focus." or "yourself.")
+    end
+    if has(picks, "off") then
+        words = words .. " A second press ends it."
+    end
+    if has(picks, "trinket") then
+        words = words .. " Uses your trinket too."
+    end
+    return words
+end
+
+-- The one there is already, whoever its number stands for at the moment, also one from before the generator told friend from enemy.
+local function alike(body)
+    body = body:lower():gsub("#showtooltip[^\n]*\n?", "")
+    if body:find("#slide", 1, true) then
+        body = body:gsub("@arena%d", "@none"):gsub("@party%d", "@none"):gsub("@player", "@none")
+    end
+    return (body:gsub(",harm,", ",exists,"):gsub(",help,", ",exists,"):gsub("%]%s+", "]"):gsub("%s+$", ""))
+end
+local function findMacro(wanted)
+    local first, _, character = Constants.MacroConsts.MAX_ACCOUNT_MACROS, GetNumMacros()
+    for index = first + 1, first + character do
+        local _, _, body = GetMacroInfo(index)
+        if body and alike(body) == alike(wanted) then
+            return index
+        end
+    end
+    return nil, character
+end
+
+-- On the mouse, ready for a bar.
+local function takeMacro(picks)
+    local body, number = bodyOf(picks), picks.who.number
+    if InCombatLockdown() then
+        ns.tell("Not in combat", "Macros can be made after the fight.")
+        return
+    elseif not body then
+        C_Spell.PickupSpell(picks.spell)
+        return
+    end
+    local there, count = findMacro(body)
+    if not there then
+        if count >= Constants.MacroConsts.MAX_CHARACTER_MACROS then
+            ns.tell("No room", "This character has all the macros it can have.")
+            return
+        end
+        CreateMacro(number and tostring(number) or C_Spell.GetSpellName(picks.spell):sub(1, 16), QUESTION_MARK, body, true)
+        if number and not ns.isOn("sorting") then
+            ns.setOn("sorting", true)
+            ns.tell("Targeting is on now", "It keeps the numbers right. Reload the interface once.")
+        end
+        writeMacros()
+    end
+    ClearCursor()
+    PickupMacro(findMacro(body))
+end
+
+-- What your class and spec can cast, in the order of the spellbook.
+local function castable()
+    local list, seen, bank = {}, {}, Enum.SpellBookSpellBank.Player
+    for line = 1, C_SpellBook.GetNumSpellBookSkillLines() do
+        local info = C_SpellBook.GetSpellBookSkillLineInfo(line)
+        if line ~= Enum.SpellBookSkillLineIndex.General and not info.offSpecID and not info.shouldHide then
+            for slot = info.itemIndexOffset + 1, info.itemIndexOffset + info.numSpellBookItems do
+                local item = C_SpellBook.GetSpellBookItemInfo(slot, bank)
+                if item and item.itemType == Enum.SpellBookItemType.Spell and item.spellID and not item.isPassive and not item.isOffSpec
+                        and not seen[item.name] and not C_SpellBook.IsSpellBookItemLowRank(slot, bank) then
+                    seen[item.name] = true
+                    local use = aimOf(item.spellID) ~= "none"
+                    for _, extra in ipairs(EXTRAS) do
+                        use = use or extra[4](WHO[1], item.spellID)
+                    end
+                    if use then
+                        list[#list + 1] = item.spellID
+                    end
+                end
+            end
+        end
+    end
+    return list
+end
+
+-- Sign and number of whom it is for, as they stand on the button later.
+local function newMark(icon)
+    local over = CreateFrame("Frame", nil, icon)
+    over:SetAllPoints()
+    over:SetFrameLevel(icon:GetFrameLevel() + 5)
+    local sign, number = over:CreateTexture(nil, "OVERLAY"), ns.text(over, 20, "text", "OUTLINE")
+    sign:SetSize(20, 20)
+    sign:SetPoint("TOPLEFT", 3, -3)
+    number:SetPoint("BOTTOMRIGHT", -4, 3)
+    return function(who)
+        sign:SetShown(who.sign ~= nil)
+        if who.sign then
+            sign:SetTexture("Interface\\AddOns\\SlideUI\\sign_" .. who.sign)
+        end
+        number:SetText(who.number or "")
+    end
+end
+
+local ICONS, WHO_HIGH, EXTRA_HIGH, DONE_HIGH = 14, 44, 34, 96 -- spells in a row, heights
+function ns.macroPage(on)
+    local kit, content = ns.kit, on.content
+    local whole = content:GetWidth()
+    local picks, spells, people, extras = {target = true}, {}, {}, {}
+    local help = kit.button(content, "Syntax", 72, 28, function() ns.openPage("macrohelp") end)
+    help:SetPoint("TOPRIGHT", 0, -on.y - 13)
+    kit.heading(on, "1. Pick a spell")
+    local top, step = on.y + 4, whole / ICONS
+    local rows = math.max(3, math.ceil(#castable() / ICONS))
+    for i = 1, rows * ICONS do
+        local spell = CreateFrame("Button", nil, content)
+        spell:SetSize(step - 6, step - 6)
+        spell:SetPoint("TOPLEFT", 3 + (i - 1) % ICONS * step, -top - math.floor((i - 1) / ICONS) * step)
+        spell.icon = ns.flatIcon(spell, step - 6)
+        spell.icon:SetAllPoints()
+        spell.icon:EnableMouse(false)
+        spell.icon.cooldown:Hide()
+        spell.ring = ns.block(spell, "blue", "BACKGROUND")
+        spell.ring:SetPoint("TOPLEFT", -3, 3)
+        spell.ring:SetPoint("BOTTOMRIGHT", 3, -3)
+        spell:SetScript("OnClick", function()
+            picks.spell = spell.id
+            kit.refresh()
+        end)
+        spell:SetScript("OnEnter", function()
+            GameTooltip:SetOwner(spell, "ANCHOR_TOP")
+            GameTooltip:SetSpellByID(spell.id)
+            GameTooltip:Show()
+        end)
+        spell:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        spells[i] = spell
+    end
+    local first, second = ns.text(content, 19, "text"), ns.text(content, 19, "text")
+    first:SetText("2. Who is it for?")
+
+    for i, who in ipairs(WHO) do
+        local tile = kit.button(content, who.name, 100, WHO_HIGH, function()
+            picks.wish = who
+            kit.refresh()
+        end)
+        tile.label:ClearAllPoints()
+        tile.more = ns.text(tile, 11, "soft")
+        tile.more:SetPoint("TOPLEFT", 32, -24)
+        if who.number then
+            local number = ns.text(tile, 19, "text")
+            number:SetPoint("CENTER", tile, "LEFT", 17, 0)
+            number:SetText(who.number)
+        elseif who.sign then
+            local sign = tile:CreateTexture(nil, "ARTWORK")
+            sign:SetTexture("Interface\\AddOns\\SlideUI\\sign_" .. who.sign)
+            sign:SetSize(20, 20)
+            sign:SetPoint("CENTER", tile, "LEFT", 17, 0)
+        else
+            ns.sign(tile, who.mark, 18):SetPoint("CENTER", tile, "LEFT", 17, 0)
+        end
+        tile.tick = ns.sign(tile, "check", 14, "lightblue")
+        tile.tick:SetPoint("TOPRIGHT", -3, -3)
+        people[i] = tile
+    end
+    local third = (whole + 8) / 3
+    for i, extra in ipairs(EXTRAS) do
+        local tile = kit.button(content, "", third - 8, EXTRA_HIGH, function()
+            picks[extra[1]] = not picks[extra[1]] or nil
+            kit.refresh()
+        end)
+        tile.label:ClearAllPoints()
+        tile.label:SetPoint("LEFT", 34, 0)
+        local box = ns.box(CreateFrame("Frame", nil, tile), "track")
+        box:SetSize(16, 16)
+        box:SetPoint("LEFT", 10, 0)
+        tile.tick = ns.sign(box, "check", 16, "lightblue")
+        tile.tick:SetPoint("CENTER")
+        tile:HookScript("OnEnter", function()
+            GameTooltip:SetOwner(tile, "ANCHOR_TOP")
+            GameTooltip:SetText(extra[3], 1, 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        tile:HookScript("OnLeave", function() GameTooltip:Hide() end)
+        extras[i] = tile
+    end
+
+    -- Always in sight at the lower edge, however many spells there are.
+    local done = ns.box(CreateFrame("Frame", nil, content), "raised")
+    done:SetSize(whole, DONE_HIGH)
+    done:SetPoint("BOTTOMLEFT", on.page)
+    done:SetFrameLevel(content:GetFrameLevel() + 30)
+    done:EnableMouse(true)
+    local take = CreateFrame("Button", nil, done)
+    ns.shine(take, 68, 68)
+    take:SetPoint("LEFT", 22, 0)
+    local icon = ns.flatIcon(take.front, 60)
+    icon:SetPoint("CENTER")
+    icon:EnableMouse(false)
+    icon.cooldown:Hide()
+    local mark = newMark(icon)
+    take:RegisterForDrag("LeftButton")
+    take:SetScript("OnDragStart", function() takeMacro(picks) end)
+    take:SetScript("OnClick", function() takeMacro(picks) end)
+    take:HookScript("OnEnter", function()
+        local body = bodyOf(picks)
+        if body then
+            GameTooltip:SetOwner(take, "ANCHOR_TOP")
+            GameTooltip:SetText("Your macro", 1, 1, 1)
+            for line in body:gmatch("[^\n]+") do
+                GameTooltip:AddLine(line)
+            end
+            GameTooltip:Show()
+        end
+    end)
+    take:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    local title, words = ns.text(done, 17, "text"), ns.text(done, 13, "soft")
+    title:SetPoint("TOPLEFT", 112, -18)
+    words:SetPoint("TOPLEFT", 112, -43)
+    words:SetWidth(whole - 116)
+    words:SetJustifyH("LEFT")
+    words:SetWordWrap(true)
+
+    kit.control(function()
+        local list = castable()
+        if not tContains(list, picks.spell) then
+            picks.spell = list[1]
+        end
+        for i, spell in ipairs(spells) do
+            spell.id = list[i]
+            spell:SetShown(list[i] ~= nil)
+            spell.ring:SetShown(list[i] == picks.spell)
+            if list[i] then
+                spell.icon.art:SetTexture(C_Spell.GetSpellTexture(list[i]))
+            end
+        end
+        for _, part in ipairs({done, first, second}) do
+            part:SetShown(picks.spell ~= nil)
+        end
+        if not picks.spell then
+            for _, group in ipairs({people, extras}) do
+                for _, tile in ipairs(group) do
+                    tile:Hide()
+                end
+            end
+            return
+        end
+        picks.who = WHO[1]
+        for _, who in ipairs({WHO[2], WHO[4], picks.wish}) do -- the mouse is what most make a macro for
+            picks.who = fits(who, picks.spell) and who or picks.who
+        end
+
+        local y = top + math.max(3, math.ceil(#list / ICONS)) * step + 6
+        local mates, numbers, shown, place, line = ns.teamWords(), 0, 0, 0, 0
+        for _, who in ipairs(WHO) do
+            local there = fits(who, picks.spell) and 1 or 0
+            shown, numbers = shown + there, numbers + (who.number and there or 0)
+        end
+        first:SetShown(shown > 0)
+        first:SetPoint("TOPLEFT", 0, -y - 18)
+        y = y + (shown > 0 and 52 or 0)
+        for i, tile in ipairs(people) do
+            local who = WHO[i]
+            local lit = who == picks.who
+            tile:SetShown(fits(who, picks.spell))
+            if tile:IsShown() then
+                if who.number and line == 0 then
+                    place, line = 0, 1 -- the numbers in a line of their own
+                end
+                local wide = (whole + 8) / (line == 1 and math.max(4, numbers) or 4)
+                tile:SetWidth(wide - 8)
+                tile:SetPoint("TOPLEFT", place * wide, -y - line * (WHO_HIGH + 8))
+                place = place + 1
+                local more = who.side == "T" and mates[who.number] or who.side == "E" and who.number == ns.saved.enemyHealer and "Their healer" or ""
+                tile.more:SetText(more)
+                tile.label:SetPoint("LEFT", 32, more ~= "" and 7 or 0)
+                tile.tick:SetShown(lit)
+                ns.tint(tile.edge, ns.COLORS[lit and "blue" or "edge"])
+            end
+        end
+        y = y + (shown > 0 and (line + 1) * (WHO_HIGH + 8) or 0)
+
+        place = 0
+        for i, tile in ipairs(extras) do
+            local extra = EXTRAS[i]
+            tile:SetShown(extra[4](picks.who, picks.spell) and true or false)
+            if tile:IsShown() then
+                tile.label:SetText(type(extra[2]) == "string" and extra[2] or extra[2](picks.who, picks.spell))
+                tile.label:SetTextColor(unpack(ns.COLORS[picks[extra[1]] and "text" or "soft"]))
+                tile.tick:SetShown(picks[extra[1]] == true)
+                tile:SetPoint("TOPLEFT", place % 3 * third, -y - (shown > 0 and 48 or 52) - math.floor(place / 3) * (EXTRA_HIGH + 8))
+                place = place + 1
+            end
+        end
+        second:SetShown(place > 0)
+        second:SetText(shown > 0 and "3. Extras" or "2. Extras")
+        second:SetPoint("TOPLEFT", 0, -y - (shown > 0 and 14 or 18))
+        y = y + (place > 0 and 48 + math.ceil(place / 3) * (EXTRA_HIGH + 8) or 0)
+
+        icon.art:SetTexture(C_Spell.GetSpellTexture(picks.spell))
+        mark(picks.who)
+        title:SetText(bodyOf(picks) and "Your macro: drag it onto a bar" or "Drag it onto a bar")
+        words:SetText(sentenceOf(picks))
+        content:SetHeight(y + DONE_HIGH + 12)
+    end)
+    on.y = top + rows * step + 6 + 52 + 2 * (WHO_HIGH + 8) + 48 + 2 * (EXTRA_HIGH + 8) + DONE_HIGH + 12
+end
+
+-- {name, small words, whom the spell has to fit, text}. The spell is one of your own.
+local EXAMPLES = {
+    {"Mouseover", "Else your target", "Mouseover", "/cast [@mouseover,exists,nodead][] %s"},
+    {"Shift for your focus", "Two on one button", "Focus E", "/cast [mod:shift,@focus,harm,nodead][] %s"},
+    {"On the ground", "At once at the mouse", "Cursor", "/cast [@cursor] %s"},
+    {"Shift for you", "On you while Shift is held", "You", "/cast [mod:shift,@player][] %s"},
+    {"Enemy 1", "In arenas, else your target", "Enemy 1", "#Slide E1\n/cast [@none,exists,nodead][] %s", true},
+    {"Their healer", "Whatever number it has", "Enemy 1", "#Slide EH\n/cast [@none,exists,nodead][] %s", true},
+    {"Your healer", "The same for your team", "Mouseover T", "#Slide H\n/cast [@none,exists,nodead][] %s", true},
+}
+-- {what is written, what it means}, true: only where numbers are.
+local WORDS = {
+    {"@mouseover", "who is under the mouse"}, {"@cursor", "on the ground at the mouse"}, {"@player", "you"}, {"@focus", "your focus"},
+    {"[]", "else your target"}, {"mod:shift", "while Shift is held"}, {"harm", "only if it is an enemy"}, {"help", "only if it is a friend"},
+    {"#Slide E1", "enemy 1, also E2 and E3", true}, {"#Slide EH", "their healer", true},
+    {"#Slide T2", "team mate 2, also T1 and T3", true}, {"#Slide H", "your healer", true},
+}
+local function exampleFor(aim)
+    for _, spell in ipairs(castable()) do
+        local whom = FITS[aimOf(spell)]
+        if aim == "Mouseover T" and whom:find(" T") or aim == "Enemy 1" and whom:find(" E") or whom:find(aim, 1, true) then
+            return C_Spell.GetSpellName(spell)
+        end
+    end
+end
+
+function ns.macroHelp(on)
+    local kit, content = ns.kit, on.content
+    local whole = content:GetWidth()
+    kit.button(content, "Back to the generator", 180, 26, function() ns.openPage("macros") end):SetPoint("TOPLEFT")
+    on.y = 34
+    kit.heading(on, "Syntax")
+    local place = 0
+    for _, word in ipairs(WORDS) do
+        if not (word[3] and ns.forever) then
+            local x, y = place % 2 * whole / 2, on.y + math.floor(place / 2) * 28 + 6
+            local what, means = ns.text(content, 13, "lightblue"), ns.text(content, 13, "soft")
+            what:SetPoint("TOPLEFT", x, -y)
+            what:SetText(word[1])
+            means:SetPoint("TOPLEFT", x + 108, -y)
+            means:SetText(word[2])
+            place = place + 1
+        end
+    end
+    on.y = on.y + math.ceil(place / 2) * 28 + 12
+    content:SetHeight(on.y)
+    if not ns.forever then
+        kit.tell(on, "#Slide fills in the first @ of the macro, anew in every arena. For two of them write two words: #Slide E1 E2")
+    end
+    kit.heading(on, "Examples")
+    for _, one in ipairs(EXAMPLES) do
+        local spell = not (one[5] and ns.forever) and exampleFor(one[3])
+        if spell then
+            local body = "#showtooltip\n" .. one[4]:format(spell)
+            local frame = kit.row(on, one[1])
+            local high = 22 + 15 * select(2, body:gsub("\n", "\n")) + 15
+            frame:SetHeight(high + 12)
+            on.y = on.y + high + 12 - 42
+            local small = ns.text(frame, 12, "soft")
+            small:SetPoint("TOPLEFT", 0, -32)
+            small:SetWidth(170)
+            small:SetJustifyH("LEFT")
+            small:SetWordWrap(true)
+            small:SetText(one[2])
+            local box = ns.box(CreateFrame("Frame", nil, frame), "track")
+            box:SetPoint("TOPLEFT", 184, -6)
+            box:SetSize(whole - 184 - 76, high)
+            local line = 0
+            for words in body:gmatch("[^\n]+") do
+                local text = ns.text(box, 12, words:find("^#Slide") and "lightblue" or "text")
+                text:SetPoint("TOPLEFT", 10, -9 - line * 15)
+                text:SetText(words)
+                line = line + 1
+            end
+            kit.button(frame, "Copy", 64, 26, function() ns.copyText(body, 120) end):SetPoint("RIGHT")
+        end
+    end
+    content:SetHeight(on.y)
+end
+
+local function start()
+    targetPlayers()
+    if FrameSortApi then
+        return
+    end
+    ns.sorts = true
+    local window
+    local function changed()
+        drawWindow(window)
+        writeMacros()
+    end
+    window = newWindow(changed)
+    local events = CreateFrame("Frame")
+    for _, event in ipairs({"PLAYER_ENTERING_WORLD", "PVP_MATCH_STATE_CHANGED", "ARENA_PREP_OPPONENT_SPECIALIZATIONS",
+            "GROUP_ROSTER_UPDATE", "PLAYER_ROLES_ASSIGNED", "PLAYER_REGEN_ENABLED", "INSPECT_READY", "PLAYER_SPECIALIZATION_CHANGED"}) do
+        events:RegisterEvent(event)
+    end
+    events:SetScript("OnEvent", function(_, event, unit)
+        local states, state = Enum.PvPMatchState, matchState()
+        if event == "INSPECT_READY" then
+            for _, mate in ipairs({"party1", "party2"}) do
+                local name, spec = readable(UnitName(mate)), readable(GetInspectSpecialization(mate))
+                if name and spec and spec > 0 then
+                    specs[name] = spec
+                end
+            end
+            changed()
+            ns.updateFrames()
+            return
+        elseif event == "PLAYER_SPECIALIZATION_CHANGED" then
+            local name = readable(unit) and readable(UnitName(unit))
+            if name then
+                specs[name] = nil
+            end
+            return
+        elseif event == "PLAYER_ENTERING_WORLD" or event == "PVP_MATCH_STATE_CHANGED" and (state == states.PostRound or state == states.Complete) then
+            ns.markedHealer, window.closed = nil, nil
+        end
+        changed()
+    end)
+    local stood
+    C_Timer.NewTicker(1, function()
+        askSpecs()
+        -- Between the rounds of a shuffle the team changes, and the roles may come without an event.
+        if not InCombatLockdown() then
+            local names = {}
+            for _, list in ipairs({ns.team(), select(2, IsInInstance()) == "arena" and ns.enemies() or {}}) do
+                for _, entry in ipairs(list) do
+                    names[#names + 1] = entry.unit
+                end
+            end
+            local now = table.concat(names, " ")
+            if now ~= stood then
+                stood = now
+                writeMacros()
+            end
+        end
+        drawWindow(window)
+    end)
+    ns.frameGroups.healer = {update = function() drawWindow(window) end}
+    changed()
+end
+
+local function page(on)
+    ns.orderPage(on, true, true)
+    ns.kit.toggle(on, "everydayTab", "Smart Tab targeting", "Tab skips pets and totems in arenas and battlegrounds.")
+end
+
+ns.module({key = "sorting", name = "Targeting", text = "Who is number 1, 2 and 3, on frames and in macros. Tab only hits players.", default = false, start = start, page = page})

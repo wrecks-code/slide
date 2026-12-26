@@ -1,0 +1,150 @@
+-- Which enemy is number 1, 2 and 3, and the own team's order: the same everywhere, on plates, frames and in macros. The
+-- healer is number 1 unless set otherwise. The game hides who heals, so it is marked by a click before the gates open: in the window of
+-- Sorting.lua, or in FrameSort as long as that runs. In combat the order stays, because buttons can't change their unit then.
+local _, ns = ...
+local order = {}
+
+-- The healer, who comes first in the list if known, goes where you want it.
+function ns.withHealerAt(list)
+    local place = math.min(ns.saved.enemyHealer, #list)
+    if place > 1 and list[1].healer then
+        table.insert(list, place, table.remove(list, 1))
+    end
+    return list
+end
+
+local function read()
+    local list, taken = {}, {}
+    if ns.testing() and not IsInInstance() then
+        return {{unit = "target", healer = false}}
+    elseif select(2, IsInInstance()) ~= "arena" then
+        return list
+    end
+    if ns.markedHealer then
+        list[1] = {unit = ns.markedHealer, healer = true}
+        taken[ns.markedHealer] = true
+    end
+    local api = not ns.sorts and FrameSortApi and FrameSortApi.v3 and FrameSortApi.v3.Enemy
+    for _, entry in ipairs(api and api:GetAssignments() or {}) do
+        list[#list + 1] = {unit = entry.Unit, healer = entry.Role == "HEALER"}
+        taken[entry.Unit] = true
+    end
+    for i = 1, 3 do
+        if not taken["arena" .. i] then
+            list[#list + 1] = {unit = "arena" .. i, healer = false}
+        end
+    end
+    if not api then
+        list = ns.withHealerAt(list)
+    end
+    return list
+end
+
+function ns.enemies()
+    local now = read()
+    if #order == 0 or #now == 0 or not InCombatLockdown() then
+        order = now
+        return order
+    end
+    for _, entry in ipairs(order) do
+        for _, new in ipairs(now) do
+            if new.unit == entry.unit then
+                entry.healer = new.healer
+            end
+        end
+    end
+    return order
+end
+
+function ns.numberOf(unit)
+    for number, entry in ipairs(ns.enemies()) do
+        if entry.unit == unit then
+            return number, entry.healer
+        end
+    end
+end
+
+-- In WoW Forever the party frames are for the others, all four of them.
+-- The order is a setting, with the words of ROLES. Two of a kind stay as they are in the group. Healer and tank are known by
+-- role, or once the spec is.
+local team = {}
+local ROLES = {HEALER = "healer", TANK = "tank"}
+function ns.placeOf(role)
+    local place = 0
+    for word in ns.saved.teamOrder:gmatch("%a+") do
+        place = place + 1
+        if word == role then
+            return place
+        end
+    end
+    return place + 1
+end
+local TEAM = ns.forever and {"party1", "party2", "party3", "party4"} or {"player", "party1", "party2"}
+function ns.team()
+    local api = not ns.sorts and FrameSortApi and FrameSortApi.v3 and FrameSortApi.v3.Sorting
+    local list, taken = {}, {}
+    for _, unit in ipairs(api and not ns.forever and api:GetFriendlyUnits() or {}) do
+        if (unit == "player" or unit == "party1" or unit == "party2") and UnitExists(unit) then
+            list[#list + 1], taken[unit] = {unit = unit}, true
+        end
+    end
+    for _, unit in ipairs(TEAM) do
+        if not taken[unit] and UnitExists(unit) then
+            list[#list + 1] = {unit = unit}
+        end
+    end
+    local before = {}
+    for place, entry in ipairs(InCombatLockdown() and team or {}) do
+        before[entry.unit] = place
+    end
+    for place, entry in ipairs(list) do
+        local spec = ns.partySpec and ns.partySpec(entry.unit)
+        local role = ROLES[ns.readable(UnitGroupRolesAssigned(entry.unit))] or spec and ROLES[select(5, GetSpecializationInfoByID(spec))] or "damage"
+        entry.healer = role == "healer"
+        entry.place = before[entry.unit] or place + (api and 0 or 10 * ns.placeOf(entry.unit == "player" and "me" or role))
+    end
+    table.sort(list, function(a, b) return a.place < b.place end)
+    team = list
+    return list
+end
+
+-- Who has which number, as said on the page for macros: the words for team mate 1 to 3 in an arena, without a tank.
+function ns.teamWords()
+    local words = {}
+    for word in ns.saved.teamOrder:gmatch("%a+") do
+        if word ~= "tank" then
+            words[#words + 1] = ({me = "You", healer = "Your healer"})[word] or ""
+        end
+    end
+    return words
+end
+
+function ns.orderPage(on, team, enemies)
+    local kit = ns.kit
+    if team then
+        kit.order(on, "teamOrder", "Order of your team", ns.forever and "Drag them up or down. For the party frames." or "Drag them up or down. For the party frames and the numbers of macros.",
+            {me = {"You", "profiles"}, healer = {"Healer", "healer"}, tank = {"Tank", "guard"}, damage = {"Damage", "all_pvp"}}, ns.forever and "me" or nil)
+    end
+    if enemies then
+        local function drawn(place)
+            return function(frame)
+                for i = 1, 3 do -- below each other, like the frames
+                    local box = ns.box(CreateFrame("Frame", nil, frame), "track")
+                    box:SetSize(22, 22)
+                    box:SetPoint("TOP", -52, (1 - i) * 26)
+                    local bar = ns.box(CreateFrame("Frame", nil, frame), i == place and "soft" or "track")
+                    bar:SetSize(100, 22)
+                    bar:SetPoint("LEFT", box, "RIGHT", 4, 0)
+                    if i == place then
+                        ns.picture(box, "healer", 20):SetPoint("CENTER")
+                    else
+                        local number = ns.text(box, 12, "soft")
+                        number:SetPoint("CENTER")
+                        number:SetText(i)
+                    end
+                end
+            end
+        end
+        kit.pictures(on, "enemyHealer", "Enemy healer", "On arena frames, nameplates and in macros.", {{1, "First", drawn(1)}, {2, "Second", drawn(2)}, {3, "Third", drawn(3)}}, 76)
+    end
+end

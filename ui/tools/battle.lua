@@ -1,0 +1,53 @@
+-- A battleground with COUNT players a side, in retail and in WoW Forever: everything has its place, nothing lies on anything else.
+UIWidgetTopCenterContainerFrame.widgetFrames={} MultiBarLeft=MultiBarLeft or CreateFrame("Frame",nil,UIParent)
+W.names=setmetatable({player="Merl",target="Tarkas"},{__index=function(_,u) return u end})
+local N={} for w in ("Dredge Selwyn Tessa Morrak Grodan Thessa Vex Kael Runa Orin Bram Ilya Sorn Maeve Tarkas Wildorn Fenn Lyra Hask Odra Pell Quill Rook Sable Tamsin Ulric Vane Wren Yorin Zara Aldo Brisa Corin Dara Edda Falk Gwen Hale Isolde Jorn"):gmatch("%S+") do N[#N+1]=w end
+local CL={"WARRIOR","PALADIN","HUNTER","ROGUE","PRIEST","SHAMAN","MAGE","WARLOCK","DRUID"}
+local count=tonumber(os.getenv("COUNT") or 15)
+SlideUISettings={modules={}} for _,m in ipairs(ns.modules()) do SlideUISettings.modules[m.key]=({units=1,score=1,foes=1,raid=1,minimap=1,chat=nil,experience=1,fps=1})[m.key]~=nil end
+IsInRaid=function() return true end IsInGroup=function() return true end GetNumGroupMembers=function() return count end
+W.inst="pvp" W.state=3 W.subzone="Farm" W.scores={} W.roster={}
+GetBattlefieldArenaFaction=function() return 1 end
+for i=1,count do W.roster[i]=math.ceil(i/5) W.names["raid"..i]=N[i] W.scores[i]={name=N[(i+14)%40+1],faction=0,classToken=CL[i%9+1],talentSpec=({"Marksmanship","Beast Mastery","Assassination"})[i%3+1],roleAssigned=i%4==0 and 4 or 2} end
+GetRaidRosterInfo=function(i) if W.roster[i] then return N[i],0,W.roster[i] end end
+UnitName=function(u) return W.names[u] end
+UnitClassBase=function(u) local n=tonumber(u:match("raid(%d+)") or 3) return CL[(n*5)%9+1] end
+UnitGroupRolesAssigned=function(u) local n=tonumber(u:match("raid(%d+)") or 1) return n%4==0 and "HEALER" or "DAMAGER" end
+UnitExists=function(u) local n=u:match("^raid(%d+)$") if n then return tonumber(n)<=count end return u=="player" or u=="target" end
+W.bgzone=count>15 and 30 or 2107
+W.pois=count>15 and {{name="Stonehearth Bunker",textureIndex=11},{name="Snowfall Graveyard",textureIndex=8},{name="Tower Point",textureIndex=10},{name="Icewing Bunker",textureIndex=11}} or {{name="Farm",textureIndex=31},{name="Stables",textureIndex=36}}
+C_UIWidgetManager=setmetatable({GetTopCenterWidgetSetID=function() return 1 end,GetAllWidgetsBySetID=function() return count>15 and {} or {{widgetID=5,widgetType=3}} end,GetDoubleStatusBarWidgetVisualizationInfo=function() W.l=(W.l or 800)+20 return {leftBarMax=1500,leftBarValue=W.l,rightBarValue=W.l*.6} end},{__index=C_UIWidgetManager}) Enum.UIWidgetVisualizationType=Enum.UIWidgetVisualizationType or {} Enum.UIWidgetVisualizationType.DoubleStatusBar=3
+
+fire("PLAYER_LOGIN") fire("PLAYER_ENTERING_WORLD") fire("GROUP_ROSTER_UPDATE") for i=1,12 do tick(1) end
+if count>15 then W.pois[1].textureIndex=12 W.pois[2].textureIndex=4 tick(1) W.pois[3].textureIndex=9 else W.pois[1].textureIndex=32 tick(1) W.pois[2].textureIndex=39 end
+for i=1,3 do tick(1) end
+for _,b in ipairs(ns.frameGroups.raid.blocks) do local n=tonumber(b.unit:match("%d+")) b.click.shown=n<=count end
+
+if os.getenv("O") then svg(os.getenv("O").."bg.svg",1.2) end
+local bad=0
+local function is(what,got,want) if got~=want then bad=bad+1 print("FAIL",(W.forever and "Forever " or "Retail ")..count.." "..what,tostring(got).." ~= "..tostring(want)) end end
+local function text(pattern) for _,o in ipairs(allobjs) do if o.kind=="text" and o.text and tostring(o.text):find(pattern) and visible(o) then return o end end end
+local function box(name,list) local l,t,r,b=1e9,1e9,-1e9,-1e9 for _,o in ipairs(list) do local x,y,w,h=rect(o) l,t,r,b=math.min(l,x),math.min(t,y),math.max(r,x+w),math.max(b,y+h) end return {name,l,t,r,b} end
+local team,foes,calls={},{},{}
+for _,b in ipairs(ns.frameGroups.raid.blocks) do if b.click.shown then team[#team+1]=b.click end end
+for _,o in ipairs(allobjs) do if o.key and o.spec and o.healer and visible(o) then foes[#foes+1]=o end if o.says then calls[#calls+1]=o end end
+is("the whole team",#team,count) is("all enemies",#foes,count) is("six calls",#calls,6)
+is("what a call writes",calls[3].attr.macrotext,"/instance Inc 3 Farm")
+local size=count>15 and "64x28" or "72x32" is("size of a mate",team[1].w.."x"..team[1].h,size)
+is("size of an enemy",foes[1].w.."x"..foes[1].h,count>15 and "64x28" or "190x21")
+local score={} for _,o in ipairs(allobjs) do if o.time and o.name and o.fill and visible(o) then score[#score+1]=o end end
+is("bases",#score,count>15 and 3 or 2)
+is("time of a tower",count<=15 or text(W.forever and "^4:5" or "^3:5")~=nil,true)
+local all={box("team",team),box("enemies",foes),box("calls",calls),box("bases",score)}
+for _,name in ipairs({"player","target","minimap"}) do for _,o in ipairs(allobjs) do if o.title==({player="Player",target="Target",minimap="Minimap"})[name] then all[#all+1]=box(name,{o}) end end end
+is("the frames and the map are compared too",#all,7)
+for i,a in ipairs(all) do is(a[1].." on the screen",a[2]>=0 and a[4]<=UW and a[3]>=0 and a[5]<=UH,true)
+  for j=i+1,#all do local b=all[j] is(a[1].." beside "..b[1],a[2]<b[4]-.5 and b[2]<a[4]-.5 and a[3]<b[5]-.5 and b[3]<a[5]-.5,false) end end
+is("quests make room",ObjectiveTrackerFrame.alpha,0)
+W.combat=true W.subzone="Stables" tick(1) is("a fight keeps the place it names",calls[3].attr.macrotext,"/instance Inc 3 Farm")
+W.combat=false tick(1) is("and after it",calls[3].attr.macrotext,"/instance Inc 3 Stables")
+if count>15 then for i=1,190 do tick(1) end W.pois[1].textureIndex=10 tick(1) is("the time is learned",ns.saved.baseSeconds[30]~=nil,true) end
+W.inst=nil IsInRaid=function() return false end W.roster={}
+for _,o in ipairs(allobjs) do local f=o.scripts.OnEvent if f then local s=debug.getinfo(f).source if s:find("Raid.lua") or s:find("Versus.lua") then f(o,"PLAYER_ENTERING_WORLD") end end end tick(1)
+local left=0 for _,l in ipairs({team,foes,calls}) do for _,o in ipairs(l) do left=left+(visible(o) and 1 or 0) end end is("all gone outside",left,0)
+is("quests are back",ObjectiveTrackerFrame.alpha,1)

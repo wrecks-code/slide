@@ -1,0 +1,330 @@
+-- Player, target and focus outside arenas, in the same block as the arena frames. Inside arenas the party and enemy frames
+-- show all of it already, so these stay away there.
+local _, ns = ...
+local readable = ns.readable
+local PIXEL, SMALL, AURA = 2 / 3, 20, 30
+local PLACES = {player = {"Player", -300, -105}, target = {"Target", 300, -105}, focus = {"Focus", 300, -200}}
+local SAMPLES = {
+    target = {name = "Grodan", spec = 70, class = "PALADIN", health = 38, cast = 19750},
+    focus = {name = "Selwyn", spec = 257, class = "PRIEST", health = 92},
+}
+local blocks, bars = {}, {}
+local group = {}
+
+local function drawIcon(block)
+    local unit = block.unit
+    if unit == "player" then
+        ns.specIcon(block.icon, unit)
+    elseif readable(UnitIsPlayer(unit)) then
+        block.icon.art:SetTexture(nil)
+        ns.specIcon(block.icon, unit)
+    else
+        block.icon:Show()
+        block.icon.art:SetTexCoord(0.12, 0.88, 0.12, 0.88)
+        SetPortraitTexture(block.icon.art, unit)
+    end
+end
+
+local drawPower = ns.drawPower
+
+local function drawBlock(block)
+    if group.sample and block.unit ~= "player" or not UnitExists(block.unit) then
+        return
+    end
+    ns.nameUnit(block.name, block.unit)
+    ns.unitColor(block.bar.fill, block.unit)
+    drawIcon(block)
+    ns.drawHealth(block)
+    drawPower(block)
+    block.mark:Draw(block.unit)
+    if block.pvp then
+        block.pvp.draw()
+    end
+    if block.level then
+        block.level:Draw(block.unit)
+    end
+    if block.unit == "target" then
+        ns.drawFocus(block.focus, "target")
+    end
+end
+
+local function newBlock(key)
+    local title, x, y = unpack(PLACES[key])
+    local anchor = ns.anchor(key, title, x, y, 221, 37)
+    anchor.place()
+    anchor.fit()
+    local holder = CreateFrame("Frame", nil, anchor.body)
+    holder:SetPoint("CENTER")
+    holder:SetScale(PIXEL)
+    anchor.grid = holder
+    anchor.snap()
+    local block = ns.unitBlock("SlideUI" .. title, holder, key == "player", "units")
+    block.unit, block.holder, block.anchor = key, holder, anchor
+    block.click:SetPoint("CENTER")
+    local WIDTH, HEIGHT = ns.frameSize("units")
+    function block.resize()
+        local width = ns.saved.unitsLong
+        local wide = HEIGHT + 5 + width
+        holder:SetSize(wide, HEIGHT)
+        anchor.fit(math.floor(wide * PIXEL + 0.5), math.floor(HEIGHT * PIXEL + 0.5))
+        block.fit()
+        if block.cast then
+            block.cast:Fit(ns.CAST, ns.forever and width or wide)
+        end
+    end
+    block.click:SetAttribute("unit", key)
+    block.click:SetAttribute("*type2", "togglemenu")
+    block.click:SetAttribute("toggleForVehicle", true)
+    block.healer:Hide()
+    block.name:SetShown(key ~= "player") -- you know who you are
+    block.mana:Show()
+    if key ~= "player" then
+        block.cast = ns.castBar(block.view, HEIGHT + 5 + WIDTH, ns.CAST, "units")
+        if ns.forever then -- the level is below the icon
+            block.cast:SetPoint("TOPLEFT", block.bar, "BOTTOMLEFT", 0, -4)
+        else
+            block.cast:SetPoint("TOPLEFT", block.icon, "BOTTOMLEFT", 0, -3) -- as in the arena
+        end
+        block.cast:SetUnit(key)
+        block.auras = ns.auras(block.view, AURA, "RIGHT", ns.forever and {
+            {filter = "HARMFUL|PLAYER", count = 5},
+            {filter = "HELPFUL", count = 4}, -- nothing is marked as important there
+        } or {
+            {filter = "HARMFUL|PLAYER", count = 5},
+            {filter = "HELPFUL|BIG_DEFENSIVE", count = 2, lit = true},
+            {filter = "HELPFUL|IMPORTANT|!BIG_DEFENSIVE", count = 2, lit = true},
+        }, "TOP")
+        block.auras:SetPoint("BOTTOMLEFT", block.bar, "TOPLEFT", 0, 5)
+        block.auras:Watch(key)
+        ns.dotLine(block.bar, 60, 24):Set(key)
+    end
+    if key == "player" then -- crossed swords where others have their name
+        block.fight = CreateFrame("Frame", nil, block.name:GetParent())
+        block.fight:SetSize(30, 30)
+        block.fight:SetPoint("LEFT", 9, 0)
+        for _, way in ipairs({{-1, -1}, {-1, 1}, {1, -1}, {1, 1}, {0, -2}}) do
+            local rim = ns.sign(block.fight, "all_pvp", 30, "dark")
+            rim:SetDrawLayer("BACKGROUND")
+            rim:SetPoint("CENTER", way[1], way[2])
+        end
+        ns.sign(block.fight, "all_pvp", 30):SetPoint("CENTER")
+        function block.fight.draw()
+            block.fight:SetShown(ns.isSample("units") or readable(UnitAffectingCombat("player")) == true)
+        end
+        block.fight.draw()
+        if ns.forever then -- others may attack you
+            block.pvp = ns.text(block.name:GetParent(), 16, "text", "OUTLINE")
+            block.pvp:SetPoint("LEFT", 46, 0)
+            block.pvp:SetText("PvP")
+            function block.pvp.draw()
+                block.pvp:SetShown(ns.isSample("units") or not IsInInstance() and (readable(UnitIsPVP("player")) or readable(UnitIsPVPFreeForAll("player"))) == true)
+            end
+            block.pvp.draw()
+        end
+    end
+    if key == "player" and ns.forever then
+        block.focus:Hide() -- lit up there without a focus, and yourself as focus says nothing in the open world
+    elseif key == "focus" then
+        block.focus:SetAlpha(1) -- says what this one is
+    end
+    block.resize()
+    blocks[key] = block
+    return block
+end
+
+local function newLine(name, unit, block, width)
+    bars[unit] = ns.unitLine(name, unit, block.holder, width, SMALL, "units")
+    block.anchor.lines = {bars[unit].click}
+    return bars[unit].click
+end
+
+local function drawSample()
+    for key, data in pairs(SAMPLES) do
+        local block = blocks[key]
+        block.name:SetText(data.name)
+        block.icon:Show()
+        ns.sampleIcon(block.icon.art, data.class, data.spec)
+        block.bar.fill:SetStatusBarColor(ns.classShade(data.class))
+        block.bar.fill:SetValue(data.health)
+        block.number:SetText(data.health)
+        block.number:SetAlpha(ns.saved.unitsPercent and 1 or 0)
+        block.dead:Hide()
+        for _, line in ipairs(blocks.player.targets) do
+            line:SetAlpha(0)
+        end
+        block.setPower(1)
+        block.mana:SetStatusBarColor(ns.powerColor("MANA", data.class))
+        block.mana:SetValue(80)
+        block.shield:SetValue(0)
+        block.mark:Draw(nil)
+        if block.level then
+            block.level:Sample("24")
+        end
+        block.auras:Watch(nil)
+        block.cast:SetUnit(nil)
+        if data.cast then
+            block.cast:Sample(C_Spell.GetSpellName(data.cast) or "", C_Spell.GetSpellTexture(data.cast), 0.55)
+        end
+    end
+end
+
+-- A creature turns red once it fights you.
+local function drawColor(block)
+    if block.unit ~= "player" then
+        ns.unitColor(block.bar.fill, block.unit)
+    end
+end
+
+-- Only out of combat: units that come and go are shown by the game itself, except in the preview.
+function group.update()
+    blocks.player.fight.draw()
+    if InCombatLockdown() then
+        return
+    end
+    local sample, arena = ns.isSample("units"), select(2, IsInInstance()) == "arena"
+    bars.pet.click:SetWidth(ns.saved.unitsLong)
+    for _, bar in pairs(bars) do
+        bar.click:EnableMouse(not sample)
+    end
+    for key, block in pairs(blocks) do
+        block.resize()
+        block.holder:SetShown(sample or not arena)
+        block.click:EnableMouse(not sample)
+        if key ~= "player" and sample ~= group.sample then
+            if sample then
+                UnregisterUnitWatch(block.click)
+                block.click:Show()
+            else
+                RegisterUnitWatch(block.click)
+                block.auras:Watch(key)
+                block.cast:SetUnit(key)
+            end
+        end
+    end
+    group.sample = sample
+    if sample then
+        drawSample()
+    elseif arena then
+        return
+    end
+    for _, block in pairs(blocks) do
+        drawBlock(block)
+    end
+    if not sample then
+        ns.drawTarget(blocks.player)
+    end
+    for _, bar in pairs(bars) do
+        bar.draw()
+    end
+end
+
+local EVENTS = {
+    UNIT_HEALTH = ns.drawHealth, UNIT_MAXHEALTH = ns.drawHealth, UNIT_ABSORB_AMOUNT_CHANGED = ns.drawHealth,
+    UNIT_HEAL_PREDICTION = ns.drawHealth, UNIT_HEAL_ABSORB_AMOUNT_CHANGED = ns.drawHealth,
+    UNIT_POWER_FREQUENT = drawPower, UNIT_MAXPOWER = drawPower, UNIT_DISPLAYPOWER = drawPower,
+    UNIT_NAME_UPDATE = drawBlock, UNIT_LEVEL = drawBlock, UNIT_FACTION = drawBlock, UNIT_THREAT_LIST_UPDATE = drawColor, UNIT_THREAT_SITUATION_UPDATE = drawColor, UNIT_PORTRAIT_UPDATE = drawIcon,
+}
+
+local function start()
+    local player, target, focus = newBlock("player"), newBlock("target"), newBlock("focus")
+    newLine("SlideUIPet", "pet", player, ns.saved.unitsLong):SetPoint("TOP", player.bar, "BOTTOM", 0, -4)
+    newLine("SlideUITargetTarget", "targettarget", target, 130):SetPoint("LEFT", target.bar, "RIGHT", 8, 0)
+    player.click:Show()
+    for _, bar in pairs(bars) do
+        RegisterUnitWatch(bar.click)
+    end
+    local attic = CreateFrame("Frame")
+    attic:Hide()
+    -- Combo points and the like hang on the game's player frame, so they move over to ours.
+    -- With Class resource on, only totems are left in there. The game puts it back whenever it lays its frame out anew.
+    local extras, busy = PlayerBottomManagedFrameContainer, false
+    local function moveExtras()
+        if not extras or busy or InCombatLockdown() then
+            return
+        end
+        busy = true
+        extras:SetParent(player.view)
+        extras:ClearAllPoints()
+        extras:SetPoint("TOP", player.bar, "BOTTOM", 0, -30)
+        busy = false
+    end
+    if extras then
+        hooksecurefunc(extras, "SetPoint", moveExtras)
+        moveExtras()
+    end
+    for _, frame in ipairs({PlayerFrame, TargetFrame, FocusFrame, PetFrame}) do
+        frame:SetParent(attic)
+    end
+    -- The game lines the pet up below its player frame again, after a loading screen for one.
+    local function keepPet()
+        if PetFrame:GetParent() == attic then
+            return
+        elseif InCombatLockdown() then
+            PetFrame:SetAlpha(0)
+        else
+            PetFrame:SetAlpha(1)
+            PetFrame:SetParent(attic)
+        end
+    end
+    hooksecurefunc(PetFrame, "SetParent", keepPet)
+    local function hear(_, event, unit)
+        unit = readable(unit)
+        if EVENTS[event] then
+            local block = unit and blocks[unit]
+            if block and (unit == "player" or not group.sample) and UnitExists(unit) then
+                EVENTS[event](block)
+            end
+            if unit and bars[unit] then
+                bars[unit].draw()
+            end
+        elseif event == "PLAYER_TARGET_CHANGED" then
+            if not group.sample then
+                target.cast:SetUnit("target")
+                target.auras:Again()
+                drawBlock(target)
+                ns.drawTarget(player) -- as in the arena
+            end
+            bars.targettarget.draw()
+        elseif event == "PLAYER_FOCUS_CHANGED" then
+            if not group.sample then
+                focus.cast:SetUnit("focus")
+                focus.auras:Again()
+                drawBlock(focus)
+                drawBlock(target)
+            end
+        elseif event == "RAID_TARGET_UPDATE" then
+            for _, block in pairs(blocks) do
+                block.mark:Draw(not group.sample and UnitExists(block.unit) and block.unit or nil)
+            end
+        elseif event == "UNIT_PET" or event == "UNIT_TARGET" then
+            bars.pet.draw()
+            bars.targettarget.draw()
+        else
+            if event == "PLAYER_REGEN_ENABLED" then
+                moveExtras()
+                keepPet()
+            end
+            group.update()
+        end
+    end
+    ns.unitEvents(EVENTS, {"player", "target", "focus", "pet"}, hear)
+    local events = CreateFrame("Frame")
+    for _, event in ipairs({"PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED",
+            "PLAYER_SPECIALIZATION_CHANGED", "RAID_TARGET_UPDATE"}) do
+        events:RegisterEvent(event)
+    end
+    events:RegisterUnitEvent("UNIT_PET", "player")
+    events:RegisterUnitEvent("UNIT_TARGET", "target")
+    events:SetScript("OnEvent", hear)
+    -- The target's target sends no events of its own, and the pet's percentage goes with the fight.
+    C_Timer.NewTicker(0.25, function()
+        bars.targettarget.draw()
+        bars.pet.draw()
+    end)
+    ns.frameGroups.units = group
+    group.update()
+end
+
+ns.module({key = "units", name = "Player and target", text = "Your own frame and those of your target, pet and focus." .. (ns.forever and "" or " Not in arenas."), default = false, start = start, page = function(on)
+    ns.framePage("units")(on)
+end})

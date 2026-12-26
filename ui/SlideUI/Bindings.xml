@@ -1,0 +1,9 @@
+<Bindings>
+    <Binding name="CLICK SlideUIJoinShuffle:LeftButton" category="Slide UI"/>
+    <Binding name="CLICK SlideUIJoinSkirmish:LeftButton" category="Slide UI"/>
+    <Binding name="CLICK SlideUIJoinTwo:LeftButton" category="Slide UI"/>
+    <Binding name="CLICK SlideUIJoinThree:LeftButton" category="Slide UI"/>
+    <Binding name="CLICK SlideUIJoinBlitz:LeftButton" category="Slide UI"/>
+    <Binding name="CLICK SlideUITakeApart:LeftButton" category="Slide UI"/>
+    <Binding name="CLICK SlideUIEat:LeftButton" category="Slide UI"/>
+</Bindings>

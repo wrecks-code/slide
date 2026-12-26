@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gatefall UI is now Slide UI</title>
+<meta name="description" content="Gatefall UI has a new name and a new page.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://wrecks-code.github.io/slide/">
+<meta property="og:title" content="Slide UI for World of Warcraft">
+<meta property="og:description" content="Gatefall UI is now Slide UI. Every arena readable at a glance.">
+<meta property="og:image" content="https://wrecks-code.github.io/slide/img/card.jpg">
+<script>
+// Leads to the same place on the new page. Kill Window is called Slide Replay there.
+location.replace("../slide/" + location.search + (location.hash === "#kill-window" ? "#replay" : location.hash));
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=../slide/"></noscript>
+<style>
+body { margin: 0; min-height: 100vh; display: grid; place-content: center; padding: 24px; background: #0e0f13; color: #f1f3f7; font: 500 19px/1.5 Manrope, system-ui, sans-serif; text-align: center; }
+a { color: #7fa6ff; }
+</style>
+</head>
+<body>
+<p>Gatefall UI is now Slide UI. <a href="../slide/">Go to the new page</a></p>
+</body>
+</html>

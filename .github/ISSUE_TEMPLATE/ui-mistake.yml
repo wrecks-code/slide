@@ -1,0 +1,45 @@
+name: "Slide UI: report a mistake"
+description: Something in the game looks wrong or doesn't work.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: English or German, both are fine. Everything you write here is public.
+  - type: dropdown
+    id: game
+    attributes:
+      label: Which game?
+      options: [Retail, WoW Forever]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Slide UI
+      description: Type /slide in the game. It is at the bottom left of the window.
+      placeholder: 0.7.0
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, and what did you expect instead?
+    validations:
+      required: true
+  - type: input
+    id: who
+    attributes:
+      label: Class, and where it happened
+      placeholder: Priest, in a Solo Shuffle
+  - type: textarea
+    id: errors
+    attributes:
+      label: Text of the errors
+      description: Type /slide errors in the game and copy the text. Names of characters can be in it, delete what nobody should see.
+      render: text
+  - type: textarea
+    id: picture
+    attributes:
+      label: Picture
+      description: Drag it in here. Please cover the names of other players.

@@ -1,0 +1,1424 @@
+-- The modules of the suite. Each one registers here with a name, its page in the settings and, for the bigger ones, a
+-- start function that only runs while the module is switched on, so a module that is off costs nothing.
+local _, ns = ...
+local modules, byKey, owners = {}, {}, {}
+local started = {}
+-- WoW Forever has no arenas, so what only serves those isn't there at all.
+local absent = {}
+if ns.forever then
+    for _, key in ipairs({"calls", "match", "builds", "arena", "sorting", "join", "enemies", "recording", "phone"}) do
+        absent[key] = true
+    end
+end
+
+-- key, name and text describe it, PAGES in Settings.lua says where it stands. switches: settings that read as off while the module is off.
+-- page(on): fills its settings page. start(): builds it once after login, so switching such a module needs a reload.
+-- stop(): puts back what start() changed for good in the game's settings, runs at login while it is off.
+-- get(), set(on): the switch is kept elsewhere. wanted(): whether this character has any use for it. default = false: off until switched on.
+function ns.module(module)
+    modules[#modules + 1] = module
+    byKey[module.key] = module
+    for _, key in ipairs(module.switches or {}) do
+        owners[key] = module.key
+    end
+end
+
+function ns.modules()
+    local list = {}
+    for _, module in ipairs(modules) do
+        if not absent[module.key] and (not module.wanted or module.wanted()) then
+            list[#list + 1] = module
+        end
+    end
+    return list
+end
+
+function ns.isOn(key)
+    if absent[key] then
+        return false
+    end
+    if byKey[key].get then
+        return byKey[key].get()
+    end
+    local on = ns.saved.modules[key]
+    if on == nil then
+        return byKey[key].default ~= false
+    end
+    return on
+end
+
+-- Settings of the game a module changes for good. What was there before is noted once and comes back at the first login with
+-- the module off, unless somebody else has changed it since. Kept beside the profiles, as the game's settings don't follow those.
+local function readCVar(cvar, bit)
+    if bit then
+        return C_CVar.GetCVarBitfield(cvar, bit)
+    end
+    return C_CVar.GetCVar(cvar)
+end
+
+local function writeCVar(cvar, bit, value)
+    if bit then
+        C_CVar.SetCVarBitfield(cvar, bit, value)
+    else
+        C_CVar.SetCVar(cvar, value)
+    end
+end
+
+local function sameCVar(a, b)
+    local x, y = tonumber(a), tonumber(b)
+    return a == b or x ~= nil and y ~= nil and math.abs(x - y) < 0.001
+end
+
+local function notes(cvar)
+    local _, _, _, perCharacter = C_CVar.GetCVarInfo(cvar)
+    local before = SlideUIProfiles.before or {}
+    SlideUIProfiles.before = before
+    local who = perCharacter and UnitGUID("player") or "all"
+    before[who] = before[who] or {}
+    return before[who]
+end
+
+function ns.setCVar(key, cvar, value, bit)
+    local list, name = notes(cvar), bit and cvar .. "#" .. bit or cvar
+    local note = list[name]
+    if not note then
+        note = {key = key, cvar = cvar, bit = bit, was = readCVar(cvar, bit)}
+        list[name] = note
+    end
+    note.ours = value
+    writeCVar(cvar, bit, value)
+end
+
+-- You changed it yourself: that is what counts from now on.
+function ns.forgetCVar(cvar)
+    local list = notes(cvar)
+    for name, note in pairs(list) do
+        if note.cvar == cvar then
+            list[name] = nil
+        end
+    end
+end
+
+-- cvar: only that one.
+function ns.restoreCVars(key, cvar)
+    if InCombatLockdown() then
+        return
+    end
+    for _, who in ipairs({"all", UnitGUID("player")}) do
+        local list = (SlideUIProfiles.before or {})[who] or {}
+        for name, note in pairs(list) do
+            if note.key == key and (not cvar or note.cvar == cvar) then
+                if note.was ~= nil and sameCVar(readCVar(note.cvar, note.bit), note.ours) then
+                    writeCVar(note.cvar, note.bit, note.was)
+                end
+                list[name] = nil
+            end
+        end
+    end
+end
+
+-- Whether this character has the module and it is on.
+function ns.inUse(key)
+    local module = byKey[key]
+    return module ~= nil and (not module.wanted or module.wanted()) and ns.isOn(key)
+end
+
+function ns.setOn(key, on)
+    if byKey[key].set then
+        byKey[key].set(on)
+        return
+    end
+    ns.saved.modules[key] = on
+end
+
+-- Until 1.8 these had a switch of their own inside their page.
+local function adopt(saved)
+    saved.modules = {}
+    for _, key in ipairs({"queue", "pet", "procs"}) do
+        if saved[key] == false then
+            saved.modules[key], saved[key] = false, true
+        end
+    end
+end
+
+-- ns.saved is what you chose, ns.db the same with everything off that belongs to a module that is off.
+function ns.openSettings(saved)
+    if not saved.modules then
+        adopt(saved)
+    end
+    -- Pages that were split keep the switch of the one they come from.
+    if not saved.split then
+        saved.split = true
+        for new, old in pairs({match = "middle", combat = "middle", auras = "everyday", macros = "bars"}) do
+            if saved.modules[new] == nil then
+                saved.modules[new] = saved.modules[old]
+            end
+        end
+    end
+    if not saved.parted then
+        saved.parted = true
+        for new, old in pairs({control = "middle", guard = "middle", running = "middle", foes = "score"}) do
+            if saved.modules[new] == nil then
+                saved.modules[new] = saved.modules[old]
+            end
+        end
+    end
+    ns.saved = saved
+    ns.db = setmetatable({}, {
+        __index = function(_, key)
+            local owner = owners[key]
+            if owner and not ns.isOn(owner) then
+                return false
+            end
+            return saved[key]
+        end,
+        __newindex = saved,
+    })
+    return ns.db
+end
+
+local function switchAddon(name, on)
+    C_AddOns[on and "EnableAddOn" or "DisableAddOn"](name, UnitGUID("player"))
+end
+
+-- The game lets no addon reload, not even from a click. Its own /reload does, from a button of the game's secure kind: before()
+-- does our part, then the game goes on with the same click.
+local function reloader(name, parent, before)
+    local button = CreateFrame("Button", name, parent, "SecureActionButtonTemplate")
+    button:SetAttribute("type", "macro")
+    button:SetAttribute("macrotext", "/reload")
+    button:SetAttribute("useOnKeyDown", false)
+    button:RegisterForClicks("LeftButtonUp")
+    button:SetScript("PreClick", before)
+    return button
+end
+
+-- For a window that has to open in fights too, which nothing secure may be part of: the secure button lies over the visible one
+-- only while the mouse is there.
+function ns.reloads(button)
+    local over = reloader(nil, UIParent, function() end)
+    over:SetFrameStrata("TOOLTIP")
+    over:Hide()
+    local function away()
+        if not InCombatLockdown() then
+            over:Hide()
+        end
+    end
+    over:SetScript("OnEnter", function() ns.tint(button.edge, ns.COLORS.text) end)
+    over:SetScript("OnLeave", function()
+        ns.tint(button.edge, ns.COLORS.edge)
+        away()
+    end)
+    over:RegisterEvent("PLAYER_REGEN_DISABLED")
+    over:SetScript("OnEvent", away)
+    button:HookScript("OnHide", away)
+    button:HookScript("OnEnter", function()
+        local left, bottom, width, height = ns.rectOf(button)
+        if left and not InCombatLockdown() then
+            over:ClearAllPoints()
+            over:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left, bottom)
+            over:SetSize(width, height)
+            over:Show()
+        end
+    end)
+    button:SetScript("OnClick", function() ns.tell("In combat", "Reload after the fight.") end)
+end
+
+-- Where no click of ours can carry it, after a slash command for example.
+function ns.reload()
+    ns.ask({title = "Ready", line = "One reload and it counts.", action = {"Reload", reload = true}, other = {"Later"}})
+end
+
+-- Addons that do the same as modules here, with those modules. Both at once is a mess.
+local CLASHES = {
+    BetterBags = {"bags"}, Bagnon = {"bags"}, Baganator = {"bags"}, AdiBags = {"bags"}, ArkInventory = {"bags"},
+    HealthBarColor = {"units", "party"}, MiniOvershields = {"units", "party"}, FrameColor = {"units"}, FrameColorOptions = {"units"},
+    BetterBlizzFrames = {"units"}, ShadowedUnitFrames = {"units"}, SkillCapped = {"everyday", "units"}, sArena_Reloaded = {"enemies"},
+    BattleGroundEnemiesFixed = {"foes"}, BattlegroundWinConditions = {"score"}, Capping = {"score"}, Capping_Options = {"score"},
+    BetterBlizzPlates = {"plates"}, Plater = {"plates"}, Kui_Nameplates = {"plates"}, TidyPlates_ThreatPlates = {"plates"},
+    Bartender4 = {"actionbars"}, Dominos = {"actionbars"}, ElvUI = {"units", "actionbars"},
+    BasicMinimap = {"minimap"}, BasicMinimap_Options = {"minimap"}, SexyMap = {"minimap"}, Chattynator = {"chat"}, Leatrix_Maps = {"map"},
+    Details = {"meter"}, DejaCharacterStats = {"gear"}, TeleportMenu = {"teleports"}, idTip = {"tooltip"}, Auctionator = {"auction"},
+    FrameSort = {"sorting"}, MacroToolkit = {"macros"}, MacroToolkitIcons = {"sorting"}, MiniAuras = {"calls", "plates"}, SweepyBoop = {"plates"},
+    Leatrix_Plus = {"everyday"}, ["!WilduTools"] = {"everyday"}, AdvancedInterfaceOptions = {"game"}, Hyperframe = {"game"}, DialogKey = {"everyday"}, DialogKey_Numy = {"everyday"},
+    BugSack = {"errors"}, ["!BugGrabber"] = {"errors"}, SharedMediaAdditionalFonts = {},
+}
+if ns.forever then
+    CLASHES.DoesItDie, CLASHES.PintsDisenchant = {"dots"}, {"professions"}
+    CLASHES.AutoSpellRanks, CLASHES.FeedPetForever = {"learning"}, {"needs"}
+    CLASHES.WhatsTraining, CLASHES.WhatsTraining_RecipeSources = {"learning"}, {"learning"}
+    CLASHES.TipTac, CLASHES.Quartz, CLASHES.MiniAuras = {"tooltip"}, {"castbar"}, {"plates"}
+    CLASHES.Leatrix_Plus = nil -- does more there than ours, so it may stay
+end
+for name, keys in pairs(CLASHES) do
+    for _, key in ipairs(keys) do
+        CLASHES[name] = not absent[key] and CLASHES[name] or nil
+    end
+end
+-- Of no use once none of these is on: they are the ones that take their fonts from it.
+local FONT_USERS = {"BasicMinimap", "BattlegroundWinConditions", "BetterBlizzFrames", "BetterBlizzPlates", "Chattynator", "Details", "MacroToolkit",
+    "sArena_Reloaded", "SkillCapped", "StutterAlert"}
+-- One window for everything that is asked, built once:
+-- title, line (or none), facts = {{sign, what, what about it}, ...}, list = {{name, icon, all = {...}, fixed = always off, keep = your choice}, ...}, listName, option = {label, on}, other = {label, call}
+-- action = {label, call(option on), reload = true}, alone = everything else is hidden meanwhile
+-- choice = {title, list = {{label, words}, ...}, at = what is so now or nil, call(which one)}: called with the action if something else was clicked
+local WIDE, SIDE, COLUMNS, ROW, MOST, LONGEST = 640, 44, 3, 26, 10, 260
+local function nameOfPlayer()
+    local name = ns.fullName("player") or UnitName("player")
+    local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[ns.class]
+    return color and color:WrapTextInColorCode(name) or name
+end
+
+local TILE = 56
+-- A big sign with a word or two below it. No square around it: it stands in a window already, and there is nothing to click.
+local function newTile(parent)
+    local tile = CreateFrame("Frame", nil, parent)
+    tile:SetSize(TILE, TILE + 48)
+    tile.sign = ns.sign(tile, "look", 46, "lightblue")
+    tile.sign:SetPoint("CENTER", tile, "TOP", 0, -TILE / 2)
+    tile.label = ns.text(tile, 15)
+    tile.label:SetPoint("TOP", 0, -TILE - 6)
+    tile.more = ns.text(tile, 13, "soft")
+    tile.more:SetPoint("TOP", 0, -TILE - 27)
+    return tile
+end
+
+-- 0 to 1, fast at first and then gently.
+local function way(now, from, long)
+    local part = math.min(math.max((now - from) / long, 0), 1)
+    return 1 - (1 - part) ^ 3
+end
+
+-- An intro or a film: the game hides its interface for it and closes every window.
+local function watching()
+    return CinematicFrame and CinematicFrame:IsShown() or MovieFrame and MovieFrame:IsShown() or false
+end
+
+local function skipFilm()
+    if CinematicFrame and CinematicFrame:IsShown() then
+        if CinematicFrame.isRealCinematic then
+            StopCinematic()
+        elseif CanCancelScene() then
+            CancelScene()
+        end
+    elseif MovieFrame and MovieFrame:IsShown() then
+        MovieFrame:Hide()
+    end
+end
+
+local function addonFact(off)
+    return {"others", off == 0 and "Addons" or off == 1 and "1 addon" or off .. " addons", off == 0 and "nothing goes off" or "switched off"}
+end
+
+local stage
+local function buildStage()
+    -- It belongs to nobody, so that it stays when the whole interface is hidden.
+    stage = CreateFrame("Frame", "SlideUIStage")
+    stage:Hide()
+    stage:SetScale(UIParent:GetEffectiveScale())
+    ns.box(stage, "panel")
+    -- In front of what other addons open at the login, which mostly is as high as the game lets a window be.
+    stage:SetFrameStrata("TOOLTIP")
+    stage:SetFrameLevel(600)
+    stage:EnableMouse(true)
+    stage:SetPoint("CENTER", UIParent, "CENTER", 0, 30)
+    stage:EnableKeyboard(true)
+    stage:SetScript("OnKeyDown", function(_, key)
+        if not InCombatLockdown() then
+            stage:SetPropagateKeyboardInput(key ~= "ESCAPE")
+        end
+        if key == "ESCAPE" then
+            stage:Hide()
+        end
+    end)
+    stage:SetScript("OnHide", function()
+        if stage.alone then
+            stage.alone = false
+            if not watching() then -- the game shows it by itself after a film
+                UIParent:Show()
+            end
+        end
+    end)
+    local shade = CreateFrame("Frame", nil, stage)
+    shade:SetFrameStrata("TOOLTIP")
+    shade:SetFrameLevel(500)
+    shade:SetAllPoints(UIParent)
+    shade:EnableMouse(true)
+    local dark = shade:CreateTexture(nil, "BACKGROUND")
+    dark:SetAllPoints()
+    dark:SetColorTexture(0, 0, 0, 0.65)
+    -- The name in the first window, a title with the stroke below it over any other question.
+    stage.brand = ns.brandName(stage, 92)
+    stage.brand:SetPoint("TOP", 0, -40)
+    stage.title = ns.text(stage, 28)
+    stage.title:SetPoint("TOP", 0, -44)
+    stage.stroke = ns.stroke(stage, 220, 12)
+    stage.stroke:SetPoint("TOPLEFT", stage, "TOP", -110, -84)
+    stage.line = ns.text(stage, 16, "soft")
+    stage.facts, stage.names, stage.headings = {}, {}, {}
+    for i = 1, 2 do
+        stage.headings[i] = ns.text(stage, 13)
+    end
+    for i = 1, COLUMNS do
+        local fact = newTile(stage)
+        stage.facts[i] = fact
+    end
+    stage:SetScript("OnUpdate", function(_, passed)
+        stage.since = stage.since + math.min(passed, 0.05)
+        if stage.alone and UIParent:IsShown() and not InCombatLockdown() then
+            UIParent:Hide()
+        end
+        stage.stroke.pull(way(stage.since, 0.1, 0.7))
+        for i, fact in ipairs(stage.facts) do
+            fact:SetAlpha(way(stage.since, 0.1 + i * 0.12, 0.35))
+        end
+    end)
+    local function press()
+        stage.answered = true
+        if stage.asks.action.reload then
+            stage.go.label:SetText("One moment")
+            C_Timer.After(3, function() -- only seen if the game refused
+                stage.go.label:SetText("Type /reload")
+                stage.alone = false
+                UIParent:Show()
+            end)
+        else
+            stage:Hide()
+        end
+        local choice = stage.asks.choice
+        if choice and stage.picked and stage.picked ~= choice.at then
+            choice.call(stage.picked)
+        end
+        if stage.asks.action[2] then
+            stage.asks.action[2](stage.on)
+        end
+    end
+    local function big(button)
+        ns.shine(button, 300, 48)
+        return button
+    end
+    stage.reload = big(reloader("SlideUIReload", stage, press))
+    stage.plain = big(CreateFrame("Button", nil, stage))
+    stage.plain:SetScript("OnClick", press)
+    stage.reload.sign = ns.sign(stage.reload.front, "play", 22)
+    stage.reload.sign:SetPoint("RIGHT", stage.reload.label, "LEFT", -5, 0)
+    stage.reload.label:SetPoint("CENTER", 12, 0)
+    -- Words that can be clicked.
+    local function link(size, click)
+        local button = CreateFrame("Button", nil, stage)
+        button.label = ns.text(button, size, "soft")
+        button:SetScript("OnEnter", function() button.label:SetTextColor(unpack(ns.COLORS.text)) end)
+        button:SetScript("OnLeave", function() button.label:SetTextColor(unpack(ns.COLORS.soft)) end)
+        button:SetScript("OnClick", click)
+        button.says = function(text, more)
+            button.label:SetText(text)
+            button:SetSize(button.label:GetStringWidth() + (more or 0), 24)
+        end
+        return button
+    end
+    stage.option = link(14, function()
+        stage.on = not stage.on
+        stage.option.mark:SetShown(stage.on)
+    end)
+    stage.option.label:SetPoint("RIGHT")
+    local square = ns.box(CreateFrame("Frame", nil, stage.option), "raised", "soft")
+    square:SetSize(18, 18)
+    square:SetPoint("LEFT")
+    stage.option.mark = ns.block(square, "text")
+    stage.option.mark:SetPoint("TOPLEFT", 4, -4)
+    stage.option.mark:SetPoint("BOTTOMRIGHT", -4, 4)
+    stage.choice = CreateFrame("Frame", nil, stage)
+    stage.choice:SetSize(WIDE - 2 * SIDE, 92)
+    stage.choice.title = ns.text(stage.choice, 15)
+    stage.choice.title:SetPoint("TOP")
+    stage.choice.words = ns.text(stage.choice, 13, "soft")
+    stage.choice.words:SetPoint("TOP", 0, -72)
+    stage.choice.picks = {}
+    for i = 1, 3 do
+        local wide = 128
+        local pick = ns.button(stage.choice, "", wide, 34, function() stage.pick(i) end)
+        pick:SetPoint("TOP", (i - 2) * (wide + 8), -28)
+        stage.choice.picks[i] = pick
+    end
+    function stage.pick(i)
+        local choice = stage.asks.choice
+        stage.picked = i
+        for place, pick in ipairs(stage.choice.picks) do
+            pick.label:SetText(choice.list[place][1])
+            ns.lit(pick, place == i)
+        end
+        stage.choice.words:SetText(i and choice.list[i][2] or "You have your own mix. Click one to change it.")
+    end
+    stage.show = link(13, function() stage.lay(not stage.open) end)
+    stage.show.label:SetPoint("RIGHT")
+    ns.sign(stage.show, "lists", 18, "soft"):SetPoint("LEFT")
+    stage.show:SetPoint("BOTTOMLEFT", 24, 16)
+    stage.other = link(13, function()
+        local call = stage.asks.other[2]
+        stage:Hide()
+        if call then
+            call()
+        end
+    end)
+    stage.other.label:SetPoint("RIGHT")
+    stage.other:SetPoint("BOTTOMRIGHT", -24, 16)
+
+    stage.ruler = ns.text(stage, 13) -- never seen, only measures
+    stage.ruler:Hide()
+    -- A name in the list. What can stay has a box to click, what is replaced has none.
+    local function newName()
+        local name = CreateFrame("Button", nil, stage)
+        name.box = ns.box(CreateFrame("Frame", nil, name), "raised", "soft")
+        name.box:SetSize(16, 16)
+        name.box:SetPoint("LEFT")
+        name.mark = ns.block(name.box, "text")
+        name.mark:SetPoint("TOPLEFT", 4, -4)
+        name.mark:SetPoint("BOTTOMRIGHT", -4, 4)
+        name.icon = name:CreateTexture(nil, "ARTWORK")
+        name.icon:SetSize(18, 18)
+        name.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        name.label = ns.text(name, 13)
+        name.label:SetPoint("LEFT", name.icon, "RIGHT", 8, 0)
+        name.label:SetPoint("RIGHT")
+        name.label:SetJustifyH("LEFT")
+        name.label:SetWordWrap(false)
+        name:SetScript("OnClick", function()
+            if not name.entry.fixed then
+                name.entry.keep = not name.entry.keep
+                stage.count()
+                name.draw()
+            end
+        end)
+        function name.draw()
+            local entry = name.entry
+            name.box:SetShown(not entry.fixed)
+            name.mark:SetShown(entry.keep == true)
+            name.icon:SetPoint("LEFT", entry.fixed and 0 or 24, 0)
+            name.icon:SetTexture(entry[2])
+            name.label:SetText(entry[1])
+            name.label:SetTextColor(unpack(ns.COLORS[entry.keep and "text" or "soft"]))
+        end
+        return name
+    end
+
+    -- How many go off, as it stands right now.
+    function stage.count()
+        local fact = stage.asks.facts and stage.asks.facts[1]
+        if not fact or not stage.asks.list then
+            return
+        end
+        local off = 0
+        for _, entry in ipairs(stage.asks.list) do
+            off = off + (entry.on and not entry.keep and 1 or 0)
+        end
+        local words = addonFact(off)
+        stage.facts[1].label:SetText(words[2])
+        stage.facts[1].more:SetText(words[3])
+    end
+
+    function stage.lay(open)
+        local asks = stage.asks
+        local list, y = asks.list or {}, asks.facts and 364 or stage.brand:IsShown() and 226 or 172
+        stage.open = open
+        stage.show:SetShown(#list > 0)
+        stage.show.says(open and "Hide the list" or asks.listName or "", 26)
+        local count, long = 0, 0
+        for _, entry in ipairs(list) do
+            if open or entry.missed then
+                count = count + 1
+                stage.ruler:SetText(entry[1])
+                long = math.max(long, stage.ruler:GetStringWidth() + 66) -- box, icon and some air
+            end
+        end
+        -- As many beside each other as their names have room for. Many addons make it wider before they make it higher.
+        local inside = WIDE - 2 * SIDE
+        local fit = math.max(1, math.min(COLUMNS, math.floor(inside / math.min(long, LONGEST))))
+        local columns = math.min(math.max(math.ceil(count / MOST), fit), 6)
+        local step = math.max(inside / columns, math.min(math.max(long, inside / COLUMNS), LONGEST))
+        local wide = 2 * SIDE + columns * step
+        local used = 0
+        -- Closed, only what you would miss is there.
+        local words = {open and "Click what stays on" or "Not built into Slide UI. Click what stays on", "Built into Slide UI, so always off"}
+        for i, heading in ipairs(stage.headings) do
+            local group = {}
+            for _, entry in ipairs(list) do
+                if (entry.fixed == true) == (i == 2) and (open or entry.missed) then
+                    group[#group + 1] = entry
+                end
+            end
+            heading:SetText(words[i])
+            heading:SetShown(#group > 0)
+            if #group > 0 then
+                heading:SetPoint("TOPLEFT", SIDE, -y)
+                y = y + 28
+                for place, entry in ipairs(group) do
+                    used = used + 1
+                    local name = stage.names[used] or newName()
+                    stage.names[used], name.entry = name, entry
+                    name:SetSize(step - 8, ROW)
+                    name:SetPoint("TOPLEFT", SIDE + (place - 1) % columns * step, -y - math.floor((place - 1) / columns) * ROW)
+                    name:EnableMouse(not entry.fixed)
+                    name.draw()
+                    name:Show()
+                end
+                y = y + math.ceil(#group / columns) * ROW + 24
+            end
+        end
+        for i = used + 1, #stage.names do
+            stage.names[i]:Hide()
+        end
+        stage.choice:SetShown(asks.choice ~= nil)
+        if asks.choice then
+            stage.choice:SetPoint("TOP", 0, -y)
+            y = y + 126
+        end
+        stage.go:ClearAllPoints()
+        stage.go:SetPoint("TOP", 0, -y)
+        stage.option:ClearAllPoints()
+        stage.option:SetPoint("TOP", 0, -y - 64)
+        stage:SetPoint("CENTER", UIParent, "CENTER", 0, open and 0 or 30)
+        local high = y + (asks.option and 146 or 104)
+        stage:SetSize(wide, high)
+        -- A long list on a small screen gets smaller, so the button never leaves it.
+        stage:SetScale(UIParent:GetEffectiveScale() * math.min(1, (UIParent:GetWidth() - 20) / wide, (UIParent:GetHeight() - 20) / high))
+        for i, fact in ipairs(stage.facts) do
+            fact:SetPoint("TOPLEFT", wide / 2 - TILE / 2 + (i - 2) * 170, -226)
+        end
+        stage.count()
+    end
+    stage:RegisterEvent("PLAYER_REGEN_DISABLED") -- a secure button is part of it, so it has to go before the fight
+    stage:RegisterEvent("PLAYER_REGEN_ENABLED")
+    local after -- the question of the setup that a fight took away
+    stage:SetScript("OnEvent", function(_, event)
+        if event == "PLAYER_REGEN_DISABLED" then
+            after = stage:IsShown() and stage.asks.alone and not stage.answered and stage.asks or nil
+            stage:Hide()
+        elseif after and not IsInInstance() then
+            ns.ask(after)
+            after = nil
+        end
+    end)
+end
+
+function ns.ask(asks)
+    if InCombatLockdown() then
+        return
+    end
+    if not stage then
+        buildStage()
+    end
+    stage.asks, stage.on, stage.answered = asks, asks.option and asks.option[2] or false, false
+    local named = asks.title == ns.NAME
+    stage.brand:SetShown(named)
+    stage.title:SetShown(not named)
+    stage.stroke:SetShown(not named)
+    stage.title:SetText(asks.title)
+    stage.line:SetPoint("CENTER", stage, "TOP", 0, named and -166 or -124)
+    stage.line:SetText(asks.line or "")
+    for i, fact in ipairs(stage.facts) do
+        fact:SetShown(asks.facts ~= nil)
+        if asks.facts then
+            ns.setSign(fact.sign, asks.facts[i][1])
+            fact.label:SetText(asks.facts[i][2])
+            fact.more:SetText(asks.facts[i][3])
+        end
+    end
+    stage.go = asks.action.reload and stage.reload or stage.plain
+    stage.reload:SetShown(stage.go == stage.reload)
+    stage.plain:SetShown(stage.go == stage.plain)
+    stage.go.label:SetText(asks.action[1])
+    ns.setSign(stage.reload.sign, asks.facts and "play" or "reload")
+    stage.option:SetShown(asks.option ~= nil)
+    if asks.option then
+        stage.option.says(asks.option[1], 28)
+        stage.option.mark:SetShown(stage.on)
+    end
+    stage.other.says(asks.other[1])
+    if asks.choice then
+        stage.choice.title:SetText(asks.choice.title)
+        stage.pick(asks.choice.at)
+    end
+    stage.since = 0
+    stage.lay(false)
+    ns.glide(stage, 0)
+    stage:SetAlpha(0)
+    stage:Show()
+    stage.alone = asks.alone or false -- nothing else is seen meanwhile
+    if stage.alone then
+        UIParent:Hide()
+    end
+    ns.glide(stage, 1)
+    return stage
+end
+
+-- After the reload: the card of the setup once more, everything ticked off by itself. It takes no clicks and goes for a fight.
+local CARD, STAYS, LEAVES = 460, 6, 0.5
+local function sayReady()
+    local done = CreateFrame("Frame", nil, UIParent)
+    ns.box(done)
+    done:SetFrameStrata("DIALOG")
+    done:SetSize(CARD, 330)
+    ns.brandName(done, 80):SetPoint("TOP", 0, -34)
+    local line = ns.text(done, 16, "soft")
+    line:SetPoint("CENTER", done, "TOP", 12, -150)
+    line:SetText("All set, " .. nameOfPlayer())
+    ns.sign(done, "check", 20, "lightblue"):SetPoint("RIGHT", line, "LEFT", -5, 0)
+
+    local ticks = {}
+    for _, one in ipairs({{"Layout", true, "blocks"}, {"Settings", true, "all_general"}, {"Zygor", ZGV, addon = "ZygorGuidesViewer"}, {"BigWigs", ns.forever and BigWigsLoader, addon = "BigWigs"}}) do
+        if one[2] then
+            local tile = newTile(done)
+            local art = one.addon and (C_AddOns.GetAddOnMetadata(one.addon, "IconTexture") or C_AddOns.GetAddOnMetadata(one.addon .. "Forever", "IconTexture"))
+            if art then
+                tile.sign:SetTexture(art)
+                tile.sign:SetTexCoord(0, 1, 0, 1)
+                tile.sign:SetVertexColor(1, 1, 1)
+                tile.sign:SetSize(44, 44)
+            else
+                ns.setSign(tile.sign, one[3] or "others")
+            end
+            tile.label:SetText(one[1])
+            ticks[#ticks + 1] = tile
+        end
+    end
+    for i, tile in ipairs(ticks) do
+        tile:SetPoint("TOP", (i - (#ticks + 1) / 2) * 96, -196)
+    end
+    local hint = ns.text(done, 12, "soft")
+    hint:SetPoint("BOTTOM", 11, 14)
+    hint:SetText("/slide")
+    ns.sign(done, "game", 16, "soft"):SetPoint("RIGHT", hint, "LEFT", -6, 0)
+
+    local since = 0
+    local function draw()
+        done:SetAlpha(way(since, 0, 0.35) * (1 - way(since, STAYS, LEAVES)))
+        done:SetPoint("TOP", 0, -130 - 18 * (1 - way(since, 0, 0.6)))
+        for i, tick in ipairs(ticks) do
+            tick:SetAlpha(way(since, 0.45 + i * 0.22, 0.3))
+        end
+        if since > STAYS + LEAVES then
+            done:Hide()
+        end
+    end
+    done:SetScript("OnUpdate", function(_, passed)
+        since = since + math.min(passed, 0.05) -- the first pictures after a reload take long
+        draw()
+    end)
+    done:RegisterEvent("PLAYER_REGEN_DISABLED")
+    done:SetScript("OnEvent", function() done:Hide() end)
+    draw()
+    PlaySound(SOUNDKIT.UI_WORLDQUEST_COMPLETE)
+end
+
+local function clashing(name)
+    for _, key in ipairs(CLASHES[name]) do
+        if not ns.isOn(key) then
+            return false
+        end
+    end
+    return true
+end
+
+-- What this character has on and does not need. asked: those it was asked about already, so one can be switched on again.
+local function clashes(asked)
+    local me, list = UnitGUID("player"), {}
+    for name in pairs(CLASHES) do
+        if name ~= "SharedMediaAdditionalFonts" and not asked[name] and C_AddOns.GetAddOnEnableState(name, me) > 0 and clashing(name) then
+            list[#list + 1] = name
+        end
+    end
+    local fonts = not asked.SharedMediaAdditionalFonts and C_AddOns.GetAddOnEnableState("SharedMediaAdditionalFonts", me) > 0
+    for _, user in ipairs(FONT_USERS) do
+        fonts = fonts and (C_AddOns.GetAddOnEnableState(user, me) == 0 or tContains(list, user))
+    end
+    if fonts then
+        list[#list + 1] = "SharedMediaAdditionalFonts"
+    end
+    return list
+end
+
+-- Everything else that is on: this one addon is meant to be the whole interface.
+-- Those it leaves the work to are offered even when they are off, and chosen from the start.
+local function warnsOfBosses(name)
+    return name:find("^BigWigs") or name:find("^LittleWigs") or name:find("^DBM")
+end
+
+local function partner(name)
+    return name:find("^Zygor") or warnsOfBosses(name)
+end
+
+-- DBM and BigWigs do the same, so only one comes on by itself: the one kept before, else the one that is on, else BigWigs.
+local function isPartnerOn(name)
+    if not warnsOfBosses(name) then
+        return partner(name)
+    end
+    local kept, on, there = {}, {}, {}
+    for i = 1, C_AddOns.GetNumAddOns() do
+        local other = C_AddOns.GetAddOnName(i)
+        if warnsOfBosses(other) then
+            local dbm = other:find("^DBM") ~= nil
+            there[dbm] = true
+            kept[dbm] = kept[dbm] or (SlideUIProfiles.kept or {})[other]
+            on[dbm] = on[dbm] or C_AddOns.GetAddOnEnableState(other, UnitGUID("player")) > 0
+        end
+    end
+    local dbm = name:find("^DBM") ~= nil
+    for _, has in ipairs({kept, on}) do
+        if has[dbm] or has[not dbm] then
+            return has[dbm]
+        end
+    end
+    return not dbm or not there[false]
+end
+
+local OURS = {SlideUI = true, SlideBuilds = true, SlideReplay = true}
+-- again: also those that are off already, to choose anew.
+local function others(again)
+    local me, list = UnitGUID("player"), {}
+    for i = 1, C_AddOns.GetNumAddOns() do
+        local name = C_AddOns.GetAddOnName(i)
+        if not OURS[name] and not ns.FORMER.addons[name] and not name:find("^Blizzard_") and (again or partner(name) or C_AddOns.GetAddOnEnableState(name, me) > 0) then
+            list[#list + 1] = name
+        end
+    end
+    return list
+end
+
+-- Kept before: on this character, or else on another one. The game is not asked about others: it calls every addon of a deleted
+-- character on.
+local function stays(name, before)
+    local kept = SlideUIProfiles.kept
+    if not kept then
+        return false
+    end
+    if before and before.asked[name] then
+        return before.yes and C_AddOns.GetAddOnEnableState(name, UnitGUID("player")) > 0
+    end
+    return kept[name] == true
+end
+
+-- As you know them: title and icon, with what is only a part of another one (Capping_Options) under that. What does the same as
+-- we do, or can't run without such an addon, is fixed: it always goes. missed: goes too, and nothing of ours does its work.
+-- all: as if every module were on.
+local function shown(list, all, before)
+    local me, there, groups, entries = UnitGUID("player"), {}, {}, {}
+    for _, name in ipairs(list) do
+        there[name] = true
+    end
+    local function home(name)
+        local best = name
+        for other in pairs(there) do
+            if #other < #best and name:sub(1, #other) == other then
+                best = other
+            end
+        end
+        if best == name and C_AddOns.IsAddOnLoadOnDemand(name) then
+            for _, other in ipairs({C_AddOns.GetAddOnDependencies(name)}) do
+                if there[other] and other ~= name then
+                    return other
+                end
+            end
+        end
+        return best
+    end
+    local function clash(name, seen)
+        if seen[name] then
+            return false
+        end
+        seen[name] = true
+        if name ~= "SharedMediaAdditionalFonts" and CLASHES[name] and (all or clashing(name)) then
+            return true
+        end
+        for _, other in ipairs({C_AddOns.GetAddOnDependencies(name)}) do
+            if clash(other, seen) then
+                return true
+            end
+        end
+        return false
+    end
+    for _, name in ipairs(list) do
+        local main = home(name)
+        local entry = groups[main]
+        if not entry then
+            local title = (C_AddOns.GetAddOnMetadata(main, "Title") or main):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn.-:", ""):gsub("|r", "")
+                :gsub("|[TA].-|[ta]", ""):gsub("^%W+", "")
+            title = strtrim(title)
+            entry = {title ~= "" and title or main, C_AddOns.GetAddOnMetadata(main, "IconTexture") or "Interface\\Icons\\INV_Misc_Gear_01",
+                all = {}, on = false,
+                keep = (isPartnerOn(main) or stays(main, before)) and true or nil}
+            groups[main], entries[#entries + 1] = entry, entry
+        end
+        table.insert(entry.all, name)
+        entry.fixed = entry.fixed or clash(name, {})
+        entry.on = entry.on or C_AddOns.GetAddOnEnableState(name, me) > 0
+    end
+    for i = #entries, 1, -1 do
+        local entry = entries[i]
+        entry.missed = entry.on and not entry.fixed and not entry.keep and entry.all[1] ~= "SharedMediaAdditionalFonts"
+        if entry.fixed and not entry.on then -- off already, and nothing to choose
+            table.remove(entries, i)
+        end
+    end
+    table.sort(entries, function(a, b) return a[1]:lower() < b[1]:lower() end)
+    return entries
+end
+
+-- What goes off by this answer, and what stays, together with everything it needs to run.
+local function chosen(entries)
+    local keep, off, kept = {}, {}, {}
+    local function need(name)
+        if keep[name] then
+            return
+        end
+        keep[name] = true
+        for _, other in ipairs({C_AddOns.GetAddOnDependencies(name)}) do
+            need(other)
+        end
+    end
+    for _, entry in ipairs(entries) do
+        for _, name in ipairs(entry.keep and not entry.fixed and entry.all or {}) do
+            need(name)
+        end
+    end
+    for _, entry in ipairs(entries) do
+        for _, name in ipairs(entry.all) do
+            table.insert(keep[name] and kept or off, name)
+        end
+    end
+    return off, kept
+end
+
+local function facts(entries, settled)
+    local count = 0
+    for _, entry in ipairs(entries) do
+        count = count + (entry.on and (entry.fixed or not entry.keep) and 1 or 0)
+    end
+    local width, height = GetPhysicalScreenSize()
+    return {
+        addonFact(count),
+        {"blocks", "Layout", "bars and frames"},
+        settled and {"all_general", "Settings", "as on your others"} or {"all_screen", ("%d x %d"):format(width, height), "fits your screen"},
+    }
+end
+
+-- Each character has a list of addons and a layout of its own, everything else is the same for all.
+local function setUpOf(me)
+    SlideUIProfiles.setUp = SlideUIProfiles.setUp or {}
+    local mine = SlideUIProfiles.setUp[me] or {asked = {}, looks = {}}
+    SlideUIProfiles.setUp[me] = mine
+    return mine
+end
+
+local function prepare(list, look, everywhere, kept)
+    local all = SlideUIProfiles
+    local mine = setUpOf(UnitGUID("player"))
+    mine.yes, mine.no = true, nil
+    if look then
+        mine.looks[ns.lookSlot()] = "wanted"
+        ns.takeLook()
+    end
+    ns.saved.addonsOff, all.kept = ns.saved.addonsOff or {}, all.kept or {}
+    for _, name in ipairs(list) do
+        mine.asked[name], all.kept[name] = true, nil
+        if C_AddOns.GetAddOnEnableState(name, UnitGUID("player")) > 0 then -- else it stays off when everything comes back
+            ns.saved.addonsOff[name] = true
+            switchAddon(name, false)
+        end
+    end
+    for _, name in ipairs(kept or {}) do
+        mine.asked[name], ns.saved.addonsOff[name], all.kept[name] = true, nil, true
+        if all.everywhere then
+            all.everywhere[name] = nil
+        end
+        if C_AddOns.GetAddOnEnableState(name, UnitGUID("player")) == 0 then
+            switchAddon(name, true)
+        end
+        if everywhere then
+            C_AddOns.EnableAddOn(name) -- without a character: for all
+        end
+    end
+    if everywhere then
+        all.everywhere = all.everywhere or {}
+        C_AddOns.EnableAddOn("SlideUI")
+        for name in pairs(CLASHES) do
+            if C_AddOns.GetAddOnEnableState(name) > 0 and clashing(name) and (name ~= "SharedMediaAdditionalFonts" or tContains(list, name)) then
+                all.everywhere[name] = true
+            end
+        end
+        for _, name in ipairs(list) do
+            all.everywhere[name] = all.everywhere[name] or ns.saved.addonsOff[name] or C_AddOns.GetAddOnEnableState(name) > 0 or nil
+        end
+        for name in pairs(all.everywhere) do
+            C_AddOns.DisableAddOn(name)
+        end
+    end
+    C_AddOns.SaveAddOns() -- else the game forgets it at the reload
+end
+
+-- What the game keeps for each character by itself and the layout counts on: its five bars are on and the chat has its tabs.
+-- The game shows that only after a reload.
+local function fitCharacter()
+    local toggles = {GetActionBarToggles()}
+    local before = SlideUIProfiles.barsBefore or {}
+    SlideUIProfiles.barsBefore = before
+    before[UnitGUID("player")] = before[UnitGUID("player")] or CopyTable(toggles)
+    for i = 1, 4 do
+        toggles[i] = true
+    end
+    SetActionBarToggles(unpack(toggles))
+    local mine = setUpOf(UnitGUID("player"))
+    mine.fit, mine.icons = true, nil
+    ns.fitChat()
+end
+
+-- The game's own cooldown icons in the middle of the screen, kept for each character. Once, and yours if you want them later.
+-- Only after the reload: ForeverAuras switches them on again as long as it runs, and it does until then.
+local function clearIcons()
+    local mine = setUpOf(UnitGUID("player"))
+    if mine.yes and not mine.icons and not C_AddOns.IsAddOnLoaded("ForeverAuras") then
+        ns.setCVar("setup", "cooldownViewerEnabled", "0")
+        mine.icons = true
+    end
+end
+
+local function arrived()
+    local second, third, fourth, fifth = GetActionBarToggles()
+    return ns.hasLook() and second and third and fourth and fifth
+end
+
+local function freeCharacter()
+    local before = (SlideUIProfiles.barsBefore or {})[UnitGUID("player")]
+    if before then
+        SetActionBarToggles(unpack(before))
+        SlideUIProfiles.barsBefore[UnitGUID("player")] = nil
+    end
+end
+
+-- Everything for arenas at once, the old addons make room. Off again: all as before. Counts after a reload.
+function ns.everything(on, everywhere, entries)
+    ns.setTesting(false)
+    for _, module in ipairs(ns.modules()) do
+        if module.default == false then
+            ns.setOn(module.key, on and not module.later)
+        end
+    end
+    if on then
+        local list, kept = clashes({}), nil
+        if entries then
+            list, kept = chosen(entries)
+        end
+        prepare(list, not ns.hasLook(), everywhere, kept)
+        fitCharacter()
+        ns.fitOthers(true)
+        SlideUIProfiles.ready = true
+    else
+        ns.oldAddonsBack()
+        ns.leaveLook()
+        ns.freeOthers()
+        freeCharacter()
+        SlideUIProfiles.setUp = nil
+    end
+end
+
+-- How much the screen tells you in a fight, one choice for procs and ability alerts together. Every single one can be switched
+-- on its page. WoW Forever has no ability alerts, so nothing is asked there.
+local ALERTS = {"setup", "defend", "kick", "peel", "tranq", "cleanse"} -- the first two are the important ones
+local LEVELS = {
+    {"None", "No icon tells you what to press."},
+    {"Important", "Procs, crowd control on their healer, and when you are in danger."},
+    {"All", "Also casts to interrupt, buffs to remove and team mates in danger."},
+}
+local function alertLevel()
+    local calls, count = ns.isOn("calls"), 0
+    if calls ~= ns.isOn("procs") then
+        return nil
+    elseif not calls then
+        return 1
+    end
+    for _, kind in ipairs(ALERTS) do
+        count = count + (ns.saved[kind] and 1 or 0)
+    end
+    return count == #ALERTS and 3 or count == 2 and ns.saved.setup and ns.saved.defend and 2 or nil
+end
+
+local function setAlerts(level)
+    ns.setOn("calls", level > 1)
+    ns.setOn("procs", level > 1)
+    for i, kind in ipairs(level > 1 and ALERTS or {}) do
+        ns.saved[kind] = level == 3 or i <= 2
+    end
+end
+
+local function alerts()
+    return not ns.forever and {title = "Alerts in fights", list = LEVELS, at = alertLevel(), call = setAlerts} or nil
+end
+
+local EVERYWHERE = "For all my characters"
+-- The first login of a character. again: asked for with /slide setup.
+function ns.setUp(again)
+    if IsInInstance() or InCombatLockdown() then
+        return -- asked at the next login instead
+    end
+    local me, all = UnitGUID("player"), SlideUIProfiles
+    local told = all.ready
+    if told then
+        all.ready = nil
+        if arrived() then
+            sayReady()
+        elseif told ~= "again" then
+            ns.ask({
+                alone = true, title = "Almost there", line = "The game needs one more reload for the layout.",
+                action = {"Reload", function()
+                    ns.takeLook()
+                    fitCharacter()
+                    all.ready = "again"
+                end, reload = true},
+                other = {"Not now", function() end},
+            })
+            return
+        else
+            ns.tell("The layout is not on", "Press Esc, open Edit Mode and choose \"Slide UI\" at the top.")
+        end
+    end
+    ns.saved.replaced = ns.saved.replaced or {}
+    if not ns.saved.replaced["SlideReplay" .. me] and C_AddOns.GetAddOnEnableState("SlideReplay", me) > 0 then
+        ns.saved.replaced["SlideReplay" .. me] = true
+        switchAddon("SlideReplay", false) -- the same work twice, but whoever switches it on again keeps it
+        C_AddOns.SaveAddOns()
+    end
+    local before = again and (all.setUp or {})[me]
+    if again then
+        (all.setUp or {})[me] = nil
+    end
+    if again and not (ns.isOn("units") and ns.isOn("actionbars")) or not ns.saved.welcomed and next(ns.saved.modules) == nil then
+        ns.welcome(SlideUI_Open, again) -- just installed
+        return
+    end
+    local mine, slot = setUpOf(me), ns.lookSlot()
+    local whole = ns.isOn("units") and ns.isOn("actionbars")
+    ns.renameLayout()
+    if whole then
+        ns.nameLayout()
+        if mine.yes and not mine.fit then -- set up without a click once, and that was not enough
+            mine.fit = arrived() or nil
+            if not mine.fit then
+                mine.yes, mine.looks = nil, {}
+            end
+        end
+    end
+    local look = whole and mine.looks[slot] ~= true and not mine.no and not ns.hasLook()
+    -- A character seen for the first time: all the others make room. Later only what does the same.
+    local fresh = whole and (again or not (mine.yes or mine.no))
+    local list = fresh and others(again) or clashes(mine.asked)
+    if mine.looks[slot] == "wanted" then
+        mine.looks[slot] = true -- once more below if the reload was faster than the game, then never again
+    end
+    if not again and #list == 0 and (not look or mine.yes) and not (fresh and not arrived()) then
+        if look then
+            prepare(list, true) -- known already, so nothing to ask and nothing to reload
+            mine.looks[slot] = true
+        end
+        return
+    end
+    local names = shown(list, nil, before)
+    -- Chosen for all characters once, so there is nothing more to choose. A new one has every addon on, whatever the others have.
+    local settled = not again and all.everywhere ~= nil
+    for _, entry in ipairs(names) do
+        for _, one in ipairs(entry.on and (entry.fixed or not entry.keep) and entry.all or {}) do
+            settled = settled and (all.everywhere[one] or C_AddOns.GetAddOnEnableState(one, me) == 0)
+        end
+    end
+    ns.ask({
+        alone = true, title = ns.NAME, line = "Welcome, " .. nameOfPlayer(),
+        facts = facts(names, settled),
+        list = not settled and names or nil, listName = "Choose addons",
+        option = not settled and {EVERYWHERE, true} or nil,
+        choice = again and alerts() or nil,
+        action = {"Set up and play", function(everywhere)
+            local off, kept = chosen(names)
+            for _, one in ipairs(settled and list or {}) do
+                mine.asked[one] = true
+            end
+            prepare(off, look, everywhere, kept)
+            fitCharacter()
+            ns.fitOthers(true)
+            all.ready = true
+        end, reload = true},
+        other = {"Not now", function()
+            for _, one in ipairs(list) do
+                mine.asked[one] = C_AddOns.GetAddOnEnableState(one, me) > 0 or nil
+            end
+            mine.no = look or mine.no
+        end},
+    })
+end
+
+-- The first login, or else the first /slide, of somebody who has nothing chosen yet. Only a button counts as an answer.
+function ns.welcome(choose, again)
+    local names = shown(others(again), true)
+    ns.ask({
+        alone = true, title = ns.NAME, line = "Welcome, " .. nameOfPlayer(),
+        facts = facts(names), list = names, listName = "Choose addons",
+        option = {EVERYWHERE, true},
+        choice = alerts(),
+        action = {"Set up and play", function(everywhere)
+            ns.saved.welcomed = true
+            ns.everything(true, everywhere, names)
+        end, reload = true},
+        other = {"Choose myself", function()
+            ns.saved.welcomed = true
+            choose()
+        end},
+    })
+end
+
+local specs = CreateFrame("Frame")
+specs:RegisterUnitEvent("PLAYER_SPECIALIZATION_CHANGED", "player")
+specs:SetScript("OnEvent", function()
+    C_Timer.After(3, function() ns.setUp() end)
+end)
+
+-- SkillCapped greets a new character by putting the whole interface into a frame nobody sees, this window with it. As long as
+-- ours is or will be asked, the interface goes back to where it was and the greeting away. It comes again at the next login
+-- if SkillCapped is still on then.
+function ns.makeRoom()
+    local parent = UIParent:GetParent()
+    if not parent or parent:IsVisible() or not SkillCappedTutorial or InCombatLockdown() then
+        return
+    end
+    SkillCappedTutorial:UnregisterAllEvents()
+    SkillCappedTutorial:Hide()
+    UIParent:SetParent(nil)
+    Minimap:Show()
+    if SettingsPanel and SettingsPanel:GetParent() == parent then
+        SettingsPanel:SetParent(UIParent)
+    end
+end
+
+-- A new character sees nothing but the world until it is asked. Its intro is skipped.
+local function greet()
+    local mine = setUpOf(UnitGUID("player"))
+    local covered = not mine.yes and not mine.no and not IsInInstance()
+    local ticks, due, ticker = 0, false, nil
+    if covered then
+        UIParent:SetAlpha(0)
+    end
+    local function ask()
+        due = false
+        xpcall(ns.setUp, geterrorhandler())
+        if covered then
+            covered = false
+            UIParent:SetAlpha(1)
+        end
+    end
+    ticker = C_Timer.NewTicker(0.1, function()
+        ticks = ticks + 1
+        local open = stage and stage:IsShown()
+        if covered or open then
+            ns.makeRoom()
+        end
+        if watching() then
+            if open then
+                stage:Hide()
+                due = true
+            end
+            if covered and ticks % 10 == 0 then
+                pcall(skipFilm) -- if the game refuses, the question waits for the end
+            end
+        elseif due then
+            ask()
+        elseif ticks > 600 and not open then
+            ticker:Cancel()
+        end
+    end)
+    C_Timer.After(3, function() -- the layouts are not there before
+        if watching() then
+            due = true
+        else
+            ask()
+        end
+    end)
+end
+
+function ns.startModules()
+    ns.adoptReplay()
+    clearIcons()
+    greet()
+    for _, module in ipairs(ns.modules()) do
+        if module.start and ns.isOn(module.key) then
+            started[module.key] = true
+            xpcall(module.start, geterrorhandler()) -- a broken module must not take the others with it
+        else
+            ns.restoreCVars(module.key)
+            if module.stop then
+                module.stop()
+            end
+        end
+    end
+end
+
+function ns.needsReload()
+    if ns.listsChanged or ns.newHeights() or ns.lookUsed[1] ~= ns.saved.font or ns.lookUsed[2] ~= ns.saved.barLook then
+        return true
+    end
+    for _, module in ipairs(ns.modules()) do
+        if module.start and ns.isOn(module.key) ~= (started[module.key] == true) then
+            return true
+        end
+    end
+    return false
+end
+
+-- Makes the game treat the open world like an arena, so modules can be tried on a training dummy.
+local FORCED = {"addonCombatRestrictionsForced", "addonPvPMatchRestrictionsForced"}
+local TEST_SECONDS = 1800
+
+function ns.testing()
+    return ns.saved.dummy ~= nil
+end
+
+local function force(on)
+    for _, name in ipairs(FORCED) do
+        C_CVar.SetCVar(name, on and "1" or "0")
+    end
+end
+
+function ns.setTesting(on)
+    ns.saved.dummy = on and time() or nil
+    force(on)
+end
+
+function ns.oldAddonsBack()
+    for name in pairs(ns.saved.addonsOff or {}) do
+        switchAddon(name, true)
+    end
+    for name in pairs(SlideUIProfiles.everywhere or {}) do
+        C_AddOns.EnableAddOn(name)
+    end
+    C_AddOns.SaveAddOns()
+    SlideUIProfiles.everywhere, ns.saved.addonsOff = nil, nil
+end
+
+function ns.checkTesting()
+    if ns.saved.testing then -- until 12-24 /kw test did this as well
+        ns.saved.testing = nil
+        force(false)
+    end
+    if ns.testing() and time() - ns.saved.dummy > TEST_SECONDS then
+        ns.setTesting(false)
+    end
+end
+
+-- After login the rules are set again, and every fight takes its own pictures, so a test is only: hit the dummy, leave.
+local SHOTS = {5, 12, 20}
+function ns.resumeTesting()
+    ns.checkTesting()
+    if ns.testing() then
+        force(true)
+        ns.tell("Dummy mode is on", "Your target stands in for an enemy, fights take pictures. /slide dummy off ends it.")
+    end
+    local fight = CreateFrame("Frame")
+    fight:RegisterEvent("PLAYER_REGEN_DISABLED")
+    fight:SetScript("OnEvent", function()
+        if not ns.testing() then
+            return
+        end
+        for _, seconds in ipairs(SHOTS) do
+            C_Timer.After(seconds, function()
+                if ns.testing() and InCombatLockdown() then
+                    Screenshot()
+                end
+            end)
+        end
+    end)
+end
+
+-- Another resolution or size of the interface: every place and every line of a pixel anew, after the fight at the latest.
+local screen = CreateFrame("Frame")
+local function fitScreen()
+    if InCombatLockdown() then
+        screen:RegisterEvent("PLAYER_REGEN_ENABLED")
+        return
+    end
+    screen:UnregisterEvent("PLAYER_REGEN_ENABLED")
+    ns.apply()
+    ns.placeAll()
+end
+screen:SetScript("OnEvent", function()
+    if ns.db then
+        C_Timer.After(0, fitScreen)
+    end
+end)
+screen:RegisterEvent("UI_SCALE_CHANGED")
+screen:RegisterEvent("DISPLAY_SIZE_CHANGED")
+
+-- What the addon costs, noted while you play: SlideUIProfiles.cost[place], milliseconds per frame and memory in MB.
+-- Per place the newest session counts. /slide cpu says it in the chat.
+local ME, EVERY = "SlideUI", 5
+local function placeNow()
+    local _, kind = IsInInstance()
+    return (kind ~= "none" and kind or IsResting() and "city" or "outside") .. (InCombatLockdown() and ", fight" or "")
+end
+
+-- With the settings or the edit bars open the numbers go to a place of their own: building pages is no part of playing.
+local function settingUp()
+    for _, name in ipairs({"SlideUIWindow", "SlideUIEdit", "SlideUIEditOne"}) do
+        if _G[name] and _G[name]:IsShown() then
+            return true
+        end
+    end
+    return false
+end
+
+function ns.watchCost()
+    local Metric, session = Enum.AddOnProfilerMetric, time()
+    local costs = SlideUIProfiles.cost or {}
+    SlideUIProfiles.cost = costs
+    local slow = C_AddOnProfiler.GetAddOnMetric(ME, Metric.CountTimeOver5Ms)
+    local before = false
+    C_Timer.NewTicker(EVERY, function()
+        if not C_AddOnProfiler.IsEnabled() then
+            return
+        end
+        local open = settingUp() or ns.settingsUsed
+        local place = placeNow() .. ((open or before) and ", settings" or "")
+        before, ns.settingsUsed = open, false
+        local cost = costs[place]
+        if not cost or cost.session ~= session then
+            cost = {session = session, version = C_AddOns.GetAddOnMetadata(ME, "Version"), samples = 0, ours = 0, most = 0, addons = 0, game = 0, over5 = 0}
+            costs[place] = cost
+        end
+        local function mean(key, value)
+            cost[key] = cost[key] + (value - cost[key]) / cost.samples
+        end
+        cost.samples = cost.samples + 1
+        local ours = C_AddOnProfiler.GetAddOnMetric(ME, Metric.RecentAverageTime)
+        mean("ours", ours)
+        mean("addons", C_AddOnProfiler.GetOverallMetric(Metric.RecentAverageTime))
+        mean("game", C_AddOnProfiler.GetApplicationMetric(Metric.RecentAverageTime))
+        cost.most = math.max(cost.most, ours)
+        local count = C_AddOnProfiler.GetAddOnMetric(ME, Metric.CountTimeOver5Ms)
+        cost.over5, slow = cost.over5 + count - slow, count
+    end)
+    -- Counting memory halts the game for a moment, so only behind a loading screen.
+    local events = CreateFrame("Frame")
+    events:RegisterEvent("LOADING_SCREEN_DISABLED")
+    events:SetScript("OnEvent", function()
+        UpdateAddOnMemoryUsage()
+        local list = SlideUIProfiles.memory
+        if not list or list.session ~= session then
+            list = {session = session}
+            SlideUIProfiles.memory = list
+        end
+        list[#list + 1] = placeNow() .. (" %.1f"):format(GetAddOnMemoryUsage(ME) / 1024)
+        if #list > 40 then
+            table.remove(list, 2) -- the first stays, to see whether it grows
+        end
+    end)
+end
+
+function ns.sayCost()
+    for place, cost in pairs(SlideUIProfiles.cost or {}) do
+        ns.tell(place, ("%.2f ms of %.1f ms per frame, all addons %.2f, at most %.2f"):format(cost.ours, cost.game, cost.addons, cost.most))
+    end
+end

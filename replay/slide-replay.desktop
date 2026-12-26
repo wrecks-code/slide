@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Terminal=false
+Type=Application
+Name=Slide Replay
+Comment=Watch recorded WoW arena matches and see what to improve
+Keywords=wow;arena;recorder;pvp;
+Exec=sh -c "exec ~/.local/bin/slide-replay open"
+Icon=slide-replay
+StartupWMClass=brave-127.0.0.1__slide-replay-Default
+Categories=Game;

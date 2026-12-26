@@ -1,0 +1,54 @@
+# The page on CurseForge
+
+What to paste there. The rules it follows: <https://support.curseforge.com/en/support/solutions/articles/9000197279> and Blizzard's <https://us.forums.blizzard.com/en/wow/t/ui-add-on-development-policy/24534>.
+
+- **Name:** Slide UI
+- **Picture:** `docs/curseforge.png` (400 x 400)
+- **Category:** PvP, also Unit Frames and Action Bars
+- **Licence:** GPL-3.0
+- **Source:** <https://github.com/wrecks-code/slide/tree/main/ui>
+- **Issues:** <https://github.com/wrecks-code/slide/issues>
+- **File:** a tag such as `ui-v0.7.0` packs it on GitHub, and gives it to CurseForge once the repository has the secret `CURSEFORGE_TOKEN` and the variable `CURSEFORGE_PROJECT`, the number of the project. By hand: `tools/pack.sh <folder>`, for 12.1.7 and 1.60.1. What changed comes from `CHANGELOG.md`.
+- **Gallery:** an arena, nameplates close up, the setup window (`docs/setup.webp`), the settings, WoW Forever
+
+## Summary
+
+One quiet interface for arenas and the open world: frames, nameplates, action bars, bags and map in one look.
+
+## Description
+
+**Slide UI replaces most of your interface with one addon.** Everything has the same look and the same settings window, and every part can be switched off on its own.
+
+### In arenas
+
+- **Frames** for you, your team and the enemies: trinkets, crowd control, diminishing returns and big cooldowns.
+- **Nameplates** in the same look, with your debuffs, the cast to kick and the number your macros use. Totems to kill at once are big icons.
+- **Ability alerts:** one icon for what to press now, never two at once. The setup asks whether you want none, the important ones or all.
+- **Procs, defensives, class resource, health and cast bar** around your character.
+- **Rounds, dampening, Shadow Sight,** who is ready before the gates open, and the numbers of each round once it is over.
+
+### Everywhere else
+
+- Player, target, focus, party and raid frames
+- Action bars with your own layout, and a macro generator: a spell, who it is for, done
+- Bags and bank, minimap, world map, chat, tooltip, damage meter, auction house
+- Battlegrounds: score, bases, flag carriers, both teams
+- WoW Forever: threat, missing buffs, ammunition, food and water, what the trainer teaches next
+
+### Readable without colours
+
+Nothing is told by colour alone. What matters also has a shape or a sign: a white line around your target, a broken heart on an enemy who is almost dead, stripes over a cast that can't be kicked.
+
+### Start
+
+Log in, and one window asks. One click sets up bars, frames and settings and switches off the addons that would show things twice. You can keep the ones you like. `/slide test off` brings all of them back, `/slide` opens the settings.
+
+### Good to know
+
+- It is a beta. Please report mistakes, with the text from `/slide errors`.
+- It uses only what the game allows addons to read in arenas.
+- The names of players in the pictures are made up.
+
+---
+
+[Website](https://wrecks-code.github.io/slide/) · [Source](https://github.com/wrecks-code/slide/tree/main/ui) · [Report a mistake](https://github.com/wrecks-code/slide/issues)

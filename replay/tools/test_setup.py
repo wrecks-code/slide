@@ -1,0 +1,289 @@
+#!/usr/bin/env python3
+"""Runs install.sh in home folders of its own, where systemctl and WoW are only stand-ins: python3 tools/test_setup.py"""
+import importlib.machinery
+import importlib.util
+import json
+import os
+import pty
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+failed = False
+# The rest of what install.sh and share-picker.sh call.
+TOOLS = ["sh", "dirname", "readlink", "mkdir", "ln", "cat", "rm", "cp", "sed", "tail", "grep", "stat", "date", "awk", "find", "wc", "mv", "touch"]
+NEEDED = ["gpu-screen-recorder", "ffmpeg", "pgrep"]
+OLD_LINKS = [".local/bin/kill-window", ".config/systemd/user/kill-window.service", ".config/systemd/user/graphical-session.target.wants/kill-window.service",
+             ".local/share/applications/kill-window.desktop", ".local/share/icons/hicolor/scalable/apps/kill-window.svg"]
+
+
+def check(name, found, wanted=True):
+    global failed
+    failed = failed or found != wanted
+    print("ok" if found == wanted else "FAIL", name, "" if found == wanted else f"{found} instead of {wanted}")
+
+
+def app():
+    """The app as a module that looks for WoW in the home folder only, never on the drives of this computer."""
+    sys.dont_write_bytecode = True
+    loader = importlib.machinery.SourceFileLoader("app", str(REPO / "slide-replay"))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("app", loader))
+    loader.exec_module(module)
+    module.DRIVES = ["~"]
+    return module
+
+
+class Home:
+    def __init__(self, root, name, tools=NEEDED):
+        self.home, self.tools = root / name / "home", root / name / "bin"
+        self.home.mkdir(parents=True)
+        self.tools.mkdir()
+        for tool in TOOLS:
+            (self.tools / tool).symlink_to(shutil.which(tool))
+        # Asked where WoW is, this never reaches the app itself.
+        self.tool("python3", f'case "$*" in *find) exec {sys.executable} {__file__} find;; esac\nexec {sys.executable} "$@"')
+        # The old service only runs while there is a file for it, and WoW too.
+        self.tool("systemctl", """echo "$*" >> "$HOME/../systemctl"; old=$HOME/../old-service
+case "$*" in
+    *is-active*kill-window) [ -e "$old" ] && echo active;;
+    *start*kill-window) touch "$old";;
+    *stop*kill-window) rm "$old";;
+    *is-active*) false;;
+esac""")
+        self.tool("systemd-run", 'echo "$*" >> "$HOME/../opened"')
+        self.tool("hyprland-share-picker", "echo asked")
+        for tool in tools:
+            self.tool(tool, '[ -e "$HOME/../wow-runs" ]' if tool == "pgrep" else "exit 0")
+
+    def tool(self, name, text):
+        # What is there may be a link to the real program.
+        (self.tools / name).unlink(missing_ok=True)
+        (self.tools / name).write_text(f"#!/bin/sh\n{text}\n")
+        (self.tools / name).chmod(0o755)
+
+    def wow(self, place):
+        folder = self.home / place / "World of Warcraft/_retail_"
+        folder.mkdir(parents=True)
+        return folder
+
+    def run(self, *command, answer=None, **env):
+        """Exit code and output. With an answer it runs in a terminal."""
+        ours, theirs = pty.openpty() if answer else (None, subprocess.DEVNULL)
+        if answer:
+            os.write(ours, answer.encode())
+        done = subprocess.run([str(part) for part in command or [REPO / "install.sh"]], stdin=theirs, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                              env={"HOME": str(self.home), "PATH": str(self.tools), **{key: str(value) for key, value in env.items()}})
+        return done.returncode, done.stdout
+
+    def files(self):
+        return sorted(str(path.relative_to(self.home)) for path in self.home.rglob("*") if not path.is_dir())
+
+    def said(self, name):
+        file = self.home.parent / name
+        return file.read_text().splitlines() if file.exists() else []
+
+
+def old_home(root, name, matches=341):
+    """A home folder as Kill Window left it, with made-up matches."""
+    home = Home(root, name)
+    wow = home.wow("Games")
+    data = home.home / ".local/share/kill-window"
+    for folder in ("matches", "icons", "empty"):
+        (data / folder).mkdir(parents=True)
+    for number in range(matches):
+        (data / f"matches/2026-01-01_{number:04}.json").write_text(json.dumps({"id": number, "star": number % 7 == 0, "note": f"Note {number}" if number % 5 == 0 else ""}))
+    (data / "wow").write_text(f"{wow}\n")
+    (data / "blizzard-key").write_text("id\nsecret\n")
+    (data / "blizzard-key").chmod(0o600)
+    (data / "settings.json").write_text('{"fps": 120}')
+    for link in OLD_LINKS:
+        (home.home / link).parent.mkdir(parents=True, exist_ok=True)
+        (home.home / link).symlink_to("/gone/kill-window")
+    (wow / "Interface/AddOns/KillWindowCompanion").mkdir(parents=True)
+    (wow / "Interface/AddOns/KillWindowCompanion/KillWindowCompanion.toc").touch()
+    for account in ("ONE", "TWO"):
+        saved = wow / f"WTF/Account/{account}/SavedVariables/KillWindowCompanion.lua"
+        saved.parent.mkdir(parents=True)
+        saved.write_text('\nKillWindowCompanionDB = {\n"1700000000|Player-1-0A:1:2:3",\n}\nKillWindowCompanionOptions = {\n["phone"] = true,\n["recording"] = false,\n}\n')
+    for age, (character, entry) in enumerate((("Older", "disabled"), ("Newer", "enabled"))):
+        listed = wow / f"WTF/Account/ONE/Realm/{character}/AddOns.txt"
+        listed.parent.mkdir(parents=True)
+        listed.write_bytes(f"Other: enabled\r\nKillWindowCompanion: {entry}\r\n".encode())
+        os.utime(listed, (1700000000 + age, 1700000000 + age))
+    (home.home / "Videos/WoW Arena").mkdir(parents=True)
+    (home.home / "Videos/WoW Arena/a match.mp4").write_text("video")
+    (home.home.parent / "old-service").touch()
+    return home, wow
+
+
+def holds(data):
+    """Matches, stars and notes, and every file with its content and rights."""
+    found = [json.loads(file.read_text()) for file in (data / "matches").glob("*.json")]
+    return {"matches": len(found), "stars": sum(match["star"] for match in found), "notes": sum(bool(match["note"]) for match in found),
+            "files": {str(file.relative_to(data)): (file.read_bytes(), file.stat().st_mode) for file in data.rglob("*") if file.is_file()}}
+
+
+class Status(BaseHTTPRequestHandler):
+    says = {}
+
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(json.dumps({"recording": None, "waiting": False, "saving": None, **self.says}).encode())
+
+    def log_message(self, *args):
+        pass
+
+
+def move(root):
+    server = HTTPServer(("127.0.0.1", 0), Status)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    port = {"SLIDE_REPLAY_PORT": server.server_port}
+
+    home, wow = old_home(root, "moved")
+    old, new = home.home / ".local/share/kill-window", home.home / ".local/share/slide-replay"
+    before, outside = holds(old), [home.files(), home.said("systemctl")]
+    check("the made-up home has something to lose", [before["matches"], before["stars"], before["notes"], len(before["files"])], [341, 49, 69, 344])
+
+    def refused(name, words, **env):
+        code, text = home.run(**{**port, **env})
+        services = [line for line in home.said("systemctl") if "is-active" not in line]
+        check(f"{name}: refused, nothing changed", [code, words in text, home.files() == outside[0], holds(old) == before, services, (home.home.parent / "old-service").exists()], [1, True, True, True, [], True])
+
+    (home.home.parent / "wow-runs").touch()
+    refused("WoW runs", "Close WoW first")
+    (home.home.parent / "wow-runs").unlink()
+    for state in ({"recording": "Nagrand"}, {"waiting": True}, {"saving": "2026-01-01_0001"}):
+        Status.says = state
+        refused(f"busy with {next(iter(state))}", "recording or saving a match")
+    Status.says = {}
+    refused("the service doesn't answer", "recording or saving a match", SLIDE_REPLAY_PORT=9)
+    new.mkdir()
+    refused("two data folders", "There are two data folders")
+    new.rmdir()
+
+    home.tool("cp", f'case "$1" in -a) {shutil.which("cp")} "$@"; exit 1;; esac; exec {shutil.which("cp")} "$@"')
+    code, text = home.run(**port)
+    check("no room for the backup: all as before, the old service runs again", [code, "nothing was moved" in text, home.files() == outside[0], holds(old) == before, (home.home.parent / "old-service").exists()], [1, True, True, True, True])
+    home.tool("cp", f'exec {shutil.which("cp")} "$@"')
+
+    code, text = home.run(**port)
+    after, backups = holds(new), list(new.parent.glob("slide-replay-backup-*"))
+    check("moved", [code, "Your 341 matches" in text], [0, True])
+    check("as many matches, stars and notes as before", {key: after[key] for key in ("matches", "stars", "notes")}, {key: before[key] for key in ("matches", "stars", "notes")})
+    check("every file is the same", after["files"] == before["files"])
+    check("one backup with the same", [holds(folder) == before for folder in backups], [True])
+    check("the old path leads to the new one", [old.is_symlink(), old.resolve() == new], [True, True])
+    check("the old links are gone", [link for link in OLD_LINKS if os.path.lexists(home.home / link)], [])
+    said = home.said("systemctl")
+    check("the old service is off before the new one is on", [(home.home.parent / "old-service").exists(), said.index("--user disable kill-window") < said.index("--user enable --now slide-replay")], [False, True])
+    addons = wow / "Interface/AddOns"
+    check("the new addon took the place of the old one", sorted(path.name for path in addons.iterdir()), ["SlideReplay"])
+    saved = [(wow / f"WTF/Account/{account}/SavedVariables/SlideReplay.lua").read_text() for account in ("ONE", "TWO")]
+    check("what the addon saved came along", saved, ['\nSlideReplayDB = {\n"1700000000|Player-1-0A:1:2:3",\n}\nSlideReplayOptions = {\n["phone"] = true,\n["recording"] = false,\n}\n'] * 2)
+    listed = [wow / f"WTF/Account/ONE/Realm/{character}/AddOns.txt" for character in ("Older", "Newer")]
+    check("off stays off", [file.read_bytes() for file in listed], [f"Other: enabled\r\nSlideReplay: {entry}\r\n".encode() for entry in ("disabled", "enabled")])
+    check("the last played character is still the last one", [int(file.stat().st_mtime) for file in listed], [1700000000, 1700000001])
+    check("the videos stay where they are", (home.home / "Videos/WoW Arena/a match.mp4").read_text(), "video")
+
+    (wow / "WTF/Account/ONE/SavedVariables/SlideReplay.lua").write_text("newer")
+    then = {path: (path.read_bytes(), path.stat().st_mode) for path in home.home.rglob("*") if path.is_file()}
+    code, text = home.run(**port)
+    check("a second time changes nothing", [code, "matches" in text, {path: (path.read_bytes(), path.stat().st_mode) for path in home.home.rglob("*") if path.is_file()} == then], [0, False, True])
+
+    home, _ = old_home(root, "elsewhere")
+    old, real = home.home / ".local/share/kill-window", home.home / "big drive/data"
+    real.parent.mkdir()
+    old.rename(real)
+    old.symlink_to(real)
+    before = holds(real)
+    code, _ = home.run(**port)
+    check("data that is only linked stays where it is", [code, holds(real) == before, (home.home / ".local/share/slide-replay").resolve() == real, old.resolve() == real], [0, True, True, True])
+    server.shutdown()
+
+
+def main(root):
+    move(root)
+
+    home = Home(root, "bare", tools=[])
+    home.wow("Games")
+    code, text = home.run()
+    check("missing programs: named in one line", [code, text.splitlines()[0]], [1, "Missing: gpu-screen-recorder ffmpeg pgrep. Install that, then run this again."])
+    check("missing programs: nothing was changed", [home.files(), home.said("systemctl")], [[], []])
+
+    home = Home(root, "no-wow")
+    code, text = home.run()
+    check("no WoW: one sentence", [code, len(text.splitlines()), "was not found. Say where it is" in text], [1, 1, True])
+    code, text = home.run(WOW=home.home / "elsewhere/_retail_")
+    check("a wrong folder: said, not made", [code, "was not found in" in text, list(home.home.iterdir())], [1, True, []])
+
+    home = Home(root, "found")
+    wow = home.wow("Games/battlenet/drive_c/Program Files (x86)")
+    code, text = home.run()
+    check("WoW in a prefix is found", [code, f"with WoW in {wow}." in text], [0, True])
+    check("the app knows it from then on", (home.home / ".local/share/slide-replay/wow").read_text(), f"{wow}\n")
+    check("the addon is there", (wow / "Interface/AddOns/SlideReplay/SlideReplay.toc").exists())
+    check("the links lead here", [Path(home.home, link).resolve() == REPO / target for link, target in (
+        (".local/bin/slide-replay", "slide-replay"), (".config/systemd/user/slide-replay.service", "slide-replay.service"),
+        (".local/share/applications/slide-replay.desktop", "slide-replay.desktop"))], [True] * 3)
+    check("the service is on", "--user enable --now slide-replay" in home.said("systemctl"))
+    check("what works less well is named", "deep-filter: keyboard and noise stay" in text)
+
+    home = Home(root, "told")
+    wow = home.wow("a folder with spaces")
+    for file in ("SlideReplay/old.lua", "Other/Other.toc"):
+        (wow / "Interface/AddOns" / file).parent.mkdir(parents=True)
+        (wow / "Interface/AddOns" / file).touch()
+    code, _ = home.run(WOW=wow.parent)
+    check("the folder above _retail_ will do", [code, (home.home / ".local/share/slide-replay/wow").read_text()], [0, f"{wow}\n"])
+    check("an old version of the addon is replaced, others stay", [(wow / "Interface/AddOns" / file).exists() for file in ("SlideReplay/old.lua", "Other/Other.toc")], [False, True])
+    check("a second time works without WOW", home.run()[0], 0)
+
+    home = Home(root, "hyprland")
+    home.wow("Games")
+    conf, hypr = home.home / ".config/hypr/xdph.conf", {"HYPRLAND_INSTANCE_SIGNATURE": "test"}
+    code, text = home.run(**hypr)
+    check("Hyprland: without a terminal nothing is asked or set", [code, conf.exists(), "Whole screen" in text], [0, False, True])
+    home.run(answer="n\n", **hypr)
+    check("Hyprland: no means no", conf.exists(), False)
+    home.run(answer="\n", **hypr)
+    check("Hyprland: the picker is set", f"custom_picker_binary = {REPO}/share-picker.sh" in conf.read_text())
+    before = conf.read_text()
+    code, text = home.run(answer="\n", **hypr)
+    check("Hyprland: once is enough", [conf.read_text() == before, "picker" in text], [True, False])
+    conf.write_text("screencopy {\n    custom_picker_binary = ~/mine.sh\n}\n")
+    (home.home / "mine.sh").write_text("#!/bin/sh\n")
+    code, text = home.run(answer="\n", **hypr)
+    check("Hyprland: a picker of your own stays", [code, "mine.sh" in conf.read_text(), "Your own picker" in text], [0, True, True])
+
+    (home.home / "mine.sh").write_text("#!/bin/sh\nwanted=kill-window-pick\n")
+    check("Hyprland: a picker with the old name is told apart", "Write slide-replay-pick there" in home.run(**hypr)[1])
+
+    windows = "11[HC>]brave[HT>]Page[HE>]0[HA>]22[HC>]wow[HT>]World of Warcraft[HE>]0[HA>]"
+    wanted = home.home / "slide-replay-pick"
+    picker = {"XDG_RUNTIME_DIR": home.home, "XDPH_WINDOW_SHARING_LIST": windows}
+    wanted.write_text("World of Warcraft")
+    check("the picker answers with the window", [home.run(REPO / "share-picker.sh", **picker), wanted.exists()], [(0, "[SELECTION]/window:22\n"), False])
+    check("every other question gets the usual picker", home.run(REPO / "share-picker.sh", **picker), (0, "asked\n"))
+    wanted.write_text("Another window")
+    check("no window, no recording", home.run(REPO / "share-picker.sh", **picker), (1, ""))
+
+    page = "http://127.0.0.1:47810/slide-replay"
+    home.run(sys.executable, REPO / "slide-replay", "open")
+    home.tool("chromium", "exit 0")
+    home.run(sys.executable, REPO / "slide-replay", "open")
+    check("the page opens in a tab, or in a window of its own", [line.split(" --collect ")[1] for line in home.said("opened")],
+          [f"xdg-open {page}", f"{home.tools}/chromium --profile-directory=Default --app={page}"])
+
+
+if sys.argv[1:] == ["find"]:
+    print(app().find_wow() or "")
+else:
+    with tempfile.TemporaryDirectory() as folder:
+        main(Path(folder).resolve())
+    sys.exit(failed)

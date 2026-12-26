@@ -1,0 +1,2392 @@
+-- The settings window, opened with /slide. Built on first use.
+local _, ns = ...
+local WIDTH, HEIGHT, SIDE, TOP_LINE, FOOT, ROW = 860, 700, 252, 108, 58, 52
+local window, pages, controls = nil, {}, {}
+local current, preview = nil, false
+local index = {} -- everything the search finds: {name, hint, words, scroll, sheet, y, frame}
+ns.ranges = {} -- [setting] = {lowest, highest}
+
+-- The list on the left: {group, its icon, pages}. A group only opens and closes there, one at a time, and has no page itself.
+-- Inside a group what is most about you comes first, and what belongs together stands together.
+-- A page for each module; what is none has its builder in CARDS.
+local PAGES = {
+    {"General", "all_general", {"look", "calm", "game"}},
+    {"Frames", "all_frames", {"units", "party", "raid", "enemies", "foes", "plates"}},
+    {"Bars", "all_bars", {"actionbars", "blocks", "castbar", "resource", "experience"}},
+    {"Map and info", "all_screen", {"minimap", "map", "fps", "meter", "cursor"}},
+    {"Combat", "all_combat", {"calls", "procs", "control", "guard", "running", "health", "denied", "pet", "combat", "sorting"}},
+    {"PvP", "all_pvp", {"match", "score", "arena", "nearby", not ns.forever and "app" or nil}},
+    {"Windows", "all_windows", {"bags", "chat", "tooltip", "auction", "windows", "others"}},
+}
+local SHORT = {party = "Party", raid = "Raid", enemies = "Arena"} -- under "Frames" the word needn't stand in every line
+if ns.forever then
+    table.insert(PAGES, 7, {"World", "all_world", {"needs", "learning", "professions"}})
+end
+local LAST = {"everyday", "macros", "profiles", "about"} -- below the groups, in none of them
+-- What belongs to another page stands there, with a switch of its own if it is a module.
+local GUESTS = {tooltip = {"owned"}, fps = {"queue", "join"}, everyday = {"gear", "teleports"}, about = {"errors"}, app = {"recording", "phone"}, profiles = {"share"}, plates = {"dots"}}
+local HOST = {}
+ns.hostOf = HOST
+for host, guests in pairs(GUESTS) do
+    for _, key in ipairs(guests) do
+        HOST[key] = host
+    end
+end
+-- The movable things of each module. All get the same settings.
+local PARTS = {
+    queue = {{"queue", "Queues"}}, pet = {{"pet", "Missing"}, {"petheld", "Stunned"}}, combat = {{"combat"}}, nearby = {{"nearby"}}, denied = {{"denied"}}, procs = {{"procs"}}, fps = {{"fps", "FPS and time"}}, experience = {{"experience"}}, minimap = {{"minimap"}}, tooltip = {{"tooltip"}}, everyday = {{"rolls", "Need or greed"}}, enemies = {{"enemies"}},
+    party = {{"party"}}, raid = {{"raid"}}, needs = {{"needs"}}, sorting = {{"healer"}}, health = {{"health", "Health bar"}, {"low", "Warning"}},
+    units = {{"player", "Player"}, {"target", "Target"}, {"focus", "Focus"}}, score = {{"score", "Score"}, {"bases", "Bases"}, {"flag", "Flag carriers"}, {"say", "Calls"}}, foes = {{"versus"}}, bags = {{"bags", "Bags"}, {"bank", "Bank"}},
+    calls = {}, resource = {{"resource"}},
+    castbar = {{"cast"}},
+    control = {{"control", "On you"}, {"healerheld", "On your healer"}}, guard = {{"guard"}}, running = {{"running", "Cooldowns"}, {"buffs", "Short buffs"}},
+    match = {{"countdown", "Countdown"}, {"shuffle", "Round score"}},
+}
+for _, part in ipairs({{"setup", "Your ability"}, {"kick", "Enemy casts"}, {"peel", "Help team"}}) do
+    if ns.hasElement(part[1]) then
+        table.insert(PARTS.calls, part)
+    end
+end
+ns.moduleOf = {} -- [movable thing] = its module
+for module, parts in pairs(PARTS) do
+    for _, part in ipairs(parts) do
+        ns.moduleOf[part[1]] = module
+    end
+end
+local WORDLESS = {minimap = true, bags = true, resource = true, tooltip = true, everyday = true}
+local SOLID = {tooltip = true, everyday = true} -- the game fades them by itself
+
+-- Beside what scrolls, to be pulled with the mouse. right: how far beyond the edge.
+local function scrollBar(scroll, right)
+    local bar = CreateFrame("Frame", nil, scroll:GetParent())
+    bar:SetFrameLevel(scroll:GetFrameLevel() + 20) -- over the page, which would take the click
+    bar:SetWidth(16)
+    bar:SetPoint("TOPRIGHT", scroll, right, 0)
+    bar:SetPoint("BOTTOMRIGHT", scroll, right, 0)
+    bar:EnableMouse(true)
+    local thumb = ns.block(bar, "edge")
+    local most, long, held = 0, 24, nil -- held: where on the thumb the mouse has it
+    local function draw()
+        local way = scroll:GetHeight() - long
+        thumb:SetPoint("TOP", 0, -(most > 0 and scroll:GetVerticalScroll() / most * way or 0))
+    end
+    local function light()
+        thumb:SetColorTexture(unpack(ns.COLORS[(held or bar:IsMouseOver()) and "soft" or "edge"]))
+    end
+    local function fromTop()
+        local _, y = GetCursorPosition()
+        return bar:GetTop() - y / bar:GetEffectiveScale()
+    end
+    local function let()
+        held = nil
+        bar:SetScript("OnUpdate", nil)
+        light()
+    end
+    local function pull()
+        if not IsMouseButtonDown() then
+            return let()
+        end
+        local way = scroll:GetHeight() - long
+        scroll:SetVerticalScroll(way > 0 and math.max(0, math.min(1, (fromTop() - held) / way)) * most or 0)
+        draw()
+    end
+    bar:SetScript("OnMouseDown", function()
+        local way = scroll:GetHeight() - long
+        local at, top = fromTop(), most > 0 and scroll:GetVerticalScroll() / most * way or 0
+        held = at >= top and at <= top + long and at - top or long / 2 -- beside the thumb it jumps there
+        bar:SetScript("OnUpdate", pull)
+        light()
+    end)
+    bar:SetScript("OnMouseUp", let)
+    bar:SetScript("OnHide", let)
+    bar:SetScript("OnEnter", light)
+    bar:SetScript("OnLeave", light)
+    scroll:HookScript("OnShow", function() bar:SetShown(most > 0) end)
+    scroll:HookScript("OnHide", function() bar:Hide() end)
+    bar:EnableMouseWheel(true)
+    bar:SetScript("OnMouseWheel", function(_, delta) scroll:GetScript("OnMouseWheel")(scroll, delta) end)
+    scroll.bar = bar
+    -- to: where to scroll, else it stays as far as there is something.
+    function scroll.fitBar(all, to)
+        local seen = scroll:GetHeight()
+        most = math.max(0, all - seen)
+        scroll:SetVerticalScroll(math.max(0, math.min(most, to or scroll:GetVerticalScroll())))
+        bar:SetShown(most > 0 and scroll:IsShown())
+        long = math.max(24, seen * math.min(seen / math.max(all, 1), 1))
+        thumb:SetSize(6, long)
+        draw()
+    end
+end
+
+local function layout()
+    for _, scroll in pairs(pages) do
+        local y = 0
+        for _, part in ipairs(scroll.sheets) do
+            part.top = y
+            part.content:SetPoint("TOPLEFT", scroll.content, "TOPLEFT", 0, -y)
+            y = y + part.content:GetHeight() + 14
+        end
+        scroll.content:SetHeight(math.max(y, 1))
+        scroll.fitBar(y)
+    end
+end
+
+local showZones
+local function refresh()
+    for _, control in ipairs(controls) do
+        control()
+    end
+    layout()
+    showZones()
+end
+
+local function changed()
+    -- First, so an error in some reminder never leaves the switches frozen.
+    refresh()
+    ns.apply()
+end
+
+local function button(parent, label, width, height, click)
+    local frame = ns.box(CreateFrame("Button", nil, parent), "raised")
+    frame:SetSize(width, height)
+    frame.label = ns.text(frame, 13)
+    frame.label:SetPoint("CENTER")
+    frame.label:SetText(label)
+    frame:SetScript("OnClick", click)
+    ns.answer(frame)
+    return frame
+end
+
+ns.button = button
+
+-- An icon instead of the words, which come with the mouse. frame.say(): another icon, other words.
+local function iconed(frame, sign, words)
+    frame.label:SetAlpha(0)
+    frame.sign = ns.sign(frame, sign, 17)
+    frame.sign:SetPoint("CENTER")
+    function frame.say(key, text)
+        ns.setSign(frame.sign, key)
+        frame.label:SetText(text)
+        if GameTooltip:IsOwned(frame) then
+            GameTooltip:SetText(text, 1, 1, 1)
+        end
+    end
+    frame:HookScript("OnEnter", function()
+        GameTooltip:SetOwner(frame, "ANCHOR_TOP")
+        GameTooltip:SetText(frame.label:GetText(), 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    frame:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    frame.say(sign, words)
+    return frame
+end
+
+local function light(frame, on, color)
+    ns.tint(frame.fill, ns.COLORS[on and (color or "blue") or "raised"])
+    frame.label:SetTextColor(unpack(ns.COLORS[on and color and "dark" or "text"]))
+end
+ns.lit = light
+
+local function page(name)
+    local scroll = CreateFrame("ScrollFrame", nil, window)
+    scroll:SetPoint("TOPLEFT", SIDE + 24, -80)
+    scroll:SetPoint("BOTTOMRIGHT", -24, FOOT + 6)
+    local content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(WIDTH - SIDE - 48, 10)
+    scroll:SetScrollChild(content)
+    scroll:EnableMouseWheel(true)
+    scroll:SetScript("OnMouseWheel", function(_, delta)
+        scroll:SetVerticalScroll(math.max(0, scroll:GetVerticalScroll() - delta * ROW))
+        layout()
+    end)
+    scroll.content, scroll.sheets, scroll.keys, scroll.places = content, {}, {}, {}
+    scrollBar(scroll, 19)
+    pages[name] = scroll
+    return scroll
+end
+
+-- What rows are put on: a frame that grows, and the page it belongs to.
+local function sheet(scroll)
+    local content = CreateFrame("Frame", nil, scroll.content)
+    content:SetSize(scroll.content:GetWidth(), 1)
+    local on = {content = content, y = 0, page = scroll}
+    table.insert(scroll.sheets, on)
+    return on
+end
+
+local function heading(on, title)
+    local text = ns.text(on.content, 19, "text")
+    text:SetPoint("TOPLEFT", 0, -on.y - 18)
+    text:SetText(title)
+    on.y = on.y + 48
+    on.content:SetHeight(on.y)
+end
+
+-- Something to know, on two lines. short: on one.
+local function tell(on, words, short)
+    local note = ns.text(on.content, 13, "soft")
+    note:SetPoint("TOPLEFT", 0, -on.y - 6)
+    note:SetWidth(on.content:GetWidth())
+    note:SetJustifyH("LEFT")
+    note:SetWordWrap(true)
+    note:SetText(words)
+    on.y = on.y + (short and 32 or 46)
+    on.content:SetHeight(on.y)
+    return note
+end
+
+-- The rarer settings of a page, at its end.
+-- So the page can put it back. after: what to call then.
+local function owns(on, key, after)
+    on.page.keys[key] = after or true
+end
+
+-- space: what the controls on the right need, the hint ends before them.
+local function row(on, name, hint, space)
+    local frame = CreateFrame("Frame", nil, on.content)
+    local height = hint and ROW or 42
+    frame:SetSize(on.content:GetWidth(), height)
+    frame:SetPoint("TOPLEFT", 0, -on.y)
+    local label = ns.text(frame, 15)
+    label:SetPoint("TOPLEFT", 0, hint and -8 or -13)
+    label:SetText(name)
+    frame.label = label
+    index[#index + 1] = {name = name, hint = hint, scroll = on.page, sheet = on, y = on.y, frame = frame}
+    if hint then
+        local note = ns.text(frame, 12, "soft")
+        note:SetPoint("TOPLEFT", 0, -28)
+        note:SetText(hint)
+        note:SetWidth(on.content:GetWidth() - (space or 90))
+        note:SetJustifyH("LEFT")
+        frame.note = note
+    end
+    local line = ns.block(frame, "raised", "BACKGROUND")
+    line:SetHeight(1)
+    line:SetPoint("BOTTOMLEFT")
+    line:SetPoint("BOTTOMRIGHT")
+    on.y = on.y + height
+    on.content:SetHeight(on.y)
+    return frame
+end
+
+-- small: for the list on the left.
+local function switch(parent, get, set, small)
+    local frame
+    frame = button(parent, "", small and 30 or 42, small and 16 or 22, function()
+        set(not get())
+        changed()
+    end)
+    frame:SetPoint("RIGHT")
+    frame.label:Hide()
+    local knob = frame:CreateTexture(nil, "ARTWORK")
+    knob:SetTexture(ns.ROUND)
+    knob:SetSize(small and 10 or 16, small and 10 or 16)
+    local OFF, ON, SECONDS = 3, small and 17 or 23, 0.12
+    local at, goal
+    local function slide(_, passed)
+        local step = passed / SECONDS * (ON - OFF)
+        at = at < goal and math.min(at + step, goal) or math.max(at - step, goal)
+        knob:SetPoint("LEFT", at, 0)
+        if at == goal then
+            frame:SetScript("OnUpdate", nil)
+        end
+    end
+    controls[#controls + 1] = function()
+        local on = get()
+        light(frame, on)
+        frame.label:SetText(on and "ON" or "OFF")
+        ns.tint(knob, ns.COLORS[on and "text" or "soft"])
+        goal = on and ON or OFF
+        if at and frame:IsVisible() then
+            frame:SetScript("OnUpdate", at ~= goal and slide or nil)
+        else
+            at = goal
+            knob:SetPoint("LEFT", at, 0)
+        end
+    end
+    return frame
+end
+
+-- How each setting looks, for the small panel in edit mode.
+local specs = {}
+
+local function toggle(on, key, name, hint)
+    if ns.lacks and ns.lacks[key] then
+        return
+    end
+    owns(on, key)
+    specs[key] = {name = name}
+    local frame = row(on, name, hint)
+    switch(frame, function() return ns.saved[key] end, function(value) ns.db[key] = value end)
+    return frame
+end
+
+local function percent(value)
+    return ("%d%%"):format(value * 100 + 0.5)
+end
+
+-- right: how far from the row's right edge. The bar is width wide, the number beside it gets space.
+local function dial(frame, get, set, low, high, step, format, right, width, space)
+    local value = ns.text(frame, 14)
+    value:SetPoint("RIGHT", -right, 0)
+    local bar = CreateFrame("Slider", nil, frame)
+    bar:SetSize(width, 20)
+    bar:SetPoint("RIGHT", -right - space, 0)
+    bar:EnableMouse(true)
+    bar:SetOrientation("HORIZONTAL")
+    local track = ns.block(bar, "track", "BACKGROUND")
+    track:SetHeight(4)
+    track:SetPoint("LEFT")
+    track:SetPoint("RIGHT")
+    local thumb = ns.block(bar, "text")
+    thumb:SetSize(8, 18)
+    bar:SetThumbTexture(thumb)
+    local filled = ns.block(bar, "blue", "BORDER")
+    filled:SetHeight(4)
+    filled:SetPoint("LEFT")
+    bar:SetMinMaxValues(low, high)
+    bar:SetValueStep(step)
+    bar:SetObeyStepOnDrag(true)
+    bar:SetScript("OnValueChanged", function(_, new, byUser)
+        if byUser then
+            set(math.floor(new / step + 0.5) * step)
+            changed()
+        end
+    end)
+    controls[#controls + 1] = function()
+        local now = get()
+        bar:SetValue(now)
+        value:SetText(format(now))
+        filled:SetWidth(math.max(0.01, (Clamp(now, low, high) - low) / (high - low) * (width - 8)))
+    end
+end
+
+local function slider(on, key, name, low, high, step, format, hint)
+    owns(on, key)
+    ns.ranges[key] = {low, high}
+    specs[key] = {name = name, low = low, high = high, step = step, format = format}
+    dial(row(on, name, hint, 300), function() return ns.saved[key] end, function(value) ns.db[key] = value end, low, high, step, format, 0, 220, 58)
+end
+
+local function choice(on, key, name, hint, options, picked, width)
+    if ns.lacks and ns.lacks[key] then
+        return
+    end
+    owns(on, key)
+    specs[key] = {name = name, options = options, picked = picked}
+    width = width or 68
+    local frame = row(on, name, hint, #options * (width + 6) + 10)
+    local entry = index[#index]
+    for _, option in ipairs(options) do
+        entry.words = (entry.words or "") .. " " .. option[2]
+    end
+    for i, option in ipairs(options) do
+        local pick = button(frame, option[2], width, 26, function()
+            ns.db[key] = option[1]
+            changed()
+            if picked then
+                picked(option[1])
+            end
+        end)
+        pick:SetPoint("RIGHT", (i - #options) * (width + 6), 0)
+        controls[#controls + 1] = function() light(pick, ns.saved[key] == option[1]) end
+    end
+end
+
+-- A choice as pictures of what each does. options: {value, name, draw(tile), small words below the name}. small: the height of
+-- the picture. draw() may return a function that is called with every change.
+local function pictures(on, key, name, hint, options, small, picked)
+    owns(on, key)
+    specs[key] = {name = name, options = options, picked = picked}
+    local high = (small or 44) + 40 + (options[1][4] and 15 or 0)
+    local frame = row(on, name, hint, 0)
+    local top, wide = hint and 50 or 36, (on.content:GetWidth() + 8) / #options
+    frame:SetHeight(top + high + 12)
+    on.y = on.y + top + high + 12 - (hint and ROW or 42)
+    on.content:SetHeight(on.y)
+    local entry = index[#index]
+    for i, option in ipairs(options) do
+        entry.words = (entry.words or "") .. " " .. option[2] .. " " .. (option[4] or "")
+        local tile = button(frame, option[2], wide - 8, high, function()
+            ns.db[key] = option[1]
+            changed()
+            if picked then
+                picked(option[1])
+            end
+        end)
+        tile:SetPoint("TOPLEFT", (i - 1) * wide, -top)
+        tile.label:ClearAllPoints()
+        tile.label:SetPoint("BOTTOM", 0, option[4] and 24 or 9)
+        if option[4] then
+            local more = ns.text(tile, 11, "soft")
+            more:SetPoint("BOTTOM", 0, 8)
+            more:SetText(option[4])
+        end
+        local picture = CreateFrame("Frame", nil, tile)
+        picture:SetSize(wide - 28, small or 44)
+        picture:SetPoint("TOP", 0, -10)
+        local again = option[3](picture)
+        local tick = ns.sign(tile, "check", 16, "lightblue")
+        tick:SetPoint("TOPRIGHT", -4, -4)
+        controls[#controls + 1] = function()
+            local lit = ns.saved[key] == option[1]
+            tick:SetShown(lit)
+            ns.tint(tile.edge, ns.COLORS[lit and "blue" or "edge"])
+            if again then
+                again()
+            end
+        end
+    end
+    return frame
+end
+
+-- Things in an order of their own, dragged into it. The setting is their words with a space between. what[word]: {name, sign}.
+-- without: a word that isn't shown and stays first.
+local function order(on, key, name, hint, what, without)
+    owns(on, key)
+    local tiles, list = {}, {}
+    local count = 0
+    for word in ns.saved[key]:gmatch("%a+") do
+        count = count + (word ~= without and what[word] and 1 or 0)
+    end
+    local HIGH, STEP, TOP = 36, 40, 50
+    local frame = row(on, name, hint, 0)
+    frame:SetHeight(TOP + count * STEP + 8)
+    on.y = on.y + TOP + count * STEP + 8 - ROW
+    on.content:SetHeight(on.y)
+    local held, grip
+    local function read()
+        wipe(list)
+        for word in ns.saved[key]:gmatch("%a+") do
+            if tiles[word] then
+                list[#list + 1] = word
+            end
+        end
+    end
+    local function lay()
+        for i, word in ipairs(list) do
+            tiles[word].number:SetText(i)
+            if word ~= held then
+                tiles[word]:SetPoint("TOPLEFT", 0, -TOP - (i - 1) * STEP)
+            end
+        end
+    end
+    local function mouse()
+        return -select(2, GetCursorPosition()) / frame:GetEffectiveScale() -- grows downwards, like the places
+    end
+    local function drop()
+        if held then
+            local tile = tiles[held]
+            tile:SetFrameLevel(frame:GetFrameLevel() + 1)
+            tile:SetScript("OnUpdate", nil)
+            held = nil
+            lay()
+        end
+    end
+    for word, one in pairs(what) do
+        if word ~= without then
+            local tile = button(frame, one[1], 280, HIGH)
+            tile.label:ClearAllPoints()
+            tile.label:SetPoint("LEFT", 76, 0)
+            ns.picture(tile, one[2], 24):SetPoint("LEFT", 40, 0)
+            tile.number = ns.text(tile, 15, "soft")
+            tile.number:SetPoint("LEFT", 14, 0)
+            tile:RegisterForDrag("LeftButton")
+            tile:SetScript("OnDragStart", function()
+                held, grip = word, mouse() - (tIndexOf(list, word) - 1) * STEP
+                tile:SetFrameLevel(frame:GetFrameLevel() + 8)
+                tile:SetScript("OnUpdate", function()
+                    local y = Clamp(mouse() - grip, 0, (count - 1) * STEP)
+                    tile:SetPoint("TOPLEFT", 0, -TOP - y)
+                    local place = math.floor(y / STEP + 0.5) + 1
+                    if list[place] ~= word then
+                        table.remove(list, tIndexOf(list, word))
+                        table.insert(list, place, word)
+                        ns.db[key] = (without and without .. " " or "") .. table.concat(list, " ")
+                        changed()
+                    end
+                end)
+            end)
+            tile:SetScript("OnDragStop", drop)
+            tile:HookScript("OnHide", drop)
+            tiles[word] = tile
+        end
+    end
+    controls[#controls + 1] = function()
+        read()
+        lay()
+    end
+end
+
+-- One line to type into. enter: what the Enter key does.
+local function field(on, hint, width, x, y, enter)
+    local frame = ns.box(CreateFrame("Frame", nil, on.content), "track")
+    frame:SetSize(width, 28)
+    frame:SetPoint("TOPLEFT", x, -y)
+    local edit = CreateFrame("EditBox", nil, frame)
+    edit:SetPoint("TOPLEFT", 9, 0)
+    edit:SetPoint("BOTTOMRIGHT", -9, 0)
+    edit:SetFont(ns.FONT, 13, "")
+    edit:SetTextColor(unpack(ns.COLORS.text))
+    edit:SetAutoFocus(false)
+    edit.hint = ns.text(frame, 13, "soft")
+    edit.hint:SetPoint("LEFT", 10, 0)
+    edit.hint:SetText(hint)
+    edit:SetScript("OnTextChanged", function() edit.hint:SetShown(edit:GetText() == "") end)
+    edit:SetScript("OnEscapePressed", function() edit:ClearFocus() end)
+    edit:SetScript("OnEnterPressed", enter)
+    return edit
+end
+
+local function kitPixels(value)
+    return ("%d px"):format(value)
+end
+
+local SOUNDS = {{"none", "None"}, {"warning", "Warning"}, {"ready", "Ready"}, {"alarm", "Alarm"}}
+
+-- The same settings for everything that can be moved. More than one: choose which on top.
+local abouts = {} -- [key] = the module or card
+local function basics(on, key)
+    local parts, chosen = {}, 1
+    for _, from in ipairs({key, unpack(GUESTS[key] or {})}) do
+        tAppendAll(parts, abouts[from] and PARTS[from] or {})
+    end
+    heading(on, #parts == 1 and parts[1][2] and parts[1][2] .. ": size and place" or "Size and place")
+    if #parts > 1 then
+        local width, line = 104, math.floor((on.content:GetWidth() + 6) / 110)
+        for i, part in ipairs(parts) do
+            local pick = button(on.content, part[2], width, 26, function()
+                chosen = i
+                refresh()
+            end)
+            pick:SetPoint("TOPLEFT", ((i - 1) % line) * 110, -on.y - math.floor((i - 1) / line) * 32)
+            controls[#controls + 1] = function() light(pick, chosen == i) end
+        end
+        on.y = on.y + 4 + math.ceil(#parts / line) * 32
+    end
+    local function one(name, ending, low, high)
+        for _, part in ipairs(parts) do
+            owns(on, part[1] .. ending)
+            ns.ranges[part[1] .. ending] = {low, high}
+        end
+        dial(row(on, name), function() return ns.saved[parts[chosen][1] .. ending] end, function(value)
+            ns.saved[parts[chosen][1] .. ending] = value
+        end, low, high, 0.05, percent, 0, 220, 58)
+    end
+    one("Size", "Scale", 0.6, 2)
+    if not SOLID[key] then
+        one("Opacity", "Alpha", 0.2, 1)
+    end
+    if not WORDLESS[key] then
+        one("Text size", "Text", 0.7, 1.5)
+    end
+    local place = row(on, "Position")
+    local move = iconed(button(place, "", 34, 26, function()
+        if ns.hasElement(parts[chosen][1]) then
+            ns.editElement(parts[chosen][1])
+        end
+    end), "move", "Move")
+    move:SetPoint("RIGHT")
+    local back
+    back = iconed(button(place, "", 34, 26, function()
+        ns.resetPlace(parts[chosen][1])
+        refresh()
+        ns.finish(back)
+    end), "reload", "Back to its place")
+    back:SetPoint("RIGHT", -40, 0)
+    function on.page.chosen()
+        return parts[chosen][1]
+    end
+    function on.page.choose(key)
+        for i, part in ipairs(parts) do
+            chosen = part[1] == key and i or chosen
+        end
+    end
+    for _, part in ipairs(parts) do
+        on.page.places[part[1]] = true
+    end
+    controls[#controls + 1] = function()
+        move:SetAlpha(ns.hasElement(parts[chosen][1]) and ns.canUnlock() and 1 or 0.35)
+        ns.usable(back, ns.saved.places[parts[chosen][1]] ~= nil)
+    end
+end
+
+local function buildQueue(on)
+    toggle(on, "queueSmall", "Show as small text", "A line below FPS and ping. Off: a bigger panel.")
+    choice(on, "queueSound", "Sound", "Plays when a queue is ready.", SOUNDS, ns.play)
+end
+
+local function points(value)
+    return ("%d%%"):format(value)
+end
+
+local function buildHealth(on)
+    if not ns.forever then
+        tell(on, "Only shows in arenas. Elsewhere your own frame says the same.", true)
+    end
+    toggle(on, "health", "Health bar", "Shows your own health. The white line is the warning limit.")
+    toggle(on, "lowWarning", "Low health warning", "Your health blinks in the middle of the screen when it gets low.")
+    slider(on, "lowPercent", "Warn below", 15, 70, 5, points, "Party frames blink from here too.")
+    toggle(on, "energy", "Show focus, mana or energy", "A thin line below the health bar. Hidden while full or empty.")
+end
+
+local function buildPet(on)
+    choice(on, "petSound", "Sound", "Plays when it dies or is missing.", SOUNDS, ns.play)
+end
+
+-- A setting that shows what it means: when this happens, you see that. from: a sign or a spell.
+local function pictured(on, key, name, hint, from, spell)
+    toggle(on, key, name, hint)
+    local frame, LEFT = index[#index].frame, 104
+    local function show(what, x)
+        local one = ns.flatIcon(frame, 34)
+        one:SetPoint("LEFT", x, 0)
+        if type(what) == "string" then
+            one.art:SetTexture(nil)
+            local sign = ns.picture(one, what, 26)
+            sign:SetPoint("CENTER")
+        else
+            one.art:SetTexture(C_Spell.GetSpellTexture(what))
+        end
+    end
+    show(from, 0)
+    ns.sign(frame, "play", 14, "soft"):SetPoint("LEFT", 38, 0)
+    show(spell, 56)
+    frame.label:SetPoint("TOPLEFT", LEFT, -8)
+    frame.note:SetPoint("TOPLEFT", LEFT, -28)
+    frame.note:SetWidth(on.content:GetWidth() - LEFT - 60)
+end
+
+local function firstKnown(list)
+    local first
+    for _, one in ipairs(list) do
+        local spell = type(one) == "table" and one[1] or one
+        if ns.known(spell) then
+            return spell
+        end
+        first = first or spell
+    end
+    return first
+end
+
+local function buildCalls(on)
+    local kit = ns.callSpells
+    tell(on, "Left: what happens. Right: the icon you see, and the button on your bar glows.", true)
+    if kit.trap then
+        pictured(on, "setup", "Crowd control on their healer", "Your stun and trap are ready and the healer is in range.", "healer", 19577)
+    else
+        pictured(on, "setup", "Crowd control on their healer", "Yours is ready, reaches the healer and would last its full time.", "healer", firstKnown(kit.lock or kit.follow))
+    end
+    pictured(on, "kick", "A cast to interrupt", "An enemy casts something big and your interrupt is ready.", 118, firstKnown(kit.kick))
+    pictured(on, "peel", "A team mate in danger", "Stop the attacker, or protect your team mate.", "health", firstKnown(kit.guard or kit.peel))
+    pictured(on, "defend", "You are in danger", "You are low, or an enemy uses big cooldowns on you.", "guard", firstKnown(kit.defend))
+    if kit.purge then
+        pictured(on, "tranq", "A strong buff on an enemy", "One you can remove, and the enemy is in range.", 1022, firstKnown(kit.purge))
+    end
+    if kit.cleanse then
+        pictured(on, "cleanse", "A team mate held by magic", "In range, and your dispel is ready.", 853, firstKnown(kit.cleanse))
+    end
+    heading(on, "Sound")
+    choice(on, "trapSound", kit.trap and "After your stun: now the trap" or "Crowd control on their healer", nil, SOUNDS, ns.play)
+    choice(on, "kickSound", "Your target casts", "Only while your interrupt is ready.", SOUNDS, ns.play)
+    heading(on, "Try it out")
+    local try = button(row(on, "Your target counts as their healer", "Everywhere outside arenas, until you reload."), "", 68, 26, function()
+        ns.db.practice = not ns.saved.practice
+        changed()
+    end)
+    try:SetPoint("RIGHT")
+    controls[#controls + 1] = function()
+        light(try, ns.saved.practice)
+        try.label:SetText(ns.saved.practice and "Stop" or "Start")
+    end
+end
+
+local function buildProcs(on)
+    owns(on, "ignored")
+    slider(on, "procsMax", "Most icons at the same time", 1, 3, 1, function(value) return ("%d"):format(value) end)
+    ns.kit.spells(on, "procs", "Also show when ready", "Spells the game never lights up.")
+    heading(on, "Spells the game lights up")
+    local start, heads, lines = on.y, {}, {}
+    local LINE, HEAD, open = 34, 38, {[ns.class] = true}
+    local empty = ns.text(on.content, 13, "soft")
+    empty:SetPoint("TOPLEFT", 0, -start - 10)
+    empty:SetText("A spell is listed here once it has lit up for the first time.")
+    local classes = {ns.class}
+    for who in pairs(ns.PROC_SPELLS) do
+        if who ~= ns.class then
+            classes[#classes + 1] = who
+        end
+    end
+    table.sort(classes, function(a, b)
+        if (a == ns.class) ~= (b == ns.class) then
+            return a == ns.class
+        end
+        return a < b
+    end)
+    local function newHead(who)
+        local head = CreateFrame("Button", nil, on.content)
+        head:SetSize(on.content:GetWidth(), HEAD)
+        local over = ns.block(head, "raised", "BACKGROUND")
+        over:SetAllPoints()
+        over:Hide()
+        head:SetScript("OnEnter", function() over:Show() end)
+        head:SetScript("OnLeave", function() over:Hide() end)
+        local art = head:CreateTexture(nil, "ARTWORK")
+        art:SetSize(26, 26)
+        art:SetPoint("LEFT", 2, 0)
+        art:SetAtlas("classicon-" .. who:lower())
+        local name = ns.text(head, 15)
+        name:SetPoint("LEFT", 40, 0)
+        name:SetText(LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[who] or who)
+        head.count = ns.text(head, 12, "soft")
+        head.count:SetPoint("RIGHT", -34, 0)
+        local arrow = ns.sign(head, "play", 16, "soft")
+        arrow:SetPoint("RIGHT", -8, 0)
+        head:SetScript("OnClick", function()
+            open[who] = not open[who]
+            refresh()
+        end)
+        function head.fold() ns.setArrow(arrow, open[who]) end
+        return head
+    end
+    local function newProc()
+        local line = CreateFrame("Frame", nil, on.content)
+        line:SetSize(on.content:GetWidth(), LINE)
+        line.icon = line:CreateTexture(nil, "ARTWORK")
+        line.icon:SetSize(26, 26)
+        line.icon:SetPoint("LEFT", 40, 0)
+        line.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        line.name = ns.text(line, 14)
+        line.name:SetPoint("LEFT", 76, 0)
+        line.away = ns.text(line, 12, "soft")
+        line.away:SetPoint("LEFT", line.name, "RIGHT", 10, 0)
+        line.away:SetText("not learned")
+        switch(line, function() return line.proc == nil or not ns.db.ignored[line.proc.spells[1]] end, function(value)
+            for _, spell in ipairs(line.proc.spells) do
+                ns.db.ignored[spell] = not value or nil
+            end
+            changed()
+        end)
+        return line
+    end
+    -- Rows are bound to a place in the list, not to a spell: the list grows while playing.
+    controls[#controls + 1] = function()
+        local y, used = start, 0
+        for _, who in ipairs(classes) do
+            local procs = ns.seenProcs(who)
+            local lit = 0
+            for _, proc in ipairs(procs) do
+                lit = lit + (ns.db.ignored[proc.spells[1]] and 0 or 1)
+            end
+            if #classes > 1 then
+                heads[who] = heads[who] or newHead(who)
+                heads[who]:SetPoint("TOPLEFT", 0, -y)
+                heads[who].count:SetText(("%d of %d"):format(lit, #procs))
+                heads[who].fold()
+                y = y + HEAD
+            end
+            empty:SetShown(#classes == 1 and #procs == 0)
+            for _, proc in ipairs(open[who] and procs or {}) do
+                used = used + 1
+                lines[used] = lines[used] or newProc()
+                local line = lines[used]
+                line.proc = proc
+                line:SetPoint("TOPLEFT", 0, -y)
+                line.icon:SetTexture(proc.texture)
+                local away = who == ns.class and not proc.known
+                line.icon:SetAlpha(away and 0.45 or 1)
+                line.name:SetText(proc.name)
+                line.away:SetShown(away)
+                line:Show()
+                y = y + LINE
+            end
+        end
+        for i = used + 1, #lines do
+            lines[i]:Hide()
+        end
+        on.content:SetHeight(math.max(y, start + LINE))
+    end
+end
+
+-- Things to switch on and off, each with its picture: {key, sign, name, words that come with the mouse}. What is off is grey and
+-- has no tick. Up to five in a row.
+local function tiles(on, list)
+    local shown = {}
+    for _, one in ipairs(list) do
+        if not (ns.lacks and ns.lacks[one[1]]) then
+            shown[#shown + 1] = one
+        end
+    end
+    local inRow = #shown > 5 and math.ceil(#shown / 2) or #shown
+    local wide, HIGH = (on.content:GetWidth() + 8) / inRow, 78
+    for i, one in ipairs(shown) do
+        local key, tile = one[1], nil
+        owns(on, key)
+        specs[key] = {name = one[3]}
+        tile = button(on.content, one[3], wide - 8, HIGH, function()
+            ns.db[key] = not ns.saved[key]
+            changed()
+        end)
+        tile:SetPoint("TOPLEFT", (i - 1) % inRow * wide, -on.y - 8 - math.floor((i - 1) / inRow) * (HIGH + 8))
+        tile.label:ClearAllPoints()
+        tile.label:SetPoint("BOTTOM", 0, 10)
+        local picture = ns.picture(tile, one[2], 30)
+        picture:SetPoint("TOP", 0, -11)
+        local tick = ns.sign(tile, "check", 16, "lightblue")
+        tick:SetPoint("TOPRIGHT", -5, -5)
+        if one[4] then
+            tile:HookScript("OnEnter", function()
+                GameTooltip:SetOwner(tile, "ANCHOR_TOP")
+                GameTooltip:SetText(one[4], 1, 1, 1, 1, true)
+                GameTooltip:Show()
+            end)
+            tile:HookScript("OnLeave", function() GameTooltip:Hide() end)
+        end
+        index[#index + 1] = {name = one[3], hint = one[4], scroll = on.page, sheet = on, y = on.y, frame = tile}
+        controls[#controls + 1] = function()
+            local lit = ns.saved[key]
+            picture:SetDesaturated(not lit)
+            picture:SetAlpha(lit and 1 or 0.4)
+            tick:SetShown(lit)
+            tile.label:SetTextColor(unpack(ns.COLORS[lit and "text" or "soft"]))
+        end
+    end
+    on.y = on.y + math.ceil(#shown / inRow) * (HIGH + 8) + 8
+    on.content:SetHeight(on.y)
+end
+
+-- What another part replaces has no switch here: the lines on top (Match info) and the game's frames (Player and target).
+local function buildArena(on)
+    tell(on, "All of this happens by itself in an arena and is undone when you leave.", true)
+    heading(on, "What goes away")
+    local list = {{"hideMap", "minimap", "Minimap", "Also in the waiting room."},
+        {"hideChat", "chat", "Chat", "During the round. It comes back when you start typing."},
+        {"hideMeter", "meter", "Damage", "It keeps counting in the background."},
+        {"quietTooltip", "tooltip", "Tooltips", "Of players during the round. The others are smaller."},
+        {"hideBuffs", "auras", "Buffs", "During the round. Point at the place to see them."},
+        {"petNames", "pet", "Pet names", "And threat texts."},
+        {"muteDialog", "calls", "Voices", "Your volume comes back after the match."}}
+    if not ns.isOn("units") then
+        list[8] = {"hideOwnFrame", "units", "Player frame", "The game's own. Your health is on the party frames."}
+        list[9] = {"hideTargetAuras", "auras", "Target buffs", "The strongest one stays on its portrait."}
+    end
+    tiles(on, list)
+end
+
+-- On the page of what looks different there: what happens in arenas.
+local function inArenas(on, key, words)
+    if ns.forever then
+        return
+    end
+    local note = tell(on, words, true)
+    controls[#controls + 1] = function()
+        note:SetText("In arenas: " .. (ns.db[key] and words or "the same as everywhere") .. " (PvP > Clean arenas)")
+    end
+end
+
+-- A colour of your own in place of the one from the set.
+local function swatch(on, role, name, hint)
+    local pick = button(row(on, name, hint), "", 58, 26, function()
+        local before = ns.saved.colors[role]
+        local r, g, b = unpack(ns.COLORS[role])
+        local function set(color)
+            ns.saved.colors[role] = color
+            ns.applyColors()
+            refresh()
+        end
+        ColorPickerFrame:SetupColorPickerAndShow({r = r, g = g, b = b, hasOpacity = false,
+            swatchFunc = function() set({ColorPickerFrame:GetColorRGB()}) end, cancelFunc = function() set(before) end})
+        ColorPickerFrame:Raise()
+    end)
+    pick:SetPoint("RIGHT")
+    controls[#controls + 1] = function() ns.tint(pick.fill, ns.COLORS[role]) end
+end
+
+-- Two health bars and a cast bar in the look and the colours that stand behind a choice.
+local function drawBar(parent, width, height, y, color, full, look)
+    local back = ns.block(parent, "dark", "BACKGROUND")
+    back:SetSize(width, height)
+    back:SetPoint("TOP", 0, y)
+    local fill = parent:CreateTexture(nil, "ARTWORK")
+    fill:SetTexture(ns.BARS[look] or "Interface\\Buttons\\WHITE8X8")
+    fill:SetPoint("TOPLEFT", back)
+    fill:SetSize(width * full, height)
+    ns.tint(fill, color)
+    return back
+end
+local function lookOf(look)
+    return function(frame)
+        local wide = frame:GetWidth() - 16
+        drawBar(frame, wide, 18, -2, C_ClassColor.GetClassColor(ns.class) and {C_ClassColor.GetClassColor(ns.class):GetRGB()} or ns.COLORS.us, 0.8, look)
+        drawBar(frame, wide, 14, -26, ns.COLORS.us, 0.55, look)
+    end
+end
+local function colorsOf(name)
+    return function(frame)
+        local set, wide = ns.COLOR_SETS[name], frame:GetWidth() - 26
+        for i, one in ipairs({{"target", "Target"}, {"low", "Low"}, {"cast", "Cast"}, {"fixed", "Can't kick"}}) do
+            local back = drawBar(frame, wide, 14, -(i - 1) * 17, set[one[1]], 1)
+            local word = ns.text(frame, 11, "dark")
+            word:SetPoint("CENTER", back)
+            word:SetText(one[2])
+            if one[1] == "fixed" then
+                word:SetTextColor(1, 1, 1)
+                local lock = frame:CreateTexture(nil, "OVERLAY")
+                lock:SetTexture("Interface\\PetBattles\\PetBattle-LockIcon")
+                lock:SetSize(12, 12)
+                lock:SetPoint("RIGHT", back, -3, 0)
+            end
+        end
+    end
+end
+
+local function buildLook(on)
+    slider(on, "glass", "Panel background", 0.3, 1, 0.05, percent)
+    slider(on, "textSize", "Text size everywhere", 0.7, 1.5, 0.05, percent)
+    choice(on, "font", "Font", "Changes after you reload the interface.", {{"game", "Game"}, {"manrope", "Manrope"}, {"narrow", "Narrow"}}, nil, 78)
+    toggle(on, "ownFont", "One font everywhere", "Also uses your font in the game's own windows. Turning it off needs a reload.")
+    pictures(on, "barLook", "Look of bars", "Health, power and cast bars. Changes after you reload the interface.",
+        {{"flat", "Flat", lookOf("flat")}, {"soft", "Soft", lookOf("soft")}})
+    heading(on, "Colours")
+    owns(on, "colors", ns.applyColors)
+    pictures(on, "colorSet", "Colour set", "Where a colour tells something, a sign or a word says the same.", {{"standard", "Standard", colorsOf("standard"), "Full colour vision"},
+        {"redgreen", "Deuteranopia", colorsOf("redgreen"), "And protanopia"}, {"blueyellow", "Tritanopia", colorsOf("blueyellow"), "Blue and yellow"},
+        {"strong", "High contrast", colorsOf("strong"), "Bright on dark"}}, 66, function()
+        ns.saved.colors = {}
+        ns.applyColors()
+        refresh()
+    end)
+    swatch(on, "target", "Your target", "Colour of the line around your target.")
+    swatch(on, "low", "Low health", "Colour when you or a team mate is low on health.")
+    swatch(on, "cast", "Enemy casts")
+    swatch(on, "fixed", "Casts you can't interrupt", "These also show a lock.")
+end
+
+local function buildCalm(on)
+    local function drawn(sign)
+        return function(frame) ns.picture(frame, sign, 34):SetPoint("CENTER") end
+    end
+    pictures(on, "fadeWhen", "When", nil, {{"never", "Never", drawn("eye")}, {"city", "In cities and inns", drawn("teleports")}, {"rest", "Out of combat", drawn("calmed")}}, 36)
+    slider(on, "fadeTo", "How visible things stay", 0, 0.95, 0.05, percent)
+    heading(on, "What fades")
+    tiles(on, {{"fadeBars", "actionbars", "Action bars"}, {"fadeFrames", "units", "Frames"}, {"fadeMap", "minimap", "Minimap"}, {"fadeBuffs", "auras", "Buffs"}, {"fadeMeter", "meter", "Damage"}})
+    tell(on, "Whatever you point at is fully visible. Nothing fades in arenas and battlegrounds.", true)
+end
+
+local function buildAbout(on)
+    local version = C_AddOns.GetAddOnMetadata("SlideUI", "Version")
+    button(row(on, "Slide UI " .. version, "Made by wrecks-code."), "GitHub", 68, 26, function() ns.copyText("https://github.com/wrecks-code", 80) end):SetPoint("RIGHT")
+end
+
+local function buildProfiles(on)
+    local width = on.content:GetWidth()
+    local name, save
+    local function add()
+        local typed = name:GetText():trim()
+        if typed ~= "" then
+            ns.addProfile(typed)
+            ns.finish(save, nil, "Saved")
+        end
+    end
+    name = field(on, "Name of the new profile", width - 156, 0, 10, add)
+    save = button(on.content, "Save as new", 146, 28, add)
+    save:SetPoint("TOPRIGHT", 0, -10)
+    on.y = 48
+    if not ns.forever then
+        switch(row(on, "One per specialization", "Remembers a profile for each specialization and switches with you."), ns.perSpec, ns.setPerSpec)
+    end
+    button(row(on, "Run the setup again", "The questions from your first login. Nothing changes until you agree."), "Start", 68, 26, function()
+        if IsInInstance() or InCombatLockdown() then
+            ns.tell("The setup can't start now", "Not in combat, arenas, battlegrounds or dungeons.")
+            return
+        end
+        window:Hide()
+        ns.setUp(true)
+    end):SetPoint("RIGHT", 0, 0)
+    local rows, START, LINE, sure = {}, on.y + 10, 40, nil
+    controls[#controls + 1] = function()
+        local names = ns.profileNames()
+        for i, profile in ipairs(names) do
+            local line = rows[i]
+            if not line then
+                line = CreateFrame("Frame", nil, on.content)
+                line:SetSize(width, LINE)
+                line:SetPoint("TOPLEFT", 0, -START - (i - 1) * LINE)
+                line.name = ns.text(line, 15)
+                line.name:SetPoint("LEFT")
+                line.use = button(line, "", 68, 26, function()
+                    if line.profile ~= ns.profile() then
+                        ns.useProfile(line.profile)
+                    end
+                end)
+                line.use:SetPoint("RIGHT")
+                line.out = iconed(button(line, "", 34, 26, function()
+                    if sure == line.profile then
+                        ns.deleteProfile(line.profile)
+                        sure = nil
+                    else
+                        sure = line.profile
+                    end
+                    refresh()
+                end), "trash", "Delete")
+                line.out:SetPoint("RIGHT", -74, 0)
+                rows[i] = line
+            end
+            local used = profile == ns.profile()
+            line.profile = profile
+            line.name:SetText(profile)
+            light(line.use, used)
+            line.use.label:SetText(used and "In use" or "Use")
+            line.out:SetShown(ns.canDelete(profile))
+            line.out.say(sure == profile and "check" or "trash", sure == profile and "Sure?" or "Delete")
+            light(line.out, sure == profile, "gold")
+            ns.tint(line.out.sign, ns.COLORS[sure == profile and "dark" or "text"])
+            line:Show()
+        end
+        for i = #names + 1, #rows do
+            rows[i]:Hide()
+        end
+        on.content:SetHeight(START + #names * LINE)
+    end
+end
+
+local build, buildAll
+local function buildShare(on)
+    local width = on.content:GetWidth()
+    local out = field(on, "Your settings as text", width - 156, 0, 10)
+    local show = button(on.content, "Show text", 146, 28, function()
+        out:SetText(ns.exportProfile())
+        out:SetFocus()
+        out:HighlightText()
+    end)
+    show:SetPoint("TOPRIGHT", 0, -10)
+    out:SetScript("OnKeyDown", function(_, key)
+        if key == "C" and IsControlKeyDown() then
+            ns.finish(show, nil, "Copied")
+        end
+    end)
+    local note = ns.text(on.content, 12, "soft")
+    note:SetPoint("TOPLEFT", 0, -44)
+    note:SetText("Click Show text, then copy it with Ctrl+C.")
+    local from, import
+    local function take()
+        buildAll() -- the sliders know what is allowed
+        local settings = ns.readProfile(from:GetText())
+        if settings then
+            ns.addProfile("Imported", settings)
+            ns.finish(import, nil, "Imported")
+        else
+            from:SetText("")
+            from.hint:SetText("That is no profile of Slide UI")
+        end
+    end
+    from = field(on, "Paste a text here", width - 156, 0, 72, take)
+    import = button(on.content, "Import as new", 146, 28, take)
+    import:SetPoint("TOPRIGHT", 0, -72)
+    on.content:SetHeight(110)
+end
+
+-- One list at a time, chosen on top. Rows are bound to a place in the list, as it grows and shrinks.
+-- A list opens from the page where its spells show.
+local chosen, host = ns.LISTS[1], "plates"
+local spellsCard = {name = chosen.name, sign = "lists", text = chosen.text}
+local function spells(on, key, name, hint)
+    button(row(on, name, hint), "Edit", 68, 26, function()
+        for _, list in ipairs(ns.LISTS) do
+            chosen = list.key == key and list or chosen
+        end
+        host, spellsCard.name, spellsCard.text = on.page.key, chosen.name, chosen.text
+        ns.openPage("lists")
+    end):SetPoint("RIGHT")
+end
+
+local function buildSpells(on)
+    local rows = {}
+    local back = button(on.content, "", 240, 26, function() ns.openPage(host) end)
+    back:SetPoint("TOPLEFT")
+    controls[#controls + 1] = function() back.label:SetText("Back to " .. pages[host].about.name) end
+    local edit, more, reset
+    local function add()
+        local typed = edit:GetText():trim()
+        local info = typed ~= "" and C_Spell.GetSpellInfo(tonumber(typed) or typed)
+        if info then
+            ns.setSpell(chosen.key, info.spellID, true)
+            edit:SetText("")
+            edit:ClearFocus()
+            changed()
+            ns.finish(more, nil, "Added")
+        else
+            edit:SetText("")
+            edit.hint:SetText("No such spell")
+        end
+    end
+    edit = field(on, "Spell ID, or the name of one of your spells", on.content:GetWidth() - 84, 0, 44, add)
+    more = iconed(button(on.content, "", 34, 28, add), "add", "Add")
+    more:SetPoint("TOPRIGHT", -40, -44)
+    reset = iconed(button(on.content, "", 34, 28, function()
+        ns.resetSpells(chosen.key)
+        changed()
+        ns.finish(reset)
+    end), "reload", "Reset the list")
+    reset:SetPoint("TOPRIGHT", 0, -44)
+    local START, LINE = 82, 34
+    controls[#controls + 1] = function()
+        local list = {}
+        for spell in pairs(ns.spells(chosen.key)) do
+            list[#list + 1] = {id = spell, name = C_Spell.GetSpellName(spell) or "?"}
+        end
+        table.sort(list, function(a, b)
+            if a.name ~= b.name then
+                return a.name < b.name
+            end
+            return a.id < b.id
+        end)
+        for i, spell in ipairs(list) do
+            local line = rows[i]
+            if not line then
+                line = CreateFrame("Frame", nil, on.content)
+                line:SetSize(on.content:GetWidth(), LINE)
+                line:SetPoint("TOPLEFT", 0, -START - (i - 1) * LINE)
+                line.icon = line:CreateTexture(nil, "ARTWORK")
+                line.icon:SetSize(24, 24)
+                line.icon:SetPoint("LEFT")
+                line.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                line.name = ns.text(line, 14)
+                line.name:SetPoint("LEFT", 34, 0)
+                line.number = ns.text(line, 12, "soft")
+                line.number:SetPoint("RIGHT", -42, 0)
+                line.out = button(line, "", 26, 24, function()
+                    ns.setSpell(chosen.key, line.spell, false)
+                    changed()
+                end)
+                line.out:SetPoint("RIGHT")
+                ns.closeSign(line.out, 16)
+                rows[i] = line
+            end
+            line.spell = spell.id
+            line.icon:SetTexture(C_Spell.GetSpellTexture(spell.id))
+            line.name:SetText(spell.name)
+            line.number:SetText(spell.id)
+            line:Show()
+        end
+        for i = #list + 1, #rows do
+            rows[i]:Hide()
+        end
+        on.content:SetHeight(START + math.max(#list, 1) * LINE)
+    end
+end
+
+-- Edit mode has a panel of its own, so the window is out of the way: which place to show, everything there by name, and what
+-- the chosen one is. One group of names is open at a time.
+local GROUPS = {
+    {"Frames", {{"player", "Your health, power, buffs and debuffs."}, {"target", "Your target, with its cast."}, {"focus", "Your focus, only while you have one."}, {"party", ns.forever and "Your group." or "Your team in the arena."},
+        {"raid", ns.forever and "Compact frames for raids of up to 40 players." or "Your team in a battleground."}, {"enemies", "The other team in the arena."}, {"versus", "Enemies in a battleground. Click to target."}, {"flag", "Who carries a flag. Click to target."}, {"say", "Tells your team who comes, and where."}}},
+    {"Around you", {{"health", "Your own health near the middle."}, {"resource", ns.forever and "Combo points." or "Combo points, holy power, shards, runes."}, {"low", "Blinks when someone is low."}, {"control", "What holds you, and for how long."}, {"healerheld", "What holds your healer, and for how long."},
+        {"cast", "What you cast."}, {"running", "Your big cooldowns that are running."}, {"guard", "Protection on you, and for how long."},
+        {"buffs", "Short buffs you have right now."}, {"procs", "Spells of yours that light up."}, {"pet", "Your pet is dead or missing."},
+        {"petheld", "Your pet is held or can't reach."}, {"combat", "When a fight starts and ends."}, {"nearby", "A player who can attack you."}, {"denied", "What you pressed is on cooldown."}, {"needs", "What is missing before the next fight."}}},
+    {"Alerts", {{"setup", "What to press now, one icon at a time."}, {"kick", "Casts you can interrupt."}, {"peel", "Your healer needs help."}}},
+    {"Match", {{"countdown", "Time until the gates open, and who is ready."},
+        {"shuffle", "Rounds won and lost, dampening, and when the eyes come."}, {"healer", "Asks who heals, if nobody can tell."}, {"score", "Who wins the battleground, and when."}}},
+    {"Screen", {{"minimap", "Minimap with its buttons."}, {"tooltip", "What the mouse is on."}, {"rolls", "Need or greed, and what you got."}, {"queue", "Time in the queue."}, {"fps", "Frames per second and ping."}, {"experience", "How far to the next level."}, {"bags", "Your bags."}, {"bank", "Your bank."}}},
+}
+local LINE, HEAD, TOP, LOW = 24, 28, ns.forever and 56 or 92, 164
+local editBar, reopen
+-- What the panel of an element offers beside size, opacity and texts. The rest is on its page.
+local QUICK = {
+    player = {"unitsLong", "unitsName", "unitsPercent"}, target = {"unitsLong", "unitsName", "unitsPercent"}, focus = {"unitsLong", "unitsName", "unitsPercent"},
+    party = {"partyLong", "partyName", "partyPercent"}, enemies = {"enemiesLong", "enemiesName", "enemiesPercent"},
+    health = {"energy"}, low = {"lowPercent"}, control = {"controlSound"}, cast = {"castLong", "castHigh", "castName"},
+    setup = {"trapSound"}, kick = {"kickSound"}, nearby = {"nearbySound", "nearbyWeak"}, pet = {"petSound"}, queue = {"queueSmall", "queueSound"}, procs = {"ignored"},
+    fps = {"fpsClock"}, minimap = {"mapZone", "mapCoords"}, bags = {"bagsColumns", "bagsNew", "bagsBoxes", "bagsSort", "bagsOpen"}, bank = {"bankColumns"},
+}
+
+-- Everything edit mode can change as it was when it opened.
+local was
+local function keysOf(key)
+    local keys = {}
+    for _, ending in ipairs({"Scale", "Alpha", "Text"}) do
+        keys[#keys + 1] = key .. ending
+    end
+    for _, one in ipairs(QUICK[key] or {}) do
+        keys[#keys + 1] = one
+    end
+    return keys
+end
+
+local function remember()
+    was = {values = {}, places = CopyTable(ns.saved.places)}
+    for key in pairs(ns.moduleOf) do
+        for _, one in ipairs(keysOf(key)) do
+            was.values[one] = {ns.copy(ns.saved[one])}
+        end
+    end
+end
+
+local function samePlace(one, other)
+    for i = 1, 4 do
+        if not one or not other or one[i] ~= other[i] then
+            return one == other
+        end
+    end
+    return true
+end
+
+-- Lists are the same if they hold the same.
+local function same(one, other)
+    if type(one) ~= "table" or type(other) ~= "table" then
+        return one == other
+    end
+    for key, value in pairs(one) do
+        if other[key] ~= value then
+            return false
+        end
+    end
+    for key in pairs(other) do
+        if one[key] == nil then
+            return false
+        end
+    end
+    return true
+end
+
+-- key: only that element, else all.
+local isChanged, revert
+function isChanged(key)
+    for _, one in ipairs(key and keysOf(key) or {}) do
+        if not same(ns.saved[one], was.values[one][1]) then
+            return true
+        end
+    end
+    if key then
+        return not samePlace(ns.saved.places[key], was.places[key])
+    end
+    for other in pairs(ns.moduleOf) do
+        if isChanged(other) then
+            return true
+        end
+    end
+    return false
+end
+
+function revert(key)
+    if not key then
+        for other in pairs(ns.moduleOf) do
+            revert(other)
+        end
+        return
+    end
+    for _, one in ipairs(keysOf(key)) do
+        ns.saved[one] = ns.copy(was.values[one][1])
+    end
+    ns.saved.places[key] = was.places[key] and CopyTable(was.places[key])
+end
+
+local function isDefault(key)
+    for _, one in ipairs(keysOf(key)) do
+        if not same(ns.saved[one], ns.DEFAULTS[one]) then
+            return false
+        end
+    end
+    return ns.saved.places[key] == nil
+end
+
+-- The panel beside what you clicked, as in the game's own edit mode.
+local SMALL = 300
+local oneBar, oneFor
+local function smallRow(on, name, high)
+    local frame = CreateFrame("Frame", nil, on)
+    frame:SetSize(SMALL - 28, high or 34)
+    frame:SetPoint("TOPLEFT", 0, -on.y)
+    frame.label = ns.text(frame, 13)
+    frame.label:SetPoint(high and "TOPLEFT" or "LEFT", 0, high and -6 or 0)
+    frame.label:SetText(name)
+    on.y = on.y + (high or 34)
+    return frame
+end
+
+-- The procs of your class as icons, a click switches one off or on. What is off is grey and crossed out.
+local function procIcons(on)
+    local SIDE, IN_ROW = 38, 6
+    local function mine()
+        local list = {}
+        for _, proc in ipairs(ns.seenProcs()) do
+            list[#list + 1] = proc.known and proc or nil
+        end
+        return list
+    end
+    local count = #mine()
+    if count == 0 then
+        return
+    end
+    local frame = smallRow(on, "Click a spell to switch it off or on", 30 + math.ceil(count / IN_ROW) * (SIDE + 8))
+    for i = 1, count do
+        local icon = CreateFrame("Button", nil, frame)
+        icon:SetSize(SIDE, SIDE)
+        icon:SetPoint("TOPLEFT", (i - 1) % IN_ROW * (SIDE + 8), -28 - math.floor((i - 1) / IN_ROW) * (SIDE + 8))
+        local art = ns.icon(icon, SIDE)
+        art:SetAllPoints()
+        local cross = ns.cross(art, SIDE)
+        local proc
+        icon:SetScript("OnClick", function()
+            local off = not ns.db.ignored[proc.spells[1]] or nil
+            for _, spell in ipairs(proc.spells) do
+                ns.db.ignored[spell] = off
+            end
+            changed()
+        end)
+        icon:SetScript("OnEnter", function()
+            GameTooltip:SetOwner(icon, "ANCHOR_TOP")
+            GameTooltip:SetText(proc.name, 1, 1, 1)
+            GameTooltip:Show()
+        end)
+        icon:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        controls[#controls + 1] = function()
+            proc = mine()[i]
+            icon:SetShown(proc ~= nil)
+            if proc then
+                local off = ns.db.ignored[proc.spells[1]] == true
+                art.texture:SetTexture(proc.texture)
+                art.texture:SetDesaturated(off)
+                art:SetAlpha(off and 0.6 or 1)
+                cross:SetShown(off)
+            end
+        end
+    end
+end
+
+local function smallSetting(on, key, spec)
+    local function get() return ns.saved[key] end
+    local function set(value) ns.db[key] = value end
+    if spec.options then
+        local frame, width = smallRow(on, spec.name, 58), (SMALL - 28 + 6) / #spec.options
+        for i, option in ipairs(spec.options) do
+            local pick = button(frame, option[2], width - 6, 26, function()
+                set(option[1])
+                changed()
+                if spec.picked then
+                    spec.picked(option[1])
+                end
+            end)
+            pick:SetPoint("TOPLEFT", (i - 1) * width, -26)
+            controls[#controls + 1] = function() light(pick, get() == option[1]) end
+        end
+    elseif spec.low then
+        dial(smallRow(on, spec.name), get, set, spec.low, spec.high, spec.step, spec.format, 0, 104, 50)
+    else
+        switch(smallRow(on, spec.name), get, set)
+    end
+end
+
+local function smallSettings(key)
+    local on = CreateFrame("Frame", nil, oneBar)
+    on.y = 0
+    on:SetPoint("TOPLEFT", 14, -74)
+    local module = ns.moduleOf[key]
+    ns.fillPage(module)
+    smallSetting(on, key .. "Scale", {name = "Size", low = 0.6, high = 2, step = 0.05, format = percent})
+    if not SOLID[module] then
+        smallSetting(on, key .. "Alpha", {name = "Opacity", low = 0.2, high = 1, step = 0.05, format = percent})
+    end
+    if not WORDLESS[module] then
+        smallSetting(on, key .. "Text", {name = "Text size", low = 0.7, high = 1.5, step = 0.05, format = percent})
+    end
+    for _, one in ipairs(QUICK[key] or {}) do
+        if one == "ignored" then
+            procIcons(on)
+        elseif specs[one] then -- some only exist for some classes
+            smallSetting(on, one, specs[one])
+        end
+    end
+    on:SetSize(SMALL - 28, on.y)
+    return on
+end
+
+local function newOneBar()
+    oneBar = ns.box(CreateFrame("Frame", "SlideUIEditOne", UIParent), "panel")
+    oneBar:SetSize(SMALL, 200)
+    oneBar:SetFrameStrata("DIALOG")
+    oneBar:EnableMouse(true)
+    ns.draggable(oneBar, function(point, x, y)
+        oneBar:ClearAllPoints()
+        oneBar:SetPoint(point, x, y)
+    end)
+    oneBar.name, oneBar.what, oneBar.settings = ns.text(oneBar, 17), ns.text(oneBar, 12, "soft"), {}
+    oneBar.name:SetPoint("TOPLEFT", 14, -17)
+    oneBar.what:SetPoint("TOPLEFT", 14, -44)
+    ns.closeSign(button(oneBar, "", 28, 28, function() ns.select(nil) end)):SetPoint("TOPRIGHT", -12, -12)
+    local hint = ns.text(oneBar, 12, "soft")
+    hint:SetPoint("BOTTOMLEFT", 14, 88)
+    hint:SetWidth(SMALL - 28)
+    hint:SetJustifyH("LEFT")
+    hint:SetWordWrap(true)
+    hint:SetText("Drag to move, mouse wheel to resize. Arrow keys: 1 px, with Shift 10 px.")
+    local back, fresh
+    back = button(oneBar, "Revert changes", 133, 28, function()
+        revert(ns.selected())
+        ns.placeAll()
+        changed()
+        ns.finish(back)
+    end)
+    back:SetPoint("BOTTOMLEFT", 14, 50)
+    fresh = button(oneBar, "Reset to default", 133, 28, function()
+        local key = ns.selected()
+        for _, one in ipairs(keysOf(key)) do
+            ns.saved[one] = ns.copy(ns.DEFAULTS[one])
+        end
+        ns.resetPlace(key)
+        changed()
+        ns.finish(fresh)
+    end)
+    fresh:SetPoint("BOTTOMRIGHT", -14, 50)
+    function oneBar.showButtons()
+        local key = ns.selected()
+        ns.usable(back, key ~= nil and isChanged(key) == true)
+        ns.usable(fresh, key ~= nil and not isDefault(key))
+    end
+    controls[#controls + 1] = oneBar.showButtons
+    button(oneBar, "More settings", SMALL - 28, 28, function()
+        ns.openPage(ns.moduleOf[ns.selected()])
+    end):SetPoint("BOTTOMLEFT", 14, 14)
+end
+
+-- On the side with more room, never on the list.
+local function putBeside(frame)
+    local wide, high = UIParent:GetWidth(), UIParent:GetHeight()
+    local left, bottom, width, height = frame:GetRect()
+    local x = left + width / 2 > wide / 2 and left - 20 - SMALL or left + width + 20
+    x = math.max(10, math.min(x, wide - SMALL - 10))
+    local listLeft, _, listWide = editBar:GetRect()
+    if x + SMALL > listLeft - 10 and x < listLeft + listWide + 10 then
+        x = listLeft > wide / 2 and listLeft - 10 - SMALL or listLeft + listWide + 10
+    end
+    oneBar:ClearAllPoints()
+    oneBar:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, math.max(oneBar:GetHeight() + 10, math.min(bottom + height, high - 10)))
+end
+
+local function showOne(key, name, what)
+    if not key then
+        if oneBar then
+            oneBar:Hide()
+        end
+        oneFor = nil
+        return
+    end
+    if key == oneFor then
+        oneBar.showButtons()
+        return
+    end
+    oneFor = key
+    if not oneBar then
+        newOneBar()
+    end
+    local all = oneBar.settings
+    local new = not all[key]
+    all[key] = all[key] or smallSettings(key)
+    for other, settings in pairs(all) do
+        settings:SetShown(other == key)
+    end
+    oneBar.name:SetText(name)
+    oneBar.what:SetText(what)
+    oneBar:SetHeight(74 + all[key].y + 130)
+    putBeside(ns.elementFrame(key))
+    oneBar:Show()
+    if new then
+        refresh()
+    end
+end
+local openGroup = 1
+
+local function newEditBar()
+    editBar = ns.box(CreateFrame("Frame", "SlideUIEdit", UIParent), "panel")
+    editBar:SetSize(270, 500)
+    editBar:SetPoint("RIGHT", -20, 0)
+    editBar:SetFrameStrata("DIALOG")
+    editBar:EnableMouse(true)
+    ns.draggable(editBar, function(point, x, y)
+        editBar:ClearAllPoints()
+        editBar:SetPoint(point, x, y)
+    end)
+    local head = ns.text(editBar, 17)
+    head:SetPoint("TOPLEFT", 14, -17)
+    head:SetText("Edit mode")
+    local done = button(editBar, "Done", 64, 28, function() ns.setUnlocked(false, true) end)
+    done:SetPoint("TOPRIGHT", -12, -12)
+    light(done, true)
+    for i, place in ipairs(ns.forever and {} or {{"world", "World", 66}, {"arena", "Arena", 66}, {"pvp", "Battleground", 102}}) do
+        local pick = button(editBar, place[2], place[3], 26, function()
+            ns.setEditPlace(place[1])
+            refresh()
+        end)
+        pick:SetPoint("TOPLEFT", 12 + (i - 1) * 72, -52)
+        controls[#controls + 1] = function() light(pick, ns.db.editPlace == place[1]) end
+    end
+
+    local info = CreateFrame("Frame", nil, editBar)
+    info:SetPoint("BOTTOMLEFT", 14, 0)
+    info:SetPoint("BOTTOMRIGHT", -14, 0)
+    info:SetHeight(LOW)
+    local rule = ns.block(info, "edge")
+    rule:SetHeight(1)
+    rule:SetPoint("TOPLEFT", 0, -6)
+    rule:SetPoint("TOPRIGHT", 0, -6)
+    local name, what = ns.text(info, 15), ns.text(info, 12, "soft")
+    name:SetPoint("TOPLEFT", 0, -18)
+    what:SetPoint("TOPLEFT", 0, -40)
+    what:SetWidth(242)
+    what:SetJustifyH("LEFT")
+    what:SetWordWrap(true)
+    local undo = button(info, "Revert all changes", 242, 28, function()
+        revert()
+        ns.placeAll()
+        changed()
+    end)
+    undo:SetPoint("BOTTOMLEFT", 0, 12)
+    local pick = button(info, "Grid", 60, 26, function()
+        ns.db.grid = not ns.saved.grid
+        changed()
+    end)
+    pick:SetPoint("BOTTOMLEFT", 0, 48)
+    controls[#controls + 1] = function() light(pick, ns.saved.grid) end
+
+    local heads, lines, wasChosen = {}, {}, nil
+    for i, group in ipairs(GROUPS) do
+        local row = button(editBar, group[1], 246, HEAD - 2, function()
+            openGroup = openGroup ~= i and i or nil
+            ns.refreshEdit()
+        end)
+        row.count = ns.text(row, 12, "soft")
+        row.count:SetPoint("RIGHT", -10, 0)
+        row.label:ClearAllPoints()
+        row.label:SetPoint("LEFT", 10, 0)
+        heads[i] = row
+    end
+    local function line(i)
+        if not lines[i] then
+            local row = CreateFrame("Button", nil, editBar)
+            row:SetSize(246, LINE)
+            row.back = ns.block(row, "raised", "BACKGROUND")
+            row.back:SetAllPoints()
+            row.mark = ns.block(row, "blue")
+            row.mark:SetPoint("TOPLEFT")
+            row.mark:SetPoint("BOTTOMLEFT")
+            row.mark:SetWidth(3)
+            row.label = ns.text(row, 13)
+            row.label:SetPoint("LEFT", 18, 0)
+            row:SetScript("OnClick", function() ns.select(row.key) end)
+            row:SetScript("OnEnter", function() ns.hoverElement(row.key) end)
+            row:SetScript("OnLeave", function() ns.hoverElement(nil) end)
+            lines[i] = row
+        end
+        return lines[i]
+    end
+    function ns.refreshEdit()
+        if not editBar:IsShown() then
+            return
+        end
+        local there, chosen, over = ns.elements(), ns.selected(), ns.hovered()
+        local shown, told, chosenText = over or chosen, nil, ""
+        for i, group in ipairs(GROUPS) do
+            for _, one in ipairs(group[2]) do
+                if one[1] == chosen and chosen ~= wasChosen then
+                    openGroup = i -- picked on the screen: its group opens
+                end
+                told = one[1] == shown and one[2] or told
+                chosenText = one[1] == chosen and one[2] or chosenText
+            end
+        end
+        wasChosen = chosen
+        local y, used = TOP, 0
+        for i, group in ipairs(GROUPS) do
+            local count = 0
+            for _, one in ipairs(group[2]) do
+                count = count + (there[one[1]] and 1 or 0)
+            end
+            heads[i]:SetShown(count > 0)
+            if count > 0 then
+                heads[i]:SetPoint("TOPLEFT", 12, -y)
+                heads[i].count:SetText(count)
+                y = y + HEAD
+                for _, one in ipairs(i == openGroup and group[2] or {}) do
+                    if there[one[1]] then
+                        used = used + 1
+                        local row = line(used)
+                        row.key = one[1]
+                        row.label:SetText(there[one[1]])
+                        row.label:SetTextColor(unpack(ns.COLORS[(one[1] == chosen or one[1] == over) and "text" or "soft"]))
+                        row.back:SetShown(one[1] == chosen or one[1] == over)
+                        row.mark:SetShown(one[1] == chosen)
+                        row:SetPoint("TOPLEFT", 12, -y)
+                        row:Show()
+                        y = y + LINE
+                    end
+                end
+            end
+        end
+        for i = used + 1, #lines do
+            lines[i]:Hide()
+        end
+        editBar:SetHeight(y + LOW)
+        name:SetText(shown and there[shown] or "Nothing chosen")
+        what:SetText(shown and (told or "") or "Click something on the screen, or a name above.")
+        ns.usable(undo, isChanged() == true)
+        showOne(chosen, chosen and there[chosen], chosenText)
+    end
+    controls[#controls + 1] = ns.refreshEdit
+
+    local ways = {LEFT = {-1, 0}, RIGHT = {1, 0}, UP = {0, 1}, DOWN = {0, -1}}
+    editBar:EnableKeyboard(true)
+    editBar:SetScript("OnKeyDown", function(_, key)
+        if InCombatLockdown() then
+            return
+        end
+        local way = ns.selected() and ways[key]
+        editBar:SetPropagateKeyboardInput(not way and key ~= "ESCAPE")
+        if way then
+            ns.nudge(way[1], way[2])
+        elseif key == "ESCAPE" and ns.selected() then
+            ns.select(nil) -- first back to everything, then out
+        elseif key == "ESCAPE" then
+            ns.setUnlocked(false, true)
+        end
+    end)
+end
+
+function ns.refreshEdit() end -- until there is a panel
+
+function ns.showEditBar(on, back)
+    if not on then
+        if editBar then
+            editBar:Hide()
+            showOne(nil)
+        end
+        if reopen and back and window then
+            window:Show()
+        end
+        reopen = nil
+        return
+    end
+    if not editBar then
+        newEditBar()
+    end
+    if window and window:IsShown() then
+        reopen = true
+        window:Hide()
+    end
+    if not editBar:IsShown() or not was then
+        remember()
+    end
+    editBar:Show()
+    refresh()
+end
+
+ns.module({key = "queue", name = "PvP queues", label = "Time in the queue", text = "How long you have been waiting, below FPS and ping.", switches = {"queue"}, page = buildQueue})
+ns.module({key = "health", name = "Health", text = "A health bar near the middle of the screen, and a warning at low health.", switches = {"health", "lowWarning"}, page = buildHealth})
+ns.module({key = "calls", name = "Ability alerts", text = "Shows one icon with the ability you should press now.", switches = {"setup", "kick", "peel", "defend", "tranq", "cleanse"}, page = buildCalls,
+    wanted = function() return ns.callSpells ~= nil end})
+ns.module({key = "pet", name = "Pet", text = "Warns you when your pet is dead, missing or stunned.", switches = {"pet"}, start = function() ns.startPetHeld() end, page = buildPet,
+    wanted = function() return ns.class == "HUNTER" or ns.class == "WARLOCK" or ns.class == "DEATHKNIGHT" end})
+ns.module({key = "procs", name = "Procs", text = "Shows an icon when a spell of yours lights up and is worth pressing.", switches = {"procs"}, page = buildProcs})
+ns.module({key = "arena", name = "Clean arenas", text = "Takes away what distracts you while you are in an arena.", page = buildArena,
+    switches = {"hideMap", "hideChat", "hideMeter", "quietTooltip", "petNames", "muteDialog", "hideBuffs", "hideOwnFrame", "hideTargetAuras"}})
+-- For the pages of modules that live in files of their own.
+ns.kit = {pictures = pictures, order = order, changed = changed, refresh = refresh, tell = tell, tiles = tiles, inArenas = inArenas, control = function(control) controls[#controls + 1] = control end, spells = spells, owns = owns, switch = switch, heading = heading, row = row, button = button, toggle = toggle, dial = dial, slider = slider, choice = choice, percent = percent, pixels = kitPixels, sounds = SOUNDS}
+
+local CARDS = {
+    look = {name = "Look", text = "Font, bar style, colours and how see-through the panels are.", page = buildLook},
+    calm = {name = "Fading", text = "Makes the interface fainter while nothing happens.", page = buildCalm},
+    about = {name = "About", text = "The version, and what went wrong.", page = buildAbout},
+    profiles = {name = "Profiles", text = "Save, switch, share and import versions of your settings.", page = buildProfiles},
+    app = {name = "Slide Replay app", sign = "replay", text = "What the addon does for the app Slide Replay on your PC."},
+    share = {name = "Export and import", text = "Copy your settings as text to share them, or paste someone else's.", page = buildShare},
+    lists = spellsCard,
+    macrohelp = {name = "Macro syntax", sign = "macros", text = "For macros you write yourself: what the words mean, and examples to copy.", page = function(on) ns.macroHelp(on) end},
+}
+-- The page such a one opens from. It has no line in the list.
+local function above(key)
+    return key == "lists" and host or key == "macrohelp" and "macros" or nil
+end
+
+local function guests(key)
+    local list = {}
+    for _, guest in ipairs(GUESTS[key] or {}) do
+        list[#list + 1] = abouts[guest]
+    end
+    return list
+end
+
+local function welcome(scroll, guest)
+    local on = sheet(scroll)
+    if guest.page then
+        heading(on, guest.name)
+    end
+    if guest.key then
+        switch(row(on, guest.label or guest.name, guest.text), function() return ns.isOn(guest.key) end, function(value) ns.setOn(guest.key, value) end)
+    end
+    if guest.page then
+        guest.page(guest.key and on or sheet(scroll))
+    end
+end
+
+spellsCard.page = buildSpells
+local open
+local unfolded -- the group in the list that is open
+local function fill(scroll)
+    if scroll.filled then
+        return
+    end
+    scroll.filled = true
+    if scroll.about.page then
+        scroll.about.page(sheet(scroll))
+    end
+    for _, guest in ipairs(guests(scroll.key)) do
+        welcome(scroll, guest)
+    end
+    if PARTS[scroll.key] and #PARTS[scroll.key] > 0 then
+        basics(sheet(scroll), scroll.key)
+    end
+    if #scroll.sheets == 0 then
+        local on = sheet(scroll)
+        local note = ns.text(on.content, 14, "soft")
+        note:SetPoint("TOPLEFT", 0, -10)
+        note:SetText("Nothing to set here. The switch is in the list on the left.")
+        on.content:SetHeight(40)
+    end
+    if scroll.module then
+        controls[#controls + 1] = function()
+            local on = ns.isOn(scroll.key)
+            for _, guest in ipairs(guests(scroll.key)) do
+                on = on or ns.isOn(guest.key)
+            end
+            scroll.content:SetAlpha(on and 1 or 0.7)
+        end
+    end
+end
+
+function buildAll()
+    for _, scroll in pairs(pages) do
+        fill(scroll)
+    end
+end
+
+-- For the panel in edit mode, which borrows from the pages.
+function ns.fillPage(key)
+    if not window then
+        build()
+    end
+    fill(pages[HOST[key] or key])
+end
+
+-- What pages were called before, or what else people look for, so the search still finds them.
+local ONCE = {cursor = "mouse pointer find lost circle", profiles = "restart setup welcome first login reset", calls = "calls", blocks = "blocks", control = "cc and cooldowns middle of the screen stunned crowd control on me healer", guard = "middle of the screen", running = "cc and cooldowns middle of the screen your cooldowns", match = "match info middle of the screen", score = "battleground predict", foes = "battleground enemy list", enemies = "enemy frames", party = "player vs. player", raid = "battleground team", errors = "bugs lua", macros = "fading and macros", owned = "who has it alts", calm = "dimming resting city fade out of combat", bars = "fade fading bars", denied = "not ready yet cooldown", everyday = "buffs and loot auto accept",
+    sorting = "frame order tab framesort healer tank first middle last", arena = "arena hide", queue = "queue", fps = "time clock ping queue", gear = "gear check", others = ns.forever and "zygor bigwigs guide arrow boss timers" or "zygor guide arrow", windows = "move scale resize game windows drag", app = "recording phone"}
+
+local before -- what the last reset of a page took away
+local results, search, nav
+
+function open(key)
+    key = HOST[key] or key
+    local scroll = pages[key]
+    if above(key) then
+        scroll.line, scroll.group = pages[above(key)].line, pages[above(key)].group
+    end
+    ns.setSign(window.badge, scroll.about.sign or key)
+    current, before, ns.page, unfolded = key, nil, key, scroll.group
+    for _, other in pairs(pages) do
+        other:SetShown(other == scroll)
+    end
+    results:Hide()
+    fill(scroll)
+    window.title:SetText(scroll.about.name)
+    window.note:SetText(scroll.about.text)
+    refresh()
+    nav.arrange()
+    nav.reach(scroll.line)
+    if preview then
+        ns.apply() -- battlegrounds only show beside their own pages
+    end
+end
+
+function showZones()
+    local place = select(2, IsInInstance())
+    local on = window ~= nil and window:IsShown() and not results:IsShown() and not InCombatLockdown() and place ~= "arena" and place ~= "pvp"
+        and pages[current] and pages[current].chosen
+    xpcall(ns.showZones, geterrorhandler(), on and current or nil, on and on() or nil)
+end
+
+-- The search looks at names, hints, choices and the page they are on. Every word has to be there, or what is meant by it.
+local MEANT = {transparency = "opacity", alpha = "opacity", dim = "fade", dimming = "fade", scale = "size", font = "text", clock = "time", bg = "battleground",
+    cc = "control", move = "position", debuff = "debuffs", nameplate = "nameplates", map = "minimap", color = "background"}
+local MOST = 60
+
+local function find(typed)
+    local words, found = {}, {}
+    for word in typed:lower():gmatch("%S+") do
+        words[#words + 1] = word
+    end
+    for place, entry in ipairs(index) do
+        local name = entry.name:lower()
+        local all = table.concat({name, entry.hint or "", entry.words or "", entry.scroll.about.name, entry.scroll.group}, " "):lower()
+        local fits, rank = #words > 0, 0
+        for _, word in ipairs(words) do
+            local other = MEANT[word]
+            fits = fits and (all:find(word, 1, true) or other and all:find(other, 1, true)) ~= nil
+            rank = rank + (name:find(word, 1, true) == 1 and 0 or name:find(word, 1, true) and 1 or 2)
+        end
+        if fits then
+            found[#found + 1] = {entry = entry, rank = rank + (entry.frame and 0.5 or 0), place = place}
+        end
+    end
+    table.sort(found, function(a, b)
+        if a.rank ~= b.rank then
+            return a.rank < b.rank
+        end
+        return a.place < b.place
+    end)
+    return found
+end
+
+-- To the page of a setting, down to it, and a light on it for a moment.
+local function show(entry)
+    search:SetText("")
+    search:ClearFocus()
+    open(entry.scroll.key)
+    if entry.frame then
+        entry.scroll:SetVerticalScroll(math.max(0, entry.sheet.top + entry.y - 2 * ROW))
+        layout()
+        if not entry.light then
+            entry.light = ns.block(entry.frame, "lightblue", "BACKGROUND")
+            entry.light:SetPoint("TOPLEFT", -10, -4)
+            entry.light:SetPoint("BOTTOMLEFT", -10, 4)
+            entry.light:SetWidth(4)
+        end
+        entry.light:Show()
+        C_Timer.After(3, function() entry.light:Hide() end)
+    end
+end
+
+local function newResults()
+    results = page("results")
+    pages.results = nil
+    results:Hide()
+    local lines, found = {}, {}
+    local LINE = 46
+    local function layoutResults()
+        results.content:SetHeight(math.max(math.min(#found, MOST) * LINE, 1))
+        results.fitBar(results.content:GetHeight())
+    end
+    results:SetScript("OnMouseWheel", function(_, delta)
+        results:SetVerticalScroll(math.max(0, results:GetVerticalScroll() - delta * LINE))
+        layoutResults()
+    end)
+    local function look()
+        local typed = search:GetText():trim()
+        if typed == "" then
+            if results:IsShown() then
+                open(current)
+            end
+            return
+        end
+        buildAll()
+        refresh()
+        for _, scroll in pairs(pages) do
+            scroll:Hide()
+        end
+        found = find(typed)
+        for i = 1, math.min(#found, MOST) do
+            local line = lines[i]
+            if not line then
+                line = CreateFrame("Button", nil, results.content)
+                line:SetSize(results.content:GetWidth(), LINE)
+                line:SetPoint("TOPLEFT", 0, -(i - 1) * LINE)
+                local over = ns.block(line, "raised", "BACKGROUND")
+                over:SetAllPoints()
+                over:Hide()
+                line.name, line.where = ns.text(line, 15), ns.text(line, 12, "soft")
+                line.sign = ns.picture(line, "look", 26)
+                line.sign:SetPoint("LEFT", 10, 0)
+                line.name:SetPoint("TOPLEFT", 50, -7)
+                line.where:SetPoint("TOPLEFT", 50, -26)
+                line:SetScript("OnEnter", function() over:Show() end)
+                line:SetScript("OnLeave", function() over:Hide() end)
+                line:SetScript("OnClick", function() show(line.entry) end)
+                lines[i] = line
+            end
+            local entry = found[i].entry
+            line.entry = entry
+            ns.setSign(line.sign, entry.scroll.about.sign or entry.scroll.key)
+            line.name:SetText(entry.name)
+            line.where:SetText((entry.scroll.group ~= "" and entry.scroll.group .. "  /  " or "") .. entry.scroll.about.name)
+            line:Show()
+        end
+        for i = #found + 1, #lines do
+            lines[i]:Hide()
+        end
+        window.title:SetText("Search")
+        ns.setSign(window.badge, "search")
+        window.note:SetText(#found == 0 and "Nothing found." or #found == 1 and "1 result" or #found .. " results")
+        results:SetVerticalScroll(0)
+        results:Show()
+        layoutResults()
+        showZones()
+    end
+    search = field({content = window}, "Search", SIDE - 36, 18, 64, function()
+        if found[1] and results:IsShown() then
+            show(found[1].entry)
+        end
+    end)
+    search:HookScript("OnTextChanged", look)
+    search:SetPoint("TOPLEFT", 32, 0)
+    search.hint:SetPoint("LEFT", 33, 0)
+    ns.sign(search:GetParent(), "search", 16, "soft"):SetPoint("LEFT", 9, 0)
+    search:SetScript("OnEscapePressed", function()
+        search:SetText("")
+        search:ClearFocus()
+    end)
+end
+
+-- All settings of the page as they were delivered. What is switched on, profiles and spell lists stay.
+local function resetPage()
+    local scroll = pages[current]
+    if before then
+        for key, value in pairs(before.keys) do
+            ns.saved[key] = value[1]
+        end
+        ns.saved.places = before.places
+        before = nil
+    else
+        fill(scroll)
+        before = {keys = {}, places = CopyTable(ns.saved.places)}
+        for key in pairs(scroll.keys) do
+            before.keys[key] = {ns.saved[key]}
+            ns.saved[key] = ns.copy(ns.DEFAULTS[key])
+        end
+        for key in pairs(scroll.places) do
+            ns.saved.places[key] = nil
+        end
+    end
+    ns.placeAll()
+    for _, after in pairs(scroll.keys) do
+        if after ~= true then
+            after()
+        end
+    end
+    changed()
+end
+
+function build()
+    window = ns.box(CreateFrame("Frame", "SlideUIWindow", UIParent), "panel") -- with a colour of its own it isn't see-through
+    window:SetSize(WIDTH, HEIGHT)
+    -- To the right, so the pet and proc icons in the middle can be seen.
+    window:SetPoint("RIGHT", -10, 0)
+    window:SetFrameStrata("DIALOG")
+    window:EnableMouse(true)
+    ns.appear(window)
+    ns.draggable(window, function(point, x, y)
+        window:ClearAllPoints()
+        window:SetPoint(point, x, y)
+    end)
+    window.loose = true
+    window:SetClampedToScreen(false)
+    ns.glide(window, 1)
+    window:Hide()
+    table.insert(UISpecialFrames, "SlideUIWindow")
+
+    ns.brandName(window, 36):SetPoint("TOPLEFT", 18, -15)
+    local by = CreateFrame("Button", nil, window)
+    by.name = ns.text(by, 12, "soft")
+    by.name:SetPoint("LEFT")
+    by.name:SetText("by wrecks-code")
+    by.sign = ns.sign(by, "github", 14, "soft")
+    by.sign:SetPoint("LEFT", by.name, "RIGHT", 6, 0)
+    by:SetSize(by.name:GetStringWidth() + 20, 18)
+    by:SetPoint("BOTTOMLEFT", 18, 11)
+    local function brighten(on)
+        by.name:SetTextColor(unpack(ns.COLORS[on and "text" or "soft"]))
+        ns.tint(by.sign, ns.COLORS[on and "text" or "soft"])
+    end
+    by:SetScript("OnEnter", function() brighten(true) end)
+    by:SetScript("OnLeave", function() brighten(false) end)
+    by:SetScript("OnClick", function() ns.copyText("https://github.com/wrecks-code", 80) end) -- no addon can open a browser
+    local version = ns.text(window, 12, "soft")
+    version:SetPoint("BOTTOMLEFT", 18, 32)
+    version:SetText("Version " .. C_AddOns.GetAddOnMetadata("SlideUI", "Version"))
+    local line = ns.block(window, "edge")
+    line:SetWidth(1)
+    line:SetPoint("TOPLEFT", SIDE, -1)
+    line:SetPoint("BOTTOMLEFT", SIDE, 1)
+    window.badge = ns.picture(window, "look", 42)
+    window.badge:SetPoint("TOPLEFT", SIDE + 24, -20)
+    window.title = ns.text(window, 22)
+    window.title:SetPoint("TOPLEFT", SIDE + 80, -18)
+    window.note = ns.text(window, 13, "soft")
+    window.note:SetPoint("TOPLEFT", SIDE + 80, -47)
+    window.note:SetWidth(WIDTH - SIDE - 104)
+    window.note:SetJustifyH("LEFT")
+    window.note:SetWordWrap(true)
+    window.note:SetMaxLines(2)
+    ns.closeSign(button(window, "", 26, 26, function() window:Hide() end)):SetPoint("TOPRIGHT", -24, -20)
+    local reset
+    reset = iconed(button(window, "", 26, 26, function()
+        resetPage()
+        ns.finish(reset)
+    end), "reload", "Reset page")
+    reset:SetPoint("TOPRIGHT", -58, -20)
+    controls[#controls + 1] = function()
+        local searching = results:IsShown()
+        reset.say(before and "undo" or "reload", before and "Undo reset" or "Reset page")
+        reset:SetShown(not searching and (next(pages[current].keys) or next(pages[current].places)) ~= nil)
+    end
+
+    newResults()
+    nav = CreateFrame("ScrollFrame", nil, window)
+    nav:SetPoint("TOPLEFT", 1, -TOP_LINE)
+    nav:SetPoint("BOTTOMRIGHT", window, "BOTTOMLEFT", SIDE - 1, FOOT + 1)
+    nav:EnableMouseWheel(true)
+    local list = CreateFrame("Frame", nil, nav)
+    list:SetSize(SIDE - 2, 1)
+    nav:SetScrollChild(list)
+    scrollBar(nav, 4)
+    local LINE, HEAD = 28, 36
+    local function scrollTo(at)
+        nav.fitBar(list:GetHeight(), at)
+    end
+    nav:SetScript("OnMouseWheel", function(_, delta) scrollTo(nav:GetVerticalScroll() - delta * 3 * LINE) end)
+    -- So far that the line can be seen.
+    function nav.reach(line)
+        local at, seen = nav:GetVerticalScroll(), nav:GetHeight()
+        if line.y < at + LINE then
+            at = line.y - 2 * LINE
+        elseif line.y + 2 * LINE > at + seen then
+            at = line.y + 2 * LINE - seen
+        end
+        scrollTo(at)
+    end
+    local function newRow(sign, name, height, left, size, signSize)
+        local frame = CreateFrame("Button", nil, list)
+        frame:SetSize(SIDE - 2, height)
+        frame.y = 0
+        local icon = ns.picture(frame, sign, signSize)
+        icon:SetPoint("CENTER", frame, "LEFT", left, 0)
+        frame.label = ns.text(frame, size)
+        frame.label:SetPoint("LEFT", left + 19, 0)
+        frame.label:SetText(name)
+        local over = ns.block(frame, "raised", "BACKGROUND")
+        over:SetAllPoints()
+        over:Hide()
+        frame:SetScript("OnEnter", function() over:Show() end)
+        frame:SetScript("OnLeave", function() over:Hide() end)
+        return frame, icon
+    end
+    local function newHead(name, sign)
+        local frame = newRow(sign, name, HEAD, 27, 15, 22)
+        local arrow = ns.sign(frame, "play", 16, "soft")
+        arrow:SetPoint("RIGHT", -18, 0)
+        frame:SetScript("OnClick", function()
+            unfolded = unfolded ~= name and name or nil
+            nav.arrange()
+            nav.reach(frame)
+        end)
+        function frame.fold()
+            ns.setArrow(arrow, unfolded == name)
+            frame.label:SetTextColor(unpack(ns.COLORS[(unfolded == name or pages[current].group == name) and "text" or "soft"]))
+        end
+        return frame
+    end
+    local function newLine(scroll, loose)
+        local frame, icon = newRow(scroll.about.sign or scroll.key, SHORT[scroll.key] or scroll.about.name, loose and HEAD or LINE, loose and 27 or 40, loose and 15 or 13, loose and 22 or 18)
+        frame:SetScript("OnClick", function()
+            search:SetText("")
+            open(scroll.key)
+        end)
+        if scroll.module then
+            switch(frame, function() return ns.isOn(scroll.key) end, function(value) ns.setOn(scroll.key, value) end, true):SetPoint("RIGHT", -14, 0)
+        end
+        local back, stroke = ns.block(frame, "deepblue", "BACKGROUND"), ns.stroke(frame, 206, frame:GetHeight() - 1)
+        back:SetAllPoints()
+        back:SetAlpha(0.6)
+        stroke:SetPoint("LEFT")
+        controls[#controls + 1] = function()
+            local on = (current == scroll.key or above(current) == scroll.key) and not results:IsShown()
+            local away = scroll.module ~= nil and not ns.isOn(scroll.key)
+            back:SetShown(on)
+            stroke:SetShown(on)
+            icon.colored = not on -- white on the blue
+            ns.setSign(icon, scroll.about.sign or scroll.key)
+            frame.label:SetTextColor(unpack(ns.COLORS[on and "text" or "soft"]))
+            icon:SetDesaturated(away)
+            icon:SetAlpha(away and 0.45 or 1)
+        end
+        return frame
+    end
+    local modules, groups = {}, {}
+    for key, card in pairs(CARDS) do
+        abouts[key] = card
+    end
+    for _, module in ipairs(ns.modules()) do
+        modules[module.key], abouts[module.key] = module, module
+    end
+    local function add(key, group)
+        local scroll = page(key)
+        scroll.key, scroll.group, scroll.about, scroll.module = key, group, modules[key] or CARDS[key], modules[key]
+        index[#index + 1] = {name = scroll.about.name, hint = scroll.about.text, scroll = scroll, words = ONCE[key]}
+        for _, guest in ipairs(GUESTS[key] or {}) do
+            if abouts[guest] then
+                index[#index + 1] = {name = abouts[guest].name, hint = abouts[guest].text, scroll = scroll, words = ONCE[guest]}
+            end
+        end
+        scroll.line = newLine(scroll, group == "")
+    end
+    for i, about in ipairs(PAGES) do
+        local inside = {}
+        for _, key in ipairs(about[3]) do
+            if (CARDS[key] or modules[key]) and (key ~= "app" or ns.hasApp()) then
+                inside[#inside + 1] = key
+            end
+        end
+        groups[i] = {name = about[1], head = newHead(about[1], about[2]), inside = inside}
+        for _, key in ipairs(inside) do
+            add(key, about[1])
+        end
+    end
+    for _, key in ipairs(LAST) do
+        add(key, "")
+    end
+    local lists = page("lists") -- in no group: opens from the pages that show the spells
+    lists.key, lists.about = "lists", CARDS.lists
+    if modules.macros then
+        local help = page("macrohelp")
+        help.key, help.about = "macrohelp", CARDS.macrohelp
+        index[#index + 1] = {name = help.about.name, hint = help.about.text, scroll = help, words = "macro help guide write manual example"}
+    end
+    function nav.arrange()
+        local y = 0
+        local function put(line, shown)
+            line:SetShown(shown)
+            if shown then
+                line.y = y
+                line:SetPoint("TOPLEFT", 0, -y)
+                y = y + line:GetHeight()
+            end
+        end
+        for _, group in ipairs(groups) do
+            local opened = group.name == unfolded
+            group.head.fold()
+            put(group.head, true)
+            for _, key in ipairs(group.inside) do
+                put(pages[key].line, opened)
+            end
+            y = y + (opened and 8 or 0)
+        end
+        y = y + 14
+        for _, key in ipairs(LAST) do
+            put(pages[key].line, true)
+        end
+        list:SetHeight(y)
+    end
+
+    local rule = ns.block(window, "edge")
+    rule:SetHeight(1)
+    rule:SetPoint("BOTTOMLEFT", 1, FOOT)
+    rule:SetPoint("BOTTOMRIGHT", -1, FOOT)
+    local show = button(window, "Preview", 108, 30, function()
+        preview = not preview
+        ns.setPreview(preview)
+        refresh()
+    end)
+    show:SetPoint("BOTTOMLEFT", SIDE + 24, 14)
+    local move = button(window, "", 124, 30, function()
+        ns.setUnlocked(not ns.isUnlocked())
+        refresh()
+    end)
+    move:SetPoint("LEFT", show, "RIGHT", 10, 0)
+    -- The game's own way to bind keys: point at a button and press one. The settings come back afterwards.
+    local bind = button(window, "Quick keybind", 146, 30, function()
+        if ns.canUnlock() then
+            window:Hide()
+            window.binding = true
+            QuickKeybindFrame:Show()
+        end
+    end)
+    bind:SetPoint("LEFT", move, "RIGHT", 10, 0)
+    QuickKeybindFrame:HookScript("OnHide", function()
+        if window.binding then
+            window.binding = nil
+            window:SetShown(not InCombatLockdown())
+        end
+    end)
+    local eye, arrows, keys = ns.picture(show, "eye", 20), ns.picture(move, "move", 20), ns.picture(bind, "macros", 20)
+    for icon, on in pairs({[eye] = show, [arrows] = move, [keys] = bind}) do
+        icon:SetPoint("LEFT", 10, 0)
+        on.label:SetPoint("CENTER", 11, 0)
+    end
+    controls[#controls + 1] = function()
+        light(show, preview)
+        ns.setSign(eye, preview and "eye" or "arena")
+        move.label:SetText(ns.canUnlock() and "Edit mode" or "Not now")
+        bind:SetAlpha(ns.canUnlock() and 1 or 0.4)
+    end
+    local reload = button(window, "Reload to apply", 122, 30)
+    ns.reloads(reload)
+    reload:SetPoint("LEFT", bind, "RIGHT", 10, 0)
+    light(reload, true)
+    controls[#controls + 1] = function() reload:SetShown(ns.needsReload()) end
+    window:SetScript("OnShow", function()
+        ns.settingsUsed = true
+        refresh()
+    end)
+    window:SetScript("OnHide", function()
+        search:SetText("")
+        preview = false
+        ns.setPreview(false)
+        showZones()
+    end)
+    open("look")
+end
+
+-- Out of edit mode, to the page of a module.
+function ns.openPage(key)
+    ns.setUnlocked(false)
+    window:Show()
+    open(key)
+end
+
+-- From a click in the preview: the page of that very thing.
+function ns.openPart(key)
+    local home = ns.moduleOf[key] or key
+    home = HOST[home] or home
+    if pages[home] then
+        fill(pages[home])
+        if pages[home].choose then
+            pages[home].choose(key)
+        end
+        search:SetText("")
+        open(home)
+    end
+end
+
+-- While a zone is pulled, what lies behind the window can be seen.
+function ns.seeThrough(on)
+    if window then
+        ns.glide(window, on and 0.12 or 1)
+    end
+end
+
+function ns.endPreview()
+    preview = false
+    ns.refreshSettings()
+end
+
+function ns.refreshSettings()
+    if window then
+        refresh()
+    end
+end
+
+function SlideUI_Open()
+    if not ns.saved.welcomed and next(ns.saved.modules) == nil then
+        ns.welcome(SlideUI_Open)
+        return
+    end
+    if not window then
+        build()
+    end
+    window:SetShown(not window:IsShown())
+    local left, low, wide, high = ns.rectOf(window)
+    if window:IsShown() and left and (left < 0 or low < 0 or left + wide > UIParent:GetWidth()) then -- pushed out of the way last time
+        window:ClearAllPoints()
+        window:SetPoint("BOTTOMLEFT", math.max(0, math.min(left, UIParent:GetWidth() - wide)), math.max(0, math.min(low, UIParent:GetHeight() - high)))
+    end
+end
+
+-- In the game menu (Esc) below AddOns. The game builds its list alone, then the buttons further down make room: one of ours
+-- added to that list would block Log Out and Exit Game.
+local function menuButton()
+    local button = CreateFrame("Button", nil, GameMenuFrame, "MainMenuFrameButtonTemplate")
+    ns.menuButton = button
+    button:SetText(ns.NAME)
+    -- Beside the words, which stand in the middle like all the others.
+    local sign = button:CreateTexture(nil, "OVERLAY")
+    sign:SetTexture(ns.ICON)
+    sign:SetSize(18, 18)
+    sign:SetPoint("RIGHT", button, "CENTER", -button:GetTextWidth() / 2 - 6, 0)
+    button:SetScript("OnClick", function()
+        PlaySound(SOUNDKIT.IG_MAINMENU_OPTION)
+        if not InCombatLockdown() then
+            HideUIPanel(GameMenuFrame)
+        elseif not GameMenuFrame:IsProtected() then
+            GameMenuFrame:Hide() -- the game's own way is closed to addons in fights
+        end
+        if not (window and window:IsShown()) then
+            SlideUI_Open()
+        end
+    end)
+    local function insert()
+        local list, above = {}, nil
+        for other in GameMenuFrame.buttonPool:EnumerateActive() do
+            local point, relative, to, x, y = other:GetPoint(1)
+            if point then
+                list[#list + 1] = {button = other, point = point, relative = relative, to = to, x = x, y = y}
+                if other:GetText() == ADDONS then
+                    above = list[#list]
+                end
+            end
+        end
+        button:SetShown(above ~= nil)
+        if not above then
+            return
+        end
+        local height = above.button:GetHeight()
+        button:SetSize(above.button:GetSize())
+        button:ClearAllPoints()
+        button:SetPoint(above.point, above.relative, above.to, above.x, above.y - height)
+        for _, other in ipairs(list) do
+            if other.y < above.y then
+                other.button:SetPoint(other.point, other.relative, other.to, other.x, other.y - height)
+            end
+        end
+        GameMenuFrame:SetHeight(GameMenuFrame:GetHeight() + height)
+    end
+    hooksecurefunc(GameMenuFrame, "Layout", insert)
+    if GameMenuFrame:IsShown() then
+        insert()
+    end
+end
+
+function ns.registerSettings()
+    local canvas = CreateFrame("Frame")
+    canvas:Hide()
+    local note = ns.text(canvas, 15)
+    note:SetPoint("TOPLEFT", 16, -20)
+    note:SetText("The settings have their own window. Type /slide or click here.")
+    ns.gameButton(canvas, "Open settings", 150, 26, function()
+        HideUIPanel(SettingsPanel)
+        SlideUI_Open()
+    end):SetPoint("TOPLEFT", 16, -52)
+    Settings.RegisterAddOnCategory(Settings.RegisterCanvasLayoutCategory(canvas, ns.NAME))
+    menuButton()
+    -- The former ones still work. The first of them was the guild finder, /guildfinder still opens that.
+    SLASH_SLIDEUI1, SLASH_SLIDEUI2, SLASH_SLIDEUI3 = "/slide", unpack(ns.FORMER.commands)
+    SlashCmdList.SLIDEUI = function(text)
+        local word = text:trim():lower()
+        if word == "test" or word == "test off" then
+            ns.everything(word == "test")
+            ns.reload()
+        elseif word == "dummy" or word == "dummy off" then
+            ns.setTesting(word == "dummy")
+            ns.reload()
+        elseif word == "setup" then
+            ns.setUp(true)
+        elseif word == "errors" then
+            ns.showErrors()
+        elseif word == "cpu" then
+            ns.sayCost()
+        elseif word == "phone" then
+            ns.togglePhone()
+            refresh()
+            ns.tell("Phone alert", ns.isOn("phone") and "On" or "Off")
+        else
+            SlideUI_Open()
+        end
+    end
+end

@@ -1,0 +1,449 @@
+-- What is missing before the next fight in WoW Forever, one icon each with a word below: your own buffs, a weapon without its poison,
+-- a pet that isn't happy, low mana, ammunition, reagents, worn gear, full bags. A click casts the buff, feeds the pet or lets
+-- you drink. Never in fights: the buttons can't change there, and nothing of this can be helped then.
+local _, ns = ...
+local readable = ns.readable
+local MOST, SIZE, GAP = 5, 38, 14
+local FEED, FED, POISONS, AMMO = 6991, 1539, 2842, 0
+-- Any of a line is enough, the first one you know is cast. Spells of any rank, compared by name. again: rather the one you wore last.
+local BUFFS = {
+    MAGE = {{1459, 23028}, {30482, 6117, 7302, 168, again = true}},
+    PRIEST = {{1243, 21562}, {588}},
+    WARLOCK = {{28176, 706, 687, again = true}},
+    DRUID = {{1126, 21849}},
+    HUNTER = {{13165, 13163, 5118, 13159, 13161, 20043}},
+    SHAMAN = {{324, 24398, again = true}},
+    -- Blessings, then auras.
+    PALADIN = {{19740, 19742, 20217, 1038, 19977, 20911, 25782, 25894, 25898, 25895, 25890, 25899, again = true},
+        {465, 7294, 19746, 20218, 19876, 19888, 19891, again = true}},
+}
+local ENCHANTS = {8017, 8024, 8033, 8232} -- what a shaman puts on a weapon
+-- What a rogue and a warrior put on it, the best at the end: wound, mind-numbing, crippling, deadly and instant poison. Stones by
+-- what they are for.
+local POISON_ITEMS = {10918, 10920, 10921, 10922, 5237, 6951, 9186, 3775, 3776, 2892, 2893, 8984, 8985, 20844, 6947, 6949, 6950, 8926, 8927, 8928}
+local SHARP, BLUNT = {2862, 2863, 2871, 7964, 12404, 18262}, {3239, 3240, 3241, 7965, 12643}
+local STONES = {}
+for _, kind in ipairs({"Axe1H", "Axe2H", "Sword1H", "Sword2H", "Polearm", "Dagger"}) do
+    STONES[Enum.ItemWeaponSubclass[kind]] = SHARP
+end
+for _, kind in ipairs({"Mace1H", "Mace2H", "Staff"}) do
+    STONES[Enum.ItemWeaponSubclass[kind]] = BLUNT
+end
+-- {items of which one is enough, the spell that eats them, how many there should be}
+local REAGENTS = {
+    MAGE = {{{17020}, 23028, 5}, {{17031}, 3561, 2}, {{17031}, 3567, 2}},
+    PRIEST = {{{17028, 17029}, 21562, 5}},
+    PALADIN = {{{21177}, 25782, 20}, {{17033}, 19752, 1}},
+    SHAMAN = {{{17030}, 20608, 1}},
+    DRUID = {{{17021, 17026}, 21849, 5}},
+    ROGUE = {{{5140}, 1856, 3}},
+    WARLOCK = {{{6265}, 693, 2}},
+}
+local anchor, buttons = nil, {}
+
+local function knows(spell)
+    local name = C_Spell.GetSpellName(spell)
+    return ns.known(spell) or name ~= nil and C_Spell.GetSpellInfo(name) ~= nil -- by name only what is in your book, in any rank
+end
+
+local function wornLast()
+    SlideUIProfiles.wornBuffs = SlideUIProfiles.wornBuffs or {}
+    local me = UnitGUID("player")
+    SlideUIProfiles.wornBuffs[me] = SlideUIProfiles.wornBuffs[me] or {}
+    return SlideUIProfiles.wornBuffs[me]
+end
+
+local function addBuffs(list)
+    local last = wornLast()
+    for i, line in ipairs(BUFFS[ns.class] or {}) do
+        local cast, there = line.again and last[i] and knows(last[i]) and last[i] or nil, false
+        for _, spell in ipairs(line) do
+            cast = cast or knows(spell) and spell or nil
+            if not there and ns.ownBuff(spell) then
+                there = true
+                if line.again and knows(spell) then
+                    last[i] = spell
+                end
+            end
+        end
+        if cast and not there then
+            local name = C_Spell.GetSpellName(cast)
+            list[#list + 1] = {icon = C_Spell.GetSpellTexture(cast), word = "Buff", tip = name, act = {type = "spell", spell = name, unit = "player"}}
+        end
+    end
+end
+
+-- The best of these items you may use: where it lies, as the click wants it, and its icon.
+local function carried(ids)
+    local best, at, icon = 0, nil, nil
+    for bag = 0, NUM_BAG_SLOTS do
+        for slot = 1, C_Container.GetContainerNumSlots(bag) do
+            local item = C_Container.GetContainerItemInfo(bag, slot)
+            local rank = item and not item.isLocked and tIndexOf(ids, item.itemID) or 0
+            if rank > best and C_Item.IsUsableItem(item.itemID) then
+                best, at, icon = rank, bag .. " " .. slot, item.iconFileID
+            end
+        end
+    end
+    return at, icon
+end
+
+local function addWeapon(list)
+    local weapon = GetInventoryItemID("player", INVSLOT_MAINHAND)
+    if not weapon then
+        return
+    end
+    local icon, word, act
+    local function put(ids)
+        local at, art = carried(ids)
+        if at then
+            icon, act = art, {type = "item", item = at, ["target-slot"] = INVSLOT_MAINHAND}
+        end
+    end
+    if ns.class == "ROGUE" and knows(POISONS) then
+        icon, word = C_Spell.GetSpellTexture(POISONS), "Poison"
+        put(POISON_ITEMS)
+    elseif ns.class == "WARRIOR" then -- only with a stone in the bags
+        word = "Weapon"
+        put(STONES[select(7, C_Item.GetItemInfoInstant(weapon))] or {})
+    elseif ns.class == "SHAMAN" then
+        for _, spell in ipairs(ENCHANTS) do
+            if knows(spell) then
+                icon, word, act = C_Spell.GetSpellTexture(spell), "Weapon", {type = "spell", spell = C_Spell.GetSpellName(spell)}
+            end
+        end
+    end
+    if not icon then
+        return
+    end
+    for _, one in ipairs(C_Item.GetWeaponEnchantInfo(Enum.WeaponSlot.MainHand)) do
+        if readable(one.hasEnchant) ~= false then
+            return
+        end
+    end
+    list[#list + 1] = {icon = icon, word = word, tip = "Nothing on your main hand", act = act}
+end
+
+-- [1] = bag, [2] = slot of the best food your pet eats.
+local function petFood()
+    local best, bag, slot, icon
+    for one = 0, NUM_BAG_SLOTS do
+        for place = 1, C_Container.GetContainerNumSlots(one) do
+            local item = C_Container.GetContainerItemInfo(one, place)
+            if item and not item.isLocked and C_PetInfo.CanPetEatItem(item.itemID) then
+                local level = select(4, C_Item.GetItemInfo(item.itemID)) or 0
+                if not best or level > best then
+                    best, bag, slot, icon = level, one, place, item.iconFileID
+                end
+            end
+        end
+    end
+    return bag, slot, icon
+end
+
+local function addPet(list)
+    if ns.class ~= "HUNTER" or not readable(UnitExists("pet")) or readable(UnitIsDead("pet")) or not knows(FEED) then
+        return
+    end
+    local mood = readable((C_PetInfo.GetPetHappiness()))
+    local effect = C_Spell.GetSpellName(FED)
+    if not mood or mood > 2 or effect and C_UnitAuras.GetAuraDataBySpellName("pet", effect, "HELPFUL") then
+        return
+    end
+    local bag, slot, icon = petFood()
+    list[#list + 1] = {icon = icon or C_Spell.GetSpellTexture(FEED), word = bag and "Feed" or "No food", tip = mood == 1 and "Your pet is unhappy" or "Your pet is only content",
+        act = bag and {type = "spell", spell = C_Spell.GetSpellName(FEED), ["target-bag"] = bag, ["target-slot"] = slot} or nil}
+end
+
+-- The best to eat and to drink you may use, by the first number in the text of its spell, and of the same the cheaper one: what a
+-- mage made costs nothing. Food that does something else has other spells and is never taken.
+local FOOD, DRINK, THIRSTY, FEW = {433, 1248382}, {430}, 40, 5
+local function named(spells)
+    local names = {}
+    for _, spell in ipairs(spells) do
+        names[C_Spell.GetSpellName(spell) or ""] = true
+    end
+    names[""] = nil
+    return names
+end
+
+local function meal(spells)
+    local names, best, cheap, item, icon, count = named(spells), 0, 0, nil, nil, 0
+    for bag = 0, NUM_BAG_SLOTS do
+        for slot = 1, C_Container.GetContainerNumSlots(bag) do
+            local one = C_Container.GetContainerItemInfo(bag, slot)
+            local name, spell
+            if one then
+                name, spell = C_Item.GetItemSpell(one.itemID)
+            end
+            if name and names[name] then
+                local level, _, _, _, _, _, price = select(5, C_Item.GetItemInfo(one.itemID))
+                if (level or 0) <= UnitLevel("player") then
+                    local text = readable(C_Spell.GetSpellDescription(spell)) or ""
+                    local worth = tonumber((text:gsub("(%d)[,.](%d%d%d)", "%1%2"):match("%d+"))) or 0
+                    count = count + one.stackCount
+                    if not item or worth > best or worth == best and (price or 0) < cheap then
+                        best, cheap, item, icon = worth, price or 0, one.itemID, one.iconFileID
+                    end
+                end
+            end
+        end
+    end
+    return item, icon, count
+end
+
+local function usesMana()
+    return (readable(UnitPowerMax("player", Enum.PowerType.Mana)) or 0) > 0
+end
+
+local function isAt(spells)
+    for name in pairs(named(spells)) do
+        if C_UnitAuras.GetAuraDataBySpellName("player", name, "HELPFUL") then
+            return true
+        end
+    end
+    return false
+end
+
+-- Whether mana is below this many percent. If the game keeps it to itself, it counts as low.
+local function isThirsty(percent)
+    local now, most = readable(UnitPower("player", Enum.PowerType.Mana)), UnitPowerMax("player", Enum.PowerType.Mana)
+    return usesMana() and (not now or now / most * 100 < percent) and not isAt(DRINK)
+end
+
+-- Your health is always secret, so only mana can remind you, and the key eats without asking whether you are hurt.
+local function addDrink(list)
+    if readable(UnitPower("player", Enum.PowerType.Mana)) and isThirsty(THIRSTY) then
+        local item, icon = meal(DRINK)
+        if item then
+            list[#list + 1] = {icon = icon, word = "Drink", tip = "Your mana is low", act = {type = "macro", macrotext = "/use item:" .. item}}
+        end
+    end
+end
+
+local function addSupplies(list)
+    for _, one in ipairs({{FOOD, true, "Food runs low"}, {DRINK, usesMana() and ns.class ~= "MAGE", "Water runs low"}}) do
+        local _, icon, count = meal(one[1])
+        if one[2] and count < FEW then
+            list[#list + 1] = {icon = icon or C_Spell.GetSpellTexture(one[1][1]), word = tostring(count), tip = one[3]}
+        end
+    end
+end
+
+-- The key for it. What it does is chosen at the moment it is pressed.
+local function newKey()
+    local key = CreateFrame("Button", "SlideUIEat", UIParent, "SecureActionButtonTemplate")
+    key:RegisterForClicks("AnyUp")
+    key:SetAttribute("useOnKeyDown", false)
+    key:SetAttribute("type", "macro")
+    key:SetScript("PreClick", function()
+        if not InCombatLockdown() then
+            local lines = {}
+            for _, one in ipairs({{FOOD, not isAt(FOOD)}, {DRINK, isThirsty(100)}}) do
+                local item = one[2] and meal(one[1])
+                lines[#lines + 1] = item and "/use item:" .. item or nil
+            end
+            key:SetAttribute("macrotext", table.concat(lines, "\n"))
+        end
+    end)
+    key:SetScript("PostClick", function()
+        if not InCombatLockdown() then
+            key:SetAttribute("macrotext", "")
+        end
+    end)
+end
+
+local function addAmmo(list)
+    if ns.class ~= "HUNTER" or not UnitUsesAmmo("player") then
+        return
+    end
+    local item = GetInventoryItemID("player", AMMO)
+    local count = item and C_Item.GetItemCount(item) or 0
+    if count < ns.saved.needsArrows then
+        list[#list + 1] = {icon = item and C_Item.GetItemIconByID(item) or C_Spell.GetSpellTexture(75), word = tostring(count), tip = "Ammunition runs low"}
+    end
+end
+
+local function addReagents(list)
+    for _, need in ipairs(REAGENTS[ns.class] or {}) do
+        local items, spell, least = unpack(need)
+        local count = 0
+        for _, item in ipairs(items) do
+            count = count + C_Item.GetItemCount(item)
+        end
+        if count < least and knows(spell) then
+            list[#list + 1] = {icon = C_Item.GetItemIconByID(items[1]), word = tostring(count), tip = "For " .. (C_Spell.GetSpellName(spell) or "")}
+        end
+    end
+end
+
+local function addGear(list)
+    local worst, slot = 100, nil
+    for one = INVSLOT_FIRST_EQUIPPED, INVSLOT_LAST_EQUIPPED do
+        local now, most = GetInventoryItemDurability(one)
+        if now and most and most > 0 and now / most * 100 < worst then
+            worst, slot = now / most * 100, one
+        end
+    end
+    if slot and worst < ns.saved.needsWear then
+        list[#list + 1] = {icon = GetInventoryItemTexture("player", slot), word = ("%d%%"):format(worst), tip = "Repair your gear"}
+    end
+end
+
+-- Full bags: what is worth the least at a merchant. Quest items and what you eat are left alone.
+local function addBags(list)
+    if C_Container.CalculateTotalNumberOfFreeBagSlots() > 0 then
+        return
+    end
+    local worth, found
+    for bag = 0, NUM_BAG_SLOTS do
+        for slot = 1, C_Container.GetContainerNumSlots(bag) do
+            local item = C_Container.GetContainerItemInfo(bag, slot)
+            local price, class = nil, nil
+            if item then
+                price, class = select(11, C_Item.GetItemInfo(item.itemID))
+            end
+            if price and price > 0 and item.quality <= 1 and class ~= Enum.ItemClass.Questitem and class ~= Enum.ItemClass.Consumable then
+                local value = price * item.stackCount
+                if not worth or value < worth then
+                    worth, found = value, item
+                end
+            end
+        end
+    end
+    list[#list + 1] = {icon = found and found.iconFileID or 133633, word = "Bags full", tip = found and "Worth the least: " .. found.itemName .. ", " .. GetMoneyString(worth) or "No free slot"}
+end
+
+local SAMPLES = {{icon = 135932, word = "Buff"}, {icon = 132165, word = "Feed"}, {icon = 132382, word = "120"}, {icon = 132341, word = "18%"}}
+
+local function wanted()
+    if ns.isSample("needs") then
+        return ns.isBattleSample() and not ns.isUnlocked() and {} or SAMPLES
+    end
+    local list = {}
+    if select(2, IsInInstance()) == "pvp" and ns.readable(C_PvP.GetActiveMatchState()) == Enum.PvPMatchState.Engaged then
+        return list -- the bases and the flags are there now
+    end
+    if UnitIsDeadOrGhost("player") or UnitOnTaxi("player") or UnitInVehicle("player") then
+        return list
+    end
+    local saved, town, riding = ns.saved, IsResting(), IsMounted()
+    if not town and not riding then
+        if saved.needsBuffs then
+            addBuffs(list)
+            addWeapon(list)
+        end
+        if saved.needsPet then
+            addPet(list)
+        end
+        if saved.needsFood then
+            addDrink(list)
+        end
+    end
+    if saved.needsFood and town then
+        addSupplies(list)
+    end
+    if saved.needsAmmo then
+        addAmmo(list)
+    end
+    if saved.needsReagents and town then -- only where somebody sells them
+        addReagents(list)
+    end
+    if saved.needsGear then
+        addGear(list)
+    end
+    if saved.needsBags then
+        addBags(list)
+    end
+    return list
+end
+
+local ACTS = {"type", "macrotext", "spell", "item", "unit", "target-bag", "target-slot"}
+local function clear()
+    for _, button in ipairs(buttons) do
+        button:Hide()
+    end
+end
+
+local function update()
+    if InCombatLockdown() then
+        return
+    end
+    local list = wanted()
+    local count = math.min(#list, MOST)
+    for i, button in ipairs(buttons) do
+        local one = list[i]
+        if one then
+            button.icon.art:SetTexture(one.icon)
+            button.word:SetText(one.word)
+            button.tip, button.does = one.tip, one.act ~= nil
+            for _, name in ipairs(ACTS) do
+                button:SetAttribute(name, one.act and one.act[name] or nil)
+            end
+            button:SetPoint("TOPLEFT", (MOST - count) * (SIZE + GAP) / 2 + (i - 1) * (SIZE + GAP), 0)
+        end
+        button:SetShown(one ~= nil)
+        button:EnableMouse(not ns.isSample("needs"))
+    end
+end
+
+local function newButton()
+    local button = CreateFrame("Button", nil, anchor.body, "SecureActionButtonTemplate")
+    button:SetSize(SIZE, SIZE)
+    button:RegisterForClicks("LeftButtonDown", "LeftButtonUp")
+    button.icon = ns.flatIcon(button, SIZE)
+    button.icon:SetAllPoints()
+    button.icon.cooldown:Hide()
+    button.word = ns.text(button, 12, "text", "OUTLINE")
+    button.word:SetPoint("TOP", button, "BOTTOM", 0, -3)
+    button:SetScript("OnEnter", function()
+        GameTooltip:SetOwner(button, "ANCHOR_TOP", 0, 6)
+        GameTooltip:AddLine(button.tip or "", 1, 1, 1)
+        if button.does then
+            GameTooltip:AddLine("Click")
+        end
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", GameTooltip_Hide)
+    button:Hide()
+    return button
+end
+
+ns.module({key = "needs", name = "Before the next fight", text = "Reminds you of missing buffs, a hungry pet, low supplies and broken gear.", start = function()
+    anchor = ns.anchor("needs", "Before the next fight", 0, 270, MOST * (SIZE + GAP) - GAP, SIZE + 18)
+    anchor.place()
+    anchor.fit()
+    for i = 1, MOST do
+        buttons[i] = newButton()
+    end
+    newKey()
+    local events = CreateFrame("Frame")
+    events:RegisterEvent("PLAYER_REGEN_DISABLED") -- the last moment they can be hidden
+    events:RegisterEvent("PLAYER_REGEN_ENABLED")
+    events:SetScript("OnEvent", function(_, event)
+        if event == "PLAYER_REGEN_DISABLED" then
+            clear()
+        else
+            update()
+        end
+    end)
+    C_Timer.NewTicker(1, update)
+    ns.frameGroups.needs = {update = update}
+end, page = function(on)
+    local kit = ns.kit
+    local hunter = ns.class == "HUNTER"
+    local list = {{"needsBuffs", "auras", "Buffs", "Also poisons and weapon enchants. Not in cities and inns."},
+        {"needsReagents", "vendor", "Reagents", "In cities and inns, where you can buy them."}, {"needsGear", "gear", "Damaged gear"},
+        {"needsBags", "bags", "Full bags", "Also shows your least valuable item."},
+        {"needsFood", "needs", "Food and water", "Low mana after a fight. In cities and inns when you carry less than 5."}}
+    if hunter then
+        list[#list + 1] = {"needsPet", "pet", "Unhappy pet", "Click the reminder to feed it."}
+        list[#list + 1] = {"needsAmmo", "enemies", "Ammunition"}
+    end
+    kit.tiles(on, list)
+    kit.tell(on, "Set the key Eat and drink in the game's keybindings to use the best you carry.", true)
+    if hunter then
+        kit.slider(on, "needsArrows", "Ammunition below", 50, 1000, 50, function(value) return tostring(value) end)
+    end
+    kit.slider(on, "needsWear", "Durability below", 5, 60, 5, function(value) return value .. "%" end)
+end})
