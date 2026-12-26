@@ -69,11 +69,20 @@ Orange stays the enemy, gold stays "low" and "help". Neither is ever decoration.
 
 ## Type
 
-- **Archivo, expanded, 800** (`archivo-expanded.woff2`, free licence): the name, and the big headings of the website. Nothing else.
+- **Archivo, expanded, 800** (`archivo-expanded.woff2`, free licence): the name, and on the website the first heading and the names of the apps. Nothing else.
 - **Manrope**: everything else.
 
 ## How it feels
 
 Flat, dark, calm, much space; and then one thing painted by hand. That contrast is the look. So the stroke or the big sign shows **once per view**: under the main heading, behind the page you are on, in the window of the first start. Never as a pattern, never on every button, and never on what is on the screen in a fight: there it stays as flat and quiet as it is.
+
+### The website
+
+The addon and the apps are dark, the website is paper: `#f3f4f4` with ink `#0e0f13`, and the game lies on it from edge to edge. The page cuts into the one empty corner of the screen and says there what this is.
+
+- It shows the real thing: the running game, cut-outs of it, the window as it comes up. No made-up controls to play with, no drawings of features.
+- No cards, no rows of three, no icon before every line, no small pictures as decoration. A list is a list.
+- Sentences say what it does. No slogans, no underlined word in a heading, one blue button on the whole page.
+- The big pull of the brush behind the window of the first login is the one painted thing.
 
 The sign takes up the idea of a painted blue slide in front of triangles. It is drawn from scratch: no covers, no lettering and no names of others anywhere near it.

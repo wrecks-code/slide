@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Slide: an interface for World of Warcraft, made for arenas first</title>
-<meta name="description" content="Slide UI makes every World of Warcraft arena readable at a glance. Free and open source, in beta for Retail and WoW Forever. Look around in a real arena and see what every part does.">
-<meta name="theme-color" content="#0e0f13">
+<title>Slide UI, a World of Warcraft interface built for arenas</title>
+<meta name="description" content="One addon for frames, nameplates, action bars, bags, map and alerts in World of Warcraft. Free and open source, in beta for Retail and WoW Forever.">
+<meta name="theme-color" content="#f3f4f4">
 <link rel="canonical" href="https://wrecks-code.github.io/slide/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Slide">
 <meta property="og:url" content="https://wrecks-code.github.io/slide/">
 <meta property="og:title" content="Slide UI for World of Warcraft">
-<meta property="og:description" content="Every arena readable at a glance. Free and open source, in beta for Retail and WoW Forever.">
+<meta property="og:description" content="A World of Warcraft interface built for arenas. One addon, free and open source, in beta for Retail and WoW Forever.">
 <meta property="og:image" content="https://wrecks-code.github.io/slide/img/card.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Slide UI: a blue slide painted in front of a white triangle, over an arena fight">
+<meta property="og:image:alt" content="An arena fight with Slide UI, and in the corner its name">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/app.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/touch.png">
@@ -26,38 +26,26 @@
 <script src="script.js" defer></script>
 </head>
 <body>
-<svg hidden>
-  <symbol id="i-ui" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 10h6v9M14 14h7"/></symbol>
-  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.600-5.900M4 3v5h5M10.500 9l4.500 3-4.500 3z"/></symbol>
-  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M8 3h8v18H8zM11 18h2M4.500 8.500v5M19.500 8.500v5"/></symbol>
-  <symbol id="i-get" viewBox="0 0 24 24"><path d="M12 4v11M7 10.500l5 5 5-5M4 20h16"/></symbol>
-  <symbol id="i-github" viewBox="0 0 16 16"><path d="M8 0C3.580 0 0 3.580 0 8c0 3.540 2.290 6.530 5.470 7.590.4.070.550-.170.550-.380 0-.190-.010-.820-.010-1.490-2.010.370-2.530-.490-2.690-.940-.090-.230-.480-.940-.820-1.130-.280-.150-.680-.520-.010-.530.630-.010 1.080.580 1.230.820.720 1.210 1.870.870 2.330.660.070-.520.280-.870.510-1.070-1.780-.2-3.640-.890-3.640-3.950 0-.870.310-1.590.820-2.150-.080-.2-.360-1.020.080-2.120 0 0 .670-.210 2.200.820.640-.180 1.320-.270 2-.270s1.360.090 2 .270c1.530-1.040 2.200-.820 2.200-.820.440 1.100.160 1.920.080 2.120.510.560.820 1.270.820 2.150 0 3.070-1.870 3.750-3.650 3.950.290.250.540.730.540 1.480 0 1.070-.010 1.930-.010 2.200 0 .210.150.460.550.380A8.010 8.010 0 0 0 16 8c0-4.420-3.580-8-8-8z"/></symbol>
-</svg>
-<header class="bar">
-  <div class="wrap">
-    <a class="bar__home" href="#top" aria-label="Slide, to the top"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M35.29 7.21L35.22 7.11L35.10 7.02L34.96 6.98L34.84 6.98L34.70 7.02L34.58 7.11L34.49 7.23L34.46 7.35L34.49 9.06L34.57 11.36L34.69 13.65L34.80 15.35L34.94 17.04L35.10 18.73L35.35 20.96L35.58 22.61L35.83 24.27L36.11 25.91L36.65 28.60L37.14 30.75L37.55 32.33L37.84 33.38L38.48 35.47L38.99 37.01L39.36 38.04L40.14 40.07L40.77 41.56L41.21 42.55L42.15 44.50L43.17 46.43L44.25 48.32L45.42 50.17L46.66 51.97L47.99 53.74L49.03 55.04L52.39 58.91L52.52 58.98L52.68 59.00L59.67 59.00L60.05 58.97L60.46 58.90L60.71 58.82L61.09 58.66L61.42 58.47L61.62 58.32L61.90 58.08L62.08 57.89L62.31 57.60L62.44 57.38L62.60 57.04L62.69 56.81L62.79 56.45L62.83 56.20L62.86 55.82L62.85 55.57L62.80 55.20L62.74 54.95L62.62 54.60L62.52 54.37zM1.58 54.19L1.40 54.56L1.26 54.95L1.17 55.36L1.15 55.61L1.15 56.03L1.21 56.45L1.31 56.81L1.46 57.20L1.67 57.56L1.82 57.77L2.10 58.08L2.41 58.35L2.72 58.56L3.10 58.75L3.49 58.88L3.90 58.97L4.35 59.00L29.41 59.00L29.53 58.98L29.64 58.94L29.73 58.87L29.81 58.77L29.85 58.66L29.86 58.55L29.82 58.35L28.77 56.52L27.76 54.64L26.81 52.75L26.21 51.48L25.64 50.21L25.09 48.93L24.31 47.00L23.58 45.07L22.91 43.13L22.28 41.19L21.71 39.25L21.18 37.30L20.70 35.34L20.25 33.37L19.73 30.77L19.28 28.17L18.91 25.74L18.83 25.55L18.69 25.44L18.53 25.38L18.35 25.40L18.20 25.47L18.08 25.61z"/><path class="lane" d="M19.46 4.06L19.41 4.20L19.39 4.32L19.34 6.00L19.37 8.05L19.43 10.37L19.59 14.77L19.68 16.60L19.77 17.91L19.94 19.20L20.52 22.58L20.93 25.73L21.30 28.09L21.63 29.93L22.07 32.03L22.87 35.43L23.55 38.05L25.15 43.55L25.66 45.12L26.06 46.15L26.52 47.17L27.01 48.16L28.06 50.18L30.00 54.19L30.56 55.29L30.71 55.44L30.80 55.48L30.94 55.52L30.98 55.55L31.62 56.61L32.18 57.45L33.07 58.71L33.11 58.74L33.17 58.75L33.24 58.70L33.25 58.62L32.79 57.70L32.80 57.63L32.85 57.58L32.92 57.58L32.96 57.62L34.30 59.45L35.71 61.27L36.06 61.83L36.71 63.00L37.01 63.48L37.07 63.52L37.14 63.50L37.18 63.45L37.18 63.38L36.93 62.83L36.36 61.41L36.14 60.96L35.89 60.56L35.88 60.50L35.90 60.45L35.98 60.41L36.06 60.44L36.63 61.19L36.69 61.21L36.75 61.19L36.78 61.14L36.78 61.07L35.43 58.65L34.83 57.52L34.17 56.07L34.17 55.99L34.23 55.94L34.28 55.94L34.33 55.97L35.61 57.57L35.69 57.61L35.77 57.57L35.79 57.49L35.56 57.05L35.55 57.00L35.57 56.95L35.62 56.92L35.68 56.92L35.73 56.95L36.38 57.98L37.08 59.19L37.47 59.76L37.70 60.04L38.05 60.42L39.46 61.78L39.90 62.32L40.46 63.14L40.51 63.17L40.57 63.17L40.63 63.11L40.63 63.03L40.26 62.26L39.99 61.80L39.58 61.24L38.47 59.90L38.17 59.48L37.99 59.18L37.75 58.72L37.03 57.14L36.86 56.84L36.31 55.97L36.30 55.91L36.32 55.85L36.39 55.81L36.46 55.84L37.00 56.43L37.05 56.45L37.11 56.45L37.17 56.39L37.17 56.33L37.13 56.23L37.15 56.16L37.21 56.12L37.29 56.15L38.21 57.37L39.36 58.82L39.87 59.53L39.93 59.57L40.00 59.56L40.04 59.51L40.05 59.44L39.83 59.01L39.49 58.38L38.83 57.28L38.82 57.22L38.86 57.16L38.92 57.14L38.98 57.16L39.95 58.38L41.11 59.96L41.19 60.04L41.27 60.03L41.32 59.97L41.32 59.91L40.49 58.35L40.19 57.83L39.02 55.93L38.38 54.76L38.37 54.70L38.39 54.64L38.45 54.60L38.52 54.62L39.04 55.30L39.43 55.74L39.51 55.76L39.57 55.72L39.60 55.65L39.54 55.54L39.55 55.48L39.60 55.42L39.69 55.43L40.17 55.87L40.94 56.52L41.29 56.85L41.49 57.10L41.76 57.50L42.37 58.66L42.63 59.08L42.83 59.34L43.27 59.82L43.71 60.26L43.78 60.29L43.83 60.27L43.86 60.24L43.88 60.19L43.87 60.14L43.22 59.23L42.96 58.82L42.76 58.36L42.34 57.27L42.06 56.69L41.89 56.43L41.69 56.18L40.91 55.37L40.60 55.01L40.23 54.50L40.06 54.22L40.06 54.16L40.10 54.11L40.17 54.09L40.23 54.12L40.60 54.58L41.02 55.06L42.01 56.07L42.44 56.54L42.52 56.57L42.58 56.54L42.61 56.48L42.60 56.43L42.53 56.31L42.19 55.79L41.16 54.36L40.58 53.41L40.57 53.32L40.65 53.26L40.74 53.29L41.45 54.23L42.43 55.62L42.66 55.90L42.71 55.93L42.76 55.93L42.82 55.87L42.82 55.79L42.53 55.25L42.06 54.28L42.06 54.22L42.09 54.17L42.15 54.15L42.21 54.18L43.22 55.07L43.54 55.40L43.72 55.63L43.97 56.00L44.54 57.06L44.78 57.44L44.98 57.68L45.38 58.08L45.45 58.10L45.52 58.06L45.54 58.00L45.52 57.95L45.12 57.37L44.98 57.10L44.80 56.68L44.42 55.67L44.15 55.14L43.80 54.67L43.01 53.79L42.64 53.33L42.40 52.97L41.50 51.47L41.50 51.38L41.54 51.34L41.59 51.33L41.65 51.35L41.83 51.54L41.90 51.54L41.95 51.50L41.96 51.41L41.78 51.05L41.77 51.00L41.80 50.95L41.88 50.93L41.95 50.96L43.35 52.73L43.81 53.20L44.69 54.00L44.97 54.28L45.31 54.67L45.91 55.40L45.96 55.43L46.02 55.42L46.07 55.38L46.08 55.32L45.73 54.67L45.32 54.02L45.01 53.62L44.27 52.73L43.89 52.22L43.10 50.91L42.39 49.71L42.03 49.02L42.01 48.85L41.96 48.72L41.42 47.65L40.18 45.06L38.99 42.70L38.40 41.40L38.04 40.51L37.66 39.38L36.42 35.27L35.92 33.42L35.23 30.64L34.59 28.32L34.27 26.92L33.98 25.25L33.62 22.86L33.47 21.65L33.40 20.94L33.35 19.95L33.31 17.76L33.27 16.78L32.94 13.11L32.85 11.87L32.77 9.64L32.70 5.64L32.48 2.56L32.45 2.41L32.38 2.27L32.25 2.15L32.10 2.09L31.95 2.07L31.60 2.11L30.61 2.27L30.27 2.30L29.32 2.33L27.64 2.56L27.33 2.59L27.05 2.57L26.63 2.46L25.69 2.02L25.35 1.88L25.02 1.81L24.70 1.82L24.36 1.91L23.99 2.07L23.68 2.26L22.72 2.88L22.35 3.07L22.02 3.19L20.40 3.63L19.75 3.84L19.58 3.93zM31.36 39.64L31.37 39.56L31.43 39.52L31.49 39.52L31.55 39.57L31.88 40.48L32.25 41.35L32.67 42.21L33.64 44.12L34.13 45.19L34.49 46.08L35.23 48.10L35.61 48.99L36.16 50.06L37.25 51.94L37.71 52.77L37.71 52.85L37.67 52.90L37.60 52.91L37.54 52.88L36.62 51.74L36.02 50.96L35.61 50.35L35.34 49.94L35.10 49.52L34.88 49.08L34.68 48.64L34.41 47.97L33.63 45.68L33.38 45.00L32.28 42.36L31.93 41.47L31.63 40.57zM30.85 31.66L30.86 31.59L30.92 31.54L31.00 31.55L31.04 31.61L31.42 33.03L31.80 34.14L32.12 34.95L33.23 37.65L34.23 40.38L35.70 44.17L35.98 45.01L36.67 47.28L37.04 48.40L37.03 48.47L36.97 48.53L36.90 48.52L36.85 48.48L36.59 47.98L36.21 47.17L35.10 44.43L34.41 42.81L33.77 41.17L33.29 39.78L32.58 37.55L31.81 35.34L31.45 34.23L31.15 33.10zM36.66 55.20L36.68 55.28L36.63 55.34L36.57 55.36L36.50 55.33L36.16 54.82L35.92 54.44L35.91 54.37L35.94 54.31L36.02 54.29L36.09 54.33zM28.67 42.27L28.67 42.21L28.70 42.16L28.75 42.14L28.81 42.15L28.85 42.18L28.95 42.39L29.21 42.95L29.43 43.52L30.14 45.68L30.52 46.64L30.99 47.57L32.02 49.38L32.42 50.12L34.09 53.50L34.18 53.70L34.18 53.76L34.13 53.81L34.07 53.82L34.02 53.79L33.75 53.45L33.12 52.59L32.53 51.71L32.20 51.17L31.06 49.15L30.38 47.84L30.05 47.08L29.84 46.48L29.61 45.68L29.07 43.44L28.89 42.85z"/></svg><b>Slide</b></a>
-    <nav aria-label="Page">
-      <a href="#explore" data-near="explore yours"><svg aria-hidden="true"><use href="#i-ui"/></svg><span>Slide UI</span></a>
-      <a href="#replay" data-near="replay"><svg aria-hidden="true"><use href="#i-replay"/></svg><span>Replay</span></a>
-      <a href="#companion" data-near="companion"><svg aria-hidden="true"><use href="#i-phone"/></svg><span>Companion</span></a>
-    </nav>
-    <a href="https://github.com/wrecks-code/slide" class="bar__github"><svg aria-hidden="true"><use href="#i-github"/></svg><span>GitHub</span></a>
-    <a href="#get" class="button bar__get"><svg aria-hidden="true"><use href="#i-get"/></svg><span>Download</span></a>
-  </div>
+<header class="bar" id="top">
+  <a class="bar__home" href="#top" aria-label="Slide, to the top"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M35.29 7.21L35.22 7.11L35.10 7.02L34.96 6.98L34.84 6.98L34.70 7.02L34.58 7.11L34.49 7.23L34.46 7.35L34.49 9.06L34.57 11.36L34.69 13.65L34.80 15.35L34.94 17.04L35.10 18.73L35.35 20.96L35.58 22.61L35.83 24.27L36.11 25.91L36.65 28.60L37.14 30.75L37.55 32.33L37.84 33.38L38.48 35.47L38.99 37.01L39.36 38.04L40.14 40.07L40.77 41.56L41.21 42.55L42.15 44.50L43.17 46.43L44.25 48.32L45.42 50.17L46.66 51.97L47.99 53.74L49.03 55.04L52.39 58.91L52.52 58.98L52.68 59.00L59.67 59.00L60.05 58.97L60.46 58.90L60.71 58.82L61.09 58.66L61.42 58.47L61.62 58.32L61.90 58.08L62.08 57.89L62.31 57.60L62.44 57.38L62.60 57.04L62.69 56.81L62.79 56.45L62.83 56.20L62.86 55.82L62.85 55.57L62.80 55.20L62.74 54.95L62.62 54.60L62.52 54.37zM1.58 54.19L1.40 54.56L1.26 54.95L1.17 55.36L1.15 55.61L1.15 56.03L1.21 56.45L1.31 56.81L1.46 57.20L1.67 57.56L1.82 57.77L2.10 58.08L2.41 58.35L2.72 58.56L3.10 58.75L3.49 58.88L3.90 58.97L4.35 59.00L29.41 59.00L29.53 58.98L29.64 58.94L29.73 58.87L29.81 58.77L29.85 58.66L29.86 58.55L29.82 58.35L28.77 56.52L27.76 54.64L26.81 52.75L26.21 51.48L25.64 50.21L25.09 48.93L24.31 47.00L23.58 45.07L22.91 43.13L22.28 41.19L21.71 39.25L21.18 37.30L20.70 35.34L20.25 33.37L19.73 30.77L19.28 28.17L18.91 25.74L18.83 25.55L18.69 25.44L18.53 25.38L18.35 25.40L18.20 25.47L18.08 25.61z"/><path class="lane" d="M19.46 4.06L19.41 4.20L19.39 4.32L19.34 6.00L19.37 8.05L19.43 10.37L19.59 14.77L19.68 16.60L19.77 17.91L19.94 19.20L20.52 22.58L20.93 25.73L21.30 28.09L21.63 29.93L22.07 32.03L22.87 35.43L23.55 38.05L25.15 43.55L25.66 45.12L26.06 46.15L26.52 47.17L27.01 48.16L28.06 50.18L30.00 54.19L30.56 55.29L30.71 55.44L30.80 55.48L30.94 55.52L30.98 55.55L31.62 56.61L32.18 57.45L33.07 58.71L33.11 58.74L33.17 58.75L33.24 58.70L33.25 58.62L32.79 57.70L32.80 57.63L32.85 57.58L32.92 57.58L32.96 57.62L34.30 59.45L35.71 61.27L36.06 61.83L36.71 63.00L37.01 63.48L37.07 63.52L37.14 63.50L37.18 63.45L37.18 63.38L36.93 62.83L36.36 61.41L36.14 60.96L35.89 60.56L35.88 60.50L35.90 60.45L35.98 60.41L36.06 60.44L36.63 61.19L36.69 61.21L36.75 61.19L36.78 61.14L36.78 61.07L35.43 58.65L34.83 57.52L34.17 56.07L34.17 55.99L34.23 55.94L34.28 55.94L34.33 55.97L35.61 57.57L35.69 57.61L35.77 57.57L35.79 57.49L35.56 57.05L35.55 57.00L35.57 56.95L35.62 56.92L35.68 56.92L35.73 56.95L36.38 57.98L37.08 59.19L37.47 59.76L37.70 60.04L38.05 60.42L39.46 61.78L39.90 62.32L40.46 63.14L40.51 63.17L40.57 63.17L40.63 63.11L40.63 63.03L40.26 62.26L39.99 61.80L39.58 61.24L38.47 59.90L38.17 59.48L37.99 59.18L37.75 58.72L37.03 57.14L36.86 56.84L36.31 55.97L36.30 55.91L36.32 55.85L36.39 55.81L36.46 55.84L37.00 56.43L37.05 56.45L37.11 56.45L37.17 56.39L37.17 56.33L37.13 56.23L37.15 56.16L37.21 56.12L37.29 56.15L38.21 57.37L39.36 58.82L39.87 59.53L39.93 59.57L40.00 59.56L40.04 59.51L40.05 59.44L39.83 59.01L39.49 58.38L38.83 57.28L38.82 57.22L38.86 57.16L38.92 57.14L38.98 57.16L39.95 58.38L41.11 59.96L41.19 60.04L41.27 60.03L41.32 59.97L41.32 59.91L40.49 58.35L40.19 57.83L39.02 55.93L38.38 54.76L38.37 54.70L38.39 54.64L38.45 54.60L38.52 54.62L39.04 55.30L39.43 55.74L39.51 55.76L39.57 55.72L39.60 55.65L39.54 55.54L39.55 55.48L39.60 55.42L39.69 55.43L40.17 55.87L40.94 56.52L41.29 56.85L41.49 57.10L41.76 57.50L42.37 58.66L42.63 59.08L42.83 59.34L43.27 59.82L43.71 60.26L43.78 60.29L43.83 60.27L43.86 60.24L43.88 60.19L43.87 60.14L43.22 59.23L42.96 58.82L42.76 58.36L42.34 57.27L42.06 56.69L41.89 56.43L41.69 56.18L40.91 55.37L40.60 55.01L40.23 54.50L40.06 54.22L40.06 54.16L40.10 54.11L40.17 54.09L40.23 54.12L40.60 54.58L41.02 55.06L42.01 56.07L42.44 56.54L42.52 56.57L42.58 56.54L42.61 56.48L42.60 56.43L42.53 56.31L42.19 55.79L41.16 54.36L40.58 53.41L40.57 53.32L40.65 53.26L40.74 53.29L41.45 54.23L42.43 55.62L42.66 55.90L42.71 55.93L42.76 55.93L42.82 55.87L42.82 55.79L42.53 55.25L42.06 54.28L42.06 54.22L42.09 54.17L42.15 54.15L42.21 54.18L43.22 55.07L43.54 55.40L43.72 55.63L43.97 56.00L44.54 57.06L44.78 57.44L44.98 57.68L45.38 58.08L45.45 58.10L45.52 58.06L45.54 58.00L45.52 57.95L45.12 57.37L44.98 57.10L44.80 56.68L44.42 55.67L44.15 55.14L43.80 54.67L43.01 53.79L42.64 53.33L42.40 52.97L41.50 51.47L41.50 51.38L41.54 51.34L41.59 51.33L41.65 51.35L41.83 51.54L41.90 51.54L41.95 51.50L41.96 51.41L41.78 51.05L41.77 51.00L41.80 50.95L41.88 50.93L41.95 50.96L43.35 52.73L43.81 53.20L44.69 54.00L44.97 54.28L45.31 54.67L45.91 55.40L45.96 55.43L46.02 55.42L46.07 55.38L46.08 55.32L45.73 54.67L45.32 54.02L45.01 53.62L44.27 52.73L43.89 52.22L43.10 50.91L42.39 49.71L42.03 49.02L42.01 48.85L41.96 48.72L41.42 47.65L40.18 45.06L38.99 42.70L38.40 41.40L38.04 40.51L37.66 39.38L36.42 35.27L35.92 33.42L35.23 30.64L34.59 28.32L34.27 26.92L33.98 25.25L33.62 22.86L33.47 21.65L33.40 20.94L33.35 19.95L33.31 17.76L33.27 16.78L32.94 13.11L32.85 11.87L32.77 9.64L32.70 5.64L32.48 2.56L32.45 2.41L32.38 2.27L32.25 2.15L32.10 2.09L31.95 2.07L31.60 2.11L30.61 2.27L30.27 2.30L29.32 2.33L27.64 2.56L27.33 2.59L27.05 2.57L26.63 2.46L25.69 2.02L25.35 1.88L25.02 1.81L24.70 1.82L24.36 1.91L23.99 2.07L23.68 2.26L22.72 2.88L22.35 3.07L22.02 3.19L20.40 3.63L19.75 3.84L19.58 3.93zM31.36 39.64L31.37 39.56L31.43 39.52L31.49 39.52L31.55 39.57L31.88 40.48L32.25 41.35L32.67 42.21L33.64 44.12L34.13 45.19L34.49 46.08L35.23 48.10L35.61 48.99L36.16 50.06L37.25 51.94L37.71 52.77L37.71 52.85L37.67 52.90L37.60 52.91L37.54 52.88L36.62 51.74L36.02 50.96L35.61 50.35L35.34 49.94L35.10 49.52L34.88 49.08L34.68 48.64L34.41 47.97L33.63 45.68L33.38 45.00L32.28 42.36L31.93 41.47L31.63 40.57zM30.85 31.66L30.86 31.59L30.92 31.54L31.00 31.55L31.04 31.61L31.42 33.03L31.80 34.14L32.12 34.95L33.23 37.65L34.23 40.38L35.70 44.17L35.98 45.01L36.67 47.28L37.04 48.40L37.03 48.47L36.97 48.53L36.90 48.52L36.85 48.48L36.59 47.98L36.21 47.17L35.10 44.43L34.41 42.81L33.77 41.17L33.29 39.78L32.58 37.55L31.81 35.34L31.45 34.23L31.15 33.10zM36.66 55.20L36.68 55.28L36.63 55.34L36.57 55.36L36.50 55.33L36.16 54.82L35.92 54.44L35.91 54.37L35.94 54.31L36.02 54.29L36.09 54.33zM28.67 42.27L28.67 42.21L28.70 42.16L28.75 42.14L28.81 42.15L28.85 42.18L28.95 42.39L29.21 42.95L29.43 43.52L30.14 45.68L30.52 46.64L30.99 47.57L32.02 49.38L32.42 50.12L34.09 53.50L34.18 53.70L34.18 53.76L34.13 53.81L34.07 53.82L34.02 53.79L33.75 53.45L33.12 52.59L32.53 51.71L32.20 51.17L31.06 49.15L30.38 47.84L30.05 47.08L29.84 46.48L29.61 45.68L29.07 43.44L28.89 42.85z"/></svg>Slide</a>
+  <nav aria-label="Page">
+    <a href="#explore" data-near="explore yours get">Slide UI</a>
+    <a href="#replay" data-near="replay">Replay</a>
+    <a href="#companion" data-near="companion">Companion</a>
+  </nav>
+  <a class="bar__github" href="https://github.com/wrecks-code/slide">GitHub</a>
 </header>
 
-<main id="top">
-  <section class="hero wrap">
-    <div>
-      <h1>Slide UI makes every World of Warcraft arena readable <span class="mark">at a glance</span></h1>
-      <p>One addon for your frames, nameplates, bars and alerts. Free and open source, for Retail and WoW Forever.</p>
-    </div>
-    <a class="button" href="#get"><svg aria-hidden="true"><use href="#i-get"/></svg>Download the beta</a>
-  </section>
-
-  <section class="show wrap" id="explore" aria-label="A real arena, part by part">
+<main>
+  <section class="show" id="explore" aria-label="Slide UI">
     <div class="screen">
-      <img class="screen__picture" src="img/arena.webp" srcset="img/arena-small.webp 1600w, img/arena.webp 2560w" sizes="(min-width: 1700px) 1480px, 100vw" width="2560" height="1440" alt="A Solo Shuffle round with Slide UI: team on the left, enemies on the right, action bars in the middle">
+      <div class="label">
+        <h1>An interface for World&nbsp;of&nbsp;Warcraft, built for arenas</h1>
+        <p>Slide UI is one addon for your frames, nameplates, action bars, bags, map and alerts. It is free and open source.</p>
+        <a class="button" href="https://github.com/wrecks-code/slide/releases/latest/download/SlideUI.zip">Download Slide UI</a>
+        <p class="label__file"><!-- beta --> Beta, for Retail and WoW Forever. <a href="#get">How to install it</a></p>
+      </div>
+      <img class="screen__picture" src="img/arena.webp" srcset="img/arena-small.webp 1600w, img/arena.webp 2560w" sizes="100vw" width="2560" height="1440" alt="A Solo Shuffle round with Slide UI: team on the left, enemies on the right, action bars in the middle">
       <video class="screen__video" muted loop playsinline preload="none" poster="img/arena-first.webp" width="1920" height="1080" aria-hidden="true"><source src="img/arena.webm" type="video/webm"><source src="img/arena.mp4" type="video/mp4"></video>
       <div class="explore">
         <div class="scene__dim"></div>
@@ -149,86 +137,86 @@
       </div>
     </div>
     <div class="show__foot only-script">
-      <p>Point at anything to see what it does</p>
+      <p>Point at a part of the screen to see what it does.</p>
       <div class="scenes" role="group" aria-label="Scene"><button type="button" aria-pressed="true" data-scene="scene-arena">Arena</button><button type="button" aria-pressed="false" data-scene="scene-world">Open world</button></div>
     </div>
   </section>
 
-  <section class="wrap yours" id="yours">
-    <h2>Make it yours</h2>
-    <p class="lead">It is ready after one click. And every part can be moved, resized or switched off. Try three of them:</p>
-    <div class="tries">
-      <div class="try">
-        <div class="desk__screen" role="img" aria-label="The same action buttons in three different layouts"><i data-block="0" style="--x:397.0;--y:505.5;background-position:1.28% 4.14%"></i><i data-block="0" style="--x:453.6;--y:505.5;background-position:11.58% 4.14%"></i><i data-block="0" style="--x:510.2;--y:505.5;background-position:21.89% 4.14%"></i><i data-block="0" style="--x:566.8;--y:505.5;background-position:32.20% 4.14%"></i><i data-block="0" style="--x:397.0;--y:561.9;background-position:1.28% 35.30%"></i><i data-block="0" style="--x:453.6;--y:561.9;background-position:11.58% 35.30%"></i><i data-block="0" style="--x:510.2;--y:561.9;background-position:21.89% 35.30%"></i><i data-block="0" style="--x:566.8;--y:561.9;background-position:32.20% 35.30%"></i><i data-block="0" style="--x:397.0;--y:618.3;background-position:1.28% 66.46%"></i><i data-block="0" style="--x:453.6;--y:618.3;background-position:11.58% 66.46%"></i><i data-block="0" style="--x:510.2;--y:618.3;background-position:21.89% 66.46%"></i><i data-block="0" style="--x:566.8;--y:618.3;background-position:32.20% 66.46%"></i><i data-block="0" style="--x:397.0;--y:674.7;background-position:1.28% 97.62%"></i><i data-block="0" style="--x:453.6;--y:674.7;background-position:11.58% 97.62%"></i><i data-block="0" style="--x:510.2;--y:674.7;background-position:21.89% 97.62%"></i><i data-block="0" style="--x:566.8;--y:674.7;background-position:32.20% 97.62%"></i><i data-block="1" style="--x:636.5;--y:505.5;background-position:44.90% 4.14%"></i><i data-block="1" style="--x:693.1;--y:505.5;background-position:55.21% 4.14%"></i><i data-block="1" style="--x:749.7;--y:505.5;background-position:65.52% 4.14%"></i><i data-block="1" style="--x:636.5;--y:561.9;background-position:44.90% 35.30%"></i><i data-block="1" style="--x:693.1;--y:561.9;background-position:55.21% 35.30%"></i><i data-block="1" style="--x:749.7;--y:561.9;background-position:65.52% 35.30%"></i><i data-block="1" style="--x:636.5;--y:618.3;background-position:44.90% 66.46%"></i><i data-block="1" style="--x:693.1;--y:618.3;background-position:55.21% 66.46%"></i><i data-block="1" style="--x:749.7;--y:618.3;background-position:65.52% 66.46%"></i><i data-block="1" style="--x:636.5;--y:674.7;background-position:44.90% 97.62%"></i><i data-block="1" style="--x:693.1;--y:674.7;background-position:55.21% 97.62%"></i><i data-block="1" style="--x:749.7;--y:674.7;background-position:65.52% 97.62%"></i><i data-block="2" style="--x:819.5;--y:505.5;background-position:78.23% 4.14%"></i><i data-block="2" style="--x:876.1;--y:505.5;background-position:88.54% 4.14%"></i><i data-block="2" style="--x:932.7;--y:505.5;background-position:98.85% 4.14%"></i><i data-block="2" style="--x:819.5;--y:561.9;background-position:78.23% 35.30%"></i><i data-block="2" style="--x:876.1;--y:561.9;background-position:88.54% 35.30%"></i><i data-block="2" style="--x:932.7;--y:561.9;background-position:98.85% 35.30%"></i><i data-block="2" style="--x:819.5;--y:618.3;background-position:78.23% 66.46%"></i><i data-block="2" style="--x:876.1;--y:618.3;background-position:88.54% 66.46%"></i><i data-block="2" style="--x:932.7;--y:618.3;background-position:98.85% 66.46%"></i><i data-block="2" style="--x:819.5;--y:674.7;background-position:78.23% 97.62%"></i><i data-block="2" style="--x:876.1;--y:674.7;background-position:88.54% 97.62%"></i><i data-block="2" style="--x:932.7;--y:674.7;background-position:98.85% 97.62%"></i></div>
-        <h3>Your bars, in your order</h3>
-        <div class="choice only-script" role="group" aria-label="Layout">
-          <button type="button" aria-pressed="true" data-layout="0">Block</button>
-          <button type="button" aria-pressed="false" data-layout="1">Rows</button>
-          <button type="button" aria-pressed="false" data-layout="2">Apart</button>
-        </div>
-      </div>
-      <div class="try">
-        <div class="spells">
-          <img src="img/proc.webp" width="1280" height="720" loading="lazy" alt="Your character in the arena">
-          <div class="spells__lit" aria-live="polite"><img src="img/icons/34026.webp" width="50" height="50" alt="Kill Command"><img src="img/icons/53351.webp" width="50" height="50" alt="Kill Shot"></div>
-        </div>
-        <h3>Only the procs you want</h3>
-        <div class="toggles only-script" role="group" aria-label="Procs"><button type="button" aria-pressed="true" data-proc="34026" aria-label="Kill Command" title="Kill Command"><img src="img/icons/34026.webp" width="50" height="50" alt=""></button><button type="button" aria-pressed="true" data-proc="53351" aria-label="Kill Shot" title="Kill Shot"><img src="img/icons/53351.webp" width="50" height="50" alt=""></button><button type="button" aria-pressed="false" data-proc="19434" aria-label="Aimed Shot" title="Aimed Shot"><img src="img/icons/19434.webp" width="50" height="50" alt=""></button><button type="button" aria-pressed="false" data-proc="257044" aria-label="Rapid Fire" title="Rapid Fire"><img src="img/icons/257044.webp" width="50" height="50" alt=""></button><button type="button" aria-pressed="false" data-proc="466930" aria-label="Black Arrow" title="Black Arrow"><img src="img/icons/466930.webp" width="50" height="50" alt=""></button><button type="button" aria-pressed="false" data-proc="212431" aria-label="Explosive Shot" title="Explosive Shot"><img src="img/icons/212431.webp" width="50" height="50" alt=""></button></div>
-      </div>
-      <div class="try">
-        <ul class="switches"><li><button type="button" role="switch" aria-checked="true">Crowd control on their healer</button></li><li><button type="button" role="switch" aria-checked="true">You are in danger</button></li><li><button type="button" role="switch" aria-checked="false">A team mate in danger</button></li><li><button type="button" role="switch" aria-checked="false">A cast to interrupt</button></li><li><button type="button" role="switch" aria-checked="false">A strong buff on an enemy</button></li></ul>
-        <h3>As much help as you like</h3>
-        <p>One icon tells you what to press, for these moments or for none.</p>
-      </div>
+  <section class="wrap signs">
+    <div class="signs__head">
+      <h2>Nothing is told by colour alone</h2>
+      <p>What matters in a fight also has a shape. You see it from the corner of your eye, on nameplates and on frames.</p>
     </div>
-    <div class="more">
-      <div><h3>Also in both games</h3><ul><li><img src="img/icons/bags.webp" width="192" height="192" loading="lazy" alt="">Bags, bank and auction house</li><li><img src="img/icons/map.webp" width="192" height="192" loading="lazy" alt="">World map and minimap</li><li><img src="img/icons/macros.webp" width="192" height="192" loading="lazy" alt="">Macro generator</li><li><img src="img/icons/vendor.webp" width="192" height="192" loading="lazy" alt="">Grey items sold, gear repaired</li><li><img src="img/icons/lists.webp" width="192" height="192" loading="lazy" alt="">Spells checked after every patch</li></ul></div>
-      <div><h3>In Retail</h3><ul><li><img src="img/icons/enemies.webp" width="192" height="192" loading="lazy" alt="">Diminishing returns and trinkets</li><li><img src="img/icons/sorting.webp" width="192" height="192" loading="lazy" alt="">Your own order of the team</li><li><img src="img/icons/score.webp" width="192" height="192" loading="lazy" alt="">Battleground bases and flags</li><li><img src="img/icons/builds.webp" width="192" height="192" loading="lazy" alt="">Gear and talents of the best</li><li><img src="img/icons/guard.webp" width="192" height="192" loading="lazy" alt="">Rounds, dampening, Shadow Sight</li></ul></div>
-      <div><h3>In WoW Forever, a first test</h3><ul><li><img src="img/icons/raid.webp" width="192" height="192" loading="lazy" alt="">Raid frames for 40</li><li><img src="img/icons/plates.webp" width="192" height="192" loading="lazy" alt="">Threat on nameplates</li><li><img src="img/icons/learning.webp" width="192" height="192" loading="lazy" alt="">What your trainer teaches next</li><li><img src="img/icons/needs.webp" width="192" height="192" loading="lazy" alt="">Missing buffs before a fight</li><li><img src="img/icons/actionbars.webp" width="192" height="192" loading="lazy" alt="">New ranks go onto your bars</li></ul></div>
+    <ul>
+      <li><img src="img/sign-dying.webp" width="760" height="280" loading="lazy" alt=""><p><b>Almost dead</b>A broken heart, below 20 percent health.</p></li>
+      <li><img src="img/sign-locked.webp" width="760" height="280" loading="lazy" alt=""><p><b>A cast you can't kick</b>Stripes over the whole bar and a lock on the icon.</p></li>
+      <li><img src="img/sign-immune.webp" width="760" height="280" loading="lazy" alt=""><p><b>Immune</b>Your spell with a crossed out shield, for a second.</p></li>
+      <li><img src="img/sign-target.webp" width="760" height="280" loading="lazy" alt=""><p><b>Your target</b>A white line around icon and bar. Your focus has four corners.</p></li>
+    </ul>
+  </section>
+
+  <section class="wrap parts" id="yours">
+    <h2>What is in it</h2>
+    <p class="parts__lead">Every part can be moved, resized and switched off on its own.</p>
+    <dl>
+      <div><dt>Frames</dt><dd>You, target, focus, party and arena enemies, with trinkets, crowd control and diminishing returns.</dd></div>
+      <div><dt>Nameplates</dt><dd>Your debuffs, the cast to kick, and the number your macros use. Totems and a Psyfiend are icons.</dd></div>
+      <div><dt>Alerts</dt><dd>One icon for what to press now, one at a time: crowd control on their healer, or a defensive when you are in danger.</dd></div>
+      <div><dt>Action bars</dt><dd>Three rows of twelve, two rows, blocks for a mouse with twelve buttons, or wherever you drag them.</dd></div>
+      <div><dt>Arena info</dt><dd>Rounds won and lost, dampening, Shadow Sight, and the numbers of each round once it is over.</dd></div>
+      <div><dt>Battlegrounds</dt><dd>Score, bases, flag carriers and both teams, up to 40 against 40.</dd></div>
+      <div><dt>Bags, bank, auction house</dt><dd>In the same look. Grey items are sold and your gear is repaired at every merchant.</dd></div>
+      <div><dt>Map, chat, tooltip, damage meter</dt><dd>They step back during a round and return after it.</dd></div>
+      <div><dt>Macros</dt><dd>Pick a spell and who it is for, then drag the finished macro onto a bar.</dd></div>
+      <div><dt>Only in WoW Forever</dt><dd>Threat, raid frames for 40, missing buffs and food before a fight, and what your trainer teaches next. This part is a first test version.</dd></div>
+    </dl>
+  </section>
+
+  <section class="get" id="get">
+    <div class="wrap">
+      <div class="get__text">
+        <h2>How to install it</h2>
+        <ol>
+          <li>Unzip <a href="https://github.com/wrecks-code/slide/releases/latest/download/SlideUI.zip">SlideUI.zip</a> into <code>World of Warcraft/<wbr>_retail_/<wbr>Interface/<wbr>AddOns</code>. For WoW Forever the folder is <code>_forever_</code>.</li>
+          <li>Log in. This window comes up and asks how your bars stand, when the interface fades and how many alerts you get. Something is always chosen already.</li>
+          <li>Press the button. Your other addons are switched off, and <code>/slide test off</code> brings them back.</li>
+        </ol>
+        <p>Something is wrong? <a href="https://github.com/wrecks-code/slide/issues">Tell us on GitHub</a>.<!-- former --></p>
+      </div>
+      <div class="get__picture">
+        <img class="get__paint" src="img/slide.webp" width="1600" height="1531" loading="lazy" alt="">
+        <img class="get__window" src="img/setup.webp" width="1536" height="1963" loading="lazy" alt="The window of the first login: how the action bars stand, when the interface fades, how many alerts you get, and one large button, Set up and play">
+      </div>
     </div>
   </section>
 
-  <section class="wrap others" id="others">
-    <span id="kill-window"></span>
-    <article class="other" id="replay">
-      <h2><img src="img/name-replay.svg" width="356" height="68" alt="Slide Replay"></h2>
-      <p class="lead">The app for your PC. It records every arena by itself and shows what to do better next time.</p>
-      <picture>
-        <source media="(max-width: 760px)" srcset="img/replay-small.webp" width="550" height="1000">
-        <img class="replay__picture" src="img/replay.webp" width="1700" height="1063" loading="lazy" alt="Slide Replay with a Solo Shuffle: the arena from above, and beside it what to work on and what to keep doing">
-      </picture>
-      <p class="other__foot">For Retail on Linux. Videos and notes stay on your PC. <a href="https://github.com/wrecks-code/slide/releases/latest/download/Slide-Replay-x86_64.AppImage">Download it</a> and see <a href="https://github.com/wrecks-code/slide/tree/main/replay#install">how it starts</a></p>
-    </article>
-    <article class="other" id="companion">
-      <h2><img src="img/name-companion.svg" width="459" height="68" alt="Slide Companion"></h2>
-      <p class="lead">The app for your phone. It rings when a queue is ready and counts the seconds left.</p>
-      <img class="companion__picture" src="img/companion.webp" width="880" height="1220" loading="lazy" alt="Slide Companion on a phone: Solo Shuffle popped, with the seconds left to accept">
-      <p class="other__foot">For Android and iPhone, together with Slide Replay. <a href="https://github.com/wrecks-code/slide/tree/main/replay#slide-companion-on-your-phone">How to add a phone</a></p>
-    </article>
+  <span id="kill-window"></span>
+  <section class="replay" id="replay">
+    <div class="replay__text">
+      <h2>Slide Replay</h2>
+      <p>Records every arena on your PC by itself, and shows afterwards what decided it: the trinket that came too late, the defensive you died with, the control into immunity. Each one jumps to its moment in the video.</p>
+      <p>Videos, matches and notes never leave your computer. For Retail on Linux.</p>
+      <p><a href="https://github.com/wrecks-code/slide/releases/latest/download/Slide-Replay-x86_64.AppImage">Download Slide Replay</a><br><a href="https://github.com/wrecks-code/slide/tree/main/replay#install">How it starts</a></p>
+    </div>
+    <picture>
+      <source media="(max-width: 760px)" srcset="img/replay-small.webp" width="550" height="1000">
+      <img src="img/replay.webp" width="1700" height="1063" loading="lazy" alt="Slide Replay with a Solo Shuffle: the arena from above, and beside it what to work on and what to keep doing">
+    </picture>
   </section>
 
-  <section class="wrap get" id="get">
+  <section class="wrap companion" id="companion">
+    <img class="companion__phone" src="img/phone.webp" width="623" height="1220" loading="lazy" alt="Slide Companion on a phone: Solo Shuffle popped, with the seconds left to accept">
     <div>
-      <h2>Try the beta</h2>
-      <img class="stroke" src="img/stroke.svg" width="240" height="18" alt="">
-      <p class="lead">Free, for Retail and WoW Forever. If something goes wrong, <a href="https://github.com/wrecks-code/slide/issues">tell us on GitHub</a>.</p>
-      <a class="button" href="https://github.com/wrecks-code/slide/releases/latest/download/SlideUI.zip"><svg aria-hidden="true"><use href="#i-get"/></svg>Download Slide UI</a>
-      <p class="get__file"><!-- beta --></p>
-      <ol>
-        <li><h3>Unzip it into your addons</h3><p><code>World of Warcraft/<wbr>_retail_/<wbr>Interface/<wbr>AddOns</code>, for WoW Forever <code>_forever_</code> in place of <code>_retail_</code>.<!-- former --></p></li>
-        <li><h3>Log in and click once</h3><p>Pick your bars, fading and alerts, or leave them as they are. It sets everything up and switches your other addons off. <code>/slide test off</code> brings them back.</p></li>
-      </ol>
+      <h2>Slide Companion</h2>
+      <p>Your phone rings when a queue pops and counts the seconds you have left to accept. It works on Android and iPhone, together with Slide Replay.</p>
+      <p><a href="https://github.com/wrecks-code/slide/tree/main/replay#slide-companion-on-your-phone">How to add a phone</a></p>
     </div>
-    <img src="img/setup.webp" width="1536" height="1963" loading="lazy" alt="The window of the first login: how the action bars stand, when the interface fades, how many alerts you get, which addons are switched off, and one large button, Set up and play">
   </section>
 </main>
 
-<footer class="wrap foot">
-  <a href="#top"><img src="img/name.svg" width="188" height="68" alt="Slide, back to the top"></a>
-  <div>
-    <p>Made by wrecks-code. Player names in the pictures are made up.</p>
-    <p>World of Warcraft and its artwork belong to Blizzard Entertainment. This is a fan project and not connected with Blizzard.</p>
-  </div>
+<footer class="wrap">
+  <p>Made by wrecks-code. The player names in the pictures are made up.</p>
+  <p>World of Warcraft and its artwork belong to Blizzard Entertainment. This is a fan project and not connected with Blizzard.</p>
 </footer>
 </body>
 </html>

@@ -4,7 +4,8 @@ A new scene is a 2560x1440 picture tools/<key>.png and an entry in SCENES; the b
 import re
 from html import escape
 from pathlib import Path
-from PIL import Image, ImageFilter, ImageStat
+from shutil import copyfile
+from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).parent.parent
 WIDTH, HEIGHT = 2560, 1440
@@ -45,48 +46,11 @@ WORLD = {
     "meter": ((2080, 1150, 2540, 1224), 2.2, (1960, 1060), "below", "Damage meter",
               "The numbers are the game's own, only the look is ours. It steps back after the fight too."),
 }
-BARS = (980, 1138, 1580, 1370) # picture of the buttons, 40 of them in three blocks
-BLOCKS = ((987, 4), (1226.5, 3), (1409.5, 3))
-DESK = (590, 640, 1970, 1416)  # where they can be moved around
-PROC = (960, 575, 1600, 935)   # the character without its procs
-
 # key: (name on the button, what the picture shows, its parts)
 SCENES = {
     "arena": ("Arena", "A Solo Shuffle round with Slide UI: team on the left, enemies on the right, action bars in the middle", ARENA),
     "world": ("Open world", "Fighting a hawkstrider in the open world with Slide UI, while a Solo Shuffle queue runs in the corner", WORLD),
 }
-
-
-def ground(picture, box, from_x):
-    """Covers a part of the picture with the ground beside it, as bright as the ground around it."""
-    left, top, right, bottom = box
-    patch = picture.crop((from_x, top, from_x + right - left, bottom))
-    def rim(of, x, y):
-        return [sum(v) / 4 for v in zip(*(ImageStat.Stat(of.crop((x + a, y + b, x + a + 12, y + b + 12))).mean for a in (0, right - left - 12) for b in (0, bottom - top - 12)))]
-    want, have = rim(picture, left, top), rim(patch, 0, 0)
-    patch = Image.merge("RGB", [band.point(lambda v, add=w - h: int(v + add)) for band, w, h in zip(patch.split(), want, have)])
-    mask = Image.new("L", patch.size, 0)
-    mask.paste(255, (16, 16, right - left - 16, bottom - top - 16))
-    picture.paste(patch, (left, top), mask.filter(ImageFilter.GaussianBlur(6)))
-
-
-def desk(picture):
-    """The buttons, cut out of the picture so that they can move."""
-    left, top, right, bottom = BARS
-    picture.crop(BARS).resize(((right - left) * 2, (bottom - top) * 2), Image.LANCZOS).save(ROOT / "img/buttons.webp", quality=92, method=6)
-    empty = Image.open(ROOT / "tools/ground.png").convert("RGB") # a calmer moment of the same arena
-    for box, from_x in (((945, 1105, 1615, 1405), 270), ((1165, 785, 1395, 940), 1420), ((1215, 1015, 1345, 1145), 1420),
-                        ((560, 655, 800, 765), 810), ((1760, 655, 2000, 765), 1500)):
-        ground(empty, box, from_x)
-    empty.crop(DESK).save(ROOT / "img/desk.webp", quality=80, method=6)
-    empty.crop(PROC).resize((1280, 720), Image.LANCZOS).save(ROOT / "img/proc.webp", quality=84, method=6)
-    buttons = []
-    for block, (start, columns) in enumerate(BLOCKS):
-        for cell in range(columns * 4):
-            x, y = start + cell % columns * 56.6, 1145.5 + cell // columns * 56.4
-            shift = f"{(x - left) / (right - left - 51) * 100:.2f}% {(y - top) / (bottom - top - 51) * 100:.2f}%"
-            buttons.append(f'<i data-block="{block}" style="--x:{x - DESK[0]:.1f};--y:{y - DESK[1]:.1f};background-position:{shift}"></i>')
-    return "".join(buttons)
 
 
 def percent(value, whole):
@@ -117,34 +81,27 @@ def part(picture, scene, key, box, growth, middle, side, name, text):
 
 
 def card(picture):
-    """What a link to the page shows in Discord and the like: the painted sign and the name before the arena."""
+    """What a link to the page shows in Discord and the like: the same as its first view, the arena and the name in the empty corner."""
     from subprocess import run
     from tempfile import TemporaryDirectory
     with TemporaryDirectory() as folder:
         folder = Path(folder)
         picture.resize((1200, 675), Image.LANCZOS).crop((0, 0, 1200, 630)).save(folder / "arena.png")
-        sign = Image.open(ROOT / "img/triangle.webp").convert("RGBA")
-        sign.alpha_composite(Image.open(ROOT / "img/slide.webp").convert("RGBA"))
-        sign.resize((800, 766), Image.LANCZOS).save(folder / "sign.png")
-        name = (ROOT / "img/name.svg").read_text()
-        letters = name[name.rindex("<path"):name.rindex("</svg>")]
+        name = (ROOT / "../brand/name-ui-on-light.svg").read_text()
+        name = name[name.index("<svg"):].replace("<svg", '<svg x="40" y="398"', 1)
+        name = re.sub(r' width="[^"]*"| height="[^"]*"', "", name[:name.index(">")]).replace("<svg", '<svg width="283" height="78"', 1) + name[name.index(">"):]
         (folder / "card.svg").write_text(f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630">
-<image width="1200" height="630" xlink:href="arena.png"/><rect width="1200" height="630" fill="#0e0f13" opacity="0.9"/>
-<image x="52" y="84" width="480" height="460" xlink:href="sign.png"/>
-<g transform="translate(578 174) scale(4.5) translate(-74 -30)">{letters}</g>
-<g font-family="Manrope" fill="#f1f3f7" font-size="34" font-weight="600"><text x="584" y="384">Every arena readable at a glance.</text>
-<text x="584" y="432" fill="#a9afba">For World of Warcraft</text></g></svg>""")
+<image width="1200" height="630" xlink:href="arena.png"/><rect y="370" width="450" height="260" fill="#f3f4f4"/>{name}
+<g font-family="Manrope" fill="#0e0f13" font-size="30" font-weight="600"><text x="46" y="530">An interface for World of</text><text x="46" y="570">Warcraft, built for arenas</text></g></svg>""")
         run(["rsvg-convert", folder / "card.svg", "-o", folder / "card.png"], check=True)
         Image.open(folder / "card.png").convert("RGB").save(ROOT / "img/card.jpg", quality=88)
 
 
 def companion():
-    """The app on the phone, once there is a picture of it: img/companion.webp, drawn by ../replay/tools/phones.py."""
-    file = ROOT / "img/companion.webp"
-    if not file.exists():
-        return ""
-    width, height = Image.open(file).size
-    return f'<img class="companion__picture" src="img/companion.webp" width="{width}" height="{height}" loading="lazy" alt="Slide Companion on a phone: Solo Shuffle popped, with the seconds left to accept">'
+    """The phone alone, out of img/companion.webp, which ../replay/tools/phones.py draws with the rings around it."""
+    phone = Image.open(ROOT / "img/companion.webp").crop((133, 0, 756, 1220))
+    phone.save(ROOT / "img/phone.webp", quality=90, method=6)
+    return f'<img class="companion__phone" src="img/phone.webp" width="{phone.width}" height="{phone.height}" loading="lazy" alt="Slide Companion on a phone: Solo Shuffle popped, with the seconds left to accept">'
 
 
 def sign():
@@ -169,12 +126,14 @@ arena = Image.open(ROOT / "tools/arena.png").convert("RGB")
 arena.save(ROOT / "img/arena.webp", quality=82, method=6)
 arena.resize((1600, 900), Image.LANCZOS).save(ROOT / "img/arena-small.webp", quality=82, method=6)
 card(arena)
+for name in ("dying", "locked", "immune", "target"):
+    copyfile(ROOT / f"../ui/docs/sign-{name}.webp", ROOT / f"img/sign-{name}.webp")
 Image.open(ROOT / "img/replay.webp").crop((1150, 59, 1700, 1059)).save(ROOT / "img/replay-small.webp", quality=88, method=6)
 page = (ROOT / "tools/page.html").read_text()
 for mark, text in {
     "scenes": "\n".join(scenes),
     "switch": f'<div class="scenes" role="group" aria-label="Scene">{"".join(buttons)}</div>' if len(buttons) > 1 else "",
-    "buttons": desk(arena), "alt": escape(SCENES["arena"][1]), "companion": companion(), "sign": sign(),
+    "alt": escape(SCENES["arena"][1]), "companion": companion(), "sign": sign(),
 }.items():
     page = page.replace(f"<!-- {mark} -->", text)
 (ROOT / "index.html").write_text(page)
