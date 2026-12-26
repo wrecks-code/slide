@@ -476,6 +476,7 @@ def a_test_recording(place):
     place.settings(discord=True)
     place.recorder(refused=True)
     place.start()
+    place.until("what is left from before is done", lambda: b"still being processed" not in place.ask("/api/test", {})[1])
     status, answer = place.ask("/api/test", {})
     place.check("a window that can't be recorded", [status, "could not be recorded" in json.loads(answer)["problem"]], [200, True])
     place.check("stays as the problem", "could not be recorded" in (place.status()["problem"] or ""))

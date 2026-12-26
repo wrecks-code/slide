@@ -22,9 +22,18 @@ for name in ("libEGL.so.1", "libGL.so.1", "libEGL_mesa.so.0", "libgbm.so.1", "li
     ctypes.CDLL(name)
 P
 # Nothing that is in it may come from the system: another version there would not fit.
-missing=$(find "$app/lib" "$app/programs" -type f \( -name '*.so*' -o -path '*/programs/*' \) | while read -r file; do
-    "$app/lib/ld-linux-x86-64.so.2" --library-path "$app/lib" --list "$file" 2> /dev/null | awk -v app="$app/" '$2 == "=>" && index($3, app) != 1 {print $1}'
-done | sort -u)
+missing=$(python3 - "$app" <<'P'
+import subprocess, sys
+from pathlib import Path
+app = Path(sys.argv[1]); lost = set(); looked = 0
+for file in [*(app / "lib").rglob("*.so*"), *(app / "programs").iterdir()]:
+    if file.is_file() and not file.is_symlink():
+        said = subprocess.run([app / "lib/ld-linux-x86-64.so.2", "--library-path", app / "lib", "--list", file], capture_output=True, text=True).stdout
+        looked += "=>" in said
+        lost |= {line.split()[0] for line in said.splitlines() if "=>" in line and not line.split("=>")[1].strip().startswith(f"{app}/")}
+print(*sorted(lost) if looked > 100 else ["everything, nothing could be looked at"])
+P
+)
 [ -z "$missing" ] || { echo "Not in it:" $missing; exit 1; }
 python3 "$here/test_recorder.py" > "$app/result" 2>&1 || { grep -A 12 FAIL "$app/result"; exit 1; }
 echo "$(grep -c ^ok "$app/result") checks of the recorder passed"

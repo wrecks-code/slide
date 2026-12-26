@@ -3349,10 +3349,13 @@ class Browser(BaseHTTPRequestHandler):
             self.reply(200, found if packed else gzip.decompress(found), packed=packed)
         elif path == "/api/status":
             match = self.recorder.match if self.recorder.capture else None
-            files = list(MATCHES.glob("*.json"))
+            changed = []
+            for file in MATCHES.glob("*.json"):
+                with suppress(FileNotFoundError): # a damaged one is put aside
+                    changed.append(file.stat().st_mtime_ns)
             self.reply(200, json.dumps({
                 "recording": ARENAS.get(match.zone) if match else None, "waiting": bool(self.recorder.early), "saving": self.recorder.saving, "addon": addon_ready(), "full": disk_full(), "problem": self.recorder.problem(), "wow": LOGS.parent.is_dir(),
-                "version": f"{len(files)}-{max((p.stat().st_mtime_ns for p in files), default=0)}",
+                "version": f"{len(changed)}-{max(changed, default=0)}",
             }).encode())
         elif re.fullmatch(r"/(?:icon|name|sign|stroke)\.svg|/manrope\.woff2|/maps/\d+\.(?:webp|sight)|/spells\.json|/procs\.json|/rules\.js|/ranks/\d\.jpg|/talents/\w+-\w+\.webp|/art/\d+\.jpg|/crests/[\w-]+\.webp|/icons/(?:i?\d+|race_[a-z]+_[a-z]+|spec_\d+)\.jpg", path):
             file = (DATA if path.startswith(("/icons/", "/art/", "/crests/")) else APP) / path[1:]
