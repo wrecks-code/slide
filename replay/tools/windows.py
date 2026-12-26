@@ -96,9 +96,10 @@ def gather(work, app, version):
     shutil.copy(app / "python/LICENSE.txt", licenses / "Python.txt")
     for name in ("cryptography", "cffi", "pycparser", "segno"):
         unpack(load(name, parts), packages)
+        (licenses / name).mkdir()
         for text in packages.glob(f"{name}-*.dist-info/**/LICENSE*"):
-            (licenses / name).mkdir(exist_ok=True)
-            shutil.copy(text, licenses / name)
+            if text.is_file():
+                shutil.copy(text, licenses / name)
         shutil.rmtree(next(packages.glob(f"{name}-*.dist-info")))
     # Commands of the packages, nobody calls them here.
     for folder in packages.glob("*.data"):
