@@ -462,7 +462,7 @@ local function startTop()
     update()
 end
 
--- The waiting room: a tick for everybody who has pulled the lever, a dot for who hasn't, and one line in gold for what is
+-- The waiting room: the tick of the won rounds above for everybody who has pulled the lever, a question mark for who hasn't, and one line in gold for what is
 -- missing: your own pull, else mates. The game doesn't say who did, so it was you when the number rises right after your click
 -- on an object.
 local TICK = 20
@@ -478,17 +478,11 @@ local function startReady()
         local place = CreateFrame("Frame", nil, row)
         place:SetSize(TICK, TICK)
         place:SetPoint("LEFT", word, "RIGHT", 8 + (i - 1) * TICK, 0)
-        local tick, dot = outlined(place, "check", TICK, "text"), ns.block(place, "soft", "OVERLAY")
-        dot:SetSize(5, 5)
-        dot:SetPoint("CENTER")
-        local under = ns.block(place, "dark", "ARTWORK")
-        under:SetPoint("TOPLEFT", dot, -1, 1)
-        under:SetPoint("BOTTOMRIGHT", dot, 1, -1)
+        local tick, open = outlined(place, "check", TICK, "us"), ns.openSign(place, 16)
         function place.draw(on)
             place.on = on
             tick(on)
-            dot:SetShown(not on)
-            under:SetShown(not on)
+            open:SetShown(not on)
         end
         places[i] = place
         return place

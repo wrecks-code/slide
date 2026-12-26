@@ -795,6 +795,14 @@ end
 
 -- A round icon to pick, without a box around it: under the mouse it grows and gets a white ring, pressed it gives way. It stands
 -- in a place of its own size, so it grows from its middle.
+-- Somebody who hasn't answered yet, as in the game's own ready check. A cross would say no.
+function ns.openSign(parent, size)
+    local sign = ns.text(parent, size, "gold", "OUTLINE")
+    sign:SetPoint("CENTER")
+    sign:SetText("?")
+    return sign
+end
+
 function ns.pickIcon(button, size)
     local place = CreateFrame("Frame", nil, button)
     place:SetSize(size, size)

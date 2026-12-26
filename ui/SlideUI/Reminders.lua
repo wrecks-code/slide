@@ -1475,6 +1475,7 @@ local function newField(i)
     field.lit:SetPoint("BOTTOMRIGHT", -2, 2)
     field.tick = ns.sign(field, "check", 20)
     field.tick:SetPoint("CENTER")
+    field.open = ns.openSign(field, 16)
     field.healer = ns.healerSign(field, 20)
     field.healer:SetPoint("CENTER")
     waiting.fields[i] = field
@@ -1531,6 +1532,7 @@ local function drawWaiting(queue)
         field.lit:SetShown(is)
         field.tick:SetShown(is)
         field.healer:SetShown(list[i] == "healer")
+        field.open:SetShown(not list[i])
         field:Show()
     end
     for i = shown + 1, #waiting.fields do
