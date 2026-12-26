@@ -80,7 +80,7 @@ is("not on other characters", on["Player-1-B"].Details, true)
 is("its layout is used", active(), "Slide UI")
 is("before those of one character", W.layouts.layouts[2].layoutName .. W.layouts.layouts[3].layoutName, "Slide UIOnly here")
 local bar, chat = unpack(W.layouts.layouts[2].systems)
-is("bar in its place", bar.anchorInfo.relativeTo .. bar.settings[2].value, "MultiBarBottomRight3")
+is("bar in its place", bar.anchorInfo.relativeTo .. bar.anchorInfo.offsetX .. " " .. bar.settings[2].value, "UIParent0 3")
 is("unknown settings stay", bar.settings[3].value, 7)
 is("place without a number", chat.anchorInfo.relativePoint, "BOTTOMLEFT")
 is("no longer the game's place", bar.isInDefaultPosition == false and bar.anchorInfo2 == nil, true)
@@ -100,7 +100,7 @@ click("Choose addons")
 is("again whenever you ask", finds("Set up and play") ~= nil and finds("Zygor") ~= nil, true)
 is("what is off can be chosen too", finds("ArenaCoach") ~= nil, true)
 is("but not what clashes", finds("Details"), nil)
-is("none goes off", finds("nothing goes off") ~= nil, true)
+is("none goes off, so nothing about it", finds("switched off"), nil)
 click("Set up and play")
 SlideUIStage:Hide()
 is("a chosen one comes on", on[me].Zygor, true)
@@ -120,7 +120,7 @@ SlideUIProfiles.ready = nil
 ns.setUp()
 click("Set up and play")
 SlideUIStage:Hide()
-is("the bars it needs", tostring(W.toggles[2]) .. tostring(W.toggles[4]) .. tostring(W.toggles[5]) .. tostring(W.toggles[6]), "truetruefalsetrue")
+is("the bars it needs", tostring(W.toggles[1]) .. tostring(W.toggles[2]) .. tostring(W.toggles[5]) .. tostring(W.toggles[6]), "truetruefalsetrue")
 is("all characters", on["Player-1-C"].Details, nil)
 is("only once in the list", #W.layouts.layouts, 3)
 reloads = 0
@@ -137,7 +137,7 @@ is("one click on every character", finds("Set up and play") ~= nil and active() 
 is("not told before it is true", cards() - seen, 0)
 click("Set up and play")
 SlideUIStage:Hide()
-is("all there before the reload", active() .. tostring(W.toggles[2]) .. tostring(W.toggles[4]) .. reloads, "Slide UItruetrue1")
+is("all there before the reload", active() .. tostring(W.toggles[2]) .. tostring(W.toggles[4]) .. reloads, "Slide UItruefalse1")
 W.layouts.activeLayout = 1
 ns.setUp()
 is("the game was too slow: once more", finds("Almost there") ~= nil and cards() - seen, 0)
@@ -290,10 +290,10 @@ do
         end
         local function ticked()
             local on = {}
-            for place, pick in ipairs(SlideUIStage.choice.picks) do on[#on + 1] = pick.shown and pick.tick.shown and place or nil end
+            for place, tile in ipairs(SlideUIStage.choices[3].tiles) do on[#on + 1] = tile.shown and tile.tick.shown and place or nil end
             return table.concat(on, " ")
         end
-        is("alerts: the important ones are chosen", SlideUIStage.picked, 2)
+        is("alerts: the important ones are chosen", SlideUIStage.picked[3], 2)
         is("alerts: with a tick, and only three to choose from", ticked() == "2" and finds("My own"), nil)
         click("Set up and play")
         is("alerts: untouched, only the important ones", ns.isOn("procs") and kinds(), "setup defend")
@@ -302,7 +302,7 @@ do
         fresh("Player-1-T") login() click("None") click("Set up and play")
         is("alerts: none, no procs either", not ns.isOn("procs") and not ns.isOn("calls") and kinds(), "")
         fresh("Player-1-T") ns.saved.kick = false login()
-        is("alerts: what you set yourself is chosen already", SlideUIStage.picked == 4 and finds("Stays the way you have set it.") ~= nil, true)
+        is("alerts: what you set yourself is chosen already", SlideUIStage.picked[3] == 4 and finds("Stays the way you have set it.") ~= nil, true)
         is("alerts: with a tick, and only there", ticked(), "4")
         click("All") click("My own")
         click("Set up and play")
@@ -316,6 +316,86 @@ do
     fight(true) fight(false)
     is("fresh: set up, no fight brings it back", SlideUIStage.shown, false)
     is("fresh: set up, everything is on", ns.isOn("units") and ns.isOn("actionbars") and not login(), true)
+end
+-- Bars, fading and alerts are chosen in the first window, in pictures that move under the mouse.
+do
+    local function stand(index)
+        local values
+        for _, layout in ipairs(W.layouts.layouts) do
+            if layout.layoutName == "Slide UI" then
+                for _, system in ipairs(layout.systems) do
+                    if system.system == 0 and system.systemIndex == index then
+                        values = {}
+                        for _, setting in ipairs(system.settings) do values[setting.setting] = setting.value end
+                        return values[1] .. "x" .. values[2] / values[1], system.anchorInfo
+                    end
+                end
+            end
+        end
+    end
+    local function toggles() local t = "" for i = 1, 4 do t = t .. (W.toggles[i] and "1" or "0") end return t end
+    local function new(before)
+        SlideUIStage:Hide()
+        SlideUIProfiles.ready, SlideUIProfiles.setUp, SlideUIProfiles.everywhere, SlideUIProfiles.bars, SlideUIProfiles.barsKept, SlideUIProfiles.barsBefore = nil, nil, nil, nil, nil, nil
+        ns.saved.welcomed, ns.saved.modules, ns.saved.fadeWhen, ns.saved.fadeMultiBarLeft = nil, {}, "rest", 0
+        ns.saved.setup, ns.saved.defend, ns.saved.kick, ns.saved.peel, ns.saved.tranq, ns.saved.cleanse = true, true, false, false, false, false
+        W.layouts, W.toggles = {activeLayout = 1, layouts = {}}, before
+        character("Player-1-V")
+        ns.welcome(function() end)
+    end
+    local function chosen(row) for i, tile in ipairs(SlideUIStage.choices[row].tiles) do if tile.shown and tile.tick.shown then return tile.label.text end end end
+    local function again() SlideUIStage:Hide() ns.setUp(true) end
+    local function go() click("Set up and play") SlideUIStage:Hide() end
+    local rows = {}
+    new({true, false, false, false, false, true, false})
+    is("bars: three rows are chosen, and faint out of combat", chosen(1) .. ", " .. chosen(2), "Three rows, Out of combat")
+    go()
+    for i = 1, 3 do local how, at = stand(i) rows[i] = how .. " " .. math.floor(at.offsetY) end
+    is("three rows of twelve, one above the other", table.concat(rows, ", "), "1x12 48, 1x12 86, 1x12 124")
+    is("only what you need is on", toggles(), "1100")
+    is("it knows what stands", ns.barShape(), "three")
+    is("the fifth bar is no longer hidden", ns.saved.fadeMultiBarLeft, 1)
+    again() click("Two rows") go()
+    is("two rows, the third bar goes", ns.barShape() .. toggles(), "two1000")
+    again() click("12-button mouse") go()
+    is("blocks for the mouse, all five bars", ns.barShape() .. toggles() .. stand(1) .. " " .. stand(3), "mouse11112x4 4x3")
+    is("Shift and Ctrl beside it", stand(4), "3x4")
+    for _, system in ipairs(W.layouts.layouts[1].systems) do if system.system == 0 and system.systemIndex == 1 then system.settings[5].value = 10 end end
+    ns.setOn("blocks", true)
+    again()
+    is("moved by hand: that is chosen, as your own", chosen(1), "My own")
+    click("Three rows") go()
+    is("rows switch the blocks off", ns.barShape() .. tostring(ns.isOn("blocks")), "threefalse")
+    again() click("My own") go()
+    is("and your own comes back as it was", ns.barShape() .. tostring(ns.isOn("blocks")) .. W.layouts.layouts[1].systems[1].settings[5].value, "owntrue10")
+    again() go()
+    is("no other choice, nothing changes", ns.barShape() .. tostring(ns.isOn("blocks")), "owntrue")
+    ns.setOn("blocks", false)
+    new({true, true, true, true, false, true, false})
+    go()
+    is("bars you had on stay, beside the rows", toggles() .. stand(4) .. " " .. stand(5), "11113x4 3x4")
+    new({true, false, false, false, false, true, false})
+    click("Never") click("Two rows") if not ns.forever then click("All") end go()
+    is("all three at once", ns.saved.fadeWhen .. ns.barShape() .. tostring(ns.forever or ns.saved.tranq), "nevertwotrue")
+    -- The pictures: still by themselves, moving under the mouse, still again.
+    new({true, false, false, false, false, true, false})
+    for number, row in ipairs(SlideUIStage.choices) do
+        for i, tile in ipairs(row.tiles) do
+            if tile.shown then
+                local function state() local all = {} for _, o in ipairs(allobjs) do local up = o while up and up ~= tile.scene do up = up.parent end if up then local _, y = rect(o) all[#all + 1] = ("%.2f %.1f"):format(o.alpha or 1, y) end end return table.concat(all, " ") end
+                local still, seen, moves = state(), {}, 0
+                row.scripts.OnUpdate(row, 0.05)
+                is("picture " .. number .. "." .. i .. " waits for the mouse", state() == still, true)
+                tile.scripts.OnEnter(tile)
+                is("and tells about itself", row.words.text, SlideUIStage.asks.choices[number].list[i][2])
+                for _ = 1, 60 do row.scripts.OnUpdate(row, 0.05) local now = state() if not seen[now] then seen[now], moves = true, moves + 1 end end
+                is("moves under it", moves > 5 or number == 3 and i == 1, true)
+                tile.scripts.OnLeave(tile)
+                is("and is as before", state() == still and row.words.text == SlideUIStage.asks.choices[number].list[SlideUIStage.picked[number]][2], true)
+            end
+        end
+    end
+    SlideUIStage:Hide()
 end
 -- The game says of a deleted character that everything is on. That is no choice.
 do

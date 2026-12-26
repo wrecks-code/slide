@@ -73,7 +73,7 @@ This part is a first test version, checked outside the game only.
 
 ## Install
 
-<img src="docs/setup.webp" width="420" align="right" alt="The window of the first login, with one large button: Set up and play">
+<img src="docs/setup.webp" width="420" align="right" alt="The window of the first login: how the action bars stand, when the interface fades, how many alerts you get, and one large button, Set up and play">
 
 1. Download the beta from the [website](https://wrecks-code.github.io/slide/#get) or from the [releases](https://github.com/wrecks-code/slide/releases) and unzip it.
 2. Move the folder `SlideUI` into `World of Warcraft/_retail_/Interface/AddOns`. For WoW Forever it is `_forever_` in place of `_retail_`.
@@ -124,7 +124,7 @@ Profiles can be kept per character or per specialization and shared as text, und
 | `tools/test.sh` | Checks the addon outside WoW (needs `luajit`) |
 | `tools/test.sh shots <folder>` | Draws settings and previews as pictures (also needs `rsvg-convert`) |
 | `tools/pack.sh <folder>` | Packs the addon as a zip. A tag such as `ui-v0.7.0` does it on GitHub and makes a release |
-| `tools/docs.sh` | Draws the picture of the first login and the one for CurseForge anew |
+| `tools/docs.sh` | Draws the picture for CurseForge anew. The one of the first login comes from `site/tools/setup.py` |
 | `tools/spells.py` | After a patch: which class spells are new, gone or changed. `wowxptr` behind it asks the test realm. |
 | `tools/mapdata.py` | After a patch with new zones: writes the map data anew: portals for Retail, dungeon entrances and stops of ships for WoW Forever |
 

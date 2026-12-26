@@ -219,6 +219,8 @@ local function hasNone(name)
     return slots
 end
 
+ns.barBare = hasNone
+
 -- A bar without a single button on it is out of sight. In the layout of blocks all of them stay, so every character looks the same.
 function ns.barEmpty(name)
     return blockOf(name) == name and hasNone(name)

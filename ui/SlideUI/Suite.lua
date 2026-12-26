@@ -261,8 +261,9 @@ local FONT_USERS = {"BasicMinimap", "BattlegroundWinConditions", "BetterBlizzFra
 -- One window for everything that is asked, built once:
 -- title, line (or none), facts = {{sign, what, what about it}, ...}, list = {{name, icon, all = {...}, fixed = always off, keep = your choice}, ...}, listName, option = {label, on}, other = {label, call}
 -- action = {label, call(option on), reload = true}, alone = everything else is hidden meanwhile
--- choice = {title, list = {{label, words}, ...}, at = what is so now or nil, call(which one)}: called with the action if something else was clicked
-local WIDE, SIDE, COLUMNS, ROW, MOST, LONGEST = 640, 44, 3, 26, 10, 260
+-- choices = {{title, list = {{label, words, picture}, ...}, at = what is chosen, fresh = nothing of it is set yet, call(which one)}, ...}: instead
+-- of the facts, a row of pictures for each. Called with the action if something else was clicked, or if it is fresh.
+local WIDE, SIDE, COLUMNS, ROW, MOST, LONGEST, CHOICE = 640, 44, 3, 26, 10, 260, 126
 local function nameOfPlayer()
     local name = ns.fullName("player") or UnitName("player")
     local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[ns.class]
@@ -287,6 +288,148 @@ end
 local function way(now, from, long)
     local part = math.min(math.max((now - from) / long, 0), 1)
     return 1 - (1 - part) ^ 3
+end
+
+-- Small pictures that move while the mouse is on them and show what a choice does. ns.scenes.x(value)(parent) draws one, its
+-- play(seconds) moves it, play(nil) puts it back into the state that says the most by itself.
+local SCENE_WIDE, SCENE_HIGH = 116, 58
+local function newScene(parent)
+    local scene = ns.box(CreateFrame("Frame", nil, parent), "panel")
+    scene:SetSize(SCENE_WIDE, SCENE_HIGH)
+    scene:SetPoint("CENTER")
+    return scene
+end
+
+local KEY, KEYS = 6, 7.5
+-- Buttons beside and below each other, their lower edge y above that of the scene.
+local function newKeys(scene, columns, rows, x, y)
+    local keys = CreateFrame("Frame", nil, scene)
+    keys:SetSize(columns * KEYS - KEYS + KEY, rows * KEYS - KEYS + KEY)
+    keys.x, keys.y = x, y
+    keys:SetPoint("BOTTOM", x, y)
+    for i = 1, columns * rows do
+        local key = ns.block(keys, "calm")
+        key:SetSize(KEY, KEY)
+        key:SetPoint("TOPLEFT", (i - 1) % columns * KEYS, -math.floor((i - 1) / columns) * KEYS)
+        key.lit = ns.block(keys, "text", "OVERLAY")
+        key.lit:SetAllPoints(key)
+        key.lit:SetAlpha(0)
+        keys[i] = key
+    end
+    return keys
+end
+
+local function ownScene(parent)
+    local scene = newScene(parent)
+    ns.sign(scene, "edit", 26, "soft"):SetPoint("CENTER")
+    function scene.play() end
+    return scene
+end
+
+ns.scenes = {}
+-- The bars come in one after the other, then a few of their buttons are pressed.
+local PRESSED = {2, 7, 4, 9, 3, 11}
+function ns.scenes.bars(shape)
+    return shape == "own" and ownScene or function(parent)
+        local scene, groups = newScene(parent), {}
+        if shape == "mouse" then
+            groups = {newKeys(scene, 4, 2, -30, 7 + 2 * KEYS), newKeys(scene, 4, 2, -30, 7), newKeys(scene, 3, 4, 2, 7), newKeys(scene, 3, 4, 32, 7)}
+        else
+            for i = 1, shape == "two" and 2 or 3 do
+                groups[i] = newKeys(scene, 12, 1, 0, 7 + (i - 1) * KEYS)
+            end
+        end
+        function scene.play(time)
+            time = time and time % 3.4
+            for i, keys in ipairs(groups) do
+                local part = time and way(time, 0.1 + (i - 1) * 0.2, 0.45) or 1
+                keys:SetAlpha(part)
+                keys:SetPoint("BOTTOM", keys.x, keys.y - 6 * (1 - part))
+                for k, key in ipairs(keys) do
+                    local shine = 0
+                    for n, pressed in ipairs(time and PRESSED or {}) do
+                        local since = time - 1.1 - n * 0.3
+                        if since >= 0 and since < 0.4 and (n - 1) % #groups + 1 == i and (pressed - 1) % #keys + 1 == k then
+                            shine = 1 - since / 0.4
+                        end
+                    end
+                    key.lit:SetAlpha(shine)
+                end
+            end
+        end
+        return scene
+    end
+end
+
+-- A small screen with frames, bars and minimap. First where nothing happens, then where they are needed.
+local QUIET = {never = {"calmed", "all_pvp"}, rest = {"calmed", "all_pvp"}, city = {"teleports", "all_world"}}
+function ns.scenes.fade(when)
+    return function(parent)
+        local scene = newScene(parent)
+        local parts = CreateFrame("Frame", nil, scene)
+        parts:SetAllPoints()
+        for i = 1, 3 do
+            for side = -1, 1, 2 do
+                local bar = ns.block(parts, side < 0 and "us" or "them")
+                bar:SetSize(22, 5)
+                bar:SetPoint("CENTER", side * 38, 20 - i * 8)
+            end
+        end
+        local map = ns.block(parts, "calm")
+        map:SetSize(11, 11)
+        map:SetPoint("TOPRIGHT", -5, -5)
+        newKeys(parts, 12, 1, 0, 6)
+        local signs = {}
+        for i, key in ipairs(QUIET[when]) do
+            signs[i] = ns.picture(scene, key, 24)
+            signs[i]:SetPoint("CENTER", 0, 6)
+        end
+        function scene.play(time)
+            time = time and time % 3.6 or 0
+            local needed = time < 1.5 and 0 or time < 3.3 and way(time, 1.5, 0.4) or 1 - way(time, 3.3, 0.3)
+            signs[1]:SetAlpha(1 - needed)
+            signs[2]:SetAlpha(needed)
+            parts:SetAlpha(when == "never" and 1 or 0.22 + 0.78 * needed)
+        end
+        scene.play(nil)
+        return scene
+    end
+end
+
+-- What comes up above your own bar in a fight: the spell to press with its gold edge, procs, and more of it.
+local ALERTED = {
+    {}, {{0, 14, 22, "Stun", true}, {-9, -9, 13, 133}, {9, -9, 13, 139}},
+    {{0, 14, 22, "Stun", true}, {-9, -9, 13, 133}, {9, -9, 13, 139}, {-34, 10, 17, "Silence", true}, {34, 10, 17, "Incapacitate", true}, {34, -12, 13, "Root"}},
+}
+function ns.scenes.alerts(level)
+    return level > 3 and ownScene or function(parent)
+        local scene, icons = newScene(parent), {}
+        local health = ns.block(scene, "us")
+        health:SetSize(36, 4)
+        health:SetPoint("BOTTOM", 0, 6)
+        for i, one in ipairs(ALERTED[level]) do
+            local place = CreateFrame("Frame", nil, scene)
+            place:SetSize(one[3], one[3])
+            place:SetPoint("CENTER", one[1], one[2])
+            local icon = ns.flatIcon(place, one[3])
+            icon:SetPoint("CENTER")
+            icon.cooldown:Hide()
+            icon.art:SetTexture(type(one[4]) == "string" and ns.returnTexture(one[4]) or C_Spell.GetSpellTexture(one[4]))
+            if one[5] then
+                ns.outline(icon, "gold", 1):Show()
+            end
+            icons[i] = icon
+        end
+        function scene.play(time)
+            time = time and time % 3.4
+            for i, icon in ipairs(icons) do
+                local part = time and way(time, 0.4 + (i - 1) * 0.35, 0.3) or 1
+                icon:SetAlpha(part)
+                icon:SetScale(1.6 - 0.6 * part)
+            end
+        end
+        return scene
+    end
 end
 
 -- An intro or a film: the game hides its interface for it and closes every window.
@@ -385,9 +528,10 @@ local function buildStage()
         else
             stage:Hide()
         end
-        local choice = stage.asks.choice
-        if choice and stage.picked and stage.picked ~= choice.at then
-            choice.call(stage.picked)
+        for i, choice in ipairs(stage.asks.choices or {}) do
+            if choice.fresh or stage.picked[i] ~= choice.at then
+                choice.call(stage.picked[i])
+            end
         end
         if stage.asks.action[2] then
             stage.asks.action[2](stage.on)
@@ -427,34 +571,87 @@ local function buildStage()
     stage.option.mark = ns.block(square, "text")
     stage.option.mark:SetPoint("TOPLEFT", 4, -4)
     stage.option.mark:SetPoint("BOTTOMRIGHT", -4, 4)
-    stage.choice = CreateFrame("Frame", nil, stage)
-    stage.choice:SetSize(WIDE - 2 * SIDE, 92)
-    stage.choice.title = ns.text(stage.choice, 15)
-    stage.choice.title:SetPoint("TOP")
-    stage.choice.words = ns.text(stage.choice, 13, "soft")
-    stage.choice.words:SetPoint("TOP", 0, -72)
-    stage.choice.picks = {}
-    for i = 1, 4 do
-        local pick = ns.button(stage.choice, "", 128, 34, function() stage.pick(i) end)
-        pick.tick = ns.sign(pick, "check", 14)
-        pick.tick:SetPoint("RIGHT", pick.label, "LEFT", -5, 0)
-        stage.choice.picks[i] = pick
-    end
-    function stage.pick(i)
-        local choice = stage.asks.choice
-        stage.picked = i
-        for place, pick in ipairs(stage.choice.picks) do
-            local one = choice.list[place]
-            pick:SetShown(one ~= nil)
-            if one then
-                pick:SetPoint("TOP", (place - (#choice.list + 1) / 2) * 136, -28)
-                pick.label:SetText(one[1])
-                pick.tick:SetShown(place == i)
-                ns.lit(pick, place == i)
-            end
+    -- A row for each thing to choose: what it is, what the chosen one does, and a picture of each. One is always chosen.
+    stage.choices, stage.picked = {}, {}
+    function stage.newChoice(number)
+        local row = CreateFrame("Frame", nil, stage)
+        row:SetSize(WIDE - 2 * SIDE, CHOICE)
+        row.title = ns.text(row, 15)
+        row.title:SetPoint("TOPLEFT")
+        row.words = ns.text(row, 13, "soft")
+        row.words:SetPoint("TOPRIGHT", 0, -2)
+        row.tiles, row.drawn = {}, {}
+        function row.say(place)
+            row.words:SetText(stage.asks.choices[number].list[place or stage.picked[number]][2])
         end
-        stage.choice.words:SetText(choice.list[i][2])
+        for i = 1, 4 do
+            local tile
+            tile = ns.button(row, "", 10, CHOICE - 48, function()
+                stage.picked[number] = i
+                row.draw()
+            end)
+            tile.label:ClearAllPoints()
+            tile.label:SetPoint("BOTTOM", 0, 8)
+            tile.tick = ns.sign(tile, "check", 16, "lightblue")
+            tile.tick:SetPoint("RIGHT", tile.label, "LEFT", -4, 0)
+            tile.place = CreateFrame("Frame", nil, tile)
+            tile.place:SetSize(SCENE_WIDE, SCENE_HIGH)
+            tile.place:SetPoint("TOP", 0, -8)
+            tile:HookScript("OnEnter", function()
+                row.over, row.since = tile, 0
+                row.say(i)
+            end)
+            tile:HookScript("OnLeave", function()
+                row.over = row.over ~= tile and row.over or nil
+                tile.scene.play(nil)
+                row.say()
+            end)
+            row.tiles[i] = tile
+        end
+        function row.draw()
+            local list = stage.asks.choices[number].list
+            local wide = (WIDE - 2 * SIDE + 10) / #list
+            for place, tile in ipairs(row.tiles) do
+                local one, on = list[place], place == stage.picked[number]
+                tile:SetShown(one ~= nil)
+                if one then
+                    -- Drawn once for each picture and kept, whatever is asked later.
+                    if tile.scene then
+                        tile.scene:Hide()
+                    end
+                    row.drawn[one[3]] = row.drawn[one[3]] or one[3](tile.place)
+                    tile.scene = row.drawn[one[3]]
+                    tile.scene:SetParent(tile.place)
+                    tile.scene:SetPoint("CENTER", tile.place)
+                    tile.scene:Show()
+                    tile:SetSize(wide - 10, CHOICE - 28)
+                    tile:SetPoint("TOPLEFT", (place - 1) * wide, -28)
+                    tile.label:SetText(one[1])
+                    tile.label:SetTextColor(unpack(ns.COLORS[on and "text" or "soft"]))
+                    tile.tick:SetShown(on)
+                    tile.place:SetAlpha(on and 1 or 0.6)
+                    ns.tint(tile.edge, ns.COLORS[on and "blue" or "edge"])
+                end
+            end
+            row.say()
+        end
+        row:SetScript("OnUpdate", function(_, passed)
+            if row.over then
+                row.since = row.since + math.min(passed, 0.05)
+                row.over.place:SetAlpha(1)
+                row.over.scene.play(row.since)
+            end
+        end)
+        stage.choices[number] = row
+        return row
     end
+    -- How many old addons go off, where the pictures took the place of the facts.
+    stage.off = CreateFrame("Frame", nil, stage)
+    stage.off:SetSize(1, 20)
+    stage.off.many = ns.text(stage.off, 14)
+    stage.off.what = ns.text(stage.off, 14, "soft")
+    stage.off.what:SetPoint("LEFT", stage.off.many, "RIGHT", 6, 0)
+    ns.sign(stage.off, "others", 18, "lightblue"):SetPoint("RIGHT", stage.off.many, "LEFT", -7, 0)
     stage.show = link(13, function() stage.lay(not stage.open) end)
     stage.show.label:SetPoint("RIGHT")
     ns.sign(stage.show, "lists", 18, "soft"):SetPoint("LEFT")
@@ -491,8 +688,7 @@ local function buildStage()
         name:SetScript("OnClick", function()
             if not name.entry.fixed then
                 name.entry.keep = not name.entry.keep
-                stage.count()
-                name.draw()
+                stage.lay(stage.open)
             end
         end)
         function name.draw()
@@ -509,8 +705,7 @@ local function buildStage()
 
     -- How many go off, as it stands right now.
     function stage.count()
-        local fact = stage.asks.facts and stage.asks.facts[1]
-        if not fact or not stage.asks.list then
+        if not stage.asks.list then
             return
         end
         local off = 0
@@ -518,13 +713,20 @@ local function buildStage()
             off = off + (entry.on and not entry.keep and 1 or 0)
         end
         local words = addonFact(off)
-        stage.facts[1].label:SetText(words[2])
-        stage.facts[1].more:SetText(words[3])
+        if stage.asks.facts then
+            stage.facts[1].label:SetText(words[2])
+            stage.facts[1].more:SetText(words[3])
+        end
+        stage.off:SetShown(stage.asks.choices ~= nil and off > 0)
+        stage.off.many:SetText(words[2])
+        stage.off.what:SetText(words[3])
+        stage.off.many:ClearAllPoints()
+        stage.off.many:SetPoint("LEFT", stage.off, "CENTER", (25 - stage.off.many:GetStringWidth() - 6 - stage.off.what:GetStringWidth()) / 2, 0)
     end
 
     function stage.lay(open)
         local asks = stage.asks
-        local list, y = asks.list or {}, asks.facts and 364 or stage.brand:IsShown() and 226 or 172
+        local list, y = asks.list or {}, asks.facts and 364 or asks.choices and 198 or stage.brand:IsShown() and 226 or 172
         stage.open = open
         stage.show:SetShown(#list > 0)
         stage.show.says(open and "Hide the list" or asks.listName or "", 26)
@@ -543,6 +745,14 @@ local function buildStage()
         local step = math.max(inside / columns, math.min(math.max(long, inside / COLUMNS), LONGEST))
         local wide = 2 * SIDE + columns * step
         local used = 0
+        -- The open list takes the place of the pictures.
+        for i, row in ipairs(stage.choices) do
+            row:SetShown(not open and asks.choices ~= nil and asks.choices[i] ~= nil)
+        end
+        for i in ipairs(not open and asks.choices or {}) do
+            stage.choices[i]:SetPoint("TOP", 0, -y)
+            y = y + CHOICE + 18
+        end
         -- Closed, only what you would miss is there.
         local words = {open and "Click what stays on" or "Not built into Slide UI. Click what stays on", "Built into Slide UI, so always off"}
         for i, heading in ipairs(stage.headings) do
@@ -573,10 +783,12 @@ local function buildStage()
         for i = used + 1, #stage.names do
             stage.names[i]:Hide()
         end
-        stage.choice:SetShown(asks.choice ~= nil)
-        if asks.choice then
-            stage.choice:SetPoint("TOP", 0, -y)
-            y = y + 126
+        stage.count()
+        if stage.off:IsShown() then
+            stage.off:SetPoint("TOP", 0, -y)
+            y = y + 42
+        elseif asks.choices then
+            y = y + 6
         end
         stage.go:ClearAllPoints()
         stage.go:SetPoint("TOP", 0, -y)
@@ -590,7 +802,6 @@ local function buildStage()
         for i, fact in ipairs(stage.facts) do
             fact:SetPoint("TOPLEFT", wide / 2 - TILE / 2 + (i - 2) * 170, -226)
         end
-        stage.count()
     end
     stage:RegisterEvent("PLAYER_REGEN_DISABLED") -- a secure button is part of it, so it has to go before the fight
     stage:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -633,16 +844,18 @@ function ns.ask(asks)
     stage.reload:SetShown(stage.go == stage.reload)
     stage.plain:SetShown(stage.go == stage.plain)
     stage.go.label:SetText(asks.action[1])
-    ns.setSign(stage.reload.sign, asks.facts and "play" or "reload")
+    ns.setSign(stage.reload.sign, (asks.facts or asks.choices) and "play" or "reload")
     stage.option:SetShown(asks.option ~= nil)
     if asks.option then
         stage.option.says(asks.option[1], 28)
         stage.option.mark:SetShown(stage.on)
     end
     stage.other.says(asks.other[1])
-    if asks.choice then
-        stage.choice.title:SetText(asks.choice.title)
-        stage.pick(asks.choice.at)
+    for i, choice in ipairs(asks.choices or {}) do
+        local row = stage.choices[i] or stage.newChoice(i)
+        stage.picked[i] = choice.at
+        row.title:SetText(choice.title)
+        row.draw()
     end
     stage.since = 0
     stage.lay(false)
@@ -961,17 +1174,26 @@ local function prepare(list, look, everywhere, kept)
     C_AddOns.SaveAddOns() -- else the game forgets it at the reload
 end
 
--- What the game keeps for each character by itself and the layout counts on: its five bars are on and the chat has its tabs.
--- The game shows that only after a reload.
+-- What the game keeps for each character by itself and the layout counts on: its bars are on and the chat has its tabs. Beside
+-- plain rows the fourth and fifth bar only stay for who had them on, or has something on them. The game shows it after a reload.
+local SIDES = {[3] = "MultiBarRight", [4] = "MultiBarLeft"}
+local function barsFor(toggles, before)
+    local shape = ns.barShape() or SlideUIProfiles.bars or "three"
+    toggles[1] = true
+    if shape ~= "own" then
+        toggles[2] = shape ~= "two"
+    end
+    for i, name in pairs(SIDES) do
+        toggles[i] = shape == "mouse" or toggles[i] and (before[i] or not ns.barBare(name)) or false
+    end
+    return toggles
+end
 local function fitCharacter()
     local toggles = {GetActionBarToggles()}
     local before = SlideUIProfiles.barsBefore or {}
     SlideUIProfiles.barsBefore = before
     before[UnitGUID("player")] = before[UnitGUID("player")] or CopyTable(toggles)
-    for i = 1, 4 do
-        toggles[i] = true
-    end
-    SetActionBarToggles(unpack(toggles))
+    SetActionBarToggles(unpack(barsFor(toggles, before[UnitGUID("player")])))
     local mine = setUpOf(UnitGUID("player"))
     mine.fit, mine.icons = true, nil
     ns.fitChat()
@@ -988,8 +1210,8 @@ local function clearIcons()
 end
 
 local function arrived()
-    local second, third, fourth, fifth = GetActionBarToggles()
-    return ns.hasLook() and second and third and fourth and fifth
+    local toggles, shape = {GetActionBarToggles()}, ns.barShape()
+    return ns.hasLook() and toggles[1] and (toggles[2] or shape == "two" or shape == "own") and (shape ~= "mouse" or toggles[3] and toggles[4])
 end
 
 local function freeCharacter()
@@ -1002,10 +1224,12 @@ end
 
 -- Everything for arenas at once, the old addons make room. Off again: all as before. Counts after a reload.
 function ns.everything(on, everywhere, entries)
+    local shape = ns.barShape() or SlideUIProfiles.bars or "three"
+    local blocks = shape == "mouse" or shape == "own" and ns.isOn("blocks")
     ns.setTesting(false)
     for _, module in ipairs(ns.modules()) do
         if module.default == false then
-            ns.setOn(module.key, on and not module.later)
+            ns.setOn(module.key, on and not module.later and (module.key ~= "blocks" or blocks))
         end
     end
     if on then
@@ -1030,10 +1254,11 @@ end
 -- on its page. WoW Forever has no ability alerts, so nothing is asked there.
 local ALERTS = {"setup", "defend", "kick", "peel", "tranq", "cleanse"} -- the first two are the important ones
 local LEVELS = {
-    {"None", "No icon tells you what to press."},
-    {"Important", "Procs, crowd control on their healer, and when you are in danger."},
-    {"All", "Also casts to interrupt, buffs to remove and team mates in danger."},
+    {"None", "No icon tells you what to press.", ns.scenes.alerts(1)},
+    {"Important", "Procs, crowd control on their healer, and when you are in danger.", ns.scenes.alerts(2)},
+    {"All", "Also casts to interrupt, buffs to remove and team mates in danger.", ns.scenes.alerts(3)},
 }
+local OWN = "Stays the way you have set it."
 local function alertLevel()
     local calls, count = ns.isOn("calls"), 0
     if calls ~= ns.isOn("procs") then
@@ -1062,9 +1287,44 @@ local function alerts()
     end
     local list, at = {unpack(LEVELS)}, alertLevel()
     if not at then
-        list[4], at = {"My own", "Stays the way you have set it."}, 4
+        list[4], at = {"My own", OWN, ns.scenes.alerts(4)}, 4
     end
     return {title = "Alerts in fights", list = list, at = at, call = setAlerts}
+end
+
+local function newOption(kind, value, label, words)
+    return {label, words, ns.scenes[kind](value), value = value}
+end
+local BAR_SHAPES = {
+    newOption("bars", "three", "Three rows", "Twelve buttons in each row."),
+    newOption("bars", "two", "Two rows", "Twelve buttons in each row."),
+    newOption("bars", "mouse", "12-button mouse", "One block for the keyboard, then one for the side of the mouse."),
+}
+local MY_BARS = newOption("bars", "own", "My own", OWN)
+local FADES = {
+    newOption("fade", "rest", "Out of combat", "Faint until a fight starts or the mouse is on it."),
+    newOption("fade", "city", "In cities and inns", "Faint only where you rest."),
+    newOption("fade", "never", "Never", "Everything always stays fully visible."),
+}
+local function placeOf(list, value)
+    for i, one in ipairs(list) do
+        if one.value == value then
+            return i
+        end
+    end
+end
+
+-- What most players want in their own way, everything else is on its page.
+local function choices()
+    local shape, bars = ns.barShape(), {unpack(BAR_SHAPES)}
+    if shape == "own" or ns.keptBars() then
+        bars[4] = MY_BARS
+    end
+    return {
+        {title = "Action bars", list = bars, at = placeOf(bars, shape or "three"), fresh = shape == nil, call = function(i) ns.setBarShape(bars[i].value) end},
+        {title = "Fade the interface", list = FADES, at = placeOf(FADES, ns.saved.fadeWhen), call = function(i) ns.saved.fadeWhen = FADES[i].value end},
+        alerts(),
+    }
 end
 
 local EVERYWHERE = "For all my characters"
@@ -1144,10 +1404,10 @@ function ns.setUp(again)
     end
     ns.ask({
         alone = true, title = ns.NAME, line = "Welcome, " .. nameOfPlayer(),
-        facts = facts(names, settled),
+        facts = not again and facts(names, settled) or nil,
         list = not settled and names or nil, listName = "Choose addons",
         option = not settled and {EVERYWHERE, true} or nil,
-        choice = again and alerts() or nil,
+        choices = again and choices() or nil,
         action = {"Set up and play", function(everywhere)
             local off, kept = chosen(names)
             for _, one in ipairs(settled and list or {}) do
@@ -1172,9 +1432,9 @@ function ns.welcome(choose, again)
     local names = shown(others(again), true)
     ns.ask({
         alone = true, title = ns.NAME, line = "Welcome, " .. nameOfPlayer(),
-        facts = facts(names), list = names, listName = "Choose addons",
+        list = names, listName = "Choose addons",
         option = {EVERYWHERE, true},
-        choice = alerts(),
+        choices = choices(),
         action = {"Set up and play", function(everywhere)
             ns.saved.welcomed = true
             ns.everything(true, everywhere, names)

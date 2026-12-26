@@ -394,7 +394,7 @@ local function choice(on, key, name, hint, options, picked, width)
 end
 
 -- A choice as pictures of what each does. options: {value, name, draw(tile), small words below the name}. small: the height of
--- the picture. draw() may return a function that is called with every change.
+-- the picture. draw() may return a function that is called with every change, or one of ns.scenes.
 local function pictures(on, key, name, hint, options, small, picked)
     owns(on, key)
     specs[key] = {name = name, options = options, picked = picked}
@@ -426,6 +426,22 @@ local function pictures(on, key, name, hint, options, small, picked)
         picture:SetSize(wide - 28, small or 44)
         picture:SetPoint("TOP", 0, -10)
         local again = option[3](picture)
+        local scene = type(again) == "table" and again
+        if scene then -- one of ns.scenes, which moves under the mouse
+            again = nil
+            local since
+            tile:HookScript("OnEnter", function() since = 0 end)
+            tile:HookScript("OnLeave", function()
+                since = nil
+                scene.play(nil)
+            end)
+            tile:HookScript("OnUpdate", function(_, passed)
+                if since then
+                    since = since + math.min(passed, 0.05)
+                    scene.play(since)
+                end
+            end)
+        end
         local tick = ns.sign(tile, "check", 16, "lightblue")
         tick:SetPoint("TOPRIGHT", -4, -4)
         controls[#controls + 1] = function()
@@ -963,10 +979,8 @@ local function buildLook(on)
 end
 
 local function buildCalm(on)
-    local function drawn(sign)
-        return function(frame) ns.picture(frame, sign, 34):SetPoint("CENTER") end
-    end
-    pictures(on, "fadeWhen", "When", nil, {{"never", "Never", drawn("eye")}, {"city", "In cities and inns", drawn("teleports")}, {"rest", "Out of combat", drawn("calmed")}}, 36)
+    local drawn = ns.scenes.fade
+    pictures(on, "fadeWhen", "When", nil, {{"rest", "Out of combat", drawn("rest")}, {"city", "In cities and inns", drawn("city")}, {"never", "Never", drawn("never")}}, 58)
     slider(on, "fadeTo", "How visible things stay", 0, 0.95, 0.05, percent)
     heading(on, "What fades")
     tiles(on, {{"fadeBars", "actionbars", "Action bars"}, {"fadeFrames", "units", "Frames"}, {"fadeMap", "minimap", "Minimap"}, {"fadeBuffs", "auras", "Buffs"}, {"fadeMeter", "meter", "Damage"}})

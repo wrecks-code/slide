@@ -8,7 +8,8 @@ The first version under this name.
 - **Your settings come along.** If you tested it as Gatefall UI, everything you had set moves over at the first login. For that, take the download from the [website](https://wrecks-code.github.io/slide/#get): it has a second, empty folder `GatefallUI`. It replaces the old one and can be deleted after that login.
 - **`/slide`** opens the settings.
 - **The waiting room of an arena** is tidy: the time, a tick for everybody who is ready, and one line that says what is missing. "Who heals?" stands clear of it, with bigger icons.
-- **The first window** always has a choice made for the alerts, with a tick. What you set yourself stands there as "My own".
+- **The setup** asks for what most players want in their own way: how the action bars stand, when the interface fades and how many alerts you get. A small picture shows each, and moves while the mouse is on it. One is always chosen already.
+- **Action bars** stand in three plain rows of twelve for whoever is new. Two rows and the blocks for a mouse with twelve buttons are one click away, and what you moved yourself stays as "My own". To choose again: Bars, Action bars, or `/slide setup`.
 - **After you accept a queue** the window stays where it is: a field for each player, with a tick for everybody who has accepted, and the time that is left. The small line at the top right puts it away.
 - **"Who heals?"** stands freely on the screen, without a box.
 - **DR icons** tell by themselves how much is left: half dark means half as long, all dark means immune.

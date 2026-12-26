@@ -605,10 +605,38 @@ local SYSTEMS = {
     {28, 0, false, "0=5"},
 }
 
+-- How the bars stand, chosen in the setup. "mouse" is what SYSTEMS says: two bars for the keyboard as one block, then one of
+-- three by four for each finger of a mouse with twelve buttons. "three" and "two" are plain rows of twelve on the same line above
+-- the edge; further bars, if somebody has them on, stand left and right of the rows and are as high as they are.
+local LOW, LINE = 48.6, 37.8
+local function inRows(count)
+    local side = "0=0 1=" .. count .. " 2=12 3=3 4=2 5=0 9=1"
+    local top = {"BOTTOM", "UIParent", "BOTTOM", 0, LOW + count * LINE + 4}
+    return {
+        {0, 1, {"BOTTOM", "UIParent", "BOTTOM", 0, LOW}, "0=0 1=1 2=12 3=3 4=2 6=1 8=1 9=1"},
+        {0, 2, {"BOTTOM", "UIParent", "BOTTOM", 0, LOW + LINE}, "0=0 1=1 2=12 3=3 4=2 5=0 9=1"},
+        {0, 3, {"BOTTOM", "UIParent", "BOTTOM", 0, LOW + 2 * LINE}, "0=0 1=1 2=12 3=3 4=2 5=0 9=1"},
+        {0, 4, {"BOTTOMLEFT", "MainActionBar", "BOTTOMRIGHT", 8, 0}, side},
+        {0, 5, {"BOTTOMRIGHT", "MainActionBar", "BOTTOMLEFT", -8, 0}, side},
+        {0, 7, {"BOTTOM", "UIParent", "BOTTOM", -385, 242}, "0=0 1=3 2=12 3=5 4=2 5=0 9=0"},
+        {0, 11, top, "0=0 1=1 3=5 4=2"},
+        {0, 12, top, "0=0 1=1 3=5 4=2 9=0"},
+        {25, 0, top, ""},
+    }
+end
+local SHAPES = {two = inRows(2), three = inRows(3), mouse = {}}
+for _, one in ipairs(SHAPES.two) do
+    for _, ours in ipairs(SYSTEMS) do
+        if ours[1] == one[1] and ours[2] == one[2] then
+            table.insert(SHAPES.mouse, ours)
+        end
+    end
+end
+
 -- only: just these systems, else all. A number of its own, as "0:11", is one of several.
-local function putOurs(layout, only)
+local function putOurs(layout, only, from)
     for _, system in ipairs(layout.systems) do
-        for _, ours in ipairs(SYSTEMS) do
+        for _, ours in ipairs(from or SYSTEMS) do
             if (not only or only[ours[1]] or only[ours[1] .. ":" .. ours[2]]) and ours[1] == system.system and ours[2] == (system.systemIndex or 0) then
                 local at, values = ours[3], {}
                 if at then
@@ -630,6 +658,7 @@ local function newLayout()
     local layout = EditModePresetLayoutManager:GetCopyOfPresetLayouts()[1]
     layout.layoutName, layout.layoutType, layout.layoutIndex = LAYOUT, Enum.EditModeLayoutType.Account, nil
     putOurs(layout)
+    putOurs(layout, nil, SHAPES[SlideUIProfiles.bars or "three"])
     return layout
 end
 
@@ -682,6 +711,70 @@ function ns.nameLayout()
         end
         SlideUIProfiles.stancesMiddle = true
     end
+end
+
+-- What the layout holds right now: "two", "three", "mouse", or "own" for what somebody made of it. nil without our layout.
+function ns.barShape()
+    local info, ours = layouts()
+    if not ours then
+        return nil
+    end
+    local values = {}
+    for _, system in ipairs(info.layouts[ours].systems) do
+        for _, setting in ipairs(system.system == 0 and system.settings or {}) do
+            values[system.systemIndex .. ":" .. setting.setting] = setting.value
+        end
+    end
+    local lines, buttons, moved = values["1:1"], values["1:2"], ns.isOn("blocks") -- the module that puts them together itself
+    if lines == 2 and buttons == 8 and not (moved and ns.saved.blocksWay == "rows") then
+        return "mouse"
+    end
+    return not moved and lines == 1 and buttons == 12 and (values["4:1"] == 2 and "two" or values["4:1"] == 3 and "three") or "own"
+end
+
+-- The next shape. The one before is kept as it was, with everything moved by hand, so trying one out takes nothing away.
+function ns.setBarShape(shape)
+    local info, ours = layouts()
+    local before, kept = ns.barShape(), SlideUIProfiles.barsKept or {}
+    SlideUIProfiles.bars, SlideUIProfiles.barsKept = shape ~= "own" and shape or SlideUIProfiles.bars, kept
+    local again = kept[shape]
+    if ours then
+        local layout, mine = info.layouts[ours], {}
+        for i, system in ipairs(layout.systems) do
+            for _, one in ipairs(SHAPES.two) do
+                if one[1] == system.system and one[2] == (system.systemIndex or 0) then
+                    mine[#mine + 1] = CopyTable(system)
+                    for _, old in ipairs(again and again.systems or {}) do
+                        if old.system == system.system and old.systemIndex == system.systemIndex then
+                            layout.systems[i] = CopyTable(old)
+                        end
+                    end
+                    break
+                end
+            end
+        end
+        kept[before] = {systems = mine, blocks = ns.isOn("blocks"), last = ns.saved.fadeMultiBarLeft}
+        if not again then
+            putOurs(layout, nil, SHAPES[shape])
+        end
+        C_EditMode.SaveLayouts(info)
+    end
+    local blocks = shape == "mouse"
+    if again then
+        blocks = again.blocks
+    end
+    if ns.isOn("blocks") ~= blocks then
+        ns.setOn("blocks", blocks)
+    end
+    if again then
+        ns.saved.fadeMultiBarLeft = again.last
+    else
+        ns.saved.fadeMultiBarLeft = shape == "mouse" and ns.DEFAULTS.fadeMultiBarLeft or 1 -- the block for Ctrl waits for the mouse
+    end
+end
+
+function ns.keptBars()
+    return (SlideUIProfiles.barsKept or {}).own ~= nil
 end
 
 function ns.hasLook()

@@ -7,6 +7,7 @@ GetPhysicalScreenSize = function() return 2560, 1440 end
 W.names = {player = "Thornwick"}
 UnitName = function() return "Thornwick" end
 C_Timer.After = function() end
+W.layouts = {activeLayout = 1, layouts = {}}
 fire("PLAYER_LOGIN")
 fire("PLAYER_ENTERING_WORLD")
 tick(1)
