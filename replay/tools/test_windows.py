@@ -481,8 +481,6 @@ def installed(root):
     check("Explorer shows the video", ask(f"show/{match['id']}", {})["id"], match["id"])
     check("the video can go to the Recycle Bin", [ask(f"trash/{match['id']}", {})["video"], video.exists()], [None, False])
 
-    print((data / "log.txt").read_text(encoding="utf-8")[-6000:])
-    shutil.copy(data / "log.txt", root)
     check("no error in the log", "Traceback" in (data / "log.txt").read_text(encoding="utf-8"), False)
     subprocess.run([app / "unins000.exe", "/VERYSILENT", "/SUPPRESSMSGBOXES"], timeout=120)
     until("the service is gone", lambda: not service())
@@ -507,6 +505,10 @@ def main():
         except Exception:
             traceback.print_exc()
             check(f"{name}: it runs to its end", False)
+            screenshot(root, f"{name} failed")
+        log = Path(os.environ["LOCALAPPDATA"], "slide-replay/log.txt")
+        if name == "installed" and log.exists():
+            print(log.read_text(encoding="utf-8", errors="replace")[-8000:])
         if kept:
             kept.mkdir(parents=True, exist_ok=True)
             for file in (*root.glob("*.mkv"), *root.glob("*.txt"), *root.glob("*.png")):
