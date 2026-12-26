@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Records every retail WoW arena match and serves the match browser on http://127.0.0.1:47810.
+"""Records every arena and battleground of retail WoW and serves the match browser on http://127.0.0.1:47810.
 
   slide-replay           follow the combat log, record, serve (user service slide-replay)
   slide-replay import    read every old combat log: stats without video, videos, stars and notes stay
@@ -17,6 +17,8 @@ arena follows. Until that has worked once, and again after an arena without a po
 one instead: WoW connects to another game server then and mostly also writes to Hotfix.log. The finished video starts shortly before the gates and has
 chapters for enemy defensives and deaths.
 
+Of a battleground the log says neither that it begins nor that it ends, see Battle. The addon tells the end, the score and the scoreboard.
+
 On Hyprland only the WoW window is recorded, through the desktop portal: share-picker.sh
 answers its question with the window titled World of Warcraft. Elsewhere it is the whole screen, or what was chosen when the
 desktop asked for the first time, see Capture.source. The game, Discord
@@ -24,7 +26,7 @@ and the microphone are recorded apart, brought to even levels and saved as one m
 fps, quality and size are set in the app (settings.json).
 
 Videos: ~/Videos/WoW Arena. Stats, notes and settings: ~/.local/share/slide-replay, one JSON per match.
-Needs combat logging in arenas: the addon in addon/ turns it on, install.sh copies it into WoW.
+Needs combat logging in arenas and battlegrounds: the addon in addon/ turns it on, install.sh copies it into WoW.
 Where WoW is stands in the file wow next to the stats; install.sh writes it, or the app once it sees the game run.
 SLIDE_REPLAY_LOGS (WoW's _retail_/Logs), SLIDE_REPLAY_VIDEOS, SLIDE_REPLAY_DATA, SLIDE_REPLAY_PORT,
 SLIDE_REPLAY_COMPANION (the page of the phone app) and SLIDE_REPLAY_MAILBOX change the defaults.
@@ -56,7 +58,7 @@ import time
 import traceback
 import wave
 import zlib
-from collections import Counter
+from collections import Counter, deque
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, wait
 from contextlib import contextmanager, suppress
 from datetime import datetime
@@ -138,6 +140,8 @@ MAX_SILENCE = 300
 MAX_WAIT = 120
 # From the pop to the gates: time to accept, the loading screen and the minute before the gates.
 POP_WAIT = 240
+# A battleground opens later, and until then little happens that WoW would write down.
+BATTLE_WAIT = 420
 RECAP = 10
 GCD = 1.5
 # Casts the game makes by itself, and how long one press of these keeps a player busy.
@@ -158,7 +162,7 @@ HYPRLAND = "HYPRLAND_INSTANCE_SIGNATURE" in os.environ
 
 # What the app lets you choose, default first. Quality is in kbit/s at 60 fps.
 CHOICES = {
-    "discord": [True, False],
+    "discord": [True, False], "battlegrounds": [True, False],
     "area": ["window", "screen"] if HYPRLAND else ["screen"], "fps": [60, 30, 120], "quality": [10000, 6000, 15000, 25000],
     "height": [0, 1080, 720], "lead": [10, 30, 60],
     "popShuffle": [True, False], "popArena": [False, True], "popOther": [False, True],
@@ -184,6 +188,17 @@ ARENAS = {
     2509: "Maldraxxus", 2547: "Enigma Crucible", 2563: "Nokhudon", 2759: "Cage of Carnage",
 }
 
+BATTLEGROUNDS = {
+    30: "Alterac Valley", 489: "Warsong Gulch", 529: "Arathi Basin", 566: "Eye of the Storm", 607: "Strand of the Ancients", 628: "Isle of Conquest",
+    726: "Twin Peaks", 727: "Silvershard Mines", 761: "Battle for Gilneas", 968: "Eye of the Storm", 998: "Temple of Kotmogu", 1105: "Deepwind Gorge",
+    1170: "Shado-Pan Showdown", 1191: "Ashran", 1280: "Southshore vs. Tarren Mill", 1681: "Arathi Basin", 1691: "Cooking: Impossible", 1803: "Seething Shore",
+    2106: "Warsong Gulch", 2107: "Arathi Basin", 2118: "Wintergrasp", 2177: "Arathi Basin", 2197: "Korrak's Revenge", 2245: "Deepwind Gorge",
+    2656: "Deephaul Ravine", 2799: "Slayer's Rise",
+}
+PLACES = {**ARENAS, **BATTLEGROUNDS}
+# By the number the addon gives them.
+BATTLE_KINDS = ["Battleground", "Rated battleground", "Blitz", "Brawl"]
+
 HEALERS = {65, 105, 256, 257, 264, 270, 1468}
 # The pictures of the specs, by the names the game gives them in its table ChrSpecialization.
 SPEC_ICONS = {
@@ -205,6 +220,8 @@ TRINKETS = {"336126", "59752"}
 # kicks with their seconds, both made by tools/spells.py from the game's own tables.
 SPELLS = json.loads((APP / "spells.json").read_text())
 CC, COOLDOWNS, KICKS = SPELLS["cc"], SPELLS["cds"], SPELLS["kicks"]
+# What spec presses a spell, if only one does. Made by tools/specs.py.
+SPECS = json.loads((APP / "specs.json").read_text())
 # Buffs that make one button better: name, that button, seconds they last. Learned from the logs.
 PROCS = json.loads((APP / "procs.json").read_text())
 HARD_CC = {"stun", "incapacitate", "disorient"}
@@ -234,8 +251,14 @@ CC_NAMES = {"Intimidation", "Scatter Shot", "Hammer of Justice", "Blinding Light
 # Measured in 27 logs: a third control of a kind is still refused 20 seconds after the last one ended, and works from 21 on.
 DR_RESET = 20
 
+# On everybody until the gates of a battleground open, from whoever raises the dead there, and what somebody carries.
+PREPARATION, SPIRIT_HEAL = {"44521", "1277933"}, {"44535", "22012"}
+CARRIED = {"34976", "23333", "95230", "156618", "184266", "252034", "272282", "23335", "95229", "156621", "184232", "261786", "263125", "283928",
+           "121164", "121175", "121176", "121177", "125344", "125345", "125346", "125347", "434339"}
+
 HOSTILE = 0x40
 FRIENDLY = 0x10
+PLAYER = 0x400
 MY_CHARACTER = 0x401
 STAGGER = "115069"
 ALWAYS = {"ZONE_CHANGE", "ARENA_MATCH_START", "SPELL_SUMMON"}
@@ -314,6 +337,10 @@ def last_match(path):
         begins = log.find(b"  ARENA_MATCH_START,", over + 1)
         if begins < 0 <= over:
             begins = log.find(b"  ARENA_MATCH_START,", log.rfind(b"  ARENA_MATCH_END,", 0, over) + 1)
+        # A battleground runs for as long as nobody went elsewhere. The same place comes again after /reload.
+        zone, at = None, log.rfind(b"  ZONE_CHANGE,")
+        while at >= 0 and (here := int(log[at + 14:at + 24].partition(b",")[0])) in BATTLEGROUNDS and zone in (None, here):
+            zone, begins, at = here, at, log.rfind(b"  ZONE_CHANGE,", 0, at)
         return size if begins < 0 else log.rfind(b"\n", 0, begins) + 1
 
 
@@ -601,23 +628,27 @@ class Pairing:
 
 def marked(file):
     """What the marker in the corner of the addon's screenshot says, first its kind in six bits, then the bits, then the same inverted:
-    ("pop", kind of queue, seconds to accept) or ("rating", change, 0), None without a marker. The first kind is a pop from an older addon, without seconds."""
-    seen = subprocess.run(["ffmpeg", "-v", "error", "-i", str(file), "-frames:v", "1", "-vf", "crop=384:12:0:0,scale=32:1:flags=area,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout
-    for kind, head, size in (("pop", [1, 0, 1, 1, 0, 0], 2), ("pop", [1, 0, 0, 1, 1, 0], 9), ("rating", [1, 1, 0, 1, 0, 0], 13)):
+    ("pop", kind of queue, seconds to accept), ("rating", change, 0) or ("over", (won, lost or even as 1 to 3, kind), change) for a battleground, None without a
+    marker. The first kind is a pop from an older addon, without seconds."""
+    seen = subprocess.run(["ffmpeg", "-v", "error", "-i", str(file), "-frames:v", "1", "-vf", "crop=480:12:0:0,scale=40:1:flags=area,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout
+    for kind, head, size in (("pop", [1, 0, 1, 1, 0, 0], 2), ("pop", [1, 0, 0, 1, 1, 0], 9), ("rating", [1, 1, 0, 1, 0, 0], 13), ("over", [1, 0, 1, 0, 1, 0], 17)):
         cells = seen[:6 + 2 * size]
         bits = [level >= 180 for level in cells]
         value, check = bits[6:6 + size], bits[6 + size:]
-        if len(seen) == 32 and not any(75 < level < 180 for level in cells) and bits[:6] == head and check == [not bit for bit in value]:
+        if len(seen) == 40 and not any(75 < level < 180 for level in cells) and bits[:6] == head and check == [not bit for bit in value]:
             def number(bits):
                 return sum(bit << power for power, bit in enumerate(reversed(bits)))
-            return (kind, number(value[:2]), number(value[2:])) if kind == "pop" else (kind, number(value[1:]) * (-1 if value[0] else 1), 0)
+            if kind == "pop":
+                return kind, number(value[:2]), number(value[2:])
+            change = number(value[-12:]) * (-1 if value[-13] else 1)
+            return (kind, change, 0) if kind == "rating" else (kind, (number(value[:2]), number(value[2:4])), change)
     return None
 
 
 def watch_queue(recorder):
     """An addon can't reach the network and WoW holds its logs back, but a screenshot is written at once.
-    So the addon takes a marked one when a queue pops and when a match changed your rating. It is read and deleted here;
-    other screenshots stay.
+    So the addon takes a marked one when a queue pops, when a match changed your rating and when a battleground is over. It is read and
+    deleted here; other screenshots stay.
     Number 0 is a pop while the phone alert is switched off in the addon."""
     folder = LOGS.parent / "Screenshots"
     known = set(folder.glob("*"))
@@ -643,7 +674,11 @@ def watch_queue(recorder):
                 print(f"rating: {number:+}", flush=True)
                 recorder.earned.append((int(time.time()), number))
                 continue
-            recorder.popped = time.monotonic()
+            if kind == "over":
+                print(f"battleground over: {number}, rating {seconds:+}", flush=True)
+                recorder.over = taken - 2, *number, seconds
+                continue
+            recorder.queue, recorder.popped = number, time.monotonic()
             if number not in POPS:
                 print("queue pop: phone alert is off in the addon", flush=True)
                 continue
@@ -874,40 +909,45 @@ class Recording:
         """Makes the video of a match and returns what the match has to know about it, with where in it the gates open:
         before its start if the recorder began too late."""
         cut = max(0, match["start"] - settings()["lead"] - self.start)
+        seconds = self.end - self.start - cut
+        if match.get("battle"):
+            # Its end is only certain once you have left, long after it.
+            seconds = min(seconds, match["start"] + match["duration"] + TAIL - self.start - cut)
         name = " ".join(filter(None, [
             f"{datetime.fromtimestamp(match['start']):%Y-%m-%d_%H-%M}", match["kind"], match["map"], match["result"]]))
         with tempfile.TemporaryDirectory(dir=RECORDINGS) as folder:
             draft = Path(folder, "video.mp4")
             try:
-                voice = self.finish(match, cut, draft)
-                self.check(draft, cut)
+                voice = self.finish(match, cut, seconds, draft)
+                self.check(draft, seconds)
             except (OSError, ValueError, IndexError, subprocess.SubprocessError) as error:
                 print(f"{name}: {f'{error.cmd[0]} failed' if isinstance(error, subprocess.CalledProcessError) else error}, so it stays without voice filter and even loudness.", file=sys.stderr, flush=True)
-                voice = self.copy(cut, draft)
-                self.check(draft, cut)
+                voice = self.copy(cut, seconds, draft)
+                self.check(draft, seconds)
             draft.replace(OUT / f"{name}.mp4")
         return {"video": f"{name}.mp4", "gatesAt": match["start"] - self.start - cut, "tracks": self.tracks, "voice": voice}
 
-    def check(self, video, cut):
-        if length(video) < self.end - self.start - cut - 3:
+    def check(self, video, seconds):
+        if length(video) < seconds - 3:
             raise ValueError("the video is not complete")
 
-    def copy(self, cut, video):
+    def copy(self, cut, seconds, video):
         """Only cuts the recording. The first sound track is everything mixed, as always."""
         mix = ["-filter_complex", f"{''.join(f'[0:a:{i}]' for i in range(len(self.tracks)))}amix=inputs={len(self.tracks)}:normalize=0[mix]", "-map", "[mix]"] if len(self.tracks) > 1 else []
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{cut:.3f}", "-i", str(self.file), *mix, "-map", "0:v", "-map", "0:a?",
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{cut:.3f}", "-i", str(self.file), *mix, "-map", "0:v", "-map", "0:a?", "-t", f"{seconds:.3f}",
                         "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(video)], check=True)
 
-    def finish(self, match, cut, video):
+    def finish(self, match, cut, seconds, video):
         """The video with chapters, even loudness and a clean microphone. Returns when who spoke."""
-        folder, gates_at, seconds = video.parent, match["start"] - self.start - cut, self.end - self.start - cut
+        folder, gates_at = video.parent, match["start"] - self.start - cut
+        shown, whose = ({"gates", "death", "kill"}, set()) if match.get("battle") else ({"gates", "death", "def", "trinket"}, {"def", "trinket"})
         points = [(0, "Prep")]
         names = [p["name"] for p in match["players"]]
         for event in match["events"]:
             at = round((event["t"] + gates_at) * 1000)
-            if points[-1][0] < at < seconds * 1000 and event["type"] in ("gates", "death", "def", "trinket"):
-                who = names[event["by" if event["type"] in ("def", "trinket") else "on"]] if event["type"] != "gates" else ""
-                points.append((at, f"{event['name']} ({who})" if who else event["name"]))
+            if points[-1][0] < at < seconds * 1000 and event["type"] in shown:
+                who = names[event["by" if event["type"] in whose else "on"]] if event["type"] != "gates" else ""
+                points.append((at, f"{'Kill' if event['type'] == 'kill' else event['name']} ({who})" if who else event["name"]))
         ends = [at for at, _ in points[1:]] + [round(seconds * 1000)]
         chapters = folder / "chapters"
         chapters.write_text(";FFMETADATA1\n" + "".join(
@@ -915,10 +955,10 @@ class Recording:
             for (at, title), end in zip(points, ends)))
         voices = {"Discord": voice_track(self.file, 1, folder), "Mic": voice_only(self.file, 2, folder)} if "Mic" in self.tracks else {}
         spoken = {who: [[round(max(a, cut) - cut - gates_at, 1), round(b - cut - gates_at, 1)] for a, b in speech(file) if b > cut] for who, file in voices.items()}
-        self.write(video, chapters, cut, voices)
+        self.write(video, chapters, cut, seconds, voices)
         return spoken or None
 
-    def write(self, video, chapters, cut, voices):
+    def write(self, video, chapters, cut, seconds, voices):
         """The finished video: picture, everything mixed, then each track on its own."""
         order = list(voices)
         sources = [(voices[t], 0) if t in voices else (self.file, i) for i, t in enumerate(self.tracks)]
@@ -936,7 +976,7 @@ class Recording:
             "ffmpeg", "-v", "error", "-y", "-ss", f"{cut:.3f}", "-i", str(self.file),
             "-i", str(chapters), *[part for file in voices.values() for part in ("-ss", f"{cut:.3f}", "-i", str(file))], "-filter_complex", ";".join(graph), "-map", "0:v",
             *[part for label, _ in outputs for part in ("-map", label)],
-            "-map_metadata", "1", "-map_chapters", "1", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k",
+            "-map_metadata", "1", "-map_chapters", "1", "-t", f"{seconds:.3f}", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k",
             *[part for i, (_, title) in enumerate(outputs) for part in (
                 f"-metadata:s:a:{i}", f"title={title}", f"-metadata:s:a:{i}", f"handler_name={title}",
                 f"-disposition:a:{i}", "0" if i else "default")],
@@ -947,10 +987,10 @@ def match_file(match_id):
     return MATCHES / f"{match_id}.json"
 
 
-def matches():
-    """Every stored match, oldest first."""
+def matches(battle=False):
+    """Every stored arena, or every battleground, oldest first."""
     for file in sorted(MATCHES.glob("*.json")):
-        if match := read_json(file, {}):
+        if (match := read_json(file, {})) and bool(match.get("battle")) == battle:
             yield match
 
 
@@ -1189,6 +1229,64 @@ def add_scores(match, scores):
     return True
 
 
+BATTLES = DATA / "battles.json"
+
+
+def read_battles():
+    """What the addon wrote down about battlegrounds, a line for each, by when it began to look. It only keeps the last ones."""
+    known = read_json(BATTLES, {})
+    found = {line.split("|", 2)[1]: line for file in saved_by_addon() for line in re.findall(r'"(B1\|\d+\|[^"]*)"', file.read_text(errors="replace"))}
+    if found.items() - known.items():
+        write_json(BATTLES, known := {**known, **found})
+    return known
+
+
+def add_board(match, battles):
+    """Score, bases, result and scoreboard of a battleground. After /reload the addon begins anew, so there may be several lines."""
+    mine = []
+    for line in battles.values():
+        _, since, ended, zone, kind, ours, winner, most, points, bases, own, players = line.split("|")
+        if int(zone) == match["zone"] and match["entered"] - 60 <= int(since) <= match["start"] + match["duration"]:
+            mine.append((int(since) - match["start"], int(ended), int(kind), ours, winner, int(most), points, bases, own, players))
+    if not mine:
+        return False
+    before, mine = json.dumps(match), sorted(mine)
+    several = lambda text: [part.split(":") for part in text.split(";") if part]
+    match["score"] = {
+        "most": max(line[5] for line in mine),
+        "points": [[round(line[0] + int(t)), int(us), int(them)] for line in mine for t, us, them in several(line[6])],
+        "bases": [[round(line[0] + int(t)), int(state), name] for line in mine for t, state, name in several(line[7])],
+    }
+    _, ended, kind, ours, winner, *_, own, players = mine[-1]
+    match["kind"] = BATTLE_KINDS[kind]
+    if not ended:
+        match["result"] = match["result"] or "Left"
+    else:
+        match["result"] = "Win" if winner == ours else "Loss" if winner in ("0", "1") else "Draw"
+        if match["ends"] != "told":
+            match.update(duration=round(ended - match["start"]), ends="told")
+    match["stats"] = [[name, int(value)] for value, name in several(own)]
+    seen = {p["guid"]: p for p in match["players"]}
+    for guid, side, group, spec, *numbers, name in several(players):
+        if guid not in seen:
+            first, _, realm = name.partition("-")
+            seen[guid] = {"guid": guid, "side": "ally" if side == ours else "enemy", "name": first, "realm": realm, "spec": 0}
+            match["players"].append(seen[guid])
+        blows, honorable, deaths, damage, healing, rating, change, mmr = map(int, numbers)
+        seen[guid].update({"class": group, "spec": int(spec) or seen[guid]["spec"], "blows": blows, "honorable": honorable, "deaths": deaths, "damage": damage, "healing": healing})
+        if kind in (1, 2):
+            seen[guid].update(rating=rating, change=change, mmr=mmr)
+        match["board"] = True
+    return json.dumps(match) != before
+
+
+def import_battles():
+    battles = read_battles()
+    for match in matches(battle=True):
+        if not match["board"] and add_board(match, battles):
+            change_match(match["id"], lambda stored: add_board(stored, battles))
+
+
 def import_scores(earned=()):
     scores = read_scores()
     for at, change in earned:
@@ -1209,6 +1307,8 @@ def covered(spans):
 
 
 class Match:
+    battle = False
+
     def __init__(self, zone):
         self.zone = zone
         self.kind = self.gates = self.fought = None
@@ -1238,6 +1338,18 @@ class Match:
         self.resisted = []
         self.guards = {}
         self.meter = {}
+
+    def worth(self):
+        """Whether it is stored at all."""
+        return self.gates and self.kind in KINDS
+
+    def ending(self, end):
+        return end
+
+    @staticmethod
+    def recent():
+        """What happened to one player, for as long as it is needed."""
+        return []
 
     @property
     def shuffle(self):
@@ -1634,10 +1746,8 @@ class Match:
                 found.append(b)
         return sorted(found, key=lambda b: b["t"])
 
-    def record(self, me, end, final):
-        """The match as stored. `final` is the ARENA_MATCH_END line, None after leaving early."""
-        mine = self.teams.get(me)
-        ratings = [int(r) for r in final[3:5]] if final else None
+    def settle(self, end):
+        """Everything that still lasts at the end ends there, and what each player did is added up."""
         for key in list(self.open):
             self.close(key, end)
         self.events = [e for e in self.events if not e.pop("proc", False)]
@@ -1649,6 +1759,12 @@ class Match:
                 e["end"] = round(e["t"] + 8, 1)
         self.tally()
         self.length = end - self.gates
+
+    def record(self, me, end, final):
+        """The match as stored. `final` is the ARENA_MATCH_END line, None after leaving early."""
+        mine = self.teams.get(me)
+        ratings = [int(r) for r in final[3:5]] if final else None
+        self.settle(end)
         names = self.rhythm()
         self.fakes()
         for guid, player in self.players.items():
@@ -1675,6 +1791,81 @@ class Match:
         }
 
 
+class Battle(Match):
+    """A battleground. The log only says that you came and went. The gates open when everybody loses Preparation, sides are told by who
+    is friendly, and players join when they are first seen. Of the others the log has only what happens near you, so what is stored is
+    about you, and the addon adds what the scoreboard says about everybody."""
+    battle = True
+    # What is stored if it is about you.
+    MINE = {"gates", "death", "kill", "assist", "carry", "cc", "kick", "miss", "def", "off", "trinket", "dispel"}
+
+    def __init__(self, zone, entered):
+        super().__init__(zone)
+        self.entered = entered
+        # Whether you came after the gates had opened.
+        self.late = False
+        # The end as the addon told it: when, 1 to 3 for won, lost or even, kind, rating change.
+        self.over = None
+        # The last deadly hit on somebody: when, by whom, spell.
+        self.blows = {}
+        self.down = None
+
+    def worth(self):
+        return bool(self.gates and self.hits)
+
+    def ending(self, end):
+        """Without the addon only the fights tell when it was over: nobody can fight from then on until you leave."""
+        if self.over:
+            return max(self.gates, self.over[0])
+        last = self.gates + self.fought[1]
+        return last + 5 if end - last > 10 else end
+
+    @staticmethod
+    def recent():
+        # Up to 80 players for half an hour are too much to keep.
+        return deque(maxlen=800)
+
+    def step(self, *_):
+        pass
+
+    def meet(self, guid, flags):
+        # Somebody mind controlled counts as a pet, and out of stealth as neither for a moment.
+        if guid not in self.players and guid.startswith("Player-") and flags & PLAYER and flags & (FRIENDLY | HOSTILE):
+            self.teams[guid] = "ally" if flags & FRIENDLY else "enemy"
+            self.order.append(guid)
+            self.players[guid] = {"name": "", "realm": "", "spec": 0, **self.zero()}
+
+    def open_gates(self, when, late=False):
+        self.gates, self.late = when, late
+        self.events, self.presses, self.open = [], {}, {}
+        self.event(when, "gates", "You joined" if late else "Gates open")
+
+    def spec(self, guid):
+        told = Counter(SPECS[spell] for _, spell, _, _ in self.presses.get(guid, []) if spell in SPECS)
+        return told.most_common(1)[0][0] if told else 0
+
+    def record(self, me, end, final):
+        self.settle(end)
+        index, (_, outcome, kind, change) = self.order.index(me), self.over or (0, 0, 0, 0)
+        players = [{"guid": guid, "side": self.side(guid, me), "name": player["name"], "realm": player["realm"], "spec": self.spec(guid)} for guid, player in self.players.items()]
+        presses = [(round(t, 1), spell, name) for t, spell, name, _ in self.presses.get(me, []) if spell]
+        events = [e for e in self.events if e["type"] in self.MINE and (e["type"] == "gates" or index in (e.get("by"), e.get("on")))]
+        players[index].update({key: self.players[me][key] for key in ("damage", "healing", "deaths", "kicks", "kicksUsed", "dispels", "ccTaken", "ccDone", "trinkets")},
+                              blows=sum(e["type"] == "kill" for e in events), pressed=[[t, spell] for t, spell, _ in presses],
+                              top=[[name, spell, sort, amount, hits] for (name, sort), (amount, hits, spell) in sorted(self.done.get(me, {}).items(), key=lambda row: -row[1][0])[:16] if amount])
+        if change:
+            players[index]["change"] = change
+        return {
+            "id": f"{datetime.fromtimestamp(self.gates):%Y-%m-%d_%H-%M-%S}", "battle": True,
+            "start": self.gates, "duration": round(end - self.gates), "entered": round(self.entered), "late": self.late,
+            "ends": "told" if self.over else "guessed",
+            "map": BATTLEGROUNDS[self.zone], "zone": self.zone, "kind": BATTLE_KINDS[kind], "me": me,
+            "result": {1: "Win", 2: "Loss", 3: "Draw"}.get(outcome), "score": None, "stats": [], "board": False,
+            "players": players, "events": events, "spells": {spell: name for _, spell, name in presses},
+            "video": None, "gatesAt": None, "tracks": [], "voice": None, "star": False, "note": "",
+        }
+
+
 GEAR_KEYS = ("talents", "ranks", "pvp", "stats", "gear")
 KEPT = ("video", "gatesAt", "tracks", "voice", "star", "note")
 KINDS = {"2v2", "3v3", "Solo Shuffle", "Skirmish"}
@@ -1694,6 +1885,8 @@ class Recorder:
         self.lock = threading.Lock()
         self.early_until = self.retries = 0
         self.popped = self.answered = None
+        self.queue = 0  # which kind of queue popped, 0 if the addon doesn't say
+        self.over = None  # what the addon told about the end of a battleground
         self.earned = []
         self.owners = {}
         self.seen = 0  # when the last line of a match was written
@@ -1726,13 +1919,19 @@ class Recorder:
                 self.failed(no_picture())
 
     def prepare(self, wait):
-        """Starts a recording in case an arena follows."""
+        """Starts a recording in case an arena or a battleground follows."""
         self.early_until, self.retries = max(self.early_until, time.monotonic() + wait), 3
         if not self.capture and not self.early:
             self.start("early")
 
+    def pop_wait(self):
+        """How long after a pop a match may still follow, 0 if it is none to record."""
+        if settings()["battlegrounds"]:
+            return POP_WAIT if self.queue in (1, 2) else BATTLE_WAIT
+        return 0 if self.queue == 3 else POP_WAIT
+
     def recent_pop(self):
-        return self.popped is not None and time.monotonic() - self.popped < POP_WAIT
+        return self.popped is not None and time.monotonic() - self.popped < self.pop_wait()
 
     def loading_screen(self):
         if self.recent_pop() or not POPS_WORK.exists():
@@ -1741,7 +1940,8 @@ class Recorder:
     def check_early(self):
         if self.popped != self.answered:
             self.answered = self.popped
-            self.prepare(POP_WAIT)
+            if self.recent_pop():
+                self.prepare(self.pop_wait())
         if not self.early:
             return
         if time.monotonic() > self.early_until:
@@ -1799,8 +1999,18 @@ class Recorder:
             early.stop()
             early.discard()
 
+    def check_over(self):
+        """The addon tells at once that a battleground is over. The log ends only when you leave, so the recording doesn't wait for it."""
+        over, self.over = self.over, None
+        if not self.match or not self.match.battle:
+            return
+        self.match.over = over or self.match.over
+        if self.capture and self.match.over and time.time() > self.match.over[0] + TAIL:
+            self.capture.stop()
+            self.capture = None
+
     def begin(self, zone):
-        self.match = Match(zone)
+        self.match = Battle(zone, self.seen) if zone in BATTLEGROUNDS else Match(zone)
         if self.capture_type and not self.behind:
             if self.recent_pop():
                 POPS_WORK.touch()
@@ -1815,14 +2025,14 @@ class Recorder:
             else:
                 self.start("capture")
             if self.capture:
-                print(f"recording: {ARENAS.get(zone, zone)}", flush=True)
+                print(f"recording: {PLACES.get(zone, zone)}", flush=True)
 
     def finish(self, end=None, final=None):
         """Stores the numbers of a match first. Everything that can fail comes after that and only costs itself."""
         match, record = self.match, None
         try:
-            if match.gates and match.kind in KINDS:
-                record = match.record(self.me, end or self.seen, final)
+            if match.worth():
+                record = match.record(self.me, match.ending(end or self.seen), final)
                 write_match(record)
         except Exception:
             self.broken = True
@@ -1839,13 +2049,17 @@ class Recorder:
             return
         missing = []
         try:
-            add_scores(record, read_json(SCORES, {}))
+            if match.battle:
+                add_board(record, read_battles())
+            else:
+                add_scores(record, read_json(SCORES, {}))
         except Exception:
             traceback.print_exc()
-            missing.append("rating changes")
+            missing.append("the scoreboard" if match.battle else "rating changes")
         try:
-            record["moves"] = write_moves(match.zone, record["id"], match.moves())
-            add_movement(record, match.zone)
+            if not match.battle:
+                record["moves"] = write_moves(match.zone, record["id"], match.moves())
+                add_movement(record, match.zone)
         except Exception:
             traceback.print_exc()
             forget_movement(record)
@@ -1915,7 +2129,7 @@ class Recorder:
         """The end of the log is reached for the first time. A match that is still running is recorded from here on."""
         if self.match and wow_running() and time.time() - log.stat().st_mtime < MAX_SILENCE:
             self.start("capture")
-            print(f"already running: {ARENAS.get(self.match.zone, self.match.zone)}", flush=True)
+            print(f"already running: {PLACES.get(self.match.zone, self.match.zone)}", flush=True)
         elif self.match:
             self.finish()
 
@@ -1940,10 +2154,15 @@ class Recorder:
             zone = int(f[1])
             if match and zone != match.zone:
                 self.finish(when)
-            if not self.match and zone in ARENAS:
+            if not self.match and zone in BATTLEGROUNDS and not settings()["battlegrounds"]:
+                self.popped = self.answered = None
+                self.early_until = 0
+            elif not self.match and zone in PLACES:
                 self.begin(zone)
         elif event == "SPELL_SUMMON":
             self.owners[f[5]] = self.owners.get(f[1], f[1])
+        elif match and match.battle:
+            self.fight(when, event, f)
         elif event == "ARENA_MATCH_START":
             if not match:
                 self.begin(int(f[1]))
@@ -1966,6 +2185,32 @@ class Recorder:
                 self.match = part
                 self.combat(when, event, f)
                 self.match = match
+
+    def fight(self, when, event, f):
+        """A line of a battleground: who is there, whether it began, what you carry and when you are back. The rest is as in arenas."""
+        match = self.match
+        if event in ("ARENA_MATCH_START", "COMBATANT_INFO", "ARENA_MATCH_END"):
+            return
+        by, on = int(f[3], 16), int(f[7], 16)
+        for guid, flags in ((f[1], by), (f[5], on)):
+            match.meet(guid, flags)
+            if flags & MY_CHARACTER == MY_CHARACTER:
+                self.me = guid
+        aura, mine = event in ("SPELL_AURA_APPLIED", "SPELL_AURA_REMOVED"), f[5] == self.me
+        if event == "SPELL_AURA_REMOVED" and f[9] in PREPARATION and mine and not match.hits:
+            match.open_gates(when)
+        elif not match.gates and event in DAMAGE and by & PLAYER and on & PLAYER and (by ^ on) & HOSTILE:
+            match.open_gates(match.entered, late=True)
+        if not match.gates:
+            return
+        if aura and f[9] in CARRIED and mine:
+            match.close("carry", when)
+            if event == "SPELL_AURA_APPLIED":
+                match.open["carry"] = match.event(when, "carry", f[10].strip('"'), by=self.me, id=f[9])
+        since = when - match.gates - match.down["t"] if match.down else 0
+        if aura and f[9] in SPIRIT_HEAL and mine and since > 0 or event == "SPELL_CAST_SUCCESS" and f[1] == self.me and f[9] not in AUTOMATIC and since > 3:
+            match.down["back"], match.down = round(since, 1), None
+        self.combat(when, event, f)
 
     def combat(self, when, event, f):
         match, source = self.match, self.player(f[1])
@@ -2008,12 +2253,14 @@ class Recorder:
             if source and across:
                 source["damage"] += amount
                 spell = ("Melee", "6603") if event == "SWING_DAMAGE" else (f[10].strip('"'), f[9])
-                match.hits.setdefault(f[5], []).append((t, self.owners.get(f[1], f[1]), spell, amount, level, crit))
+                match.hits.setdefault(f[5], match.recent()).append((t, self.owners.get(f[1], f[1]), spell, amount, level, crit))
                 match.add(self.owners.get(f[1], f[1]), *spell, "damage", amount, f[5], crit)
+                if match.battle and int(f[DAMAGE[event] + 2]) >= 0:
+                    match.blows[f[5]] = t, self.owners.get(f[1], f[1]), spell
         elif event in HEALING:
             if source:
                 source["healing"] += int(f[31]) - int(f[33])
-                match.heals.setdefault(f[5], []).append((t, int(f[31]) - int(f[33])))
+                match.heals.setdefault(f[5], match.recent()).append((t, int(f[31]) - int(f[33])))
                 match.add(self.owners.get(f[1], f[1]), f[10].strip('"'), f[9], "healing", int(f[31]) - int(f[33]), f[5], f[35] == "1")
         elif event == "SPELL_ABSORBED":
             shielder = self.player(f[-10])
@@ -2058,6 +2305,15 @@ class Recorder:
         player = match.players[victim]
         player["deaths"] += 1
         player["hp"][int(t)] = 0
+        blow = match.blows.get(victim) if match.battle else None
+        blow = blow if blow and t - blow[0] <= 1.5 else None
+        if match.battle and victim != self.me:
+            dealt = sum(amount for at, by, _, amount, *_ in match.hits.get(victim, []) if by == self.me and t - at <= RECAP)
+            if blow and blow[1] == self.me:
+                match.event(when, "kill", blow[2][0], self.me, victim, id=blow[2][1])
+            elif dealt and match.side(victim, self.me) == "enemy":
+                match.event(when, "assist", "Assist", self.me, victim, damage=dealt)
+            return
         sums = {}
         for at, by, spell, amount, *_ in match.hits.get(victim, []):
             if t - at <= 6:
@@ -2065,14 +2321,18 @@ class Recorder:
         index = match.order.index(victim)
         healers = [i for i, g in enumerate(match.order) if g != victim and match.teams[g] == match.teams[victim]
                    and match.players[g]["spec"] in HEALERS]
-        match.event(when, "death", "Died", on=victim, foe=match.side(victim, self.me) == "enemy",
+        entry = match.event(when, "death", "Died", on=victim, foe=match.side(victim, self.me) == "enemy",
                     cc=match.active(index, t), healerCc=[n for i in healers for n in match.active(i, t)],
                     hits=[[match.order.index(by), *spell, amount] for (by, spell), amount in
                           sorted(sums.items(), key=lambda kv: -kv[1])[:4] if by in match.players],
                     total=sum(sums.values()), last=self.last_seconds(t, victim),
                     healed=sum(amount for at, amount in match.heals.get(victim, []) if 0 <= t - at <= RECAP),
                     healerDist=min((d for i in healers if (d := match.distance(victim, match.order[i], t)) is not None), default=None))
-        if match.rounds[-1] is None:
+        if match.battle:
+            match.down = entry
+            if blow and blow[1] in match.players:
+                entry.update(killer=match.order.index(blow[1]), blow=[*blow[2]])
+        elif match.rounds[-1] is None:
             match.rounds[-1] = match.side(victim, self.me) == "enemy"
 
     def last_seconds(self, t, victim):
@@ -2182,6 +2442,12 @@ class Recorder:
 def spell_ids():
     """Every spell the app shows, from the matches on disk."""
     ids, specs = {"336126", "6603", DAMPENING}, set()
+    for match in matches(battle=True):
+        ids.update(match["spells"])
+        ids.update(event["id"] for event in match["events"] if "id" in event)
+        ids.update(hit[3] for event in match["events"] for hit in event.get("last", []))
+        ids.update(event["blow"][1] for event in match["events"] if "blow" in event)
+        ids.update(row[1] for player in match["players"] for row in player.get("top", []))
     for match in matches():
         ids.update(match["spells"])
         specs.update(player["spec"] for player in match["players"] if player["guid"] == match["me"])
@@ -3354,7 +3620,7 @@ class Browser(BaseHTTPRequestHandler):
                 with suppress(FileNotFoundError): # a damaged one is put aside
                     changed.append(file.stat().st_mtime_ns)
             self.reply(200, json.dumps({
-                "recording": ARENAS.get(match.zone) if match else None, "waiting": bool(self.recorder.early), "saving": self.recorder.saving, "addon": addon_ready(), "full": disk_full(), "problem": self.recorder.problem(), "wow": LOGS.parent.is_dir(),
+                "recording": PLACES.get(match.zone) if match else None, "waiting": bool(self.recorder.early), "saving": self.recorder.saving, "addon": addon_ready(), "full": disk_full(), "problem": self.recorder.problem(), "wow": LOGS.parent.is_dir(),
                 "version": f"{len(changed)}-{max(changed, default=0)}",
             }).encode())
         elif re.fullmatch(r"/(?:icon|name|sign|stroke)\.svg|/manrope\.woff2|/maps/\d+\.(?:webp|sight)|/spells\.json|/procs\.json|/rules\.js|/ranks/\d\.jpg|/talents/\w+-\w+\.webp|/art/\d+\.jpg|/crests/[\w-]+\.webp|/icons/(?:i?\d+|race_[a-z]+_[a-z]+|spec_\d+)\.jpg", path):
@@ -3419,8 +3685,8 @@ class Browser(BaseHTTPRequestHandler):
             else:
                 self.reply(404)
         elif path == "/api/settings":
-            videos = [p.stat().st_size for p in OUT.glob("*.mp4")]
-            self.reply(200, json.dumps({**settings(), "microphones": microphones(), "chats": voice_chats(), "areas": CHOICES["area"], "videos": len(videos), "bytes": sum(videos), "free": shutil.disk_usage(OUT).free}).encode())
+            videos = {p.name: p.stat().st_size for p in OUT.glob("*.mp4")}
+            self.reply(200, json.dumps({**settings(), "microphones": microphones(), "chats": voice_chats(), "areas": CHOICES["area"], "videos": len(videos), "bytes": sum(videos.values()), "sizes": videos, "free": shutil.disk_usage(OUT).free}).encode())
         elif path == "/api/phones":
             self.reply(200, json.dumps({"code": Pairing.now and Pairing.now.code, "phones": [{key: phone[key] for key in ("id", "name", "on")} for phone in phones()]}).encode())
         elif path.startswith("/audio/"):
@@ -3620,7 +3886,7 @@ def tray(recorder):
 
     def update():
         match = recorder.match if recorder.capture else None
-        text = f"Recording {ARENAS.get(match.zone, 'arena')}" if match else recorder.problem() or ("Ready to record" if addon_ready() else "Turn on the WoW addon Slide Replay, or Recording in Slide UI")
+        text = f"Recording {PLACES.get(match.zone, 'arena')}" if match else recorder.problem() or ("Ready to record" if addon_ready() else "Turn on the WoW addon Slide Replay, or Recording in Slide UI")
         if text != now["text"]:
             now.update(text=text, recording=bool(match))
             state.property_set("label", text)
@@ -3639,7 +3905,7 @@ def tray(recorder):
     GLib.MainLoop().run()
 
 
-def alert(text, title="Arena recording failed"):
+def alert(text, title="Recording failed"):
     print(text, file=sys.stderr, flush=True)
     printed("notify-send", "-a", "Slide Replay", "-i", "slide-replay", title, text)
 
@@ -3716,6 +3982,7 @@ def main():
                 if written != saved or recorder.earned:
                     saved, earned, recorder.earned = written, recorder.earned, []
                     import_scores(earned)
+                    import_battles()
                 size = hotfixes.stat().st_size if hotfixes.exists() else 0
                 before, servers = servers, game_servers()
                 if size != loaded or servers - before:
@@ -3729,11 +3996,14 @@ def main():
                             room = False
                             alert("Less than 20 GB are free. A Solo Shuffle takes up to 3 GB while its video is made.", "Disk almost full")
                 recorder.check_early()
+                recorder.check_over()
                 if recorder.capture and recorder.capture.process.poll() is not None:
                     capture, recorder.capture = recorder.capture, None
                     capture.stop()
                     recorder.failed("The recorder stopped in the middle of the last match, so its video ends early. Make a test recording while WoW runs." if length(capture.file) else no_picture())
-                if recorder.match and (time.monotonic() - last_line > MAX_SILENCE or not wow_running()):
+                # In a battleground you may stand alone for long.
+                patience = 3 * MAX_SILENCE if recorder.match and recorder.match.battle and not recorder.match.over else MAX_SILENCE
+                if recorder.match and (time.monotonic() - last_line > patience or not wow_running()):
                     recorder.finish()
             except Exception as error:
                 # The same fault can come with every line of a match.

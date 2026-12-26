@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reads two short logs with invented names and compares what comes out: python3 tools/test_parser.py"""
+"""Reads three short logs with invented names and compares what comes out: python3 tools/test_parser.py"""
 import gzip
 import importlib.machinery
 import importlib.util
@@ -8,6 +8,7 @@ import os
 import shutil
 import sys
 import tempfile
+from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -111,4 +112,79 @@ with tempfile.TemporaryDirectory() as folder:
     same("a match without an end may still be running", read(app, "skirmish", half), [])
     match, = read(app, "skirmish", half, close=True)
     same("without an end it lasts until its last line", [match["duration"], len(events(match, "death", "t"))], [15, 1])
+
+    # A battleground, cut down to what is needed. Olga is the one who plays.
+    at = datetime(2026, 1, 2, 20).timestamp()
+
+    def aura(when, what, spell, name):
+        olga = 'Player-1-0000000F,"Olga-Nordhafen-EU",0x511,0x80000000'
+        return f'01/02/2026 20:0{when // 60}:{when % 60:02}.0000  SPELL_AURA_{what},{olga},{olga},{spell},"{name}",0x1,BUFF\n'
+
+    def more(text):
+        *lines, leaving = text.splitlines(True)
+        return "".join([*lines, aura(100, "APPLIED", 34976, "Netherstorm Flag"), aura(112, "REMOVED", 34976, "Netherstorm Flag"), aura(326, "APPLIED", 44535, "Spirit Heal"), leaving])
+    match, = read(app, "battleground", more)
+    players = match["players"]
+    olga = next(p for p in players if p["guid"] == match["me"])
+    same("battleground: match", [match[key] for key in ("id", "battle", "kind", "map", "zone", "result", "duration", "late", "score", "board")],
+         ["2026-01-02_20-00-00", True, "Battleground", "Eye of the Storm", 968, None, 327, False, None, False])
+    same("battleground: sides, and specs by what they pressed", [[(p["name"], p["spec"]) for p in players if p["side"] == side] for side in ("ally", "enemy")],
+         [[("Hugo", 254), ("Ines", 252), ("Klara", 265), ("Levi", 70), ("Mira", 256), ("Nils", 257), ("Olga", 253), ("Paul", 72)],
+          [("Anna", 257), ("Bruno", 254), ("Carla", 258), ("Dario", 253), ("Elsa", 267), ("Fabio", 62), ("Greta", 71), ("Jonas", 256)]])
+    same("battleground: numbers only of you", [p["name"] for p in players if "damage" in p or "pressed" in p], ["Olga"])
+    same("battleground: your kills and assists", [events(match, kind, "t", "name", "on") for kind in ("kill", "assist")], [[(151.2, "Bloodshed", 3)], [(65.2, "Assist", 6)]])
+    same("battleground: your death", events(match, "death", "t", "on", "killer", "blow", "back"), [(309.7, 14, 6, ["Slayer's Strike", "445579"], 16.3)])
+    same("battleground: what you carried", events(match, "carry", "t", "end", "name"), [(100, 112, "Netherstorm Flag")])
+    same("battleground: control on you and what you did about it", [events(match, "cc", "t", "name", "by", "on")[1:], events(match, "trinket", "t", "broke")], [[(154.7, "Psychic Scream", 0, 14)], [(156.5, ["Psychic Scream"])]])
+    same("battleground: nothing about others", [e for e in match["events"] if e["type"] != "gates" and 14 not in (e.get("by"), e.get("on"))], [])
+
+    # What the addon wrote: /reload after a minute, so there are two lines. Rita never came near you.
+    guids = {p["name"]: p["guid"] for p in players}
+    board = ";".join([f"{guids['Olga']}:1:HUNTER:253:2:9:1:15000000:2000000:1500:21:1550:Olga-Nordhafen-EU", f"{guids['Hugo']}:1:HUNTER:0:0:9:2:90:80:1600:20:1650:Hugo-Nordhafen-EU",
+                      f"{guids['Greta']}:0:WARRIOR:71:4:12:3:70:60:1700:-19:1750:Greta-Nordhafen-EU", "Player-1-000000AA:0:MAGE:64:0:3:1:50:40:1800:-18:1850:Rita-Nordhafen-EU"])
+    wrote = [f"B1|{at - 120:.0f}|0|968|0|1||1500|130:0:5;150:10:5|130:3:Mage Tower||", f"B1|{at + 60:.0f}|{at + 330:.0f}|968|2|1|1|1500|5:20:5;268:1500:900|5:1:Mage Tower;90:2:Mage Tower|3:Bases taken|{board}",
+             f"B1|{at - 9000:.0f}|{at - 8000:.0f}|968|2|1|0|1500|5:1:2|||", f"B1|{at - 100:.0f}|{at + 300:.0f}|2106|2|1|0|3|5:1:2|||"]
+    saved = app.LOGS.parent / "WTF/Account/A/SavedVariables/SlideUI.lua"
+    saved.write_text("SlideUIDB = {\n" + "".join(f'"{line}",\n' for line in ["1767380000|Player-1-00000001:1:2:3", *wrote]) + "}\n")
+    app.import_scores()
+    app.import_battles()
+    known = app.read_json(app.match_file(match["id"]), {})
+    olga, hugo, greta, rita = (next(p for p in known["players"] if p["name"] == name) for name in ("Olga", "Hugo", "Greta", "Rita"))
+    same("scoreboard: match", [known[key] for key in ("kind", "result", "duration", "stats", "board")], ["Blitz", "Win", 330, [["Bases taken", 3]], True])
+    same("scoreboard: score and bases, from the gates on", known["score"], {"most": 1500, "points": [[10, 0, 5], [30, 10, 5], [65, 20, 5], [328, 1500, 900]], "bases": [[10, 3, "Mage Tower"], [65, 1, "Mage Tower"], [150, 2, "Mage Tower"]]})
+    same("scoreboard: players", [[p.get(key) for key in ("side", "class", "spec", "blows", "honorable", "deaths", "damage", "healing", "change", "mmr")] for p in (olga, hugo, greta, rita)],
+         [["ally", "HUNTER", 253, 2, 9, 1, 15000000, 2000000, 21, 1550], ["ally", "HUNTER", 254, 0, 9, 2, 90, 80, 20, 1650], ["enemy", "WARRIOR", 71, 4, 12, 3, 70, 60, -19, 1750], ["enemy", "MAGE", 64, 0, 3, 1, 50, 40, -18, 1850]])
+    same("scoreboard: players the log knows keep their places", [p["guid"] for p in known["players"]][:16], [p["guid"] for p in players])
+    stamp = app.match_file(match["id"]).stat().st_mtime_ns
+    app.import_battles()
+    same("scoreboard: only once", app.match_file(match["id"]).stat().st_mtime_ns, stamp)
+    saved.write_text("SlideUIDB = {\n}\n")
+    app.change_match(match["id"], lambda stored: stored.update(video="b.mp4", note="Hello"))
+    app.import_log(app.newest_log())
+    again = app.read_json(app.match_file(match["id"]), {})
+    same("read again: scoreboard, video and note stay", again, {**known, "video": "b.mp4", "note": "Hello"})
+    same("arenas and battlegrounds apart", [len(list(app.matches())), [m["id"] for m in app.matches(battle=True)]], [4, [match["id"]]])
+
+    later = lambda hour: lambda text: text.replace("01/02/2026 20", f"01/02/2026 {hour + 1}").replace("01/02/2026 19", f"01/02/2026 {hour}")
+    match, = read(app, "battleground", lambda text: later(20)("".join(line for line in text.splitlines(True) if "Preparation" not in line)))
+    same("came later: it begins with you", [match["late"], match["start"] - match["entered"] < 1, match["events"][0]["name"]], [True, True, "You joined"])
+    at = datetime(2026, 1, 2, 22).timestamp()
+    saved.write_text(f'SlideUIDB = {{\n"B1|{at - 120:.0f}|0|968|2|1||1500|130:0:5|||",\n}}\n')
+    app.read_battles()
+    match, = read(app, "battleground", lambda text: later(21)("".join(text.splitlines(True)[:400] + text.splitlines(True)[-1:])))
+    same("left before the end", [match["kind"], match["result"], match["board"]], ["Blitz", "Left", False])
+    waiting = lambda text: later(22)("".join(line for line in text.splitlines(True) if "DAMAGE" not in line))
+    same("without a fight nothing is stored", read(app, "battleground", waiting), [])
+    app.write_json(app.SETTINGS, {"battlegrounds": False})
+    same("switched off nothing is stored", read(app, "battleground", later(22)), [])
+
+    # Where a log is taken up again after a new start.
+    log = app.newest_log()
+    text = gzip.decompress((HERE / "data/battleground.txt.gz").read_bytes()).decode()
+    lines, arena = text.splitlines(True), gzip.decompress((HERE / "data/skirmish.txt.gz").read_bytes()).decode()
+    begins = lambda text: (log.write_text(text), log.read_text()[app.last_match(log):].splitlines()[:1])[1]
+    same("taken up again: a running battleground", begins(arena + "".join(lines[:300])), [lines[0].rstrip()])
+    same("taken up again: with /reload in it", begins(arena + "".join(lines[:300]) + lines[0] + "".join(lines[300:400])), [lines[0].rstrip()])
+    same("taken up again: after a battleground, at the last arena", begins(arena + text), [next(line for line in arena.splitlines() if "ARENA_MATCH_START" in line)])
+    same("taken up again: only a battleground that is over", begins(text), [])
 sys.exit(failed)

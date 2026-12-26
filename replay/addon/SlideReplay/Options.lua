@@ -1,7 +1,7 @@
 -- The small settings window, /slidereplay. Slide UI has the same two in its own settings.
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local ROWS = {
-    {key = "recording", name = "Recording", text = "Combat log in arenas and everyone's rating change."},
+    {key = "recording", name = "Recording", text = "Combat log in arenas and battlegrounds, and the scoreboard."},
     {key = "phone", name = "Phone alert", text = "Your phone rings when a PvP queue is ready."},
 }
 -- Slide's colours: paper, raised, its edge, and blue for what is on.
