@@ -793,8 +793,8 @@ function ns.healerSign(parent, size)
     return sign
 end
 
--- An icon to pick, without a box around it: under the mouse it grows and gets a white line, pressed it gives way. It stands in a
--- place of its own size, so it grows from its middle.
+-- A round icon to pick, without a box around it: under the mouse it grows and gets a white ring, pressed it gives way. It stands
+-- in a place of its own size, so it grows from its middle.
 function ns.pickIcon(button, size)
     local place = CreateFrame("Frame", nil, button)
     place:SetSize(size, size)
@@ -802,11 +802,17 @@ function ns.pickIcon(button, size)
     icon:SetPoint("CENTER")
     icon:EnableMouse(false)
     icon.cooldown:Hide()
-    local line, over, down, now = ns.outline(icon), false, false, 1
-    line:Hide()
+    ns.tint(icon.rim, DARK)
+    ns.rounded({icon.rim, icon.back, icon.art}, true)
+    icon.ring = icon:CreateTexture(nil, "OVERLAY")
+    icon.ring:SetTexture(FOLDER .. "circle_big")
+    icon.ring:SetPoint("CENTER")
+    icon.ring:SetSize(size * 1.16, size * 1.16)
+    icon.ring:Hide()
+    local over, down, now = false, false, 1
     local function point(on)
         over, down = on, false
-        line:SetShown(on)
+        icon.ring:SetShown(on or icon.chosen or false)
     end
     button:HookScript("OnEnter", function() point(true) end)
     button:HookScript("OnLeave", function() point(false) end)

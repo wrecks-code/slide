@@ -1230,7 +1230,10 @@ end
 
 
 -- Between accepting and entering, the game no longer counts it as a queue that is ready or waiting.
-local gathering -- {accepted, total, ends} while the players confirm
+local gathering -- {accepted, total, roles, ends} while the players confirm
+-- offer: the queue that was ready last, with name, queue, size, ends, full and where its window stood. entered: since when you
+-- wait for the others. small: the window about that is put away for this time.
+local wait = {offer = {}}
 local lastReady
 
 local function readyCheck(event, info)
@@ -1239,9 +1242,9 @@ local function readyCheck(event, info)
         for _, role in ipairs(info.roles) do
             accepted, total = accepted + role.totalAccepted, total + role.totalRole
         end
-        gathering = {accepted = accepted, total = total, ends = event == "PVP_ROLE_POPUP_HIDE" and GetTime() + 5 or nil}
+        gathering = {accepted = accepted, total = total, roles = info.roles, ends = event == "PVP_ROLE_POPUP_HIDE" and GetTime() + 5 or nil}
     else
-        gathering = nil
+        gathering, wait.entered = nil, nil
     end
 end
 
@@ -1277,8 +1280,18 @@ local function queues()
             accepted = name
         end
     end
-    if (gathering or accepted) and not (list[1] and list[1].state == "ready") then
-        table.insert(list, 1, {name = accepted or lastReady or "Queue", state = "accepted", players = gathering})
+    -- Right after the click the game may take a moment to count. If it goes on waiting instead, somebody has declined.
+    local still = list[1] and list[1].state == "ready" and list[1].name == wait.offer.name
+    if wait.entered and (inside or not gathering and (GetTime() > (wait.offer.ends or 0) or GetTime() - wait.entered > 4 and not accepted and not still)) then
+        wait.entered = nil
+    end
+    if gathering or accepted or wait.entered then
+        if wait.entered and still then
+            table.remove(list, 1)
+        end
+        if not (list[1] and list[1].state == "ready") then
+            table.insert(list, 1, {name = accepted or wait.entered and wait.offer.name or lastReady or "Queue", state = "accepted", players = gathering})
+        end
     end
     for category = 1, NUM_LE_LFG_CATEGORYS do
         local mode = GetLFGMode(category)
@@ -1307,13 +1320,33 @@ local wasReady = 0
 -- Only the game's own button may enter, so while its window is open that one says everything: what it is, the time left, Enter.
 local KIND_SIGNS = {RATEDSHUFFLE = "shuffle", BRAWLSHUFFLE = "shuffle", RATEDSOLORBG = "blitz", BRAWLSOLORBG = "blitz", BATTLEGROUND = "blitz"}
 local TEAM_SIGNS = {[2] = "two", [3] = "three"}
-local READY_WIDE, READY_HIGH, ENTER, LEAVE = 340, 284, 48, 28
+local READY_WIDE, READY_HIGH, ENTER_WIDE, ENTER, LEAVE = 340, 284, 210, 42, 28
+-- What the window for a ready queue and the one for the wait after it have in common.
+local function readyFace(view)
+    ns.box(view)
+    local face = {light = ns.topLight(view, 150), ring = ns.timeRing(view, 128)}
+    face.ring:SetPoint("TOP", 0, -20)
+    local title = ns.text(view, 22)
+    title:SetPoint("CENTER", view, "TOP", 16, -174)
+    local kind = ns.picture(view, "all_pvp", 26)
+    kind:SetPoint("RIGHT", title, "LEFT", -7, 0)
+    function face.say(name, queue, size)
+        title:SetText(name)
+        title:SetWidth(0)
+        title:SetWidth(math.min(title:GetStringWidth() + 1, READY_WIDE - 90))
+        ns.setSign(kind, KIND_SIGNS[queue] or queue == "ARENA" and TEAM_SIGNS[size] or "all_pvp")
+    end
+    function face.time(seconds)
+        face.ring.number:SetText(seconds >= 60 and clock(seconds) or seconds > 0 and math.ceil(seconds) or "")
+    end
+    return face
+end
+
 local function dressReady(dialog)
     local view = CreateFrame("Frame", nil, dialog)
     view:SetAllPoints()
     view:SetFrameLevel(dialog:GetFrameLevel())
-    ns.box(view)
-    local light = ns.topLight(view, 150)
+    local face = readyFace(view)
     ns.appear(dialog)
     -- The game calls Solo Shuffle a battleground, so none of its words stay.
     for _, name in ipairs({"background", "bottomArt", "Border", "label", "instanceInfo", "roleDescription", "roleLabel", "roleIcon"}) do
@@ -1321,13 +1354,6 @@ local function dressReady(dialog)
             dialog[name]:SetAlpha(0)
         end
     end
-    local ring = ns.timeRing(view, 128)
-    ring:SetPoint("TOP", 0, -20)
-    local title = ns.text(view, 22)
-    title:SetPoint("CENTER", view, "TOP", 16, -174)
-    local kind = ns.picture(view, "all_pvp", 26)
-    kind:SetPoint("RIGHT", title, "LEFT", -7, 0)
-
     local enter, leave = dialog.enterButton, dialog.leaveButton
     for _, button in ipairs({enter, leave}) do
         button:SetText("")
@@ -1337,7 +1363,7 @@ local function dressReady(dialog)
     end
     local go = CreateFrame("Frame", nil, enter)
     go:SetPoint("CENTER")
-    ns.shine(go, READY_WIDE - 80, ENTER, enter)
+    ns.shine(go, ENTER_WIDE, ENTER, enter)
     go.label:SetText("Enter")
     go.label:SetPoint("CENTER", 12, 0)
     go.sign = ns.sign(go.front, "play", 22)
@@ -1367,9 +1393,9 @@ local function dressReady(dialog)
     local function lay()
         local low = leave:IsShown() and LEAVE or 0
         dialog:SetSize(READY_WIDE, READY_HIGH + low)
-        enter:SetSize(READY_WIDE - 80, ENTER)
+        enter:SetSize(ENTER_WIDE, ENTER)
         enter:ClearAllPoints()
-        enter:SetPoint("BOTTOM", dialog, "BOTTOM", 0, 32 + low)
+        enter:SetPoint("BOTTOM", dialog, "BOTTOM", 0, 34 + low)
         leave:SetSize(160, LEAVE)
         leave:ClearAllPoints()
         leave:SetPoint("BOTTOM", dialog, "BOTTOM", 0, 14)
@@ -1386,16 +1412,134 @@ local function dressReady(dialog)
         if index ~= shownFor or seconds > full then
             full, shownFor = seconds, index
             local _, name, size, _, _, queue = GetBattlefieldStatus(index or 1)
-            title:SetText(shortName(name))
-            title:SetWidth(0)
-            title:SetWidth(math.min(title:GetStringWidth() + 1, READY_WIDE - 90))
-            ns.setSign(kind, KIND_SIGNS[queue] or queue == "ARENA" and TEAM_SIGNS[size] or "all_pvp")
-            ring.run(seconds, math.max(full, 1))
+            wait.offer = {name = shortName(name), queue = queue, size = size}
+            face.say(wait.offer.name, queue, size)
+            face.ring.run(seconds, math.max(full, 1))
         end
-        ring.number:SetText(seconds >= 60 and clock(seconds) or seconds > 0 and seconds or "")
-        light:SetAlpha(seconds > 10 and 0.6 or 0.7 + 0.3 * math.sin(GetTime() * 6)) -- hurry
+        wait.offer.full, wait.offer.ends = math.max(full, 1), GetTime() + seconds
+        wait.offer.left, wait.offer.low, wait.offer.wide, wait.offer.high = ns.rectOf(dialog)
+        wait.entered, wait.small = nil, nil
+        face.time(seconds)
+        face.light:SetAlpha(seconds > 10 and 0.6 or 0.7 + 0.3 * math.sin(GetTime() * 6)) -- hurry
+    end)
+    enter:HookScript("OnClick", function()
+        wait.entered = KIND_SIGNS[wait.offer.queue] and wait.offer.queue ~= "BATTLEGROUND" and GetTime() or nil -- into the others you go at once
+        ns.updateQueue()
     end)
     lay()
+end
+
+-- After Enter: the same window in the same place, a field for each player where the button was. The game tells how many have
+-- accepted and sometimes who heals, never a name. Put away, the line at the top left goes on with it.
+local waiting
+local function newWaiting()
+    waiting = CreateFrame("Frame", "SlideUIQueueWait", UIParent)
+    waiting:Hide()
+    waiting:SetFrameStrata("DIALOG")
+    waiting:SetSize(READY_WIDE, READY_HIGH)
+    waiting:EnableMouse(true)
+    waiting.face = readyFace(waiting)
+    waiting.face.light:SetAlpha(0.6)
+    waiting.note = ns.text(waiting, 14, "soft")
+    waiting.note:SetPoint("BOTTOM", 0, 14)
+    waiting.fields = {}
+    local away = CreateFrame("Button", nil, waiting)
+    away:SetSize(26, 26)
+    away:SetPoint("TOPRIGHT", -10, -12)
+    ns.box(away, "raised")
+    ns.answer(away)
+    local line = ns.block(away, "text")
+    line:SetSize(12, 2)
+    line:SetPoint("CENTER", 0, -4)
+    away:HookScript("OnEnter", function()
+        GameTooltip:SetOwner(away, "ANCHOR_RIGHT")
+        GameTooltip:SetText("Minimize", 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    away:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    away:SetScript("OnClick", function()
+        wait.small = true
+        ns.updateQueue()
+    end)
+    waiting.away = away
+    waiting:SetScript("OnUpdate", function()
+        waiting.face.time(math.max((wait.offer.ends or 0) - GetTime(), 0))
+    end)
+end
+
+local function newField(i)
+    local field = CreateFrame("Frame", nil, waiting)
+    ns.box(field, "track")
+    field.lit = ns.block(field, "blue", "BORDER")
+    field.lit:SetPoint("TOPLEFT", 2, -2)
+    field.lit:SetPoint("BOTTOMRIGHT", -2, 2)
+    field.tick = ns.sign(field, "check", 20)
+    field.tick:SetPoint("CENTER")
+    field.healer = ns.healerSign(field, 20)
+    field.healer:SetPoint("CENTER")
+    waiting.fields[i] = field
+    return field
+end
+
+-- true for everybody who has accepted, "healer" for a healer who is missing, false for anybody else.
+local function whoIsIn(players)
+    local list = {}
+    for _, role in ipairs(players.roles or {}) do
+        for i = 1, role.totalRole do
+            list[#list + 1] = i <= role.totalAccepted or role.role == "HEALER" and "healer" or false
+        end
+    end
+    for i = #list + 1, players.total do
+        list[i] = i <= players.accepted
+    end
+    return list
+end
+
+local FIELD, MANY, BESIDE = 32, 22, 8
+local function drawWaiting(queue)
+    if not waiting then
+        newWaiting()
+    end
+    if not waiting:IsShown() then
+        local known = wait.offer.name == queue.name and wait.offer.ends and wait.offer.ends > GetTime()
+        if not known then
+            wait.offer = {name = queue.name}
+        end
+        waiting:ClearAllPoints()
+        if wait.offer.low then
+            waiting:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", wait.offer.left, wait.offer.low + wait.offer.high)
+        else
+            waiting:SetPoint("TOP", 0, -135)
+        end
+        waiting.face.ring:SetShown(known or false)
+        if known then
+            waiting.face.ring.run(wait.offer.ends - GetTime(), wait.offer.full)
+        end
+        waiting.face.say(queue.name, wait.offer.queue, wait.offer.size)
+        waiting:Show()
+    end
+    local list = queue.players and whoIsIn(queue.players) or {}
+    local shown = #list <= 2 * BESIDE and #list or 0
+    local size, missing = shown > BESIDE and MANY or FIELD, 0
+    for i = 1, shown do
+        local field, row = waiting.fields[i] or newField(i), math.floor((i - 1) / BESIDE)
+        local inRow = math.min(shown - row * BESIDE, BESIDE)
+        field:SetSize(size, size)
+        field.tick:SetSize(size * 0.62, size * 0.62)
+        field:SetPoint("CENTER", waiting, "TOP", ((i - 1) % BESIDE - (inRow - 1) / 2) * (size + 6), -222 - (row - (math.ceil(shown / BESIDE) - 1) / 2) * (size + 6))
+        local is = list[i] == true
+        field.lit:SetShown(is)
+        field.tick:SetShown(is)
+        field.healer:SetShown(list[i] == "healer")
+        field:Show()
+    end
+    for i = shown + 1, #waiting.fields do
+        waiting.fields[i]:Hide()
+    end
+    for _, is in ipairs(list) do
+        missing = missing + (is == true and 0 or 1)
+    end
+    waiting.note:SetText(#list == 0 and "Waiting for the others" or missing == 0 and "Everybody is ready" or "Waiting for " .. missing .. " more")
 end
 
 local readyDressed = false
@@ -1440,7 +1584,16 @@ local function updateQueue()
             end
         end
     end
-    local sample = db.queue and #list == 0 and (unlocked or preview or shows("queue"))
+    local first = list[1]
+    if first and first.state == "accepted" and not wait.small then
+        drawWaiting(table.remove(list, 1))
+    elseif waiting then
+        waiting:Hide()
+    end
+    if not (first and first.state == "accepted") then
+        wait.small = nil
+    end
+    local sample = db.queue and #list == 0 and not (waiting and waiting:IsShown()) and (unlocked or preview or shows("queue"))
     if sample then
         list = SAMPLES
     end

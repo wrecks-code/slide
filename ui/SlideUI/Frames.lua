@@ -84,20 +84,25 @@ local function newReturn(view, HEIGHT)
     local icon = ns.flatIcon(view, HEIGHT)
     icon.kinds = newKinds(icon)
     local above = icon:GetFrameLevel() + 2 + #kinds
-    icon.cooldown:SetFrameLevel(above)
+    icon.cooldown:SetFrameLevel(above + 1)
+    icon.cooldown:SetDrawSwipe(false)
+    -- What is still bright is what is left: half of it, cut across, when the next one lasts half as long, nothing when they are immune.
     for _, name in ipairs({"half", "full"}) do
-        local sign = CreateFrame("Frame", nil, icon)
-        sign:SetAllPoints()
-        sign:SetFrameLevel(above + 2)
-        local line = ns.block(sign, "text", "OVERLAY")
-        line:SetPoint("BOTTOMLEFT", 2, 2)
-        line:SetSize(name == "half" and (HEIGHT - 4) / 2 or HEIGHT - 4, 5)
-        icon[name] = sign
+        local shade = CreateFrame("Frame", nil, icon)
+        ns.inset(shade, icon)
+        shade:SetFrameLevel(above)
+        local dark = ns.block(shade, "dark")
+        dark:SetAlpha(0.8)
+        dark:SetAllPoints()
+        if name == "half" then -- the fourth corner drawn in to the middle leaves the upper left triangle
+            local function cut()
+                dark:SetVertexOffset(LOWER_RIGHT_VERTEX or 4, -shade:GetWidth() / 2, shade:GetHeight() / 2)
+            end
+            shade:SetScript("OnSizeChanged", cut)
+            cut()
+        end
+        icon[name] = shade
     end
-    -- Coloured as players know it from everywhere, and told by the shape as well: a thin rim and half a line, a thick one and a whole.
-    ns.outline(icon.half, "gold", 1):Show()
-    ns.outline(icon.full, "hostile", 1):Show()
-    ns.outline(icon.full, "hostile", 3):Show()
     icon:Hide()
     return icon
 end
