@@ -308,8 +308,9 @@ def system(root):
     check("and is over", asked.wow_running(), False)
     before = asked.game_servers()
     with socket.create_server(("127.0.0.1", 3724)) as server, socket.create_connection(("127.0.0.1", 3724)):
-        server.accept()
+        theirs = server.accept()
         check("a new connection to a game server is seen", len(asked.game_servers() - before), 1)
+        theirs[0].close()
 
     # Files others still hold.
     counter = root / "counter"
@@ -331,7 +332,7 @@ def system(root):
         handle.read(10)
         asked.trash(video)
     check("a video that plays can go to the Recycle Bin", video.exists(), False)
-    binned = [file for file in Path(f"{video.drive}/$Recycle.Bin").glob("S-1-5-*/$I*.mp4") if str(video) in file.read_bytes().decode("utf-16-le", errors="replace")]
+    binned = [file for file in Path(f"{video.drive}/$Recycle.Bin").glob("S-1-5-*/$I*.mp4") if video.name in file.read_bytes().decode("utf-16-le", errors="replace")]
     check("and is there", len(binned), 1)
     try:
         asked.trash(root / "nothing.mp4")

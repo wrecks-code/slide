@@ -1,11 +1,13 @@
-# A tag v0.7.0 becomes a release with each part as a download of its own: the addon as a zip and Slide Replay as an AppImage. Started by
-# hand it only builds and tests. CurseForge gets the addon too as soon as the secret CURSEFORGE_TOKEN and the variable
+# A tag v0.7.0 becomes a release with each part as a download of its own: the addon as a zip, Slide Replay as an AppImage and as an
+# installer for Windows. Started by hand or by a pull request it only builds and tests. CurseForge gets the addon too as soon as the secret CURSEFORGE_TOKEN and the variable
 # CURSEFORGE_PROJECT (the number of the project) are set.
 name: Release
 
 on:
   push:
     tags: ["v*"]
+  pull_request:
+    paths: ["replay/**", .github/workflows/release.yml]
   workflow_dispatch:
 
 permissions:
@@ -14,6 +16,7 @@ permissions:
 env:
   RUNTIME: https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
   RUNTIME_SUM: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+  PYTHONUTF8: 1
 
 jobs:
   ui:
@@ -32,6 +35,20 @@ jobs:
           ui/tools/pack.sh packed "$version"
       - uses: actions/upload-artifact@v7
         with: {name: ui, path: packed}
+
+  checks:
+    name: Slide Replay's checks on Linux
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    steps:
+      - name: Programs they need
+        run: pacman -Syu --noconfirm --needed git luajit nodejs ffmpeg imagemagick qrencode python python-cryptography procps-ng openssl
+      - uses: actions/checkout@v7
+      - name: Test
+        run: |
+          useradd -m somebody
+          chown -R somebody .
+          runuser -u somebody -- replay/tools/test.sh
 
   replay:
     name: Slide Replay
@@ -96,17 +113,70 @@ jobs:
           test -e "$HOME/Games/World of Warcraft/_retail_/Interface/AddOns/SlideReplay/SlideReplay.toc"
           curl -fsS http://127.0.0.1:47810/slide-replay | grep -q '<title>'
 
+  windows:
+    name: Slide Replay for Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pack
+        run: |
+          $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") }
+          python replay/tools/windows.py packed "$version"
+      - uses: actions/upload-artifact@v7
+        with: {name: windows, path: packed/Slide-Replay-Setup.exe, compression-level: 0}
+      - name: What the tests need
+        run: |
+          pip install cryptography segno
+          "$pwd\packed\app\bin" >> $env:GITHUB_PATH
+      # A sound card that isn't there: what is played on it comes out of its microphone. Only for the tests, nothing of it is packed.
+      - uses: LABSN/sound-ci-helpers@v1
+      - name: Test
+        shell: bash # stops at the first one that fails
+        run: |
+          node replay/tools/test_rules.mjs
+          python replay/tools/test_parser.py
+          python replay/tools/test_phone.py
+          python replay/tools/test_recorder.py
+      - name: Record a stand-in for WoW, and ask Windows
+        env: {SOUND: 1, KEEP: kept}
+        run: python replay/tools/test_windows.py recorder system
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: seen-while-testing, path: kept}
+
+  windows-install:
+    name: Slide Replay is set up on ${{ matrix.system }}
+    needs: windows
+    runs-on: ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [windows-2022, windows-2025]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {name: windows}
+      - uses: LABSN/sound-ci-helpers@v1
+      - name: Install it, record a match, update and remove it
+        env: {SOUND: 1, KEEP: kept, SETUP: Slide-Replay-Setup.exe}
+        run: |
+          $env:PATH += ";$env:LOCALAPPDATA\Programs\Slide Replay\bin"
+          python replay/tools/test_windows.py installed
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: "seen-on-${{ matrix.system }}", path: kept}
+
   release:
     name: Release
     if: github.ref_type == 'tag'
-    needs: [ui, try, install]
+    needs: [ui, checks, try, install, windows-install]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        with: {path: packed, merge-multiple: true}
+        with: {path: packed, merge-multiple: true, pattern: "[!s]*"}
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -114,7 +184,7 @@ jobs:
           version=${GITHUB_REF_NAME#v}
           cp "packed/SlideUI-$version.zip" SlideUI.zip
           { cat .github/release.md; echo; cat packed/notes.md; } > notes.md
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Slide $version (beta)" --notes-file notes.md SlideUI.zip packed/Slide-Replay-x86_64.AppImage
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Slide $version (beta)" --notes-file notes.md SlideUI.zip packed/Slide-Replay-x86_64.AppImage packed/Slide-Replay-Setup.exe
       - name: CurseForge
         env:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}

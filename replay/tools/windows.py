@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import zipfile
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -42,9 +43,17 @@ def load(name, folder):
     """The file of a part. It is kept, so a second run needs no network."""
     address, wanted = PARTS[name][:2]
     file = folder / address.rsplit("/", 1)[1]
-    if not file.exists():
-        with urlopen(Request(address, headers={"User-Agent": "Mozilla/5.0"}), timeout=300) as answer:
-            file.write_bytes(answer.read())
+    # Now and then one of them is too busy for a moment.
+    for left in (3, 2, 1, 0):
+        if file.exists():
+            break
+        try:
+            with urlopen(Request(address, headers={"User-Agent": "Mozilla/5.0"}), timeout=300) as answer:
+                file.write_bytes(answer.read())
+        except OSError:
+            if not left:
+                raise
+            time.sleep(10)
     found = hashlib.sha256(file.read_bytes()).hexdigest()
     if found != wanted:
         file.unlink()
