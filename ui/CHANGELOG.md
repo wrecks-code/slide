@@ -2,6 +2,7 @@
 
 ## Next version
 
+- **Recording** for Slide Replay now covers battlegrounds too: the combat log is on in them, and score, bases, result and scoreboard are written down for the app.
 - **The line with the rounds** has an icon in front of the dampening, as the time until Shadow Sight has one. Both stand equally far from the rounds, which stay in the middle.
 
 ## 0.7.0
