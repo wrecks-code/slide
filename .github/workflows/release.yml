@@ -59,7 +59,9 @@ jobs:
     name: Slide Replay on ${{ matrix.system }}
     needs: replay
     runs-on: ubuntu-latest
-    container: ${{ matrix.system }}
+    container:
+      image: ${{ matrix.system }}
+      options: --user 1001 # as somebody ordinary: the recorder doesn't run as root
     strategy:
       fail-fast: false
       matrix:
