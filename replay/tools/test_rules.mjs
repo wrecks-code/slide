@@ -133,5 +133,14 @@ rule("held", "a stun not pressed for more than a minute", match({duration: 200, 
   check("odds: a clear gap tells something", compared(side(1, 100), side(14, 100)).tells === true);
   check("odds: a small one does not, nor one the other way round", !compared(side(35, 100), side(42, 100)).tells && !compared(side(14, 100), side(1, 100)).tells);
 }
+{
+  /* Two characters in one evening, and one of them in two specs: every list and score stands for one of them only. */
+  const rules = load(), at = (start, me, spec, name = me, realm = "Here") => { const m = structuredClone(match({start, id: `m${start}`})), mine = m.players.find(p => p.guid === me); m.me = me; Object.assign(mine, {spec, name, realm}); return m; };
+  const list = (...ms) => { rules.of(ms); rules.run("learnOwners()"); return [rules.run("sittings(all).map(ms => ms.map(m => m.start - 1e9))"), rules.run("all.map(m => owner(m))")]; };
+  const [groups, names] = list(at(1e9, "Me", BM, "Old"), at(1e9 + 200, "Friend", DISC), at(1e9 + 400, "Me", BM, "New"), at(1e9 + 600, "Me", 254, "New"), at(1e9 + 9000, "Me", BM, "New"));
+  check("list: a sitting for each character and spec, the latest first", JSON.stringify(groups) === "[[9000],[600],[400,0],[200]]", groups);
+  check("list: a renamed character is one character", names.join() === "New,New,New,Friend,New", names);
+  check("list: two of the same name go by their realm", list(at(1e9, "Me", BM, "Same", "Here"), at(1e9 + 200, "Friend", DISC, "Same", "There"))[1].join(";") === "Same, There;Same, Here");
+}
 console.log(failed ? `${failed} of ${checked} checks failed` : `${checked} checks passed`);
 process.exit(failed ? 1 : 0);

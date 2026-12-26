@@ -139,7 +139,7 @@ p.working { margin: 4px 0 10px; }
 .result.win { background: var(--us); color: var(--on-light); }
 .result.loss { background: var(--them-deep); color: var(--them); }
 
-#matches { display: grid; grid-template-columns: 356px minmax(0, 1fr); min-height: 0; }
+#matches { display: grid; grid-template-columns: 372px minmax(0, 1fr); min-height: 0; }
 #side { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; border-right: 1px solid var(--line); }
 .find { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px; }
 .find input { flex: 1 1 100%; }
@@ -148,7 +148,8 @@ p.working { margin: 4px 0 10px; }
 .day { position: sticky; top: 0; z-index: 1; box-shadow: 0 -1px 0 var(--card); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 10px 8px 6px; border-radius: var(--r-m) var(--r-m) 0 0; background: var(--card); font-size: var(--t-s); }
 .day .sums { grid-area: 1 / 2 / span 2; display: grid; align-content: start; justify-items: end; white-space: nowrap; } .day .sums b { color: var(--text); font-weight: 700; }
 .day span { font-weight: 500; color: var(--soft); }
-.row { display: grid; grid-template-columns: 50px minmax(0, 1fr) 16px 34px; gap: 8px; align-items: center; width: 100%; min-height: 44px; padding: 4px 8px; border-radius: var(--r-s); text-align: left; content-visibility: auto; contain-intrinsic-size: auto 44px; --size: 25px; }
+.day.of { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 0 10px; align-items: center; --size: 32px; } .day.of .spec { grid-area: 1 / 1 / span 2; } .day.of .sums { grid-column: 3; align-content: center; } .day.of b.clip { font-size: var(--t-m); line-height: 1.3; } .day.of .when { white-space: nowrap; }
+.row { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; min-height: 44px; padding: 4px 8px; border-radius: var(--r-s); text-align: left; content-visibility: auto; contain-intrinsic-size: auto 44px; --size: 25px; }
 .row:hover { background: var(--raised); }
 .row[aria-current="true"] { background: var(--chosen); box-shadow: inset 3px 0 var(--blue); }
 .versus { display: flex; align-items: center; gap: 8px; }
@@ -192,7 +193,7 @@ p.working { margin: 4px 0 10px; }
 .rest-in { display: grid; gap: var(--gap); margin-top: var(--gap); }
 .row .versus:has(.comp > :nth-child(3)) { gap: 6px; } .row .versus:has(.comp > :nth-child(3)) .comp { --size: 23px; gap: 2px; }
 .clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row .change { font-weight: 700; text-align: right; }
+.row .change { display: grid; grid-template-columns: auto auto; justify-content: end; align-items: center; gap: 0 5px; line-height: 1.25; } .row .change b { grid-column: 2; text-align: right; } .row .change .soft { grid-column: 1 / -1; font-size: 0.75rem; white-space: nowrap; }
 .row svg { width: 15px; height: 15px; fill: var(--soft); }
 
 #detail { overflow-y: auto; min-height: 0; }
@@ -729,7 +730,8 @@ td .score { padding: 2px 12px; border-radius: var(--r-pill); font-size: var(--t-
 .trend { display: flex; align-items: end; gap: 4px; height: 26px; }
 .trend i { width: 9px; height: 100%; border-radius: 2px; background: linear-gradient(var(--neutral), var(--neutral)) bottom / 100% max(2px, calc(var(--part) * 100%)) no-repeat; }
 .trend i:last-child { background-image: linear-gradient(var(--us), var(--us)); }
-.evenings button { display: grid; grid-template-columns: 150px 112px minmax(0, 1fr) 52px; gap: 12px; align-items: center; width: calc(100% + 16px); min-height: 44px; padding: 4px 8px; margin-inline: -8px; border-radius: var(--r-s); text-align: left; }
+.evenings .spec { --size: 24px; margin-right: 8px; }
+.evenings button { display: grid; grid-template-columns: max-content 112px minmax(0, 1fr) 52px; gap: 12px; align-items: center; width: calc(100% + 16px); min-height: 44px; padding: 4px 8px; margin-inline: -8px; border-radius: var(--r-s); text-align: left; }
 .evenings li + li { border-top: 1px solid var(--line); }
 .evenings button:hover { background: var(--raised); }
 .evenings .meter { margin: 0; } .evenings b { text-align: right; }
@@ -922,6 +924,7 @@ const time = s => HOURS.format(s * 1000);
 const night = s => new Date((s - 6 * 3600) * 1000).toDateString();
 const dateName = ms => DAYS.format(ms);
 const dayName = s => dateName((s - 6 * 3600) * 1000);
+const dayShort = s => new Date((s - 6 * 3600) * 1000).toLocaleDateString("en-GB", {weekday: "short", day: "numeric", month: "short"});
 const faces = players => `<span class="comp">${order(players).map(p => face(p.spec)).join("")}</span>`;
 const pic = (id, name = "") => icons.has(String(id)) ? `<img class="spell" src="/icons/${id}.jpg" alt="${esc(name)}" data-game="spell/${id}">` : "";
 /* Explanations live in tooltips; `rich` names one of the picture legends in RICH. */
@@ -944,7 +947,7 @@ function filtered(list) {
   const words = (list && state.q || "").toLowerCase().split(/\s+/).filter(Boolean);
   const since = state.days > 1 ? Date.now() / 1000 - state.days * 86400 : 0;
   const last = state.days === "1" && all.length ? session(all[0].start) : null;
-  return all.filter(m => (state.kind ? m.kind === state.kind : list || m.kind !== "Skirmish") && (!state.who || m.mine.name === state.who)
+  return all.filter(m => (state.kind ? m.kind === state.kind : list || m.kind !== "Skirmish") && (!state.who || owner(m) === state.who)
     && (!list || (!state.result || m.result === state.result) && (!state.vs || compKey(m.enemies) === state.vs)
     && (!state.video || m.video) && (!state.star || m.star)) && m.start >= since
     && (!last || session(m.start) === last) && words.every(w => m.haystack.includes(w)));
@@ -994,14 +997,14 @@ function render() {
 }
 
 function renderList() {
-  const days = Map.groupBy(shown, m => session(m.start));
-  $("#list").innerHTML = shown.length ? [...days.values()].map(ms => {
-    const r = record(ms);
+  const groups = sittings(shown), several = new Set(all.map(m => `${m.me} ${m.mine.spec}`)).size > 1;
+  shown = groups.flat(); // so the arrow keys follow what is seen
+  $("#list").innerHTML = shown.length ? groups.map(ms => {
     const gain = gainOf(ms), last = ms[0], first = ms.at(-1);
-    return `<section class="session"><h2 class="day" data-tip="${esc(`${ms.length} ${ms.length === 1 ? "match" : "matches"}${gain ? `, ${signed(gain)} rating` : ""}`)}"><b>${dayName(first.start)}</b><span class="when">${time(first.start)} to ${time(last.start + last.duration)}</span><span class="sums">${standing(ms).map(([name, w, l]) => `<span>${name} <b>${w}–${l}</b></span>`).join("")}</span></h2>` + ms.map(m => `
-      <button type="button" class="row" data-id="${m.id}" data-tip="${esc(`${m.map}, ${clock(m.duration)}\n${time(m.start)}, ${m.kind}${ended(m) ? `, ended after ${ended(m)}` : ""}${m.video ? "" : m.id === saving ? "\nVideo is being processed" : "\nNo video"}`)}">
+    return `<section class="session"><h2 class="day ${several ? "of" : ""}" data-tip="${esc(`${several ? `${owner(first)}, ${spec(first.mine.spec)}\n` : ""}${ms.length} ${ms.length === 1 ? "match" : "matches"}${gain ? `, ${signed(gain)} rating` : ""}`)}">${several ? `${face(first.mine.spec).replace(/ data-tip="[^"]*"/, "")}<b class="clip">${esc(owner(first))}</b>` : `<b>${dayName(first.start)}</b>`}<span class="when">${several ? `${dayShort(first.start)} ${time(first.start)}–${time(last.start + last.duration)}` : `${time(first.start)} to ${time(last.start + last.duration)}`}</span><span class="sums">${standing(ms).map(([name, w, l]) => `<span>${name} <b>${w}–${l}</b></span>`).join("")}</span></h2>` + ms.map(m => `
+      <button type="button" class="row" data-id="${m.id}" data-tip="${esc(`${m.map}, ${clock(m.duration)}\n${time(m.start)}, ${m.kind}${rated(m.mine) ? `, rating ${rated(m.mine)}` : ""}${ended(m) ? `, ended after ${ended(m)}` : ""}${m.video ? "" : m.id === saving ? "\nVideo is being processed" : "\nNo video"}`)}">
         ${badge(m.result)}<span class="versus">${m.enemies.length ? `${faces(m.us)}<span class="soft small">vs</span>${faces(m.enemies)}` : faces(m.players)}${ended(m) ? `<span class="soft small">${m.rounds.length}/6</span>` : ""}</span>
-        ${m.star ? svg(ICONS.star, 24) : "<span></span>"}<span class="change">${m.change === undefined ? "" : signed(m.change)}</span>
+        <span class="change">${m.star ? svg(ICONS.star, 24) : ""}${m.change === undefined ? "" : `<b>${signed(m.change)}</b>`}${m.mmr?.[0] ? `<span class="soft">MMR ${m.mmr[0]}</span>` : ""}</span>
       </button>`).join("") + "</section>";
   }).join("") : all.length ? nothing : "";
 }
@@ -2068,7 +2071,7 @@ function renderProgress() {
   const page = $("#progress");
   if (!shown.length) { page.innerHTML = all.length ? nothing : noneYet(); return; }
   const total = record(shown), latest = shown.find(m => rated(m.mine)), line = latest ? shown.filter(m => m.me === latest.me && m.kind === latest.kind && rated(m.mine)) : [];
-  const evenings = [...Map.groupBy(shown, m => session(m.start)).values()], [today] = evenings, gained = gainOf(today);
+  const evenings = sittings(shown), several = new Set(shown.map(m => `${m.me} ${m.mine.spec}`)).size > 1, [today] = evenings, gained = gainOf(today);
   const mates = tally(shown.filter(counts).flatMap(m => m.allies), p => p.guid).filter(([, ps]) => ps.length >= 5).slice(0, 3).map(([guid, [p]]) => [guid, p.spec, p.name]), crew = [[shown[0].me, shown[0].mine.spec, "You"], ...mates];
   if (!crew.some(c => c[0] === graded)) graded = shown[0].me;
   const lessons = review(shown, graded), open = new Set($$(".lesson[open]").map(d => d.dataset.key)), whole = $(".lesson.extra") && !$(".lesson.extra").hidden;
@@ -2081,7 +2084,7 @@ function renderProgress() {
       ${lessons.length ? `<div class="lesson-head soft small"><span></span><span>By session</span><span>Last</span><span>Before</span></div>` : '<p class="soft">None</p>'}${lessons.map((l, i) => { const most = Math.max(...l.evenings.map(e => e.share || 0)) || 1, part = r => r.share === null ? "–" : `${Math.round(r.share * 100)}%`, said = r => `${r.n} of ${r.chances} ${l.of}`;
         return `<details class="lesson ${i > 5 ? "extra" : ""}" data-key="${l.key}" ${open.has(l.key) ? "open" : ""} ${i > 5 && !whole ? "hidden" : ""}><summary><span>${l.name}</span><span class="trend">${l.evenings.map(e => `<i data-tip="${esc(`${dayName(e.s)}: ${e.share === null ? "none" : said(e)}`)}" style="--part:${(e.share || 0) / most}"></i>`).join("")}</span><b data-tip="${said(l.now)}">${part(l.now)}</b><span class="soft" data-tip="${said(l.before)}">${part(l.before)}</span>${svg(ICONS.down, 24)}</summary>
       ${l.odds ? `<p class="soft small" data-tip="${esc(`${l.odds.won.hit} of ${l.odds.won.n} won, ${l.odds.lost.hit} of ${l.odds.lost.n} lost, of 45 s or more${l.odds.tells ? "\nToo far apart to be chance, so it stands higher up" : ""}`)}">In ${Math.round(l.odds.won.hit / l.odds.won.n * 100)}% of wins and ${Math.round(l.odds.lost.hit / l.odds.lost.n * 100)}% of losses</p>` : ""}<ul class="plain moments">${[...l.moments].sort((a, b) => !!(b.m.whole || b.m).video - !!(a.m.whole || a.m).video || (b.m.result === "Loss") - (a.m.result === "Loss")).slice(0, 8).map(momentRow).join("")}</ul></details>`; }).join("")}${lessons.length > 6 && !whole ? '<button type="button" class="more" data-lessons>Show all</button>' : ""}</section>${killOdds(shown)}</div>
-      <div><section class="card">${heading(ICONS.day, "Sessions")}<ul class="plain evenings">${evenings.slice(0, 6).map(ms => { const won = gainOf(ms); return `<li><button type="button" data-open="${ms[0].id}" data-at="0"><span>${new Date(session(ms[0].start) * 1000).toLocaleDateString("en-GB", {weekday: "short", day: "numeric", month: "short"})} <span class="soft">${time(session(ms[0].start))}</span></span><span class="soft" style="white-space:nowrap">${standing(ms).map(([name, w, l]) => `${w}–${l} ${name}`).join("<br>")}</span><span class="meter" style="--part:${Math.round((([w, l]) => w + l ? w / (w + l) : 0)(standing(ms).reduce(([a, b], [, w, l]) => [a + w, b + l], [0, 0])) * 100)}%"></span><b>${won ? signed(won) : "0"}</b></button></li>`; }).join("")}</ul></section>
+      <div><section class="card">${heading(ICONS.day, "Sessions")}<ul class="plain evenings">${evenings.slice(0, 6).map(ms => { const won = gainOf(ms); return `<li><button type="button" data-open="${ms[0].id}" data-at="0"${several ? ` data-tip="${esc(`${owner(ms[0])}, ${spec(ms[0].mine.spec)}`)}"` : ""}><span>${several ? face(ms[0].mine.spec).replace(/ data-tip="[^"]*"/, "") : ""}${new Date(session(ms[0].start) * 1000).toLocaleDateString("en-GB", {weekday: "short", day: "numeric", month: "short"})} <span class="soft">${time(session(ms[0].start))}</span></span><span class="soft" style="white-space:nowrap">${standing(ms).map(([name, w, l]) => `${w}–${l} ${name}`).join("<br>")}</span><span class="meter" style="--part:${Math.round((([w, l]) => w + l ? w / (w + l) : 0)(standing(ms).reduce(([a, b], [, w, l]) => [a + w, b + l], [0, 0])) * 100)}%"></span><b>${won ? signed(won) : "0"}</b></button></li>`; }).join("")}</ul></section>
       ${teams.length ? `<section class="card">${heading(ICONS.versus, "Teams you face")}<ul class="plain teams">${teams.map(([key, ms, r], i) => `<li ${i > 7 ? "hidden" : ""}><button type="button" data-vs="${key}">${faces(ms[0].enemies)}<span class="soft">${r.w}–${r.l}</span><span class="meter" style="--part:${Math.round(r.rate * 100)}%"></span><b>${Math.round(r.rate * 100)}%</b></button></li>`).join("")}</ul>${teams.length > 8 ? '<button type="button" class="more" data-more>Show all</button>' : ""}</section>` : ""}</div></div>${patterns(shown)}`;
   /* The quick climb at the start of a season would flatten everything after it. */
   const climb = [...line].reverse(), start = climb.findIndex(m => rated(m.mine) >= Math.max(...line.map(m => rated(m.mine))) * 0.75);
@@ -2359,7 +2362,7 @@ async function compareWith(button) {
 }
 /* Whose character is shown: yours, or a partner's as of the last match together. */
 function shownOne() {
-  const with_ = m => !state.who || m.mine.name === state.who, last = all.find(m => with_(m) && m.mine.talents?.length), mate = p => p.guid === state.mate && p.talents?.length && p.gear?.length;
+  const with_ = m => !state.who || owner(m) === state.who, last = all.find(m => with_(m) && m.mine.talents?.length), mate = p => p.guid === state.mate && p.talents?.length && p.gear?.length;
   const m = state.mate && all.find(m => with_(m) && m.us.some(mate));
   return m ? {m, p: m.us.find(mate), last} : last && {m: last, p: last.mine, last};
 }
@@ -2929,11 +2932,11 @@ async function refresh() {
       if (!typing && !playing) {
         const get = url => fetch(url).then(r => r.json()), [spells, pictures, buffs, names, got] = await Promise.all([get("/spells.json"), get("/api/icons"), get("/procs.json"), get("/api/names").catch(() => facts), get(`/api/matches${stamp ? `?since=${encodeURIComponent(stamp)}` : ""}`)]);
         cooldowns = spells.cds; kickWait = spells.kicks; icons = new Set(pictures); procs = buffs; facts = names;
-        const changed = keep(got); version = status.version; saving = status.saving;
+        const changed = keep(got); if (changed) learnOwners(); version = status.version; saving = status.saving;
         const count = key => [...Map.groupBy(all, key)].sort((a, b) => b[1].length - a[1].length).map(([k]) => k);
-        options("kind", "All brackets", count(m => m.kind)); options("who", "All characters", count(m => m.mine.name));
+        options("kind", "All brackets", count(m => m.kind)); options("who", "All characters", count(owner));
         /* The first visit shows the character played last, so two characters' stats don't mix. */
-        if (!localStorage.seen && all.length) { localStorage.seen = "1"; $('select[name="who"]').value = state.who = all[0].mine.name; }
+        if (!localStorage.seen && all.length) { localStorage.seen = "1"; $('select[name="who"]').value = state.who = owner(all[0]); }
         ["q", "days"].forEach(k => { $(`[name="${k}"]`).value = state[k] || ""; });
         const same = current && all.find(m => m.id === current.id);
         if (same && same.video === current.video) current = same; else current = null;

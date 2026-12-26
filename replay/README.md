@@ -132,7 +132,7 @@ An addon can't reach the network, and WoW writes its logs late. A screenshot is 
 
 ![The last match, a Solo Shuffle: what to work on, what to keep doing, and every round](docs/last.webp)
 
-**Matches** plays the video over a timeline with everyone's health, cooldowns and crowd control. A map shows the match from above, next to the video or instead of it, and every button pressed pops up at its player.
+**Matches** plays the video over a timeline with everyone's health, cooldowns and crowd control. A map shows the match from above, next to the video or instead of it, and every button pressed pops up at its player. The list beside it keeps your characters and specs apart, each with its own score, and has the MMR of every match.
 
 <details>
 <summary><b>Everything in the player, with its keys</b></summary>
