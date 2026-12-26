@@ -53,7 +53,11 @@ fi
 
 wow=${WOW:-$(SLIDE_REPLAY_DATA=${former:-$data} python3 "$here/slide-replay" find)}
 [ -d "$wow/_retail_" ] && wow=$wow/_retail_
-if [ ! -d "$wow" ]; then
+packed=
+[ -e "$here/AppRun" ] && packed=1
+if [ ! -d "$wow" ] && [ "$packed" ] && [ -z "$WOW" ]; then
+    wow= # the app finds it as soon as the game runs, or asks
+elif [ ! -d "$wow" ]; then
     echo "World of Warcraft was not found${WOW:+ in $WOW}. Say where it is: WOW=\"/path/to/World of Warcraft/_retail_\" ./install.sh"
     exit 1
 fi
@@ -92,7 +96,7 @@ renamed() {
     mv "$2.new" "$2"
 }
 
-addons=$wow/Interface/AddOns
+addons=${wow:-/nowhere}/Interface/AddOns
 moving=$former
 [ -L "$HOME/.local/bin/kill-window" ] || [ -d "$addons/KillWindowCompanion" ] && moving=1
 if [ "$moving" ]; then
@@ -119,13 +123,16 @@ if [ "$moving" ]; then
     rm -f ~/.local/bin/kill-window ~/.config/systemd/user/kill-window.service ~/.config/systemd/user/*.wants/kill-window.service \
         ~/.local/share/applications/kill-window.desktop ~/.local/share/icons/hicolor/scalable/apps/kill-window.svg
 fi
-mkdir -p "$data" "$addons"
+mkdir -p "$data"
 before=$(cat "$data/wow" 2> /dev/null || true)
-echo "$wow" > "$data/wow"
-rm -rf "$addons/SlideReplay"
-cp -r "$here/addon/SlideReplay" "$addons/"
+if [ "$wow" ]; then
+    mkdir -p "$addons"
+    echo "$wow" > "$data/wow"
+    rm -rf "$addons/SlideReplay"
+    cp -r "$here/addon/SlideReplay" "$addons/"
+fi
 
-link slide-replay ~/.local/bin/slide-replay
+if [ "$packed" ]; then link AppRun ~/.local/bin/slide-replay; else link slide-replay ~/.local/bin/slide-replay; fi
 link slide-replay.service ~/.config/systemd/user/slide-replay.service
 link slide-replay.desktop ~/.local/share/applications/slide-replay.desktop
 link app/icon.svg ~/.local/share/icons/hicolor/scalable/apps/slide-replay.svg
@@ -147,7 +154,7 @@ if [ "$HYPRLAND_INSTANCE_SIGNATURE" ]; then
             read -r answer
         fi
         case $answer in
-            [nN]*) echo "A picker will ask which window to record before every match. Choose \"Whole screen\" in the settings to avoid it." ;;
+            [nN]*) echo "Your desktop will ask once what may be recorded. A test recording in the settings gets that out of the way." ;;
             *)
                 mkdir -p ~/.config/hypr
                 printf 'screencopy {\n    custom_picker_binary = %s\n}\n' "$here/share-picker.sh" >> "$conf"
@@ -160,7 +167,9 @@ running=$(systemctl --user is-active slide-replay || true)
 systemctl --user daemon-reload
 systemctl --user enable --now slide-replay
 [ "$lesser" ] && echo "Works without these, but:$lesser$install"
-if [ "$running" = active ] && [ "$before" != "$wow" ]; then
+if [ -z "$wow" ]; then
+    echo "Slide Replay runs. It looks for World of Warcraft as soon as you start the game."
+elif [ "$running" = active ] && [ "$before" != "$wow" ] && [ -z "$packed" ]; then
     echo "WoW is in $wow. Slide Replay knows it after: systemctl --user restart slide-replay"
 else
     echo "Slide Replay runs, with WoW in $wow. Restart WoW once, so it finds the addon."

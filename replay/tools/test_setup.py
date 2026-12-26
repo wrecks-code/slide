@@ -207,8 +207,45 @@ def move(root):
     server.shutdown()
 
 
+def packed(root):
+    """The AppImage: a click puts it into the home folder, the service runs it from there, and a newer one takes its place."""
+    image = root / "mounted"
+    image.mkdir()
+    for part in ("app", "addon"):
+        shutil.copytree(REPO / part, image / part)
+    for part in ("slide-replay", "slide-replay.service", "slide-replay.desktop", "share-picker.sh", "install.sh", "tools/AppRun"):
+        shutil.copy(REPO / part, image)
+    for folder in ("bin", "fallback"):
+        (image / folder).mkdir()
+    # The stand-in of the home folder, which never looks for WoW on the drives of this computer.
+    (image / "bin/python3").write_text('#!/bin/sh\nexec "$HOME/../bin/python3" "$@"\n')
+    (image / "bin/python3").chmod(0o755)
+    home = Home(root, "packed")
+    home.tool("notify-send", 'echo "$*" >> "$HOME/../alerts"')
+    place, command = home.home / ".local/share/slide-replay-app", home.home / ".local/bin/slide-replay"
+    # Whether the service answers yet is asked before the page opens.
+    server = HTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    env = {"SLIDE_REPLAY_PORT": server.server_port}
+    code, text = home.run(image / "AppRun", **env)
+    check("AppImage: without WoW it is set up all the same", [code, "as soon as you start the game" in text], [0, True])
+    check("AppImage: it lies in the home folder, and the command leads there", [command.resolve(), (place / "slide-replay").exists()], [place / "AppRun", True])
+    check("AppImage: the service is on, and the page opens", ["--user enable --now slide-replay" in home.said("systemctl"), len(home.said("opened"))], [True, 1])
+    wow = home.wow("Games")
+    (place / "old").touch()
+    code, text = home.run(image / "AppRun", **env)
+    check("AppImage: a newer one takes its place", [code, (place / "old").exists(), sorted(file.name for file in place.parent.glob("slide-replay-app*"))], [0, False, ["slide-replay-app"]])
+    check("AppImage: now WoW is known and has the addon", [home.run(command, "find")[1].strip(), (wow / "Interface/AddOns/SlideReplay/SlideReplay.toc").exists()], [str(wow), True])
+    check("AppImage: the service starts anew", "--user restart slide-replay" in home.said("systemctl"))
+    (home.tools / "systemctl").unlink()
+    code, text = home.run(image / "AppRun", **env)
+    check("AppImage: no systemd, one sentence", [code, text, len(home.said("alerts"))], [1, "It needs a Linux with systemd.\n", 1])
+    server.shutdown()
+
+
 def main(root):
     move(root)
+    packed(root)
 
     home = Home(root, "bare", tools=[])
     home.wow("Games")
@@ -248,7 +285,7 @@ def main(root):
     home.wow("Games")
     conf, hypr = home.home / ".config/hypr/xdph.conf", {"HYPRLAND_INSTANCE_SIGNATURE": "test"}
     code, text = home.run(**hypr)
-    check("Hyprland: without a terminal nothing is asked or set", [code, conf.exists(), "Whole screen" in text], [0, False, True])
+    check("Hyprland: without a terminal nothing is asked or set", [code, conf.exists(), "will ask once" in text], [0, False, True])
     home.run(answer="n\n", **hypr)
     check("Hyprland: no means no", conf.exists(), False)
     home.run(answer="\n", **hypr)

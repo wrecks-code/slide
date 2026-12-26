@@ -1,0 +1,117 @@
+# A tag v0.7.0 becomes a release with each part as a download of its own: the addon as a zip and Slide Replay as an AppImage. Started by
+# hand it only builds and tests. CurseForge gets the addon too as soon as the secret CURSEFORGE_TOKEN and the variable
+# CURSEFORGE_PROJECT (the number of the project) are set.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RUNTIME: https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+  RUNTIME_SUM: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+
+jobs:
+  ui:
+    name: Slide UI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy luajit
+          ui/tools/test.sh
+      - name: Pack
+        run: |
+          version=; [ "$GITHUB_REF_TYPE" != tag ] || version=${GITHUB_REF_NAME#v}
+          ui/tools/pack.sh packed "$version"
+      - uses: actions/upload-artifact@v7
+        with: {name: ui, path: packed}
+
+  replay:
+    name: Slide Replay
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    steps:
+      - name: Programs that go into it
+        run: >
+          pacman -Syu --noconfirm --needed git squashfs-tools binutils gpu-screen-recorder ffmpeg qrencode deepfilternet-cli
+          python python-cryptography python-gobject libdbusmenu-glib libnotify libpulse procps-ng glib2 mesa intel-media-driver libva-intel-driver
+      - uses: actions/checkout@v7
+      - name: Pack
+        run: |
+          mkdir packed
+          curl -fsSL "$RUNTIME" -o runtime
+          echo "$RUNTIME_SUM  runtime" | sha256sum -c
+          replay/tools/appimage.sh packed runtime
+      - uses: actions/upload-artifact@v7
+        with: {name: replay, path: packed/*.AppImage, compression-level: 0}
+
+  try:
+    name: Slide Replay on ${{ matrix.system }}
+    needs: replay
+    runs-on: ubuntu-latest
+    container: ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ["ubuntu:22.04", "debian:13", "fedora:latest", "opensuse/tumbleweed"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {name: replay}
+      - name: Every program in it
+        run: |
+          chmod +x *.AppImage
+          ./Slide-Replay-x86_64.AppImage --appimage-extract > /dev/null
+          replay/tools/test_appimage.sh squashfs-root
+
+  install:
+    name: Slide Replay is set up with a click
+    needs: replay
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with: {name: replay}
+      - name: Start it twice, as after an update
+        run: |
+          sudo loginctl enable-linger "$USER"
+          export XDG_RUNTIME_DIR=/run/user/$(id -u)
+          mkdir -p "$HOME/Games/World of Warcraft/_retail_/Interface/AddOns"
+          chmod +x *.AppImage
+          for _ in 1 2; do ./Slide-Replay-x86_64.AppImage; done
+          sleep 3
+          systemctl --user is-active slide-replay || { journalctl --user -u slide-replay --no-pager | tail -40; exit 1; }
+          curl -fsS http://127.0.0.1:47810/api/status
+          test -e "$HOME/Games/World of Warcraft/_retail_/Interface/AddOns/SlideReplay/SlideReplay.toc"
+          curl -fsS http://127.0.0.1:47810/slide-replay | grep -q '<title>'
+
+  release:
+    name: Release
+    if: github.ref_type == 'tag'
+    needs: [ui, try, install]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {path: packed, merge-multiple: true}
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          cp "packed/SlideUI-$version.zip" SlideUI.zip
+          { cat .github/release.md; echo; cat packed/notes.md; } > notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Slide $version (beta)" --notes-file notes.md SlideUI.zip packed/Slide-Replay-x86_64.AppImage
+      - name: CurseForge
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_PROJECT: ${{ vars.CURSEFORGE_PROJECT }}
+        run: ui/tools/curseforge.sh packed/SlideUI-*.zip packed/notes.md

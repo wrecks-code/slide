@@ -1,0 +1,21 @@
+#!/bin/sh
+# What a click on the AppImage starts: Slide Replay goes to its place in the home folder, from where the service runs it, and its window opens.
+# A newer one takes the place of the older. In its place this is the command slide-replay.
+here=$(dirname "$(readlink -f "$0")")
+home=${XDG_DATA_HOME:-$HOME/.local/share}/slide-replay-app
+export PATH="$here/bin:$PATH:$here/fallback"
+if [ "$here" = "$home" ] || [ $# -gt 0 ]; then
+    exec "$here/bin/python3" "$here/slide-replay" "$@"
+fi
+
+fail() { echo "$1" >&2; notify-send -a "Slide Replay" "Slide Replay could not be set up" "$1"; exit 1; }
+command -v systemctl > /dev/null || fail "It needs a Linux with systemd."
+rm -rf "$home.new" "$home.old"
+mkdir -p "$home.new" && cp -a "$here/." "$home.new" || fail "There is no room for it in $home."
+[ ! -e "$home" ] || mv "$home" "$home.old"
+mv "$home.new" "$home"
+said=$("$home/install.sh" 2>&1) || fail "$(echo "$said" | tail -n 1)"
+echo "$said"
+"$home/AppRun" restart
+rm -rf "$home.old"
+exec "$home/AppRun" open

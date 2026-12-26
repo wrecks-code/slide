@@ -88,6 +88,9 @@ class Place:
         for folder in ("Logs", "Screenshots", "run"):
             (self.root / folder).mkdir(parents=True)
         (self.root / "wow").touch()
+        # The picker that answers the desktop, as install.sh sets it up.
+        (self.root / ".config/hypr").mkdir(parents=True)
+        (self.root / ".config/hypr/xdph.conf").write_text(f"screencopy {{\n    custom_picker_binary = {Path(__file__).resolve().parent.parent / 'share-picker.sh'}\n}}\n")
         self.settings(discord=False)
         self.log = self.root / "Logs/WoWCombatLog-010226_120000.txt"
         self.log.touch()
@@ -108,12 +111,12 @@ class Place:
             time.sleep(0.05)
         return found
 
-    def start(self, tools="all", hyprland=True, **change):
+    def start(self, tools="all", hyprland=True, wayland=False, **change):
         folders = {"SLIDE_REPLAY_DATA": "data", "SLIDE_REPLAY_LOGS": "Logs", "SLIDE_REPLAY_VIDEOS": "videos", "XDG_RUNTIME_DIR": "run", "HOME": "", "PLACE": ""}
         self.started.append(subprocess.Popen([sys.executable, __file__, "serve"], stdout=self.output, stderr=self.output, start_new_session=True, env={
             **{key: str(self.root / folder) for key, folder in folders.items()},
             "SLIDE_REPLAY_PORT": str(self.port), "PATH": str(self.root.parent / tools), "CHANGE": json.dumps(change), "PYTHONUNBUFFERED": "1",
-            **({"HYPRLAND_INSTANCE_SIGNATURE": "test"} if hyprland else {})}))
+            **({"HYPRLAND_INSTANCE_SIGNATURE": "test"} if hyprland else {}), **({"WAYLAND_DISPLAY": "test"} if wayland else {})}))
         self.until("the app is there", self.status)
 
     def stop(self, how=signal.SIGTERM):
@@ -283,6 +286,35 @@ def another_desktop(place):
     place.check("the video has every track", [place.tracks(stored), sorted(stored["voice"])], [["Everything", "Game", "Discord", "Mic"], ["Discord", "Mic"]])
     place.check("the recorder took the screen and the chosen program", [part in place.lines("recorders")[0] for part in ("-w screen", "-a app:TeamSpeak -a")], [True, True])
     place.check("the page can't make a window fullscreen", place.ask("/api/fullscreen", {"on": True}), (200, b"false"))
+
+
+def a_desktop_that_asks(place):
+    """Wayland without the helper that may take the screen: the desktop asks once."""
+    place.settings(discord=False)
+    place.recorder()
+    place.start(tools="few", hyprland=False, wayland=True)
+    place.check("a test recording is needed first", "test recording" in (place.status()["problem"] or ""))
+    (place.root / "data/allowed").write_text("token")
+    place.check("once it was answered, nothing is", place.status()["problem"], None)
+    place.begins()
+    place.ends()
+    place.video()
+    place.check("the answer is used again", f"-w portal -restore-portal-session yes -portal-session-token-filepath {place.root / 'data/allowed'} " in place.lines("recorders")[0])
+
+
+def wow_is_somewhere_else(place):
+    """Its folder is typed into the page. The app starts itself anew then."""
+    place.start()
+    place.check("a wrong folder is refused", place.ask("/api/wow", {"path": str(place.root / "nowhere")})[0], 404)
+    game = place.root / "disk/World of Warcraft/_retail_"
+    (game / "Interface/AddOns/Other").mkdir(parents=True)
+    service = place.started[-1]
+    place.check("the folder above _retail_ will do", place.ask("/api/wow", {"path": f"{game.parent}/ "})[0], 200)
+    place.check("it is remembered", (place.root / "data/wow").read_text(), f"{game}\n")
+    place.check("the addon is there, others stay", sorted(file.name for file in (game / "Interface/AddOns").iterdir()), ["Other", "SlideReplay"])
+    time.sleep(1.5)
+    place.until("it is back by itself", place.status)
+    place.check("as the same process", service.poll(), None)
 
 
 def wow_is_not_found(place):
@@ -493,7 +525,7 @@ def requests(place):
     place.check("a closed connection is no error", place.ask("/api/status")[0], 200)
 
 
-SCENARIOS = [a_match, the_next_match_while_saving, the_recorder_dies, the_recorder_hangs, the_recorder_is_missing, another_desktop, wow_is_not_found, the_filters_fail, the_video_fails, killed_while_saving,
+SCENARIOS = [a_match, the_next_match_while_saving, the_recorder_dies, the_recorder_hangs, the_recorder_is_missing, another_desktop, a_desktop_that_asks, wow_is_somewhere_else, wow_is_not_found, the_filters_fail, the_video_fails, killed_while_saving,
              restarted_during_a_match, started_during_a_match, matches_nobody_was_there_for, wow_closes, part_of_a_match_fails, damaged_files, a_queue_pop, a_test_recording, requests]
 # Where a traceback in the journal is right.
 LOUD = {the_recorder_is_missing, the_video_fails, part_of_a_match_fails}

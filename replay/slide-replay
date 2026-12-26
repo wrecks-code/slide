@@ -6,6 +6,8 @@
   slide-replay index     collect the ranked characters that alts are found among (the service runs it by itself)
   slide-replay open      open the match browser, or bring its window to the front
   slide-replay find      say where WoW is
+  slide-replay wow DIR   WoW is there: remember it and copy the addon into it
+  slide-replay restart   start the service anew, unless a match is being recorded
   slide-replay builds    write what the best players of your classes wear and choose into WoW, for Slide UI (happens by itself while it runs)
   slide-replay icons     fetch missing spell icons from Wowhead (spell numbers only; also runs after each match)
 
@@ -16,13 +18,14 @@ one instead: WoW connects to another game server then and mostly also writes to 
 chapters for enemy defensives and deaths.
 
 On Hyprland only the WoW window is recorded, through the desktop portal: share-picker.sh
-answers its question with the window titled World of Warcraft. Elsewhere it is the whole screen. The game, Discord
+answers its question with the window titled World of Warcraft. Elsewhere it is the whole screen, or what was chosen when the
+desktop asked for the first time, see Capture.source. The game, Discord
 and the microphone are recorded apart, brought to even levels and saved as one mix plus a track each. What gets recorded,
 fps, quality and size are set in the app (settings.json).
 
 Videos: ~/Videos/WoW Arena. Stats, notes and settings: ~/.local/share/slide-replay, one JSON per match.
 Needs combat logging in arenas: the addon in addon/ turns it on, install.sh copies it into WoW.
-Where WoW is stands in the file wow next to the stats; install.sh writes it.
+Where WoW is stands in the file wow next to the stats; install.sh writes it, or the app once it sees the game run.
 SLIDE_REPLAY_LOGS (WoW's _retail_/Logs), SLIDE_REPLAY_VIDEOS, SLIDE_REPLAY_DATA, SLIDE_REPLAY_PORT,
 SLIDE_REPLAY_COMPANION (the page of the phone app) and SLIDE_REPLAY_MAILBOX change the defaults.
 """
@@ -72,7 +75,8 @@ DATA = Path(os.environ.get("SLIDE_REPLAY_DATA", Path.home() / ".local/share/slid
 MATCHES, ICONS = DATA / "matches", DATA / "icons"
 DRIVES = ["~", "/mnt/*", "/media/*/*", "/run/media/*/*"]
 PREFIXES = ["~/.wine", "~/Games/*", "~/.local/share/Steam/steamapps/compatdata/*/pfx", "~/.local/share/bottles/bottles/*",
-            "~/.var/app/com.usebottles.bottles/data/bottles/bottles/*"]
+            "~/.var/app/com.usebottles.bottles/data/bottles/bottles/*", "~/Games/Heroic/Prefixes/*", "~/Games/Heroic/Prefixes/default/*", "~/Faugus/*",
+            "~/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/compatdata/*/pfx"]
 
 
 def find_wow():
@@ -85,11 +89,38 @@ def find_wow():
     return max(found, key=lambda path: path.stat().st_mtime, default=None)
 
 
+def running_wow():
+    """The folder of the retail game that runs right now, None if none does."""
+    found = subprocess.run(["pgrep", "-f", r"WoW\.exe"], capture_output=True, text=True).stdout.split()
+    for process in found:
+        with suppress(OSError):
+            folder = Path(os.readlink(f"/proc/{process}/cwd"))
+            if folder.name == "_retail_":
+                return folder
+    return None
+
+
+def use_wow(path):
+    """Remembers where WoW is and copies the addon there. The folder of the game is fine too. False if WoW isn't there."""
+    folder = Path(path.strip().strip("'\"")).expanduser()
+    folder = next((one for one in (folder, *folder.parents) if one.name == "_retail_"), folder / "_retail_")
+    if not folder.is_dir():
+        return False
+    DATA.mkdir(parents=True, exist_ok=True)
+    addon = folder / "Interface/AddOns/SlideReplay"
+    shutil.rmtree(addon, ignore_errors=True)
+    shutil.copytree(APP.parent / "addon/SlideReplay", addon)
+    (DATA / "wow").write_text(f"{folder}\n")
+    return True
+
+
 LOGS = Path(os.environ.get("SLIDE_REPLAY_LOGS") or (find_wow() or DATA / "no-wow") / "Logs")
 # There while queue pops are known to arrive.
 POPS_WORK = DATA / "pops-work"
 # Why the last recording failed, until one works.
 PROBLEM = DATA / "problem"
+# What the desktop gives to who may record without asking again.
+ALLOWED = DATA / "allowed"
 # How far the combat log was read when no match was running.
 READ = DATA / "read.json"
 # What other sites refused and until when they aren't asked again.
@@ -714,6 +745,24 @@ def gain(file, index, name):
 
 
 RECORDINGS = OUT / ".recording"
+PICKER = Path.home() / ".config/hypr/xdph.conf"
+
+
+def answers_itself():
+    """Whether share-picker.sh, or a picker that does the same, tells the desktop to share the WoW window."""
+    with suppress(OSError):
+        chosen = re.findall(r"^[^#\n]*custom_picker_binary *= *(.+)", PICKER.read_text(), re.M)
+        return bool(chosen) and "slide-replay-pick" in Path(chosen[-1].strip()).expanduser().read_text()
+    return False
+
+
+def desktop_asks():
+    """Whether the desktop has to be asked for a picture. It asks once and remembers the answer. On Wayland the recorder only gets
+    a whole screen by itself with a helper that was installed with special rights; without, it would want a password each time."""
+    if settings()["area"] == "window":
+        return not answers_itself()
+    helper = shutil.which("gsr-kms-server")
+    return "WAYLAND_DISPLAY" in os.environ and not (helper and "security.capability" in os.listxattr(helper))
 
 
 def disk_full():
@@ -741,7 +790,9 @@ class Capture:
             sources["Discord"] = f"app:{wanted['chat']}"
         RECORDINGS.mkdir(parents=True, exist_ok=True)
         self.file = RECORDINGS / f"{datetime.now():%Y-%m-%d_%H-%M-%S-%f}.mkv"
-        if wanted["area"] == "window":
+        if desktop_asks():
+            source = ["-w", "portal", "-restore-portal-session", "yes", "-portal-session-token-filepath", str(ALLOWED)]
+        elif wanted["area"] == "window":
             # The desktop asks which window to share; share-picker.sh finds the title here and answers.
             Path(os.environ["XDG_RUNTIME_DIR"], "slide-replay-pick").write_text(WINDOW)
             source = ["-w", "portal", "-restore-portal-session", "no"]
@@ -1650,9 +1701,11 @@ class Recorder:
     def problem(self):
         """What keeps the next match from being recorded and what to do about it, None if nothing does."""
         if not LOGS.parent.is_dir():
-            return "World of Warcraft was not found. Run install.sh again with WOW set to the game's _retail_ folder, then restart the app."
+            return "World of Warcraft was not found. Start it once, then Slide Replay knows where it is."
         if not shutil.which("gpu-screen-recorder"):
             return "No match gets a video, because gpu-screen-recorder is not installed. Install it, and recording works at once."
+        if desktop_asks() and not ALLOWED.exists():
+            return "Your desktop will ask what may be recorded. Make a test recording in the settings and choose the screen with WoW, then it doesn't ask again."
         return PROBLEM.read_text() if PROBLEM.exists() else None
 
     def failed(self, problem):
@@ -1718,8 +1771,8 @@ class Recorder:
                 test = None
         problem, picture, levels = no_picture(), b"", {}
         if test:
-            # The desktop has to hand out the window first.
-            until, begun = time.monotonic() + 15, False
+            # The desktop has to hand out the window first. Somebody has to answer it, the first time.
+            until, begun = time.monotonic() + (60 if desktop_asks() and not ALLOWED.exists() else 15), False
             while test.process.poll() is None and time.monotonic() < until:
                 time.sleep(0.1)
                 if not begun and test.file.exists() and test.file.stat().st_size > 1e5:
@@ -3298,7 +3351,7 @@ class Browser(BaseHTTPRequestHandler):
             match = self.recorder.match if self.recorder.capture else None
             files = list(MATCHES.glob("*.json"))
             self.reply(200, json.dumps({
-                "recording": ARENAS.get(match.zone) if match else None, "waiting": bool(self.recorder.early), "saving": self.recorder.saving, "addon": addon_ready(), "full": disk_full(), "problem": self.recorder.problem(),
+                "recording": ARENAS.get(match.zone) if match else None, "waiting": bool(self.recorder.early), "saving": self.recorder.saving, "addon": addon_ready(), "full": disk_full(), "problem": self.recorder.problem(), "wow": LOGS.parent.is_dir(),
                 "version": f"{len(files)}-{max((p.stat().st_mtime_ns for p in files), default=0)}",
             }).encode())
         elif re.fullmatch(r"/(?:icon|name|sign|stroke)\.svg|/manrope\.woff2|/maps/\d+\.(?:webp|sight)|/spells\.json|/procs\.json|/rules\.js|/ranks/\d\.jpg|/talents/\w+-\w+\.webp|/art/\d+\.jpg|/crests/[\w-]+\.webp|/icons/(?:i?\d+|race_[a-z]+_[a-z]+|spec_\d+)\.jpg", path):
@@ -3453,6 +3506,12 @@ class Browser(BaseHTTPRequestHandler):
             except (OSError, ValueError) as error:
                 return self.reply(502, str(error).encode())
             return self.reply(200, b"{}")
+        if action == "wow":
+            found = use_wow(str(json.loads(body)["path"]))
+            self.reply(200 if found else 404, b"{}")
+            if found:
+                threading.Timer(0.5, begin_again).start()
+            return None
         if action == "test":
             done, found = self.recorder.try_out()
             return self.reply(200 if done else 409, json.dumps(found).encode())
@@ -3582,6 +3641,35 @@ def alert(text, title="Arena recording failed"):
     printed("notify-send", "-a", "Slide Replay", "-i", "slide-replay", title, text)
 
 
+def begin_again():
+    """This very process starts from the beginning, for what is only read once."""
+    os.execv(sys.executable, [sys.executable, *sys.argv])
+
+
+def look_for_wow():
+    while not LOGS.parent.is_dir():
+        time.sleep(5)
+        if (found := running_wow()) and use_wow(str(found)):
+            alert("Restart WoW once, so it finds the addon that starts the recordings.", "Slide Replay found WoW")
+            begin_again()
+
+
+def restart():
+    """After an update. A match that is being recorded keeps the old one until the next login."""
+    with suppress(OSError), urlopen(f"http://127.0.0.1:{PORT}/api/status", timeout=5) as answer:
+        now = json.load(answer)
+        if now["recording"] or now["waiting"] or now["saving"]:
+            return print("A match is being recorded or saved. The new version starts with your next login.")
+    subprocess.run(["systemctl", "--user", "restart", "slide-replay"], check=False)
+
+
+def wait_until_ready():
+    for _ in range(100):
+        with suppress(OSError):
+            return socket.create_connection(("127.0.0.1", PORT), timeout=1).close()
+        time.sleep(0.1)
+
+
 def main():
     for folder in (OUT, DATA):
         folder.mkdir(parents=True, exist_ok=True)
@@ -3590,6 +3678,8 @@ def main():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     threading.Thread(target=tray, args=(recorder,), daemon=True).start()
     threading.Thread(target=watch_queue, args=(recorder,), daemon=True).start()
+    if "SLIDE_REPLAY_LOGS" not in os.environ:
+        threading.Thread(target=look_for_wow, daemon=True).start()
     place, missed = resume()
     recorder.behind = True
     if "SLIDE_REPLAY_DATA" not in os.environ:
@@ -3671,7 +3761,12 @@ if __name__ == "__main__":
         import_names()
         import_icons()
     elif sys.argv[1:] == ["open"]:
+        wait_until_ready()
         show()
+    elif sys.argv[1:2] == ["wow"] and len(sys.argv) == 3:
+        sys.exit(0 if use_wow(sys.argv[2]) else f"World of Warcraft is not in {sys.argv[2]}.")
+    elif sys.argv[1:] == ["restart"]:
+        restart()
     elif sys.argv[1:] == ["find"]:
         print(find_wow() or "")
     else:

@@ -130,6 +130,7 @@ p.working { margin: 4px 0 10px; }
 .card { color: var(--text); min-width: 0; padding: 16px 20px 18px; border-radius: var(--r-m); background: var(--card); }
 .card > h2, .head { margin-bottom: 10px; }
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.empty form { width: min(460px, 86vw); }
 .empty img { width: 168px; margin-bottom: 18px; }
 .empty b { color: var(--text); font-size: var(--t-xl); }
 .empty { display: grid; place-content: center; gap: 14px; justify-items: center; min-height: 50vh; text-align: center; color: var(--soft); }
@@ -965,7 +966,16 @@ function options(name, first, values) {
   state[name] = select.value;
 }
 
-const noneYet = '<div class="empty"><img src="/sign.svg" alt=""><b>No matches yet</b>Queue for an arena. It is recorded by itself and shows up here.</div>';
+let noWow = false;
+const noneYet = () => `<div class="empty"><img src="/sign.svg" alt="">${noWow
+  ? '<b>Where is World of Warcraft?</b><span>Start the game, and it is found by itself. Or type in its folder:</span><form class="phone" id="where"><input type="text" name="path" placeholder="/path/to/World of Warcraft" aria-label="Folder of World of Warcraft" autocomplete="off" spellcheck="false" required><button class="pill main">Use it</button></form><span id="there" role="status"></span>'
+  : "<b>No matches yet</b>Queue for an arena. It is recorded by itself and shows up here."}</div>`;
+document.addEventListener("submit", async e => {
+  if (e.target.id !== "where") return;
+  e.preventDefault();
+  const answer = await fetch("/api/wow", {method: "POST", headers: {"X-Arena": "1"}, body: JSON.stringify({path: e.target.path.value})}).catch(() => ({}));
+  $("#there").textContent = answer.ok ? "Found. Restart WoW once, so it knows the addon Slide Replay." : "There is no World of Warcraft with a folder _retail_ in there.";
+});
 const nothing = '<div class="empty">No matches fit these filters.<button type="button" class="pill" data-clear>Clear filters</button></div>';
 
 function render() {
@@ -1002,7 +1012,7 @@ function choose(id, scroll = true) {
   if (m && scroll) $(`.row[data-id="${m.id}"]`)?.scrollIntoView({block: "nearest"});
   if (m && current === m) return;
   current = m;
-  if (!m) { $("#detail").innerHTML = all.length ? '<div class="empty">Pick a match on the left.</div>' : noneYet; return; }
+  if (!m) { $("#detail").innerHTML = all.length ? '<div class="empty">Pick a match on the left.</div>' : noneYet(); return; }
   state.match = m.id; remember(); renderDetail(m);
 }
 
@@ -2056,7 +2066,7 @@ const momentRow = x => `<li><button type="button" ${spot(x.m, x.t - 4)}>${badge(
 
 function renderProgress() {
   const page = $("#progress");
-  if (!shown.length) { page.innerHTML = all.length ? nothing : noneYet; return; }
+  if (!shown.length) { page.innerHTML = all.length ? nothing : noneYet(); return; }
   const total = record(shown), latest = shown.find(m => rated(m.mine)), line = latest ? shown.filter(m => m.me === latest.me && m.kind === latest.kind && rated(m.mine)) : [];
   const evenings = [...Map.groupBy(shown, m => session(m.start)).values()], [today] = evenings, gained = gainOf(today);
   const mates = tally(shown.filter(counts).flatMap(m => m.allies), p => p.guid).filter(([, ps]) => ps.length >= 5).slice(0, 3).map(([guid, [p]]) => [guid, p.spec, p.name]), crew = [[shown[0].me, shown[0].mine.spec, "You"], ...mates];
@@ -2417,7 +2427,7 @@ document.addEventListener("click", e => {
 const wornNow = new Map();
 async function renderGear() {
   const page = $("#gear"), whose = shownOne();
-  if (!whose) { page.innerHTML = all.length ? nothing : noneYet; return; }
+  if (!whose) { page.innerHTML = all.length ? nothing : noneYet(); return; }
   const {m, p, last} = whose, you = p === m.mine;
   const kind = state.versus || bracketOf(m), key = `${p.spec}/${kind}`, me = dressed(m, p), b = best[key], at = new Date((me.at || m.start) * 1000);
   const verdict = (text, clean) => `<span ${clean ? 'class="clean"' : ""} data-tip="${clean ? "Items, enchants, gems and sockets match" : "Next to"} the ${b ? b.players : ""} top players on murlok.io">${svg(clean ? ICONS.check : ICONS.alert, 24)}${text}</span>`;
@@ -2668,7 +2678,7 @@ document.addEventListener("toggle", e => { if (e.target.matches?.("details.rest"
 /* Made for a second screen: the newest match, whatever is filtered elsewhere, or an older one opened from Matches. Both teams stand side by side. */
 function renderLast() {
   const old = state.tab === "matches", m = old ? all.find(m => m.id === state.recap) : all[0], box = $("#last");
-  if (!m) { box.innerHTML = noneYet; return; }
+  if (!m) { box.innerHTML = noneYet(); return; }
   const go = t => `data-open="${m.id}" data-at="${t}"`, r = roundIn(m) || m, foes = r.enemies.length > 0; go.local = true;
   const list = old && shown.includes(m) ? shown : all, turn = (by, name, icon) => { const x = list[list.indexOf(m) + by]; return `<button type="button" class="pill" data-turn="${by}" ${x ? `data-recap="${x.id}"` : "disabled"}>${by > 0 ? svg(icon, 24) : ""}${name}${by < 0 ? svg(icon, 24) : ""}</button>`; };
   const close = attempts(r), found = (people, list) => people.flatMap(p => list(p).map(x => ({...x, p}))).sort((a, b) => a.t - b.t);
@@ -2913,6 +2923,7 @@ async function refresh() {
   const box = $("#status");
   try {
     const status = await (await fetch("/api/status")).json();
+    if (noWow !== (status.wow === false)) { noWow = !noWow; if (version) render(); }
     if (status.version !== version || status.saving !== saving) {
       const typing = document.activeElement?.name === "note", playing = renderDetail.busy?.();
       if (!typing && !playing) {
@@ -2931,7 +2942,7 @@ async function refresh() {
       }
     }
     box.className = status.recording || !status.addon || status.full || status.problem && !status.saving ? "live small" : status.saving ? "working small" : "soft small";
-    box.textContent = status.recording ? `Recording ${status.recording}` : status.full ? "Disk almost full" : status.saving ? "Processing video" : !status.addon ? "Turn on the WoW addon Slide Replay, or Recording in Slide UI" : status.problem || "Ready to record";
+    box.textContent = status.recording ? `Recording ${status.recording}` : status.full ? "Disk almost full" : status.saving ? "Processing video" : status.wow === false ? "World of Warcraft not found" : !status.addon ? "Turn on the WoW addon Slide Replay, or Recording in Slide UI" : status.problem || "Ready to record";
   } catch (error) { console.error(error); box.className = "small"; box.textContent = "Recorder not running"; }
 }
 document.addEventListener("click", e => {
