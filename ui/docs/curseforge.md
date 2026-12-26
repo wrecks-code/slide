@@ -45,7 +45,7 @@ Log in, and one window asks. One click sets up bars, frames and settings and swi
 
 ### Good to know
 
-- It is a beta. Please report mistakes, with the text from `/slide errors`.
+- It is a beta for Retail, played in many arenas, and an alpha for WoW Forever, where it has hardly been played yet. Please report mistakes, with the text from `/slide errors`.
 - It uses only what the game allows addons to read in arenas.
 - The names of players in the pictures are made up.
 

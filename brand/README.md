@@ -78,8 +78,10 @@ Flat, dark, calm, much space; and then one thing painted by hand. That contrast 
 
 ### The website
 
-The addon and the apps are dark, the website is paper: `#f3f4f4` with ink `#0e0f13`, and the game lies on it from edge to edge. The page cuts into the one empty corner of the screen and says there what this is.
+The page is dark or light as the system has it, and the button in the bar turns it over. Neither is pure black or white, so the dark game never stands out of the page like a hole: dark is `#1c1d21` with text `#e4e6eb`, light is `#dadde2` with text `#1c1d21`. All colours stand once at the top of `site/style.css`.
 
+- The game runs from edge to edge and is always on dark. No hard edges to it: its empty corner fades into the page and says there what this is, its lower edge fades too, and what is beside it is the game itself out of focus.
+- Pictures of windows have a fine rim, small corners and one soft shadow. On the dark page the bars of a fight lie on the page itself.
 - It shows the real thing: the running game, cut-outs of it, the window as it comes up. No made-up controls to play with, no drawings of features.
 - No cards, no rows of three, no icon before every line, no small pictures as decoration. A list is a list.
 - Sentences say what it does. No slogans, no underlined word in a heading, one blue button on the whole page.
