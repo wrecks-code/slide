@@ -213,6 +213,7 @@ def recorder(root):
             print("   ", picture)
             check("window: colours are marked for players", (picture.get("color_space"), picture.get("color_range")), ("bt709", "tv"))
             pictures, flashes = shows("window", file)
+            right("window", file)
             samples = [heard(file, track) for track in range(3)]
             if SOUND:
                 there = {name: [round(loud(track, tone), 3) for tone in (440, 660, 1000)] for name, track in zip(system.SOURCES, samples)}

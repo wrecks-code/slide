@@ -642,7 +642,7 @@ public:
     }
 };
 
-wstring quoted(const wstring& part) {
+wstring in_quotes(const wstring& part) {
     if (!part.empty() && part.find_first_of(L" \t\"") == wstring::npos) return part;
     wstring out = L"\"";
     size_t slashes = 0;
@@ -737,7 +737,7 @@ int record(const std::vector<wstring>& asked) {
         L"-probesize", L"32", L"-analyzeduration", L"0", L"-f", L"f32le", L"-sample_rate", std::to_wstring(RATE), L"-ch_layout", std::to_wstring(sound.channels()) + L"c", L"-i", name};
     command.insert(command.end(), split + 2, asked.end());
     wstring line;
-    for (auto& part : command) line += (line.empty() ? L"" : L" ") + quoted(part);
+    for (auto& part : command) line += (line.empty() ? L"" : L" ") + in_quotes(part);
     STARTUPINFOW how{sizeof how};
     how.dwFlags = STARTF_USESTDHANDLES;
     how.hStdInput = theirs;

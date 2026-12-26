@@ -2,14 +2,23 @@ name: Dev Windows
 on:
   push:
     branches: [slide-replay-windows]
+env: {PYTHONUTF8: 1}
 jobs:
+  sums:
+    runs-on: windows-2025
+    steps:
+      - run: |
+          curl.exe -fsSLO https://github.com/Rikorose/DeepFilterNet/releases/download/v0.5.6/deep-filter-0.5.6-x86_64-pc-windows-msvc.exe
+          curl.exe -fsSLO https://raw.githubusercontent.com/Rikorose/DeepFilterNet/v0.5.6/LICENSE-MIT
+          curl.exe -fsSLO https://raw.githubusercontent.com/Rikorose/DeepFilterNet/v0.5.6/LICENSE-APACHE
+          Get-ChildItem | Get-FileHash | Format-List Hash, Path
+          Get-AuthenticodeSignature deep-filter*.exe | Format-List
   look:
     strategy:
       fail-fast: false
       matrix: {os: [windows-2022, windows-2025]}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
-    env: {PYTHONUTF8: 1}
     steps:
       - uses: actions/checkout@v7
       - name: Compile
@@ -31,3 +40,26 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: {name: "kept-${{ matrix.os }}", path: "kept"}
+  app:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: ffmpeg
+        run: |
+          curl.exe -fsSL https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.7z -o ff.7z
+          7z x ff.7z -off | Select-Object -Last 3
+          (Get-ChildItem -Recurse ff -Filter ffmpeg.exe).Directory.FullName >> $env:GITHUB_PATH
+          pip install cryptography segno
+      - name: Rules
+        if: always()
+        run: node replay/tools/test_rules.mjs
+      - name: Parser
+        if: always()
+        run: python replay/tools/test_parser.py
+      - name: Phone
+        if: always()
+        run: python replay/tools/test_phone.py
+      - name: Scenarios
+        if: always()
+        run: python replay/tools/test_recorder.py
