@@ -288,7 +288,13 @@ do
             for _, kind in ipairs({"setup", "defend", "kick", "peel", "tranq", "cleanse"}) do on[#on + 1] = ns.db[kind] and kind or nil end
             return table.concat(on, " ")
         end
+        local function ticked()
+            local on = {}
+            for place, pick in ipairs(SlideUIStage.choice.picks) do on[#on + 1] = pick.shown and pick.tick.shown and place or nil end
+            return table.concat(on, " ")
+        end
         is("alerts: the important ones are chosen", SlideUIStage.picked, 2)
+        is("alerts: with a tick, and only three to choose from", ticked() == "2" and finds("My own"), nil)
         click("Set up and play")
         is("alerts: untouched, only the important ones", ns.isOn("procs") and kinds(), "setup defend")
         fresh("Player-1-T") login() click("All") click("Set up and play")
@@ -296,7 +302,9 @@ do
         fresh("Player-1-T") login() click("None") click("Set up and play")
         is("alerts: none, no procs either", not ns.isOn("procs") and not ns.isOn("calls") and kinds(), "")
         fresh("Player-1-T") ns.saved.kick = false login()
-        is("alerts: a mix of your own is left alone", SlideUIStage.picked == nil and finds("You have your own mix. Click one to change it.") ~= nil, true)
+        is("alerts: what you set yourself is chosen already", SlideUIStage.picked == 4 and finds("Stays the way you have set it.") ~= nil, true)
+        is("alerts: with a tick, and only there", ticked(), "4")
+        click("All") click("My own")
         click("Set up and play")
         is("alerts: still your mix", kinds(), "setup defend peel tranq cleanse")
         fresh("Player-1-T") login() click("Important") click("Choose myself")

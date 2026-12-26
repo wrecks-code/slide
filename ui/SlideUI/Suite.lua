@@ -434,20 +434,26 @@ local function buildStage()
     stage.choice.words = ns.text(stage.choice, 13, "soft")
     stage.choice.words:SetPoint("TOP", 0, -72)
     stage.choice.picks = {}
-    for i = 1, 3 do
-        local wide = 128
-        local pick = ns.button(stage.choice, "", wide, 34, function() stage.pick(i) end)
-        pick:SetPoint("TOP", (i - 2) * (wide + 8), -28)
+    for i = 1, 4 do
+        local pick = ns.button(stage.choice, "", 128, 34, function() stage.pick(i) end)
+        pick.tick = ns.sign(pick, "check", 14)
+        pick.tick:SetPoint("RIGHT", pick.label, "LEFT", -5, 0)
         stage.choice.picks[i] = pick
     end
     function stage.pick(i)
         local choice = stage.asks.choice
         stage.picked = i
         for place, pick in ipairs(stage.choice.picks) do
-            pick.label:SetText(choice.list[place][1])
-            ns.lit(pick, place == i)
+            local one = choice.list[place]
+            pick:SetShown(one ~= nil)
+            if one then
+                pick:SetPoint("TOP", (place - (#choice.list + 1) / 2) * 136, -28)
+                pick.label:SetText(one[1])
+                pick.tick:SetShown(place == i)
+                ns.lit(pick, place == i)
+            end
         end
-        stage.choice.words:SetText(i and choice.list[i][2] or "You have your own mix. Click one to change it.")
+        stage.choice.words:SetText(choice.list[i][2])
     end
     stage.show = link(13, function() stage.lay(not stage.open) end)
     stage.show.label:SetPoint("RIGHT")
@@ -1049,8 +1055,16 @@ local function setAlerts(level)
     end
 end
 
+-- One is always chosen. Whoever has set the single ones apart finds that as a choice of its own, which changes nothing.
 local function alerts()
-    return not ns.forever and {title = "Alerts in fights", list = LEVELS, at = alertLevel(), call = setAlerts} or nil
+    if ns.forever then
+        return nil
+    end
+    local list, at = {unpack(LEVELS)}, alertLevel()
+    if not at then
+        list[4], at = {"My own", "Stays the way you have set it."}, 4
+    end
+    return {title = "Alerts in fights", list = list, at = at, call = setAlerts}
 end
 
 local EVERYWHERE = "For all my characters"

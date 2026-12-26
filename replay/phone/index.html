@@ -48,9 +48,8 @@ main { width: min(100%, 25rem); display: grid; grid-template-rows: minmax(0, 1fr
 .bad .sign svg:first-child { opacity: 0.55; }
 .waiting .sign .paint { animation: paint 1.9s cubic-bezier(0.35, 0, 0.2, 1) infinite; }
 @keyframes paint { from { clip-path: inset(-2% -20% 104% -20%); } 80%, to { clip-path: inset(-2% -20% -2% -20%); } }
-.home { display: grid; justify-items: center; gap: 10px; margin-bottom: 28px; font-size: var(--t-s); font-weight: 600; }
-.home img { width: 7rem; height: 7rem; border-radius: 1.6rem; box-shadow: 0 0 0 1px var(--edge); }
-.home.small img { width: 4.5rem; height: 4.5rem; border-radius: 1.05rem; } .home.small { margin-bottom: 12px; }
+.home { display: grid; justify-items: center; gap: 10px; margin-bottom: 12px; font-size: var(--t-s); font-weight: 600; }
+.home img { width: 4.5rem; height: 4.5rem; border-radius: 1.05rem; box-shadow: 0 0 0 1px var(--edge); }
 .count { font-size: var(--t-count); font-weight: 800; line-height: 1; letter-spacing: -0.05em; margin-top: 20px; }
 /* The stroke moves out to the left, so its frayed end stays in sight until the time is over. */
 .run { width: 100%; margin: 12px 0 28px; overflow: clip; }
@@ -111,9 +110,9 @@ const spaced = code => code.slice(0, 5) + (code.length > 5 ? " " + code.slice(5)
 const SIGN = `<div class="sign" aria-hidden="true"><svg><use href="#triangle"/><use href="#slide" class="lane"/></svg><svg class="paint"><use href="#slide" fill="#2f6bff"/></svg></div>`;
 const NAME = `<img class="name" src="name.svg" alt="Slide Companion">`;
 /* The icon as it looks on the home screen, to find it there. */
-const HOME = (small = "") => `<div class="home ${small}"><img src="icon-192.png" alt="">Slide</div>`;
+const HOME = `<div class="home"><img src="icon-192.png" alt="">Slide</div>`;
 const SHARE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>`;
-let worker, offer, inBrowser = false, clock;
+let worker, offer, clock;
 
 /* What is kept for as long as a code works: the scanned one, and the message this phone sent. */
 const kept = name => { try { const found = JSON.parse(localStorage[name]); return Date.now() - found.at < CODE_LASTS ? found : null; } catch { return null; } };
@@ -139,15 +138,12 @@ function trouble(title, text) {
 }
 const blocked = () => trouble("Notifications are blocked", "Allow them for Slide in the settings of your phone.");
 
-function installView() {
+/* An iPhone only gives notifications to a page on the Home Screen. Everywhere else the browser is enough. */
+function homeView() {
   const code = kept("slideCode")?.code;
-  if (apple) return show(`${HOME("small")}<h1>Put it on your Home Screen</h1>
+  show(`${HOME}<h1>Put it on your Home Screen</h1>
     <ol class="steps"><li><span>Tap ${SHARE} Share in Safari. It may be behind the three dots.</span></li><li><span>Choose Add to Home Screen.</span></li><li><span>Open Slide there${code ? " and type this code:" : "."}</span></li></ol>
     ${code ? `<p class="kept">${spaced(code)}</p>` : ""}`);
-  show(`${HOME()}<h1>Install Slide Companion</h1><p>${offer ? "" : "Open the browser's menu and choose Add to Home screen. "}Then open Slide from your home screen${code ? ", the code is filled in there" : ""}.</p>`,
-    `${offer ? `<button type="button" class="main" id="install">Install</button>` : ""}<button type="button" class="quiet" id="stay">Go on in the browser</button>`);
-  if (offer) $("#install").onclick = () => offer.prompt();
-  $("#stay").onclick = () => { inBrowser = true; start(); };
 }
 
 async function pairView(how = "On your PC open Slide Replay, then the gear icon and Add a phone.", back = null) {
@@ -216,7 +212,8 @@ function forgetSent() { localStorage.removeItem("slideSent"); pairView(); }
 function readyView(news) {
   const last = news?.kind === "pop" ? `<div class="group"><p><span>Last pop</span><b>${news.queue}, ${new Date(news.at).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}</b></p></div>` : "";
   show(`${SIGN}<h1>Ready</h1><p id="state">This phone rings when a queue pops.</p>`,
-    `${last}<p class="note">Slide Replay on your PC has a switch and a test for it, under the gear icon.</p><button type="button" class="quiet" id="anew">Pair again</button>`);
+    `${last}<p class="note">${offer ? "On your home screen it opens faster, and the browser never switches the alerts off." : "Slide Replay on your PC has a switch and a test for it, under the gear icon."}</p>${offer ? `<button type="button" class="second" id="home">Put it on the home screen</button>` : ""}<button type="button" class="quiet" id="anew">Pair again</button>`);
+  if (offer) $("#home").onclick = () => offer.prompt();
   $("#anew").onclick = () => pairView(undefined, () => readyView(news));
 }
 
@@ -242,7 +239,7 @@ function heard(news) {
 }
 
 async function start() {
-  if (!installed && !inBrowser) return installView();
+  if (apple && !installed) return homeView();
   if (!("serviceWorker" in navigator && "PushManager" in window && "Notification" in window)) return trouble("No notifications here", apple ? "This needs iOS 16.4 or newer, and Slide opened from the Home Screen." : "This browser gives no notifications. Try it with Chrome.");
   worker = await navigator.serviceWorker.ready;
   if (Notification.permission === "denied") return blocked();
@@ -256,7 +253,8 @@ async function start() {
 const link = scanned(location.hash);
 if (link) localStorage.slideCode = JSON.stringify(link);
 if (location.hash) history.replaceState(null, "", location.pathname);
-addEventListener("beforeinstallprompt", e => { e.preventDefault(); offer = e; if (!installed && !inBrowser) installView(); });
+addEventListener("beforeinstallprompt", async e => { e.preventDefault(); offer = e; if ($("#state")) readyView(await lastNews()); });
+addEventListener("appinstalled", async () => { offer = null; if ($("#state")) readyView(await lastNews()); });
 navigator.serviceWorker?.register("sw.js");
 navigator.serviceWorker?.addEventListener("message", e => heard(e.data));
 document.addEventListener("visibilitychange", async () => { if (document.hidden) return; const news = await lastNews(); if ($("#state") || news?.got > kept("slideSent")?.at) heard(news); });
