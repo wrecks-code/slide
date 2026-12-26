@@ -15,6 +15,7 @@ trap 'rm -rf "$work"' EXIT
 git -C "$here" show HEAD:./CHANGELOG.md | awk -v head="## $version" '$0 == head { on = 1; next } /^## / { on = 0 } on' | sed '/./,$!d' > "$out/notes.md"
 [ -s "$out/notes.md" ] || stop "CHANGELOG.md says nothing about $version."
 git -C "$here" archive HEAD SlideUI | tar -x -C "$work"
+git -C "$here" show HEAD:LICENSE > "$work/SlideUI/LICENSE"
 [ -z "$TESTERS" ] || git -C "$here" archive HEAD former | tar -x --strip-components=1 -C "$work"
 rm -f "$out/SlideUI-$version.zip"
 (cd "$work" && zip -qrX "$out/SlideUI-$version.zip" -- *)

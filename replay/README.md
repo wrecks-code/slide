@@ -15,16 +15,45 @@ Queue, play, look at the second screen. Slide Replay starts recording when the q
 - **It rings your phone** when a queue pops, with the seconds left to accept.
 - **It stays yours:** videos, matches and notes never leave your computer.
 
-## What you need
-
-- Linux with systemd and PipeWire, and World of Warcraft (retail) running on it. Tested on Arch with Hyprland, where only the WoW window is recorded; on other desktops it is the whole screen.
-- `gpu-screen-recorder`, `ffmpeg` and Python 3.12 or newer. `install.sh` names everything that is missing, on Arch with the command that installs it.
-
-There is no version for Windows.
-
 ## Install
 
-Clone it to where it can stay, because what gets installed are links into this folder:
+**[Download Slide Replay](https://github.com/wrecks-code/slide/releases/latest/download/Slide-Replay-x86_64.AppImage)**, one file with everything in it. It needs a 64-bit Linux with systemd and PipeWire, and World of Warcraft (retail) running on it.
+
+1. Make the file executable, in your file manager under Properties or with `chmod +x`, and open it. It sets itself up, starts with your desktop from then on, and opens its window. The download can be deleted afterwards.
+2. If it doesn't know where WoW is, start the game once or type in the folder.
+3. Restart WoW once, so it finds the addon **Slide Replay**. The addon keeps the combat log on in arenas, writes down everyone's rating change and signals queue pops. `/slidereplay` opens its two switches. With [Slide UI](../ui) it is not needed: the same two switches are in its settings under General.
+4. Under the gear icon, choose frame rate, quality, microphone and whether voices are recorded, and make a test recording while WoW runs. If your desktop asks what may be recorded, choose the screen with WoW. It asks only once.
+
+Later you find Slide Replay in the app menu and as an icon in the bar. With Brave, Chromium, Chrome, Vivaldi or Edge it gets a window of its own, otherwise a tab at <http://127.0.0.1:47810/slide-replay>.
+
+To update, download the newer file and open it. Your matches stay.
+
+Tested on Arch with Hyprland and an NVIDIA card, where only the WoW window is recorded; on other desktops it is the whole screen. If something goes wrong on yours, [tell us](https://github.com/wrecks-code/slide/issues). There is no version for Windows yet.
+
+<details>
+<summary><b>If the file doesn't open, and how to remove it</b></summary>
+
+Some systems have no FUSE, which such files need. Then start it once like this:
+
+```sh
+./Slide-Replay-x86_64.AppImage --appimage-extract-and-run
+```
+
+To remove it, and to keep your matches and videos:
+
+```sh
+systemctl --user disable --now slide-replay
+```
+```sh
+rm -r ~/.local/share/slide-replay-app ~/.local/bin/slide-replay ~/.config/systemd/user/slide-replay.service ~/.local/share/applications/slide-replay.desktop
+```
+
+</details>
+
+<details>
+<summary><b>With the programs of your own system instead</b></summary>
+
+It needs `gpu-screen-recorder`, `ffmpeg` and Python 3.12 or newer. `install.sh` names everything that is missing, on Arch with the command that installs it. Clone it to where it can stay, because what gets installed are links into this folder:
 
 ```sh
 git clone https://github.com/wrecks-code/slide.git
@@ -32,24 +61,22 @@ cd slide/replay
 ./install.sh
 ```
 
-It says what is missing before it changes anything, and finds WoW in the usual places: a folder `Games`, other drives, and what Lutris, Steam and Bottles set up. If yours is somewhere else, tell it once:
+It says what is missing before it changes anything, and finds WoW in the usual places: a folder `Games`, other drives, and what Lutris, Steam, Heroic, Faugus and Bottles set up. If yours is somewhere else, tell it once:
 
 ```sh
 WOW="/path/to/World of Warcraft/_retail_" ./install.sh
 ```
 
-1. Restart WoW once, so it finds the addon **Slide Replay**. The addon keeps the combat log on in arenas, writes down everyone's rating change and signals queue pops. `/slidereplay` opens its two switches. With [Slide UI](../ui) it is not needed: the same two switches are in its settings under General.
-2. Open Slide Replay from the app menu or its icon in the bar. With Brave, Chromium, Chrome, Vivaldi or Edge it gets a window of its own, otherwise a tab at <http://127.0.0.1:47810/slide-replay>.
-3. Under the gear icon, choose frame rate, quality, microphone and whether voices are recorded. Discord, Legcord and Vesktop are recognised by themselves.
+To update, run `git pull` and `./install.sh` again.
 
-To update, run `git pull` and `./install.sh` again. Your matches stay.
+</details>
 
 <details>
 <summary><b>Record only the WoW window</b></summary>
 
-Wayland hands out a single window only through the desktop portal, which asks with a picker each time. `share-picker.sh` answers it without a click and leaves every other question to the usual picker. `install.sh` offers to set it up on Hyprland, as `custom_picker_binary` in `~/.config/hypr/xdph.conf`. If you have a picker of your own there, it stays; put the part between the comments of `share-picker.sh` at its beginning.
+Wayland hands out a single window only through the desktop portal, which asks with a picker each time. `share-picker.sh` answers it without a click and leaves every other question to the usual picker. In a terminal `install.sh` offers to set it up on Hyprland (for the AppImage: `~/.local/share/slide-replay-app/install.sh`), as `custom_picker_binary` in `~/.config/hypr/xdph.conf`. If you have a picker of your own there, it stays; put the part between the comments of `share-picker.sh` at its beginning.
 
-Without it, choose "Whole screen" in the app.
+Without it, the desktop asks once and remembers the answer, if it can. "Whole screen" in the app is the other way.
 
 </details>
 
@@ -213,6 +240,7 @@ To try changes without touching your data, set `SLIDE_REPLAY_LOGS`, `SLIDE_REPLA
 
 | File | Content |
 |---|---|
+| `tools/appimage.sh` | Packs the AppImage out of the packages of Arch Linux, in [the workflow](../.github/workflows/release.yml) that a tag `v*` starts. `tools/test_appimage.sh` tries every program in it on other systems |
 | `app/spells.json` | Crowd control, cooldowns and kicks. After a patch, `tools/spells.py` makes the cooldowns and kicks anew from the game's own tables on [wago.tools](https://wago.tools) and says what changed |
 | `app/maps` | The arenas from above, drawn out of the installed game by `tools/arenas.py` |
 | `phone` | Slide Companion, plain files that the website serves. The address of the mailbox stands in `phone/pairing.js` and in `slide-replay`, and both have to name the same one |
@@ -222,6 +250,7 @@ To try changes without touching your data, set `SLIDE_REPLAY_LOGS`, `SLIDE_REPLA
 
 Slide Replay is free software under the [GPL 3.0](../LICENSE). Some things in it come from others:
 
+- The AppImage contains unchanged programs and libraries of Arch Linux, among them [GPU Screen Recorder](https://git.dec05eba.com/gpu-screen-recorder/about/), [FFmpeg](https://ffmpeg.org) and [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet). Its folder `licenses` names all of them with their versions, licences and sources.
 - The typeface [Manrope](https://github.com/sharanda/manrope), and [Archivo](https://github.com/Omnibus-Type/Archivo) for the letters of the names, both under the SIL Open Font License ([Manrope](licenses/Manrope.txt), [Archivo](licenses/Archivo.txt)).
 - The list of crowd control from [sArena Reloaded](https://github.com/Bodify/sArena_Reloaded) ([MIT](licenses/sArena.txt)).
 - Which mistakes are worth counting was checked against [ArenaCoach](https://arenacoach.gg/mistakes) and guides by Skill Capped and Icy Veins.

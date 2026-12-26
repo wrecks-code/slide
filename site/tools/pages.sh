@@ -1,6 +1,6 @@
 #!/bin/sh
-# Puts the finished page into a folder, as it goes online: this page, the phone app as companion/, and the addon as a download, with its
-# version and size written into the page. Everything is taken as it was last committed.
+# Puts the finished page into a folder, as it goes online: this page, the phone app as companion/, and the addon for those who tested it
+# under its old name. The other downloads are in the releases on GitHub; version and size of the addon are written into the page. Everything is taken as it was last committed.
 #   tools/pages.sh <new folder>
 # Needs git and zip. The addon is in ../ui and the phone app in ../replay/phone; SLIDE_UI and SLIDE_REPLAY name other folders for ui and replay.
 set -e
@@ -37,15 +37,16 @@ take "$ui" "$package" SlideUI
 license=LICENSE
 has "$ui" LICENSE || license=../LICENSE
 git -C "$ui" show "HEAD:./$license" > "$package/SlideUI/LICENSE"
+mkdir "$page/download"
+(cd "$package" && zip -qrX "$work/SlideUI.zip" -- *) # as large as the one of the release
 former=
 if has "$ui" former/GatefallUI; then
     take "$ui/former" "$package" GatefallUI
-    former=" The small one beside it, GatefallUI, only brings the settings of testers along who had it under its old name. If you are new, leave it out."
+    (cd "$package" && zip -qrX "$page/download/SlideUI-beta.zip" -- *)
+    former=" Tested it as Gatefall UI? <a href=\"download/SlideUI-beta.zip\" download>This download</a> brings your settings along."
 fi
-mkdir "$page/download"
-(cd "$package" && zip -qrX "$page/download/SlideUI-beta.zip" -- *)
 
-about=$(tr -d '\r' < "$package/SlideUI/SlideUI.toc" | awk -F': *' -v size="$(wc -c < "$page/download/SlideUI-beta.zip")" '
+about=$(tr -d '\r' < "$package/SlideUI/SlideUI.toc" | awk -F': *' -v size="$(wc -c < "$work/SlideUI.zip")" '
     /^## Interface:/ { split($2, games, ","); game = games[1] }
     /^## Version:/ { version = $2 }
     END {
