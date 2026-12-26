@@ -25,7 +25,7 @@ TOOLS = {"all": (), "no recorder": ("gpu-screen-recorder",), "few": ("deep-filte
 HERE = Path(__file__).resolve().parent
 STAMP = "%m/%d/%Y %H:%M:%S.%f"
 
-# What the scenarios say about the stand-ins lies in files next to them: recorder, ffmpeg and wow.
+# What the scenarios say about the stand-ins lies in files next to them: recorder, ffmpeg, ffprobe and wow.
 STAND_INS = {
     "gpu-screen-recorder": f"""#!{sys.executable}
 import json, os, shutil, signal, sys, time
@@ -52,7 +52,7 @@ case "$(cat "$PLACE/ffmpeg" 2>/dev/null) $*" in
 esac
 exec {shutil.which("ffmpeg")} "$@"
 """,
-    "ffprobe": f'#!/bin/sh\nexec {shutil.which("ffprobe")} "$@"\n',
+    "ffprobe": f'#!/bin/sh\nwhile [ -e "$PLACE/ffprobe" ]; do sleep 0.1; done\nexec {shutil.which("ffprobe")} "$@"\n',
     "deep-filter": '#!/bin/sh\nmkdir -p "$3" && cp "$4" "$3"\n',
     "pgrep": '#!/bin/sh\n[ -e "$PLACE/wow" ]\n',
     "notify-send": '#!/bin/sh\necho "$6" >> "$PLACE/alerts"\n',
@@ -617,9 +617,26 @@ def restarted_during_a_battleground(place):
     place.check("the recording that shows most of it becomes the video", round(stored["gatesAt"]), -10)
 
 
+def ends_right_after_a_restart(place):
+    place.recorder(starts=15)
+    place.start()
+    place.begins()
+    place.stop()
+    (place.root / "ffprobe").touch()
+    place.recorder()
+    place.start()
+    place.records(files=2)
+    place.ends()
+    place.until("the match is stored while the app still looks at the first recording", place.stored)
+    time.sleep(3)
+    (place.root / "ffprobe").unlink()
+    place.check("the second recording shows more, so it becomes the video", round(place.video()["gatesAt"]), 10)
+    place.until("both recordings are gone", lambda: not place.files("videos/.recording/*"))
+
+
 SCENARIOS = [a_match, the_next_match_while_saving, the_recorder_dies, the_recorder_hangs, the_recorder_is_missing, another_desktop, a_desktop_that_asks, wow_is_somewhere_else, wow_is_not_found, the_filters_fail, the_video_fails, killed_while_saving,
              restarted_during_a_match, started_during_a_match, matches_nobody_was_there_for, wow_closes, part_of_a_match_fails, damaged_files, a_queue_pop, a_test_recording, requests,
-             a_battleground, battlegrounds_switched_off, restarted_during_a_battleground]
+             a_battleground, battlegrounds_switched_off, restarted_during_a_battleground, ends_right_after_a_restart]
 # Where a traceback in the journal is right.
 LOUD = {the_recorder_is_missing, the_video_fails, part_of_a_match_fails}
 

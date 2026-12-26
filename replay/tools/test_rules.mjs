@@ -154,6 +154,10 @@ rule("held", "a stun not pressed for more than a minute", match({duration: 200, 
   check("battleground: it is listed on its own", rules.run("battles").length === 1 && rules.run("all").length === 7 && m.change === 12 && m.us.length === 1 && m.enemies.length === 1 && m.players[1].name === "Unknown", m);
   check("battleground: found by map, not by a spec nobody knows", /eye of the storm/.test(m.haystack) && !/spec 0/.test(m.haystack), m.haystack);
   check("battleground: evenings of their own", rules.run("sessionOf")(m) === m.start && rules.run("session")(m.start) === undefined);
+  const evening = specs => { const r = load({facts: known}); r.of([structuredClone(last)]); r.run("list => battles = prepareBattles(list)")(specs.map((id, i) => { const b = structuredClone(bg); b.id = `b${i}`; b.start += i * 1000; b.players[0].spec = id; delete b.players[0].change; return b; })); return [r.run("sittings(battles).map(ms => ms.map(m => m.id).join())").join(";"), r.run("mixed(battles)"), r.run("sittings(battles).map(ms => specOf(ms[0]))").join()]; };
+  check("battleground: your spec not known yet, it stays with the others of that evening", evening([BM, 0, BM]).join(" ") === `b2,b1,b0 false ${BM}`, evening([BM, 0, BM]));
+  check("battleground: your spec never known, one list all the same", evening([0, 0]).join(" ") === "b1,b0 false 0", evening([0, 0]));
+  check("battleground: two specs stay apart", evening([BM, DISC]).join(" ") === `b1;b0 true ${DISC},${BM}`, evening([BM, DISC]));
   check("battleground: right after its use neither trinket nor defensive is ready", !still(70).includes("Trinket") && !still(70).includes("Survival of the Fittest"), still(70));
   check("battleground: later both are, and so is what the arenas know you by", JSON.stringify(still(300)) === JSON.stringify(["Trinket", "Aspect of the Turtle", "Survival of the Fittest"]), still(300));
   check("battleground: other spells don't count as a way out", !still(300).includes("Psychic Scream"), still(300));

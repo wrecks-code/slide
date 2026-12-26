@@ -1045,11 +1045,11 @@ function render() {
 }
 
 function renderList() {
-  const groups = sittings(shown), several = new Set(pool().map(m => `${m.me} ${m.mine.spec}`)).size > 1;
+  const groups = sittings(shown), several = mixed(pool());
   shown = groups.flat(); // so the arrow keys follow what is seen
   $("#list").innerHTML = shown.length ? groups.map(ms => {
     const gain = gainOf(ms), last = ms[0], first = ms.at(-1);
-    return `<section class="session"><h2 class="day ${several ? "of" : ""}" data-tip="${esc(`${several ? `${owner(first)}, ${spec(first.mine.spec)}\n` : ""}${ms.length} ${ms.length === 1 ? "match" : "matches"}${gain ? `, ${signed(gain)} rating` : ""}`)}">${several ? `${face(first.mine.spec).replace(/ data-tip="[^"]*"/, "")}<b class="clip">${esc(owner(first))}</b>` : `<b>${dayName(first.start)}</b>`}<span class="when">${several ? `${dayShort(first.start)} ${time(first.start)}–${time(last.start + last.duration)}` : `${time(first.start)} to ${time(last.start + last.duration)}`}</span><span class="sums">${standing(ms).map(([name, w, l]) => `<span>${name} <b>${w}–${l}</b></span>`).join("")}</span></h2>` + ms.map(m => `
+    return `<section class="session"><h2 class="day ${several ? "of" : ""}" data-tip="${esc(`${several ? `${owner(first)}, ${spec(specOf(first))}\n` : ""}${ms.length} ${ms.length === 1 ? "match" : "matches"}${gain ? `, ${signed(gain)} rating` : ""}`)}">${several ? `${face(specOf(first)).replace(/ data-tip="[^"]*"/, "")}<b class="clip">${esc(owner(first))}</b>` : `<b>${dayName(first.start)}</b>`}<span class="when">${several ? `${dayShort(first.start)} ${time(first.start)}–${time(last.start + last.duration)}` : `${time(first.start)} to ${time(last.start + last.duration)}`}</span><span class="sums">${standing(ms).map(([name, w, l]) => `<span>${name} <b>${w}–${l}</b></span>`).join("")}</span></h2>` + ms.map(m => `
       <button type="button" class="row" data-id="${m.id}" data-tip="${esc(`${m.map}, ${clock(m.duration)}\n${time(m.start)}, ${m.kind}${rated(m.mine) ? `, rating ${rated(m.mine)}` : ""}${ended(m) ? `, ended after ${ended(m)}` : ""}${m.video ? "" : m.id === saving ? "\nVideo is being processed" : "\nNo video"}`)}">
         ${outcome(m)}<span class="versus">${m.battle ? `<span class="where"><span class="clip">${esc(m.map)}</span><span class="soft small clip">${esc(m.kind)}, ${clock(m.duration)}</span></span>` : m.enemies.length ? `${faces(m.us)}<span class="soft small">vs</span>${faces(m.enemies)}` : faces(m.players)}${ended(m) ? `<span class="soft small">${m.rounds.length}/6</span>` : ""}</span>
         <span class="change">${m.star ? svg(ICONS.star, 24) : ""}${m.change === undefined ? "" : `<b>${signed(m.change)}</b>`}${m.mmr?.[0] ? `<span class="soft">MMR ${m.mmr[0]}</span>` : ""}</span>

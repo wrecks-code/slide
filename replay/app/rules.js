@@ -36,7 +36,10 @@ function learnOwners() {
   owners = new Map(latest.map(([id, p]) => [id, latest.filter(([, o]) => o.name === p.name).length > 1 && p.realm ? `${p.name}, ${p.realm}` : p.name]));
 }
 /* What belongs together: one sitting with one character in one spec, so ratings and scores of two never mix. */
-const sittings = ms => [...Map.groupBy(ms, m => `${sessionOf(m)} ${m.me} ${m.mine.spec}`).values()];
+const sittings = ms => [...Map.groupBy(ms, m => `${sessionOf(m)} ${m.me} ${specOf(m)}`).values()];
+/* A battleground may not know your spec before the scoreboard comes. Then it goes with the others of that session. */
+const specOf = m => m.mine.spec || battles.find(o => o.me === m.me && o.mine.spec && sessionOf(o) === sessionOf(m))?.mine.spec || 0;
+const mixed = ms => new Set(ms.map(m => m.me)).size > 1 || new Set(ms.map(m => m.mine.spec).filter(Boolean)).size > 1;
 function findSessions(matches, into = sessions) {
   let from, until = -Infinity;
   for (const m of [...matches].sort((a, b) => a.start - b.start)) { if (m.start - until > BREAK) from = m.start; until = m.start + m.duration; for (const part of [m, ...m.rounds || []]) into.set(part.start, from); }
