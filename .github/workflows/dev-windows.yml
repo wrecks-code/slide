@@ -4,16 +4,41 @@ on:
     branches: [slide-replay-windows]
 env: {PYTHONUTF8: 1}
 jobs:
-  sums:
+  build:
     runs-on: windows-2025
+    timeout-minutes: 30
     steps:
-      - run: |
-          curl.exe -fsSLO https://github.com/Rikorose/DeepFilterNet/releases/download/v0.5.6/deep-filter-0.5.6-x86_64-pc-windows-msvc.exe
-          curl.exe -fsSLO https://raw.githubusercontent.com/Rikorose/DeepFilterNet/v0.5.6/LICENSE-MIT
-          curl.exe -fsSLO https://raw.githubusercontent.com/Rikorose/DeepFilterNet/v0.5.6/LICENSE-APACHE
-          Get-ChildItem | Get-FileHash | Format-List Hash, Path
-          Get-AuthenticodeSignature deep-filter*.exe | Format-List
-  look:
+      - uses: actions/checkout@v7
+      - name: Pack
+        run: |
+          python replay/tools/windows.py packed 0.0.1
+          Get-ChildItem packed | Format-Table Name, Length
+          (Get-ChildItem -Recurse packed/app | Measure-Object Length -Sum).Sum
+          Get-Content packed/app/licenses/packages.txt; Get-ChildItem -Recurse packed/app/licenses | Select-Object -ExpandProperty FullName
+          "$pwd\packed\app\bin" >> $env:GITHUB_PATH
+          pip install cryptography segno
+      - uses: actions/upload-artifact@v7
+        with: {name: windows, path: packed/Slide-Replay-Setup.exe, compression-level: 0}
+      - uses: LABSN/sound-ci-helpers@v1
+      - name: Phone
+        if: always()
+        run: python replay/tools/test_phone.py
+      - name: Scenarios
+        if: always()
+        run: python replay/tools/test_recorder.py
+      - name: Recorder
+        if: always()
+        env: {SOUND: 1, KEEP: kept}
+        run: python replay/tools/test_windows.py recorder
+      - name: System
+        if: always()
+        env: {KEEP: kept}
+        run: python replay/tools/test_windows.py system
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: kept-build, path: kept}
+  try:
+    needs: build
     strategy:
       fail-fast: false
       matrix: {os: [windows-2022, windows-2025]}
@@ -21,45 +46,14 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - name: Compile
-        run: python replay/tools/windows.py packed 0.0.1 programs
-      - name: ffmpeg
-        run: |
-          curl.exe -fsSL https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.7z -o ff.7z
-          7z x ff.7z -off | Select-Object -Last 3
-          (Get-ChildItem -Recurse ff -Filter ffmpeg.exe).Directory.FullName >> $env:GITHUB_PATH
-          "$pwd\packed" >> $env:GITHUB_PATH
+      - uses: actions/download-artifact@v8
+        with: {name: windows}
       - uses: LABSN/sound-ci-helpers@v1
-        if: matrix.os == 'windows-2025'
-      - name: Recorder
+      - name: Installed
+        env: {SOUND: 1, KEEP: kept, SETUP: Slide-Replay-Setup.exe}
         run: |
-          ffmpeg -hide_banner -encoders | Select-String "h264"
-          if ("${{ matrix.os }}" -eq "windows-2025") { $env:SOUND = "1" }
-          $env:KEEP = "$pwd\kept"
-          python replay/tools/test_windows.py recorder
+          $env:PATH += ";$env:LOCALAPPDATA\Programs\Slide Replay\bin"
+          python replay/tools/test_windows.py installed
       - uses: actions/upload-artifact@v7
         if: always()
         with: {name: "kept-${{ matrix.os }}", path: "kept"}
-  app:
-    runs-on: windows-2025
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - name: ffmpeg
-        run: |
-          curl.exe -fsSL https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.7z -o ff.7z
-          7z x ff.7z -off | Select-Object -Last 3
-          (Get-ChildItem -Recurse ff -Filter ffmpeg.exe).Directory.FullName >> $env:GITHUB_PATH
-          pip install cryptography segno
-      - name: Rules
-        if: always()
-        run: node replay/tools/test_rules.mjs
-      - name: Parser
-        if: always()
-        run: python replay/tools/test_parser.py
-      - name: Phone
-        if: always()
-        run: python replay/tools/test_phone.py
-      - name: Scenarios
-        if: always()
-        run: python replay/tools/test_recorder.py

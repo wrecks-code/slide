@@ -55,7 +55,7 @@ def on_phone(code):
 
 
 def soon(what, wanted=True):
-    until = time.monotonic() + 8
+    until = time.monotonic() + (40 if os.name == "nt" else 8)  # Windows takes two seconds to notice that nobody listens
     while (got := what()) != wanted and time.monotonic() < until:
         time.sleep(0.02)
     return got
@@ -206,7 +206,8 @@ check("switched off", [soon(lambda: [name for name, *_ in sent], ["Uno"]), time.
 sent.clear()
 ask("phone/f", {"remove": True})
 check("a former phone goes without a word", [names(), time.sleep(0.2), sent], [["Uno"], None, []])
-check("secrets are for the owner only", oct(app.PHONES.stat().st_mode & 0o777), "0o600")
+if os.name != "nt":  # There nobody else gets into the folder.
+    check("secrets are for the owner only", oct(app.PHONES.stat().st_mode & 0o777), "0o600")
 
 # Read as the browser does (RFC 8291).
 body = app.seal(app.phones()[0], b'{"kind": "test"}')

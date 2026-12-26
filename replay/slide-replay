@@ -3867,7 +3867,10 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["icons"]:
         import_names()
         import_icons()
-    elif sys.argv[1:] == ["open"]:
+    elif sys.argv[1:] == ["open"] or sys.argv[1:] == ["installed"] and WINDOWS:
+        # The installer starts it with this. On Linux install.sh copies the addon.
+        if sys.argv[1] == "installed" and LOGS.parent.is_dir():
+            use_wow(str(LOGS.parent))
         if WINDOWS and not answers():
             system.start()
         wait_until_ready()

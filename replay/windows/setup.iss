@@ -54,7 +54,7 @@ Name: "{autoprograms}\Slide Replay"; Filename: "{app}\Slide Replay.exe"; Paramet
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Slide Replay"; ValueData: """{app}\Slide Replay.exe"""; Flags: uninsdeletevalue
 
 [Run]
-Filename: "{app}\Slide Replay.exe"; Parameters: "open"; Flags: nowait
+Filename: "{app}\Slide Replay.exe"; Parameters: "installed"; Flags: nowait
 
 [UninstallRun]
 Filename: "{app}\Slide Replay.exe"; Parameters: "quit"; RunOnceId: "quit"

@@ -486,12 +486,13 @@ class GraphicsCamera : public Camera {
     GraphicsCaptureSession session{nullptr};
     Direct3D11CaptureFrame frame{nullptr};
     com_ptr<ID3D11Texture2D> picture;
-    std::shared_ptr<std::atomic<bool>> closed = std::make_shared<std::atomic<bool>>(false);
+    HWND window;
+    HMONITOR screen;
     winrt::Windows::Graphics::SizeInt32 size{};
     static constexpr auto FORM = winrt::Windows::Graphics::DirectX::DirectXPixelFormat::B8G8R8A8UIntNormalized;
 
 public:
-    GraphicsCamera(ID3D11Device* card, HWND window, HMONITOR screen) {
+    GraphicsCamera(ID3D11Device* card, HWND window, HMONITOR screen) : window(window), screen(screen) {
         com_ptr<IDXGIDevice> dxgi;
         check_hresult(card->QueryInterface(dxgi.put()));
         winrt::com_ptr<::IInspectable> made;
@@ -505,7 +506,6 @@ public:
         pool = Direct3D11CaptureFramePool::CreateFreeThreaded(device, FORM, 3, size);
         session = pool.CreateCaptureSession(item);
         if (borderless()) try { session.IsBorderRequired(false); } catch (const winrt::hresult_error&) {}
-        item.Closed([closed = closed](auto&&, auto&&) { *closed = true; });
         session.StartCapture();
     }
 
@@ -535,7 +535,11 @@ public:
         return picture.get();
     }
 
-    bool gone() override { return *closed; }
+    // There is an event for that too, but it only comes to programs with a loop for messages.
+    bool gone() override {
+        MONITORINFO about{sizeof about};
+        return window ? !IsWindow(window) : !GetMonitorInfoW(screen, &about);
+    }
 };
 
 // Desktop Duplication: a whole screen without the yellow border, for Windows 10. The mouse isn't in it, so it is drawn here.
@@ -696,25 +700,30 @@ int record(const std::vector<wstring>& asked) {
     HMONITOR screen = MonitorFromWindow(window, MONITOR_DEFAULTTOPRIMARY);
     MONITORINFO about{sizeof about};
     GetMonitorInfoW(screen, &about);
-    Card card = card_of(screen);
-    auto device = open_card(card.adapter.get());
+    auto device = open_card(card_of(screen).adapter.get());
     com_ptr<ID3D11DeviceContext> context;
     device->GetImmediateContext(context.put());
     device.as<ID3D11Multithread>()->SetMultithreadProtected(TRUE);
 
     std::unique_ptr<Camera> camera;
     auto open = [&]() -> HRESULT {
+        // Another one may have come: the game starts anew, a screen was switched off or got another size.
+        if (HWND there = game(); there && there != window) window = there, screen = MonitorFromWindow(window, MONITOR_DEFAULTTOPRIMARY);
+        else if (!GetMonitorInfoW(screen, &about)) screen = MonitorFromWindow(window, MONITOR_DEFAULTTOPRIMARY);
         try {
             if (!whole) {
-                if (HWND there = game()) camera = std::make_unique<GraphicsCamera>(device.get(), there, nullptr);
-            } else if (duplicate && card.output) camera = std::make_unique<DesktopCamera>(device.get(), card.output.get());
-            else camera = std::make_unique<GraphicsCamera>(device.get(), nullptr, screen);
+                if (IsWindow(window)) camera = std::make_unique<GraphicsCamera>(device.get(), window, nullptr);
+            } else if (Card now = duplicate ? card_of(screen) : Card{}; now.output) camera = std::make_unique<DesktopCamera>(device.get(), now.output.get());
+            else if (!duplicate) camera = std::make_unique<GraphicsCamera>(device.get(), nullptr, screen);
         } catch (const winrt::hresult_error& error) {
             return error.code().value;
         }
-        return S_OK;
+        return camera ? S_OK : E_FAIL;
     };
-    if (HRESULT code = open(); !camera) fail("nothing can be recorded there", code);
+    HRESULT code = open();
+    // Some laptops don't give their screen away like that. With a yellow border is better than not at all.
+    if (!camera && duplicate) duplicate = false, code = open();
+    if (!camera) fail("nothing can be recorded there", code);
 
     // A minimized window has no size worth keeping: it opens on its screen again.
     RECT area = about.rcMonitor;
@@ -805,7 +814,7 @@ int record(const std::vector<wstring>& asked) {
             picture = nullptr;
             hand_on(2);
             if (camera && camera->gone()) camera.reset();
-            if (!camera && now() - looked > SECOND) looked = now(), open();
+            if (!camera && now() - looked > SECOND / 4) looked = now(), open();
         }
         hand_on(0);
     } catch (const winrt::hresult_error& error) {

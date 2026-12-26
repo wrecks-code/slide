@@ -968,7 +968,7 @@ function options(name, first, values) {
 
 let noWow = false;
 const noneYet = () => `<div class="empty"><img src="/sign.svg" alt="">${noWow
-  ? '<b>Where is World of Warcraft?</b><span>Start the game, and it is found by itself. Or type in its folder:</span><form class="phone" id="where"><input type="text" name="path" placeholder="/path/to/World of Warcraft" aria-label="Folder of World of Warcraft" autocomplete="off" spellcheck="false" required><button class="pill main">Use it</button></form><span id="there" role="status"></span>'
+  ? '<b>Where is World of Warcraft?</b><span>Start the game, and it is found by itself. Or type in its folder:</span><form class="phone" id="where"><input type="text" name="path" placeholder="' + (/Win/.test(navigator.platform) ? 'C:\\Program Files (x86)\\' : '/path/to/') + 'World of Warcraft" aria-label="Folder of World of Warcraft" autocomplete="off" spellcheck="false" required><button class="pill main">Use it</button></form><span id="there" role="status"></span>'
   : "<b>No matches yet</b>Queue for an arena. It is recorded by itself and shows up here."}</div>`;
 document.addEventListener("submit", async e => {
   if (e.target.id !== "where") return;

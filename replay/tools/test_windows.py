@@ -35,7 +35,7 @@ def check(name, found, wanted=True):
 
 # ---- stand-ins
 
-COLOURS = {"red": (255, 0, 0), "green": (0, 255, 0), "blue": (0, 0, 255), "#c08040": (192, 128, 64)}
+COLOURS = {"red": (255, 0, 0), "#00ff00": (0, 255, 0), "blue": (0, 0, 255), "#c08040": (192, 128, 64)}
 
 
 def play(title, *what):
@@ -128,12 +128,10 @@ def heard(file, track):
 
 
 def loud(samples, tone):
-    """How much of a tone is in it, from 0 to about 1."""
-    turn = [0.0, 0.0]
-    for i, value in enumerate(samples):
-        turn[0] += value * math.cos(2 * math.pi * tone * i / 8000)
-        turn[1] += value * math.sin(2 * math.pi * tone * i / 8000)
-    return math.hypot(*turn) * 2 / max(len(samples), 1) / 12000
+    """How loud a tone gets in it, from 0 to about 1."""
+    turn = [(math.cos(2 * math.pi * tone * i / 8000), math.sin(2 * math.pi * tone * i / 8000)) for i in range(800)]
+    parts = [samples[at:at + 800] for at in range(0, len(samples) - 800, 800)]
+    return max((math.hypot(*(sum(value * wave[side] for value, wave in zip(part, turn)) for side in (0, 1))) / 400 / 12000 for part in parts), default=0)
 
 
 def begins(values, level, apart):
@@ -218,9 +216,9 @@ def recorder(root):
             if SOUND:
                 there = {name: [round(loud(track, tone), 3) for tone in (440, 660, 1000)] for name, track in zip(system.SOURCES, samples)}
                 print("    how loud 440 (voice chat), 660 (another program) and 1000 (game) are:", there)
-                check("window: only the game on its track", there["Game"], lambda t: t[2] > 0.05 and max(t[:2]) < 0.005)
-                check("window: only the voice chat on its track", there["Discord"], lambda t: t[0] > 0.3 and max(t[1:]) < 0.005)
-                check("window: the microphone hears the room", there["Mic"], lambda t: min(t) > 0.02)
+                check("window: only the game on its track", there["Game"], lambda t: t[2] > 0.5 and max(t[:2]) < 0.03)
+                check("window: only the voice chat on its track", there["Discord"], lambda t: t[0] > 0.5 and max(t[1:]) < 0.03)
+                check("window: the microphone hears the room", there["Mic"], lambda t: min(t) > 0.5)
                 beeps = [i / 8000 for i in begins(samples[0], 2000, 4000)]
                 apart = [round(min((beep - flash / 60 for beep in beeps), key=abs), 3) for flash in flashes]
                 check("window: sound and picture together", apart, lambda apart: beeps and max(map(abs, apart)) < 0.12)
@@ -274,8 +272,218 @@ def recorder(root):
     check("without the game it says so", recording.wait(10), 1)
 
 
+def screenshot(root, name):
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "gdigrab", "-i", "desktop", "-frames:v", "1", str(root / f"{name}.png")], capture_output=True)
+
+
+def until(what, test, seconds=30):
+    end = time.monotonic() + seconds
+    while not (found := test()):
+        if time.monotonic() > end:
+            raise TimeoutError(f"{what}: not within {seconds} seconds")
+        time.sleep(0.1)
+    return found
+
+
+def system(root):
+    sys.path.insert(0, str(HERE.parent / "windows"))
+    import winreg
+
+    import system as asked
+    check("the folder for videos", asked.VIDEOS, Path.home() / "Videos/WoW Arena")
+    check("its data is where programs keep it", asked.DATA, Path(os.environ["LOCALAPPDATA"], "slide-replay"))
+
+    # The game: written down by Blizzard's launcher, running, and its connections.
+    check("no game runs yet", [asked.wow_running(), asked.running_wow()], [False, None])
+    folder = root / "Some where/World of Warcraft/_retail_"
+    classic = folder.parent / "_classic_"
+    classic.mkdir(parents=True)
+    folder.mkdir()
+    with winreg.CreateKeyEx(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Blizzard Entertainment\World of Warcraft", 0, winreg.KEY_WRITE | winreg.KEY_WOW64_32KEY) as key:
+        winreg.SetValueEx(key, "InstallPath", 0, winreg.REG_SZ, f"{classic}\\")
+    check("found through the registry, also if it names another edition", folder in asked.wow_folders())
+    playing = StandIn(folder, "Wow", "World of Warcraft", "flash")
+    check("it runs, and where", [until("the game runs", asked.wow_running), asked.running_wow()], [True, folder])
+    playing.end()
+    check("and is over", asked.wow_running(), False)
+    before = asked.game_servers()
+    with socket.create_server(("127.0.0.1", 3724)) as server, socket.create_connection(("127.0.0.1", 3724)):
+        server.accept()
+        check("a new connection to a game server is seen", len(asked.game_servers() - before), 1)
+
+    # Files others still hold.
+    counter = root / "counter"
+    counter.write_text("0")
+    code = (f"import sys; sys.path.insert(0, {str(HERE.parent / 'windows')!r}); import system; from pathlib import Path; f = Path({str(counter)!r})\n"
+            "for _ in range(50):\n    with system.locked(f.with_name('lock')): f.write_text(str(int(f.read_text()) + 1))")
+    for one in [subprocess.Popen([sys.executable, "-c", code]) for _ in range(4)]:
+        one.wait()
+    check("four at once count right with a lock", counter.read_text(), "200")
+    new = root / "new"
+    new.write_text("new")
+    with counter.open() as held:
+        threading.Timer(0.5, held.close).start()
+        new.replace(counter)
+    check("a file somebody reads is replaced as soon as they are done", counter.read_text(), "new")
+    video = root / "Müller's video, 2v2.mp4"
+    video.write_bytes(b"a" * 100000)
+    with asked.shared(video) as handle:
+        handle.read(10)
+        asked.trash(video)
+    check("a video that plays can go to the Recycle Bin", video.exists(), False)
+    binned = [file for file in Path(f"{video.drive}/$Recycle.Bin").glob("S-1-5-*/$I*.mp4") if str(video) in file.read_bytes().decode("utf-16-le", errors="replace")]
+    check("and is there", len(binned), 1)
+    try:
+        asked.trash(root / "nothing.mp4")
+        check("what isn't there is an error", False)
+    except OSError as error:
+        print("ok   what isn't there is an error:", error)
+
+    check("the code to scan is a picture", asked.picture_to_scan("https://example.com/#ABCDE23456@ppng.io")[:4], "<svg")
+    check("a browser with windows of its own", asked.browser(), lambda path: path and Path(path).exists())
+
+    # The icon beside the clock.
+    clicked, said = threading.Event(), {"text": "Ready to record", "recording": False}
+
+    def icon():
+        try:
+            asked.Tray("Slide Replay", lambda: (said["text"], said["recording"]), [("Open Slide Replay", clicked.set), ("Quit", clicked.set)], clicked.set).run()
+        except Exception:
+            traceback.print_exc()
+    threading.Thread(target=icon, daemon=True).start()
+    until("the icon is there", lambda: asked.Tray.now and asked.Tray.now.there)
+    check("it has its pictures", [bool(picture) for picture in (*asked.Tray.now.pictures.values(), asked.Tray.now.big)], [True] * 3)
+    asked.tell("Slide Replay found WoW", "Restart WoW once, so it finds the addon that starts the recordings.")
+    until("the message is out", asked.Tray.waiting.empty)
+    time.sleep(1.5)
+    screenshot(root, "message")
+    asked.user32.PostMessageW(asked.Tray.now.window, asked.CLICKED, 0, 0x202)
+    check("a click opens the app", clicked.wait(5))
+    asked.user32.PostMessageW(asked.Tray.now.window, asked.CLICKED, 0, 0x205)
+    until("the menu is open", lambda: asked.user32.FindWindowW("#32768", None))
+    time.sleep(0.5)
+    screenshot(root, "menu")
+    clicked.clear()
+    for press in (0x28, 0x28, 0x0D):
+        asked.user32.keybd_event(press, 0, 0, 0)
+        asked.user32.keybd_event(press, 0, 2, 0)
+        time.sleep(0.1)
+    check("its first entry too", clicked.wait(5))
+    said.update(text="Recording Nagrand", recording=True)
+    until("it shows that a match is recorded", lambda: asked.Tray.now.recording)
+
+
+def installed(root):
+    import winreg
+    from urllib.request import Request, urlopen
+
+    import test_recorder
+    setup, page = Path(os.environ["SETUP"]).resolve(), "http://127.0.0.1:47810"
+    home = Path(os.environ["LOCALAPPDATA"])
+    app, data, videos = home / "Programs/Slide Replay", home / "slide-replay", Path.home() / "Videos/WoW Arena"
+    retail = Path(Path(sys.base_prefix).anchor, "Games/World of Warcraft/_retail_")
+    (retail / "Interface/AddOns").mkdir(parents=True)
+    (retail / "Logs").mkdir()
+
+    def ask(path, body=None):
+        with urlopen(Request(f"{page}/api/{path}", None if body is None else json.dumps(body).encode(), {"X-Arena": "1"}), timeout=60) as answer:
+            return json.load(answer)
+
+    def status():
+        try:
+            return ask("status")
+        except OSError:
+            return None
+
+    def service():
+        """The processes that answer at our address."""
+        said = subprocess.run(["netstat", "-ano", "-p", "TCP"], capture_output=True, text=True).stdout
+        return {line.split()[-1] for line in said.splitlines() if "127.0.0.1:47810" in line and "LISTENING" in line}
+
+    def run(name):
+        log = root / f"{name}.txt"
+        code = subprocess.run([setup, "/VERYSILENT", "/SUPPRESSMSGBOXES", f"/LOG={log}"], timeout=300).returncode
+        return code, log.read_text(errors="replace")
+
+    began = time.monotonic()
+    check("it installs without a question", run("setup")[0], 0)
+    print(f"    after {time.monotonic() - began:.0f} s")
+    until("the service answers", status)
+    screenshot(root, "installed")
+    first = service()
+    check("one service answers", len(first), 1)
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run") as key:
+        check("it starts with Windows", winreg.QueryValueEx(key, "Slide Replay")[0], f'"{app / "Slide Replay.exe"}"')
+    check("it is in the start menu", Path(os.environ["APPDATA"], "Microsoft/Windows/Start Menu/Programs/Slide Replay.lnk").exists())
+    check("WoW was found and has the addon", [(data / "wow").read_text().strip(), (retail / "Interface/AddOns/SlideReplay/SlideReplay.toc").exists()], [str(retail), True])
+    with urlopen(f"{page}/slide-replay") as answer:
+        check("the page is there", b"<title>Slide Replay" in answer.read())
+    check("nothing is wrong", ask("status")["problem"], None)
+    print("    settings:", {name: ask("settings")[name] for name in ("areas", "area", "microphones", "chats")})
+    check("the picture for a phone", "<svg" in json.dumps(ask("pair", {})))
+    ask("pair/stop", {})
+    subprocess.run([app / "Slide Replay.exe"], timeout=60)
+    check("a second start doesn't bring a second service", service(), first)
+    said = subprocess.run([app / "slide-replay.cmd", "find"], capture_output=True, text=True).stdout.strip()
+    check("the command for the terminal", said, str(retail))
+    settings = ask("settings", {**ask("settings"), "discord": True})
+
+    # A real match: the log is written like WoW writes it, the recorder records the window of the stand-in.
+    playing = StandIn(retail, "Wow", "World of Warcraft", "flash")
+    chat = StandIn(root / "chat", "Discord", "Discord", "440")
+    time.sleep(2)
+    done = ask("test", {})
+    check("a test recording", done["problem"], None)
+    print("    loudest moments:", done["levels"])
+    log = retail / "Logs/WoWCombatLog-010226_120000.txt"
+    gates = int(time.time()) + 3
+    begins_, ends_ = test_recorder.match(gates)
+    log.write_text(begins_)
+    until("it records", lambda: status()["recording"], 15)
+    code, said = run("while recording")
+    check("no update during a match", [code != 0, "A match is being recorded" in said, service()], [True, True, first])
+    time.sleep(max(0, gates + 36 - time.time()))
+    with log.open("a") as handle:
+        handle.write(ends_)
+    match = until("the match has its video", lambda: next((match for match in ask("matches")["matches"] if match.get("video")), None), 90)
+    video = videos / match["video"]
+    about = streams(video)
+    check("a video with every track", [s["codec_name"] for s in about["streams"]], ["h264", *["aac"] * 4])
+    check("as long as the match", float(about["format"]["duration"]), lambda seconds: 34 < seconds < 46)
+    flashes = begins(light(video), 128, 20)
+    check("it shows the game", len(flashes), lambda count: 30 < count < 48)
+    if SOUND:
+        beeps = [i / 8000 for i in begins(heard(video, 1), 1500, 4000)]
+        apart = [round(min((beep - flash / 60 for beep in beeps), key=abs), 3) for flash in flashes[1:-1]]
+        check("sound and picture together to the end", apart, lambda apart: beeps and max(map(abs, apart)) < 0.15)
+    until("the recording is gone", lambda: not list((videos / ".recording").glob("*")))
+    playing.end()
+    chat.end()
+
+    code, _ = run("update")
+    until("the service answers again", status)
+    check("the same file once more updates it", [code, len(service()), service() != first], [0, 1, True])
+    check("the match is still there", [found["id"] for found in ask("matches")["matches"]], [match["id"]])
+    screenshot(root, "updated")
+    check("Explorer shows the video", ask(f"show/{match['id']}", {})["id"], match["id"])
+    check("the video can go to the Recycle Bin", [ask(f"trash/{match['id']}", {})["video"], video.exists()], [None, False])
+
+    print((data / "log.txt").read_text(encoding="utf-8")[-6000:])
+    shutil.copy(data / "log.txt", root)
+    check("no error in the log", "Traceback" in (data / "log.txt").read_text(encoding="utf-8"), False)
+    subprocess.run([app / "unins000.exe", "/VERYSILENT", "/SUPPRESSMSGBOXES"], timeout=120)
+    until("the service is gone", lambda: not service())
+    until("the program is gone", lambda: not (app / "Slide Replay.exe").exists())
+    time.sleep(2)
+    check("nothing is left of the program", [str(file) for file in app.rglob("*")][:9], [])
+    check("the matches stay", len(list((data / "matches").glob("*.json"))), 1)
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run") as key:
+        names = [winreg.EnumValue(key, i)[0] for i in range(winreg.QueryInfoKey(key)[1])]
+    check("it doesn't start with Windows any more", "Slide Replay" in names, False)
+
+
 def main():
-    groups = {"recorder": recorder}
+    groups = {"recorder": recorder, "system": system, "installed": installed}
     kept = Path(os.environ["KEEP"]) if os.environ.get("KEEP") else None
     for name in sys.argv[1:] or groups:
         root = Path(tempfile.mkdtemp(prefix=f"slide-{name}-"))
@@ -286,7 +494,7 @@ def main():
             check(f"{name}: it runs to its end", False)
         if kept:
             kept.mkdir(parents=True, exist_ok=True)
-            for file in (*root.glob("*.mkv"), *root.glob("*.txt")):
+            for file in (*root.glob("*.mkv"), *root.glob("*.txt"), *root.glob("*.png")):
                 shutil.copy(file, kept)
     print(f"{sum(checks)} of {len(checks)} checks passed")
     sys.exit(not checks or not all(checks))
