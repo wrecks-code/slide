@@ -22,7 +22,7 @@ Before a change is done: looked at as a picture, readable without colours, a che
 - Who is enemy number 1, 2 and 3 comes from `ns.enemies()` and `ns.numberOf(unit)` in `Order.lua`, everywhere.
 - Every piece of information once. Little text: icons and numbers, names only on frames. Nothing where nothing happens, a health number only below 100.
 - The same state has the same sign and colour everywhere: blue tick = won, accepted or ready, orange cross = lost, gold question mark = not answered yet (`ns.openSign`), never a cross for that.
-- Made to be readable for colour-blind players: a state is never told by colour alone, always also by shape, brightness, place or text. White line = target, four white corners = focus, gold line = low (own team: help), broken heart = an enemy almost dead (`ns.dyingSign`), skull = your DoTs are enough. Casts that can't be kicked: stripes over the whole bar, a line in their colour, a lock over the icon, and never faint. Your own cast is always plain.
+- Made to be readable for colour-blind players: a state is never told by colour alone, always also by shape, brightness, place or text. White line = target (nameplates: also two arrows, always equally far from what they point at, `placeArrows`), four white corners = focus, gold line = low (own team: help), broken heart = an enemy almost dead (`ns.dyingSign`), skull = your DoTs are enough. Casts that can't be kicked: stripes over the whole bar, a line in their colour, a lock over the icon, and never faint. Your own cast is always plain.
 - White text needs a contrast of 3 on every bar: colours of classes and units go through `ns.classShade`, `ns.classColor` or `ns.shade`, never straight from the game.
 - Own team left, enemies right, mirrored. Nameplates are the small version of the same block. What is summoned stands behind the players: thin, faint, without a name (only the target and under the mouse). Known totems and the like (`ns.TOTEMS`, by creature) have an icon instead, those to kill at once a big one with a thick edge in front of everybody. Against players nothing else of it shows, unless it is your target or under the mouse.
 - All texts in the addon are English and short.
@@ -93,7 +93,7 @@ Before a change is done: looked at as a picture, readable without colours, a che
 
 ## WoW Forever
 
-- One addon for both games. `ns.forever` says which one it is, `Forever.lua` holds the spell lists and the settings that say nothing there (`ns.lacks`), `Suite.lua` the modules that aren't there (`absent`). Everything else is a branch where it matters.
+- One addon for both games, called Slide UI in both: the word Forever stands nowhere in it as part of the name, only where something is really different there (the folder it goes into, a key that only works there). `ns.forever` says which one it is, `Forever.lua` holds the spell lists and the settings that say nothing there (`ns.lacks`), `Suite.lua` the modules that aren't there (`absent`). Everything else is a branch where it matters.
 - Every spell rank has its own id, so a list needs all of them. The game marks nearly none as crowd control, big defensive or important. Lists pick debuffs on enemies and buffs on friends, so crowd control on mates only shows if the game marks it.
 - One spec per class, all counted as damage: healers are known by their role in the group only. Icons show the class.
 - Nothing may be made for one class only. `tools/test.sh` runs all nine.

@@ -413,6 +413,16 @@ do
     is("and off for the next one", SlideUIProfiles.everywhere.ArenaCoach, true)
     C_AddOns.GetAddOnEnableState = state
 end
+-- The same name in both games, and nothing behind the logo.
+do
+    is("one name in both games", ns.NAME, "Slide UI")
+    local said
+    for _, o in ipairs(allobjs) do
+        if o.kind == "text" and o.text == "Forever" then said = o.text end
+    end
+    is("the word Forever stands nowhere", said, nil)
+end
+
 -- ForeverAuras switches the cooldown icons on again until the reload. After it they go, once, and nobody is told to reload.
 do
     SlideUIStage:Hide()

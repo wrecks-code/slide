@@ -776,6 +776,50 @@ do
     W.plates.nameplate5, UnitCanAttack, ns.sameUnit = nil, attack, same
 end
 
+-- The arrows at a creature are equally far from its bar, whatever its level, and stand close to it.
+do
+    local attack, same, player, getPlate, level = UnitCanAttack, ns.sameUnit, UnitIsPlayer, C_NamePlate.GetNamePlateForUnit, W.level.nameplate7
+    UnitCanAttack, UnitIsPlayer = function() return true end, function() return false end
+    ns.sameUnit = function() return false end
+    for _, wide in ipairs({9, 24}) do
+        W.level.nameplate7 = wide
+        local plate = PLATE("nameplate7", {name = "Pygmy Tide Crawler"})
+        C_NamePlate.GetNamePlateForUnit = function(unit) return (unit == "target" or unit == "nameplate7") and plate or nil end
+        send("Nameplates", "NAME_PLATE_UNIT_ADDED", "nameplate7")
+        send("Nameplates", "PLAYER_TARGET_CHANGED")
+        local frame
+        for _, o in ipairs(allobjs) do if o.parent == plate and o.arrows then frame = o end end
+        is("a creature has a plate of ours", frame ~= nil and frame.level.text.text, tostring(wide))
+        for look, there in pairs({both = "truetrue", line = "falsetrue", arrows = "truefalse", none = "falsefalse"}) do
+            ns.db.platesTarget = look
+            run(ns.updatePlates)
+            is("the target as chosen, " .. look, tostring(frame.arrows[1].parts[5].shown) .. tostring(frame.target.parts[1].shown), there)
+        end
+        ns.db.platesTarget = "both"
+        run(ns.updatePlates)
+        local x, _, w = rect(frame.bar)
+        local left, _, leftWide = rect(frame.arrows[1])
+        local right = rect(frame.arrows[2])
+        is("both arrows equally far away, level " .. wide, math.abs((x - left - leftWide) - (right - x - w)) < 0.5, true)
+        local number, _, numberWide = rect(frame.level)
+        is("the level between arrow and bar", number >= left + leftWide and number + numberWide <= x, true)
+        is("and not far away", x - left - leftWide < 45, true)
+        if os.getenv("SHOTS") then
+            local others = {}
+            for _, o in ipairs(allobjs) do
+                if (o.parent == UIParent or not o.parent) and o ~= UIParent and o ~= plate and o ~= frame and o.shown then
+                    others[#others + 1], o.shown = o, false
+                end
+            end
+            plate.alpha, frame.alpha = 1, 1
+            svg(os.getenv("SHOTS") .. "creature" .. wide .. ".svg", 1.5)
+            for _, o in ipairs(others) do o.shown = true end
+        end
+        send("Nameplates", "NAME_PLATE_UNIT_REMOVED", "nameplate7")
+    end
+    UnitCanAttack, ns.sameUnit, UnitIsPlayer, C_NamePlate.GetNamePlateForUnit, W.level.nameplate7 = attack, same, player, getPlate, level
+end
+
 -- What stands beside the nameplate of your target: nothing lies on the arrows.
 do
     ns.setPreview(true)
@@ -785,9 +829,9 @@ do
         if o.arrows and o.quest and visible(o) then
             seen = seen + 1
             o.target:Hide()
-            is("without a target the quest sign is at the bar", o.quest.pts.LEFT[3], 0)
+            is("without a target the quest sign is at the bar", o.quest.pts.LEFT[1] == o.bar, true)
             o.target:Show()
-            is("behind the arrow of the target", o.quest.pts.LEFT[3], 36)
+            is("behind the arrow of the target", o.quest.pts.LEFT[1] == o.arrows[2], true)
             is("the dead zone is a sign for hunters only", o.near ~= nil, class == "HUNTER")
             if o.near then
                 local x, _, w = rect(o.near)

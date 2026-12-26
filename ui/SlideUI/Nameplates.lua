@@ -48,6 +48,38 @@ local function drawCalm(frame, unit)
     end
 end
 
+-- Both arrows are as far from what they point at. That is everything beside the bar, for creatures the bar alone: what stands left
+-- of it is taken into account on the right too, so the bar is exactly in the middle. Without arrows only their place is gone.
+local ARROW, GAP = 34, 4
+local function placeArrows(frame)
+    local left, right = unpack(frame.arrows)
+    local level = frame.level and frame.level:IsShown() and frame.level
+    left:ClearAllPoints()
+    right:ClearAllPoints()
+    if frame.icon:IsShown() then
+        left:SetPoint("RIGHT", level or frame.icon, "LEFT", -GAP, 0)
+        local last = frame.calm:IsShown() and frame.calm or frame.number:GetStringWidth() > 0 and frame.number or frame.bar
+        right:SetPoint("LEFT", last, "RIGHT", GAP, 0)
+    else
+        local beside = GAP + (level and level:GetWidth() + 8 or 0)
+        left:SetPoint("RIGHT", frame.bar, "LEFT", -beside, 0)
+        right:SetPoint("LEFT", frame.bar, "RIGHT", beside, 0)
+    end
+    local look = ns.db.platesTarget
+    local arrows, line = look == "both" or look == "arrows", look == "both" or look == "line"
+    for _, arrow in ipairs(frame.arrows) do
+        arrow:SetWidth(arrows and ARROW or 1)
+        for _, part in ipairs(arrow.parts) do
+            part:SetShown(arrows)
+        end
+    end
+    for _, around in ipairs({frame.target, frame.around}) do
+        for _, part in ipairs(around.parts) do
+            part:SetShown(line)
+        end
+    end
+end
+
 local function newPlayer(sample)
     local width, aura, height, cast = ns.db.platesLong, ns.db.platesTop, ns.db.platesHigh, CAST
     local frame = newRoot(width, height)
@@ -82,13 +114,15 @@ local function newPlayer(sample)
     frame.calm:SetPoint("LEFT", frame.number, "RIGHT", 8, 0)
     frame.calm.art:SetTexture(C_Spell.GetSpellTexture(SAP))
     frame.calm:Hide()
-    -- Your target: two arrows point at it from the sides, so it is found again in a crowd.
+    -- Your target: two arrows point at it from the sides, so it is found again in a crowd. placeArrows says where.
     frame.arrows = {}
     for i = 1, 2 do
         local arrow = CreateFrame("Frame", nil, frame.target)
-        arrow:SetSize(34, 34)
+        arrow:SetSize(ARROW, ARROW)
+        arrow.parts = {}
         for _, way in ipairs({{-2, 0}, {2, 0}, {0, 2}, {0, -2}, {0, 0}}) do
-            local part = ns.sign(arrow, "play", 34, way[1] == way[2] and "text" or "dark")
+            local part = ns.sign(arrow, "play", ARROW, way[1] == way[2] and "text" or "dark")
+            arrow.parts[#arrow.parts + 1] = part
             part:SetDrawLayer(way[1] == way[2] and "OVERLAY" or "ARTWORK")
             ns.setArrow(part, false, i == 2)
             part:SetPoint("CENTER", way[1], way[2])
@@ -98,16 +132,14 @@ local function newPlayer(sample)
         end
         frame.arrows[i] = arrow
     end
-    frame.arrows[1]:SetPoint("RIGHT", frame.icon, "LEFT", -4, 0)
-    frame.arrows[2]:SetPoint("LEFT", frame.number, "RIGHT", 4, 0)
     local function placeQuest() -- and what follows it: behind the arrow
-        frame.quest:SetPoint("LEFT", bar, "RIGHT", frame.target:IsShown() and 36 or 0, 0)
+        frame.quest:SetPoint("LEFT", frame.target:IsShown() and frame.arrows[2] or bar, "RIGHT")
     end
     frame.target:HookScript("OnShow", placeQuest)
     frame.target:HookScript("OnHide", placeQuest)
     placeQuest()
     if ns.forever and ns.class == "HUNTER" then
-        frame.near = ns.nearSign(frame.arrows[1], height)
+        frame.near = ns.nearSign(frame.target, height)
         frame.near:SetPoint("RIGHT", frame.arrows[1], "LEFT", -2, 0)
     end
     frame.dots = ns.dotLine(bar, 2, 20)
@@ -479,8 +511,6 @@ local function identify(entry)
     end
     frame.around:SetShown(frame.icon:IsShown())
     frame.sure:Draw(unit)
-    frame.arrows[1]:SetPoint("RIGHT", frame.level or frame.icon:IsShown() and frame.icon or frame.bar, "LEFT", -4, 0)
-    frame.arrows[2]:SetPoint("LEFT", frame.calm:IsShown() and frame.calm or frame.number, "RIGHT", 4, 0)
     if frame.level then
         frame.level:ClearAllPoints()
         frame.level:SetPoint("RIGHT", frame.icon:IsShown() and frame.icon or frame.bar, "LEFT", -8, 0)
@@ -488,6 +518,7 @@ local function identify(entry)
     end
     frame.quest:Draw(unit)
     drawCalm(frame, unit)
+    placeArrows(frame)
     if ns.forever then
         ns.drawThreat(frame, unit)
     end
@@ -749,10 +780,10 @@ local function drawSamples()
         if frame.level then
             frame.level:SetPoint("RIGHT", frame.icon, "LEFT", -8, 0)
             frame.level:Sample(i == 1 and "24" or "26+")
-            frame.arrows[1]:SetPoint("RIGHT", frame.level, "LEFT", -4, 0)
         end
         frame.quest:Sample(ns.forever and (i == 1 and "monster" or "item") or nil)
         frame.calm:SetShown(i == 2 and wantsCalm())
+        placeArrows(frame)
         frame.name:SetShown(ns.db.platesName)
         frame.target:SetShown(i == 1)
         frame.focus:SetAlpha(i == 2 and 1 or 0)
@@ -1046,6 +1077,24 @@ local function page(on)
     kit.slider(on, "platesScale", "Size", 0.6, 1.6, 0.05, kit.percent)
     kit.slider(on, "platesLong", "Width", 160, 360, 10, kit.pixels)
     kit.slider(on, "platesHigh", "Height", 18, 46, 1, kit.pixels)
+    local function target(arrows, line)
+        return function(frame)
+            local bar = ns.block(frame, "calm")
+            bar:SetSize(44, 11)
+            bar:SetPoint("CENTER")
+            if line then
+                ns.outline(bar, "target", 4):Show()
+            end
+            for i = 1, arrows and 2 or 0 do
+                local arrow = ns.sign(frame, "play", 20)
+                ns.setArrow(arrow, false, i == 2)
+                arrow:SetPoint("CENTER", bar, i == 1 and "LEFT" or "RIGHT", i == 1 and -15 or 15, 0)
+                ns.paint(function() ns.tint(arrow, ns.COLORS.target) end)
+            end
+        end
+    end
+    kit.pictures(on, "platesTarget", "Your target", "The health bar of your target is always a bit larger than the others.",
+        {{"both", "Line and arrows", target(true, true)}, {"line", "Line", target(false, true)}, {"arrows", "Arrows", target(true, false)}, {"none", "Only larger", target(false, false)}}, 34)
     kit.toggle(on, "platesName", "Show names")
     kit.toggle(on, "platesMine", "Show your debuffs", "Below the health bar of an enemy.")
     kit.slider(on, "platesMineSize", "Debuff size", 20, 50, 1, kit.pixels)

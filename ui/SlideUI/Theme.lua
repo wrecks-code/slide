@@ -4,7 +4,7 @@ local _, ns = ...
 -- WoW Forever runs the same interface with classic classes: Forever.lua has what differs.
 ns.forever = WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
 local FOLDER = "Interface\\AddOns\\SlideUI\\"
-ns.NAME, ns.ICON = ns.forever and "Slide UI Forever" or "Slide UI", FOLDER .. "icon"
+ns.NAME, ns.ICON = "Slide UI", FOLDER .. "icon"
 
 ns.COLORS = {
     panel = {0.055, 0.06, 0.074}, raised = {0.105, 0.114, 0.135}, edge = {0.19, 0.205, 0.235}, track = {0.2, 0.216, 0.25},
@@ -397,7 +397,7 @@ function ns.closeSign(button, size)
     return button
 end
 
--- The sign with the name, high units high. The letters stand on a line, WoW Forever says so behind them.
+-- The sign with the name, high units high.
 function ns.brandName(parent, high)
     local frame = CreateFrame("Frame", nil, parent)
     local wide = high * 247 / 68
@@ -406,12 +406,6 @@ function ns.brandName(parent, high)
     art:SetTexCoord(0, 465 / 512, 0, 1)
     art:SetSize(wide, high)
     art:SetPoint("LEFT")
-    if ns.forever then
-        local edition = ns.text(frame, high * 0.35, "lightblue")
-        edition:SetPoint("BOTTOMLEFT", art, "BOTTOMRIGHT", high * 0.18, high * 0.075)
-        edition:SetText("Forever")
-        wide = wide + high * 0.18 + edition:GetStringWidth()
-    end
     frame:SetSize(wide, high)
     return frame
 end

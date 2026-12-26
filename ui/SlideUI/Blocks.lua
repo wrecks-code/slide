@@ -102,6 +102,7 @@ function ns.outline(frame, color, out)
             end
         end)
     end
+    line.parts = parts
     line:Hide()
     return line
 end

@@ -13,4 +13,5 @@ The first version under this name.
 - **After you accept a queue** the window stays where it is: a field for each player, with a tick for everybody who has accepted, and the time that is left. The small line at the top right puts it away.
 - **"Who heals?"** stands freely on the screen, without a box.
 - **DR icons** tell by themselves how much is left: half dark means half as long, all dark means immune.
+- **The arrows at your target** stand equally far from its nameplate on both sides, and closer to it. Under Nameplates you choose between line and arrows, one of them, or only a larger bar.
 - **Long names** no longer run into anything: addons in the setup, players in the small frames of a big battleground.

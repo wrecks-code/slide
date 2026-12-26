@@ -201,16 +201,23 @@ function ns.levelBox(parent, height, width)
     box.text = ns.text(box, math.floor(height * (width and 0.8 or 1)), "text", not width and "OUTLINE" or nil)
     box.text:SetPoint(width and "CENTER" or "RIGHT")
     box:Hide()
+    local function fit() -- without a back it is as wide as what it says, so what stands beside it is as close as it looks
+        if not width then
+            box:SetWidth(math.max(box.text:GetStringWidth(), 1))
+        end
+    end
     function box:Draw(unit)
         local text = unit and ns.levelText(unit) or ""
         box.text:SetText((text:gsub("^%?%?.*", SKULL)))
         ns.tint(box.text, text ~= "" and levelColor(unit) or ns.COLORS.text)
         box:SetShown(text ~= "")
+        fit()
     end
     function box:Sample(text)
         box.text:SetText(text)
         ns.tint(box.text, ns.COLORS.text)
         box:Show()
+        fit()
     end
     return box
 end
