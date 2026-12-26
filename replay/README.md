@@ -45,8 +45,10 @@ To remove it, and to keep your matches and videos:
 systemctl --user disable --now slide-replay
 ```
 ```sh
-rm -r ~/.local/share/slide-replay-app ~/.local/bin/slide-replay ~/.config/systemd/user/slide-replay.service ~/.local/share/applications/slide-replay.desktop
+rm -r ~/.local/share/slide-replay-app ~/.local/bin/slide-replay ~/.config/systemd/user/slide-replay.service ~/.local/share/applications/slide-replay.desktop ~/.local/share/icons/hicolor/scalable/apps/slide-replay.svg
 ```
+
+Your matches are in `~/.local/share/slide-replay`.
 
 </details>
 
