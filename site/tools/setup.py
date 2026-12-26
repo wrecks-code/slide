@@ -17,9 +17,9 @@ with tempfile.TemporaryDirectory() as work:
     # the shade over the whole screen lies behind the window in the game, the simulator draws it above
     wide = re.compile(r'<rect x="[-\d.]+" y="[-\d.]+" width="(\d+)')
     drawing = "\n".join(line for line in lines if not (found := wide.match(line)) or int(found[1]) < 1500)
-    # the simulator has no pictures of spells: these are the ones of the page
+    # the simulator has no pictures of spells: these are the ones in tools/spells
     for spell in SPELLS:
-        Image.open(ROOT / f"img/icons/{spell}.webp").convert("RGB").save(work / f"{spell}.png")
+        Image.open(ROOT / f"tools/spells/{spell}.webp").convert("RGB").save(work / f"{spell}.png")
     spells = cycle(SPELLS)
     drawing = re.sub(r'<rect (x="[\d.]+" y="[\d.]+" width="[\d.]+" height="[\d.]+") fill="#7a3b3b" (opacity="[\d.]+")/>', lambda found: f'<image {found[1]} {found[2]} xlink:href="{next(spells)}.png"/>', drawing)
     drawing = drawing.replace('font-family="Google Sans Flex"', 'font-family="Manrope" font-weight="500"')
