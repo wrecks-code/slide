@@ -8,11 +8,20 @@
 
 </div>
 
-| | |
-|:--|:--|
-| [![A Solo Shuffle round with Slide UI](ui/docs/arena.webp)](ui) | **[Slide UI](ui)**<br>The whole interface as one addon: frames, nameplates, bars, bags, map and more in one look. In a fight it shows only what helps right now. For Retail and WoW Forever, on any computer. |
-| [![A match in Slide Replay](replay/docs/match.webp)](replay) | **[Slide Replay](replay)**<br>Records every arena by itself and shows what decided it: the trinket that came too late, the defensive you died with. For Linux. |
-| [![A queue that popped, on the phone](replay/docs/phone.webp)](replay#slide-companion-on-your-phone) | **[Slide Companion](replay#slide-companion-on-your-phone)**<br>Your phone rings when a queue pops and counts the seconds left to accept. Comes with Slide Replay, for Android and iPhone. |
+<table>
+<tr>
+<td width="45%"><a href="ui"><img src="ui/docs/arena.webp" alt="A Solo Shuffle round with Slide UI"></a></td>
+<td><b><a href="ui">Slide UI</a></b><br>The whole interface as one addon: frames, nameplates, bars, bags, map and more in one look. In a fight it shows only what helps right now. For Retail and WoW Forever.</td>
+</tr>
+<tr>
+<td width="45%"><a href="replay"><img src="replay/docs/match.webp" alt="A match in Slide Replay"></a></td>
+<td><b><a href="replay">Slide Replay</a></b><br>Records every arena by itself and shows what decided it: the trinket that came too late, the defensive you died with. For Linux.</td>
+</tr>
+<tr>
+<td width="45%"><a href="replay#slide-companion-on-your-phone"><img src="replay/docs/phone.webp" alt="A queue that popped, on the phone"></a></td>
+<td><b><a href="replay#slide-companion-on-your-phone">Slide Companion</a></b><br>Your phone rings when a queue pops and counts the seconds left to accept. Comes with Slide Replay, for Android and iPhone.</td>
+</tr>
+</table>
 
 Each works without the others. Together they know of each other: Slide UI has the switches of Slide Replay in its settings, and Slide Replay brings the numbers of the best players into Slide UI.
 
