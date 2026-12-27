@@ -985,7 +985,8 @@ end
 
 local function buildAbout(on)
     local version = C_AddOns.GetAddOnMetadata("SlideUI", "Version")
-    button(row(on, "Slide UI " .. version, "Made by wrecks-code."), "GitHub", 68, 26, function() ns.copyText("https://github.com/wrecks-code", 80) end):SetPoint("RIGHT")
+    button(row(on, "Slide UI " .. version, "Made by wrecks-code."), "GitHub", 68, 26, function() ns.copyText("https://github.com/wrecks-code/slide", 80) end):SetPoint("RIGHT")
+    button(row(on, "Report a mistake or a wish", "Copies the address of the page for it, to open in your browser."), "Copy", 68, 26, function() ns.copyText("https://github.com/wrecks-code/slide/issues/new/choose", 80) end):SetPoint("RIGHT")
     button(row(on, "Run the setup again", "The questions from your first login. Nothing changes until you agree."), "Start", 68, 26, function()
         if IsInInstance() or InCombatLockdown() then
             ns.tell("The setup can't start now", "Not in combat, arenas, battlegrounds or dungeons.")
@@ -2171,10 +2172,10 @@ function build()
         add(key, "")
     end
     local lists = page("lists") -- in no group: opens from the pages that show the spells
-    lists.key, lists.about = "lists", CARDS.lists
+    lists.key, lists.about, lists.group = "lists", CARDS.lists, pages.plates.group
     if modules.macros then
         local help = page("macrohelp")
-        help.key, help.about = "macrohelp", CARDS.macrohelp
+        help.key, help.about, help.group = "macrohelp", CARDS.macrohelp, pages.macros.group
         index[#index + 1] = {name = help.about.name, hint = help.about.text, scroll = help, words = "macro help guide write manual example"}
     end
     function nav.arrange()

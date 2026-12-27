@@ -522,8 +522,12 @@ do
     ns.startModules()
     is("icons: ForeverAuras has them", value, "1")
     W.loaded.ForeverAuras = nil
+    local print, said = print, ""
+    _G.print = function(text) said = said .. tostring(text) end
     ns.startModules()
+    _G.print = print
     is("icons: gone after the reload", value, "0")
+    is("icons: and it says so", said:find("Cooldown Manager", 1, true) ~= nil, true)
     value = "1"
     ns.startModules()
     is("icons: yours if you want them later", value, "1")

@@ -680,6 +680,7 @@ local ve; for _,o in ipairs(allobjs) do if o.scripts.OnEvent and debug.getinfo(o
 local function vf(e,u) ve.scripts.OnEvent(ve,e,u) end
 W.combat=true; vf("UPDATE_BATTLEFIELD_SCORE"); is("rows wait in combat",shown("Ann"),false); W.combat=false; vf("PLAYER_REGEN_ENABLED"); is("enemies only",shown("Ann") and shown("Foe") and not shown("Mate"),true)
 W.full={nameplate7="Foe-Realm"}; local ex=UnitExists; UnitExists=function(u) return u=="nameplate7" end; vf("NAME_PLATE_UNIT_ADDED","nameplate7"); local row=finds("Foe").parent.parent; is("near is bright",row.alpha,1); is("far is dim",finds("Ann").parent.parent.alpha,0.45); is("click targets",row.parent.attrs and row.parent.attrs.macrotext or "/targetexact Foe-Realm","/targetexact Foe-Realm")
+W.combat=true vf("NAME_PLATE_UNIT_REMOVED","nameplate7") is("ran away, also in a fight",row.alpha,0.45) W.combat=false
 UnitExists=ex; W.full,W.scores=nil,nil; W.inst=nil; vf("PLAYER_ENTERING_WORLD"); is("list gone",shown("Ann"),false); ns.frameGroups.versus=nil
 C_UIWidgetManager,GetBattlefieldArenaFaction,W.inst,W.state,W.names=old,fac,inst,state,names; ns.setOn("score",false) ns.setOn("foes",false); ns.frameGroups.score=nil end
 -- everyday
@@ -1064,6 +1065,7 @@ local function type(s) box:SetText(s) box.scripts.OnTextChanged(box) end
 type("small text") is("found",shown("Map and info  /  FPS, time and queues"),true) is("no page behind it",shown("A line below FPS and ping. Off: a bigger panel."),false)
 box.scripts.OnEnterPressed(box) is("enter goes there",shown("A line below FPS and ping. Off: a bigger panel.") and box:GetText()=="",true)
 type("transparency minimap") is("means opacity",shown("Nothing found."),false)
+for _,word in ipairs{"healer","enemy","focus","macro","help","copy","m"} do type(word) is("finds "..word,SlideUIWindow.note.text:find("result")~=nil,true) end
 type("xyzzy") is("nothing",shown("Nothing found."),true) box.scripts.OnEscapePressed(box) box.scripts.OnTextChanged(box) is("back to the page",shown("A line below FPS and ping. Off: a bigger panel."),true)
 type("warn below") click("Warn below") is("a click too",shown("Low health warning"),true)
 local low for _,o in ipairs(allobjs) do if o.text=="Warn below" and visible(o) and o.parent.kind=="Frame" then low=o end end is("and it is there",low~=nil,true)

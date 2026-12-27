@@ -1,0 +1,39 @@
+# Every check of the addon and of Slide Replay, for each change of main and each pull request.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui:
+    name: Slide UI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy luajit
+          ui/tools/test.sh
+
+  replay:
+    name: Slide Replay
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    steps:
+      - name: Programs they need
+        run: pacman -Syu --noconfirm --needed git luajit nodejs ffmpeg imagemagick qrencode python python-cryptography procps-ng openssl
+      - uses: actions/checkout@v7
+      - name: Test
+        run: |
+          useradd -m somebody
+          chown -R somebody .
+          runuser -u somebody -- replay/tools/test.sh

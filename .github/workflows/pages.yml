@@ -9,6 +9,9 @@ on:
       - ui/SlideUI/**
       - ui/former/**
       - .github/workflows/pages.yml
+  workflow_run: # a new release: the page names its version
+    workflows: [Release]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -28,6 +31,7 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+        with: {fetch-depth: 0} # the addon comes from the last release
       - run: site/tools/pages.sh "$RUNNER_TEMP/page"
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

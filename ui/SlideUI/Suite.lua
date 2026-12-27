@@ -1229,6 +1229,9 @@ end
 local function clearIcons()
     local mine = setUpOf(UnitGUID("player"))
     if mine.yes and not mine.icons and not C_AddOns.IsAddOnLoaded("ForeverAuras") then
+        if C_CVar.GetCVar("cooldownViewerEnabled") == "1" then
+            ns.tell("The game's Cooldown Manager is off now", "Switch it on again in the game's options under " .. (ADVANCED_OPTIONS_LABEL or "Gameplay Enhancements") .. ".")
+        end
         ns.setCVar("setup", "cooldownViewerEnabled", "0")
         mine.icons = true
     end

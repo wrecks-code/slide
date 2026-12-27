@@ -348,6 +348,9 @@ function ns.startFoes()
             for name, known in pairs(near) do
                 if known == unit then
                     near[name] = nil
+                    if byName[name] then
+                        drawHealth(byName[name])
+                    end
                 end
             end
         elseif event == "PLAYER_TARGET_CHANGED" then

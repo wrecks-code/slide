@@ -113,9 +113,10 @@ function ns.showErrors()
         ns.tell("No errors", "Nothing went wrong.")
         return
     end
-    local texts = {}
+    -- What a report has to say anyway.
+    local texts = {("Slide UI %s, %s, %s"):format(C_AddOns.GetAddOnMetadata("SlideUI", "Version"), ns.forever and "WoW Forever" or "Retail", ns.class)}
     for i, one in ipairs(list) do
-        texts[i] = whole(one)
+        texts[i + 1] = whole(one)
     end
     ns.copyText(table.concat(texts, "\n\n"), 420)
     seen = #fresh()
