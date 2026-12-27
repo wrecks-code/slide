@@ -221,7 +221,7 @@ local function drawWindow(window)
     local known = GetNumArenaOpponentSpecs()
     clearBanners(select(2, IsInInstance()) == "arena" and (C_PvP.IsSoloShuffle() and ns.isOn("match")
         or state ~= states.Engaged and state ~= states.PostRound and state ~= states.Complete))
-    window:SetShown(sample or not window.closed and known > 0
+    window:SetShown(sample or ns.saved.askHealer and not window.closed and known > 0
         and state == states.StartUp)
     local count = sample and 3 or known
     window.none:SetShown(count < 3) -- one of three always heals
@@ -1128,6 +1128,7 @@ end
 
 local function page(on)
     ns.orderPage(on, true, true)
+    ns.kit.toggle(on, "askHealer", "Ask who heals", "Before the gates open, and only if the game doesn't tell.")
     ns.kit.toggle(on, "everydayTab", "Smart Tab targeting", "Tab skips pets and totems in arenas and battlegrounds.")
 end
 

@@ -3111,6 +3111,7 @@ $("#clear").addEventListener("click", async e => {
 const loadSettings = () => fetch("/api/settings").then(r => r.json()).then(showSettings);
 loadSettings();
 $("#options").addEventListener("toggle", () => { if ($("#options").open) { loadSettings(); showPhones(); } else endPairing(); });
+if (state.options) { delete state.options; $("#options").open = true; }
 refresh(); setInterval(refresh, 5000);
 </script>
 </body>

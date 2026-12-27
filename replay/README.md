@@ -28,7 +28,7 @@ Queue, play, look at the second screen. Slide Replay starts recording when the q
 4. Under the gear icon, choose frame rate and quality and make a test recording while WoW runs. If your desktop asks what may be recorded, choose the screen with WoW. It asks only once.
 5. Only the game is recorded. If you want Discord and your voice in the video too, switch that on there. Tell the others that you do: in many countries they have to agree.
 
-Later you find Slide Replay in the app menu and as an icon in the bar. With Brave, Chromium, Chrome, Vivaldi or Edge it gets a window of its own, otherwise a tab at <http://127.0.0.1:47810/slide-replay>.
+Later you find Slide Replay in the app menu and as an icon in the bar. A right click on the icon has the settings and Quit; opening the app starts it again. With Brave, Chromium, Chrome, Vivaldi or Edge it gets a window of its own, otherwise a tab at <http://127.0.0.1:47810/slide-replay>.
 
 A sign in the top bar says when there is a newer version. To update, download the newer file and open it. Your matches stay.
 

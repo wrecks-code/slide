@@ -636,7 +636,7 @@ C_PvP.GetScoreInfo=function(i) return W.scores[i] end W.scores={}
 local function stand(state,mates,foes,does) W.state=state W.names={player="Ann"} W.roles={} for i,n in ipairs(mates) do W.names["party"..i]=n end for i,n in ipairs(foes or {}) do W.names["arena"..i]=n end for u,n in pairs(W.names) do if does[n]~=nil then W.roles[u]=does[n] end end if state==post then fire("PVP_MATCH_STATE_CHANGED") end tick(1) return ns.markedHealer end
 local function nothing() W.inst=nil fire("PLAYER_ENTERING_WORLD") tick(1) W.inst="arena" fire("PLAYER_ENTERING_WORLD") end
 local six={Ann="DAMAGER",Bob="HEALER",Cid="DAMAGER",Dan="DAMAGER",Eve="DAMAGER",Fay="DAMAGER"} local other={Ann="DAMAGER",Eve="HEALER",Dan="DAMAGER"}
-nothing() W.shuffle=true is("nothing known: it asks",stand(room,{"Bob","Cid"},nil,six),nil) is("with the window",shown("Who heals?"),true)
+nothing() W.shuffle=true is("nothing known: it asks",stand(room,{"Bob","Cid"},nil,six),nil) is("with the window",shown("Who heals?"),true) ns.db.askHealer=false stand(room,{"Bob","Cid"},nil,six) is("not if you don't want to be asked",shown("Who heals?"),false) ns.db.askHealer=true stand(room,{"Bob","Cid"},nil,six) is("and again",shown("Who heals?"),true)
 is("the names alone say nothing",stand(open,{"Bob","Cid"},{"Dan","Eve","Fay"},six),nil)
 W.scores={{name="Dan",classToken="WARRIOR"},{name="Eve",classToken="PRIEST",roleAssigned=W.SECRET},{name="Fay",classToken="MAGE"},{name="Bob",classToken="DRUID"}} is("only one of them can heal",stand(open,{"Bob","Cid"},{"Dan","Eve","Fay"},six),"arena2") is("and stands first",ns.enemies()[1].unit,"arena2")
 is("gone after the round",stand(post,{"Bob","Cid"},{"Dan","Eve","Fay"},six),nil)

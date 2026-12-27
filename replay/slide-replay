@@ -3871,7 +3871,7 @@ def tray(recorder):
 
     def entry(label, action=None):
         item = Dbusmenu.Menuitem.new()
-        item.property_set("label", label)
+        item.property_set(*(("label", label) if label is not None else ("type", "separator")))
         item.property_set_bool("enabled", action is not None)
         if action:
             item.connect("item-activated", lambda *_: action())
@@ -3881,6 +3881,11 @@ def tray(recorder):
     state = entry("")
     entry("Open Slide Replay", show)
     entry("Last match in its own window", lambda: show("#tab=last"))
+    entry("Video folder", lambda: subprocess.run(["systemd-run", "--user", "--quiet", "--collect", "xdg-open", str(OUT)]))
+    entry("Settings", lambda: show("#options=1"))
+    entry(None)
+    # As if systemd had asked, so what was recorded is still saved. Without a fault it doesn't start again before the next login or "open".
+    leave = entry("Quit", lambda: os.kill(os.getpid(), signal.SIGTERM))
     menu = Dbusmenu.Server.new("/Menu")
     menu.set_root(root)
 
@@ -3903,6 +3908,7 @@ def tray(recorder):
         if text != now["text"]:
             now.update(text=text, recording=bool(match))
             state.property_set("label", text)
+            leave.property_set("label", "Quit and end this recording" if match else "Quit")
             for signal_name in ("NewIcon", "NewToolTip"):
                 bus.emit_signal(None, "/StatusNotifierItem", "org.kde.StatusNotifierItem", signal_name, None)
         return True
@@ -4086,6 +4092,7 @@ if __name__ == "__main__":
         import_names()
         import_icons()
     elif sys.argv[1:] == ["open"]:
+        subprocess.run(["systemctl", "--user", "start", "slide-replay"], check=False)
         wait_until_ready()
         show()
     elif sys.argv[1:2] == ["wow"] and len(sys.argv) == 3:

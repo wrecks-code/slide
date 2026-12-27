@@ -7,6 +7,7 @@
 - **The macro generator** is a kit of pictures: you choose who a spell is for on small frames as in an arena, your team on the left and enemies on the right. What the spell can't reach is faint. Extras are small pictures too, and the macro language is gone from the page. If you want the text of the macro, there is a button to copy it.
 - **Quality of life** has five new switches: Skip dialogs (where there is only one answer, on), Easy delete (the word is typed in for you, on), Skip cinematics, Auto quests (takes and hands in, the reward stays your choice) and No screen glow. Hold Shift to see a dialog or a film after all.
 - **The name** is painted now, like the slide beside it.
+- **"Who heals?"** can be switched off on the page Targeting. The healer is still found by itself where the game tells.
 - **Zygor** no longer takes suggested flight paths by itself. Our profile had that on; it is switched off once, and whoever wants it switches it on again in Zygor.
 - **What is chosen** stands out more, in the first window and in the settings: a thick blue line, a tick on its corner. Before, the line went away once the mouse had been there. The picture in it keeps its own colours.
 - **Turn off Slide UI** and **Run the setup again** are on the page About now, no longer under Profiles.

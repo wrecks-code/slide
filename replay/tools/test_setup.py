@@ -312,6 +312,7 @@ def main(root):
 
     page = "http://127.0.0.1:47810/slide-replay"
     home.run(sys.executable, REPO / "slide-replay", "open")
+    check("opening it starts what was quit", home.said("systemctl")[-1:], ["--user start slide-replay"])
     home.tool("chromium", "exit 0")
     home.run(sys.executable, REPO / "slide-replay", "open")
     check("the page opens in a tab, or in a window of its own", [line.split(" --collect ")[1] for line in home.said("opened")],
