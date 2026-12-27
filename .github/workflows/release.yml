@@ -128,6 +128,9 @@ jobs:
         run: |
           pip install cryptography segno
           "$pwd\packed\app\bin" >> $env:GITHUB_PATH
+          # Windows 11 lets programs record without a yellow border. The server that runs here only does after this.
+          $border = "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\graphicsCaptureWithoutBorder"
+          foreach ($key in $border, "$border\NonPackaged") { New-Item -Force $key | Out-Null; Set-ItemProperty $key Value Allow }
       # A sound card that isn't there: what is played on it comes out of its microphone. Only for the tests, nothing of it is packed.
       - uses: LABSN/sound-ci-helpers@v1
       - name: Test

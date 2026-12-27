@@ -8,6 +8,7 @@
 The first two find slide-capture, ffmpeg and ffprobe in the PATH. SOUND=1 says that the computer has speakers and a microphone that hears
 them, as with VB-CABLE on the machines of GitHub Actions."""
 import array
+import ctypes
 import json
 import math
 import os
@@ -86,6 +87,9 @@ class StandIn:
             for library in (*home.glob("python3*.dll"), *home.glob("vcruntime*.dll")):
                 shutil.copy(library, folder)
         self.process = subprocess.Popen([self.file, __file__, "play", title, *what], env={**os.environ, "PYTHONHOME": sys.base_prefix}, creationflags=0x08000000)
+        # The first one takes its time on a computer that has just started.
+        window = ctypes.windll.user32
+        until(f"{title} has a window", lambda: window.IsWindowVisible(window.FindWindowW(None, ctypes.c_wchar_p(title))), 60)
 
     def end(self):
         self.process.kill()

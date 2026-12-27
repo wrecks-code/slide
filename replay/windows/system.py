@@ -391,7 +391,8 @@ def show(address, title, anew):
             user32.ShowWindow(window, 9)
         user32.SetForegroundWindow(window)
     elif found := browser():
-        subprocess.Popen([found, "--profile-directory=Default", f"--app={address}"])
+        # What browsers say about themselves doesn't belong into our log, and they would keep it open.
+        subprocess.Popen([found, "--profile-directory=Default", f"--app={address}"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     else:
         os.startfile(address)
 
