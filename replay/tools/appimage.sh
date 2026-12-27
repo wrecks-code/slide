@@ -1,5 +1,5 @@
 #!/bin/bash
-# Slide Replay in one file, with everything it needs: tools/appimage.sh <folder> [<AppImage runtime>]
+# Slide Replay in one file, with everything it needs: tools/appimage.sh <folder> [<AppImage runtime> [<version>]]
 # Needs Arch Linux, as in the container of .github/workflows/release.yml: programs and libraries come from its packages and bring
 # their own glibc, so it doesn't matter which Linux they land on. Without a runtime it stops at the folder AppDir.
 set -e
@@ -81,6 +81,7 @@ cp -r /usr/share/licenses/spdx "$app/licenses/" 2> /dev/null || true
 rm "$1/packages"
 
 cp -r "$here"/{app,addon,slide-replay,slide-replay.service,slide-replay.desktop,share-picker.sh,install.sh} "$app/"
+[ -z "$3" ] || echo "$3" > "$app/app/version"
 cp -r "$here/licenses" "$app/licenses/slide-replay"
 [ ! -e "$here/../LICENSE" ] || cp "$here/../LICENSE" "$app/licenses/slide-replay/"
 cp "$here/tools/AppRun" "$app/"

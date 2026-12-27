@@ -11,6 +11,10 @@
 - **The broken heart** on enemies who are almost dead is gone. Their health bar and its number say it already.
 - **Enemies nobody can attack**, such as a burrowed shaman, get a struck out shield on their icon for as long as it lasts, on nameplates and frames. A nameplate that comes up in that time no longer looks like one of your team.
 - **Recording** for Slide Replay now covers battlegrounds too: the combat log is on in them, and score, bases, result and scoreboard are written down for the app.
+- **The search in the settings** broke off at words such as "healer", "enemy", "focus" and "macro". It finds them now, and more of the words players use: kick, castbar, dispel, unlock, hotkey, dps.
+- **Report a mistake or a wish** on the page About copies the address where you can write to us. Copied addon errors begin with your version, game and class.
+- **The enemy list in battlegrounds** no longer shows enemies who ran away as if they were still near.
+- **After the setup** the chat says that the game's Cooldown Manager is off now, and where to switch it on again.
 
 ## 0.7.1
 

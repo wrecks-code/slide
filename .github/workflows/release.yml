@@ -51,7 +51,8 @@ jobs:
           mkdir packed
           curl -fsSL "$RUNTIME" -o runtime
           echo "$RUNTIME_SUM  runtime" | sha256sum -c
-          replay/tools/appimage.sh packed runtime
+          version=; [ "$GITHUB_REF_TYPE" != tag ] || version=${GITHUB_REF_NAME#v}
+          replay/tools/appimage.sh packed runtime "$version"
       - uses: actions/upload-artifact@v7
         with: {name: replay, path: packed/*.AppImage, compression-level: 0}
 

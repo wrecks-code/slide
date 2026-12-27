@@ -6,8 +6,6 @@ on:
     paths:
       - site/**
       - replay/phone/**
-      - ui/SlideUI/**
-      - ui/former/**
       - .github/workflows/pages.yml
   workflow_run: # a new release: the page names its version
     workflows: [Release]

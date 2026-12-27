@@ -61,7 +61,7 @@ import zlib
 from collections import Counter, deque
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, wait
 from contextlib import contextmanager, suppress
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
 from http.client import HTTPException, HTTPSConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -162,7 +162,7 @@ HYPRLAND = "HYPRLAND_INSTANCE_SIGNATURE" in os.environ
 
 # What the app lets you choose, default first. Quality is in kbit/s at 60 fps.
 CHOICES = {
-    "discord": [True, False], "battlegrounds": [True, False],
+    "discord": [False, True], "battlegrounds": [True, False],
     "area": ["window", "screen"] if HYPRLAND else ["screen"], "fps": [60, 30, 120], "quality": [10000, 6000, 15000, 25000],
     "height": [0, 1080, 720], "lead": [10, 30, 60],
     "popShuffle": [True, False], "popArena": [False, True], "popOther": [False, True],
@@ -302,7 +302,12 @@ def write_json(file, value, mode=0o666):
 
 
 def timestamp(line):
-    return datetime.strptime(line[:line.index("  ")], "%m/%d/%Y %H:%M:%S.%f").timestamp()
+    """When a line was written. Right behind the three digits of the milliseconds stand the hours between that clock and UTC: .0342, .034-5."""
+    day, _, rest = line[:line.index("  ")].partition(".")
+    at = datetime.strptime(f"{day}.{rest[:3]}", "%m/%d/%Y %H:%M:%S.%f")
+    with suppress(ValueError):
+        at = at.replace(tzinfo=timezone(timedelta(hours=float(rest[3:]))))
+    return at.timestamp()
 
 
 def loadout(line, f):
@@ -431,17 +436,7 @@ def settings(change=None):
     saved = read_json(SETTINGS, {})
     saved.update(change or {})
     return {**{key: saved[key] if saved.get(key) in offer else offer[0] for key, offer in CHOICES.items()},
-            "mic": str(saved.get("mic") or DEFAULT_MIC), "chat": str(saved.get("chat") or ""),
-            "phone": address if re.match(r"https?://[^/]", address := str(saved.get("phone") or "").strip()) else ""}
-
-
-def push(title, message):
-    """Sends a message to the phone address of the settings: plain text for ntfy, JSON for any other webhook."""
-    address = settings()["phone"]
-    plain = urlsplit(address).netloc.startswith("ntfy")
-    body, kind = (message, "text/plain") if plain else (json.dumps({"title": title, "message": message}), "application/json")
-    with urlopen(Request(address, body.encode(), {"Content-Type": kind, "User-Agent": "slide-replay", **({"Title": title, "Priority": "urgent"} if plain else {})}), timeout=10):
-        pass
+            "mic": str(saved.get("mic") or DEFAULT_MIC), "chat": str(saved.get("chat") or "")}
 
 
 def b64(data):
@@ -534,11 +529,9 @@ def remove_phone(phone):
 def ring(name, until):
     """A queue popped: tells every phone at once, so a slow one holds up nobody. until is when it closes, 0 if the addon didn't say."""
     left = until and max(round(until - time.time()), 1)
-    jobs = [(tell, phone, {"kind": "pop", "queue": name, "until": round(until * 1000)}, left or 30) for phone in phones() if phone["on"]]
-    if settings()["phone"]:
-        jobs.append((push, f"{name} popped", f"{left} seconds to accept" if left else "Accept it in WoW"))
-    for job in jobs:
-        threading.Thread(target=attempt, args=job, daemon=True).start()
+    for phone in phones():
+        if phone["on"]:
+            threading.Thread(target=attempt, args=(tell, phone, {"kind": "pop", "queue": name, "until": round(until * 1000)}, left or 30), daemon=True).start()
 
 
 def attempt(job, *args):
@@ -3540,6 +3533,22 @@ MAPS = json.loads((APP / "maps/index.json").read_text())
 TYPES = {".js": "text/javascript; charset=utf-8", ".sight": "application/octet-stream", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".json": "application/json", ".woff2": "font/woff2"}
 
 
+def drop_video(match_id, video):
+    subprocess.run(["gio", "trash", str(OUT / video)], check=True)
+    return change_match(match_id, lambda stored: stored.update(video=None))
+
+
+def clear(ids):
+    """Moves the videos of these matches to the trash, but none with a star. The matches themselves stay."""
+    gone = 0
+    for match_id in ids:
+        match = read_json(match_file(match_id), {}) if re.fullmatch(r"[\d_-]+", match_id) else {}
+        if match.get("video") and not match.get("star") and (OUT / match["video"]).exists():
+            drop_video(match_id, match["video"])
+            gone += 1
+    return gone
+
+
 class Shelf:
     """The match files as the page gets them. Counts every change it sees, so the page only asks for what is new."""
     def __init__(self):
@@ -3629,6 +3638,7 @@ class Browser(BaseHTTPRequestHandler):
                     changed.append(file.stat().st_mtime_ns)
             self.reply(200, json.dumps({
                 "recording": PLACES.get(match.zone) if match else None, "waiting": bool(self.recorder.early), "saving": self.recorder.saving, "addon": addon_ready(), "full": disk_full(), "problem": self.recorder.problem(), "wow": LOGS.parent.is_dir(),
+                "release": Release.mine, "newer": Release.newer(),
                 "version": f"{len(changed)}-{max(changed, default=0)}",
             }).encode())
         elif re.fullmatch(r"/(?:icon|name|sign|stroke)\.svg|/manrope\.woff2|/maps/\d+\.(?:webp|sight)|/spells\.json|/procs\.json|/rules\.js|/ranks/\d\.jpg|/talents/\w+-\w+\.webp|/art/\d+\.jpg|/crests/[\w-]+\.webp|/icons/(?:i?\d+|race_[a-z]+_[a-z]+|spec_\d+)\.jpg", path):
@@ -3777,12 +3787,6 @@ class Browser(BaseHTTPRequestHandler):
             else:
                 switch_phone(phone, wanted["on"])
             return self.reply(200, b"{}")
-        if action == "phone":
-            try:
-                push("Slide Replay", "Queue alerts reach this phone")
-            except (OSError, ValueError) as error:
-                return self.reply(502, str(error).encode())
-            return self.reply(200, b"{}")
         if action == "wow":
             found = use_wow(str(json.loads(body)["path"]))
             self.reply(200 if found else 404, b"{}")
@@ -3792,6 +3796,8 @@ class Browser(BaseHTTPRequestHandler):
         if action == "test":
             done, found = self.recorder.try_out()
             return self.reply(200 if done else 409, json.dumps(found).encode())
+        if action == "clear":
+            return self.reply(200, json.dumps({"gone": clear(json.loads(body)["ids"])}).encode())
         if action == "fullscreen":
             return self.reply(200, json.dumps(fullscreen(json.loads(body)["on"])).encode())
         if action == "matchups" and re.fullmatch(r"\d+(-\d+)*", match_id):
@@ -3811,8 +3817,7 @@ class Browser(BaseHTTPRequestHandler):
             subprocess.run(["busctl", "--user", "call", "org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
                             "org.freedesktop.FileManager1", "ShowItems", "ass", "1", (OUT / match["video"]).as_uri(), ""], check=True, stdout=subprocess.DEVNULL)
         elif action == "trash" and match["video"]:
-            subprocess.run(["gio", "trash", str(OUT / match["video"])], check=True)
-            match = change_match(match_id, lambda stored: stored.update(video=None))
+            match = drop_video(match_id, match["video"])
         else:
             return self.reply(400)
         self.reply(200, json.dumps(match).encode())
@@ -3918,6 +3923,37 @@ def alert(text, title="Recording failed"):
     printed("notify-send", "-a", "Slide Replay", "-i", "slide-replay", title, text)
 
 
+class Release:
+    """Which version this is, and the newest one on GitHub."""
+    mine = newest = None
+
+    @classmethod
+    def own(cls):
+        """From the file a download brings, otherwise from git."""
+        with suppress(FileNotFoundError):
+            return (APP / "version").read_text().strip()
+        return printed("git", "-C", str(APP), "describe", "--tags", "--abbrev=0", "--match", "v*").strip().removeprefix("v")
+
+    @classmethod
+    def look(cls):
+        cls.mine = cls.own()
+        with urlopen(Request("https://api.github.com/repos/wrecks-code/slide/releases/latest", headers={"User-Agent": "slide-replay"}), timeout=20) as answer:
+            cls.newest = json.load(answer)["tag_name"].removeprefix("v")
+
+    @classmethod
+    def newer(cls):
+        """The newest version if this one is older. Nothing as long as one of the two is unknown."""
+        number = lambda version: [int(part) for part in re.findall(r"\d+", version)]
+        return cls.newest if cls.mine and cls.newest and number(cls.newest) > number(cls.mine) else None
+
+    @classmethod
+    def keep_asking(cls):
+        while True:
+            with suppress(OSError, ValueError, KeyError):
+                cls.look()
+            time.sleep(24 * 3600)
+
+
 def begin_again():
     """This very process starts from the beginning, for what is only read once."""
     os.execv(sys.executable, [sys.executable, *sys.argv])
@@ -3947,9 +3983,16 @@ def wait_until_ready():
         time.sleep(0.1)
 
 
+def keep_voices():
+    """Voices are off until someone wants them. They were on at first, so whoever has recorded without ever choosing keeps them."""
+    if "discord" not in read_json(SETTINGS, {}):
+        write_json(SETTINGS, settings({"discord": any(MATCHES.glob("*.json")) and not Path(f"{SETTINGS}.broken").exists()}))
+
+
 def main():
     for folder in (OUT, DATA):
         folder.mkdir(parents=True, exist_ok=True)
+    keep_voices()
     recorder = Browser.recorder = Recorder(Capture)
     server = ThreadingHTTPServer(("127.0.0.1", PORT), Browser)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -3960,6 +4003,7 @@ def main():
     place, missed = resume()
     recorder.behind = True
     if "SLIDE_REPLAY_DATA" not in os.environ:
+        threading.Thread(target=Release.keep_asking, daemon=True).start()
         threading.Thread(target=keep_indexing, daemon=True).start()
         threading.Thread(target=keep_builds, daemon=True).start()
     last_line = time.monotonic()

@@ -65,6 +65,10 @@ function seat(m) {
 }
 /* What can be judged with two teams: a match, or the rounds of a Solo Shuffle. */
 const partsOf = m => m.rounds?.length ? m.rounds : [m];
+/* Silence is a kick and a control in one: where it landed it did its job, whether it stopped a cast or not. */
+function markLanded(m) {
+  for (const e of m.events) if (e.type === "miss" && !e.landed && m.events.some(c => c.type === "cc" && c.id === e.id && c.by === e.by && c.on === e.on && Math.abs(c.t - e.t) < 0.3)) { e.landed = true; m.players[e.by].kicksUsed--; }
+}
 function prepare(matches) {
   matches = matches.filter(m => m.kind !== "Rated BG" && !m.battle);
   const previous = {}, names = new Map(matches.flatMap(m => m.players).filter(p => p.name).map(p => [p.guid, p.name]));
@@ -78,6 +82,7 @@ function prepare(matches) {
     /* Every round of a Solo Shuffle is a small match with teams of its own; `from` is when it began in the whole one. */
     m.rounds = (m.rounds || []).map((r, i) => seat({...r, id: `${m.id}#${i + 1}`, n: i + 1, whole: m, from: r.start - m.start, me: m.me, kind: m.kind, map: m.map, zone: m.zone, mmr: m.mmr, spells: m.spells, note: "",
       players: r.players.map((p, j) => ({...m.players[j], ...p}))}));
+    [m, ...m.rounds].forEach(markLanded);
     m.enemyComp = comp(m.enemies.length ? m.enemies : m.players.filter(p => p !== m.mine));
     m.haystack = [m.map, m.kind, m.note, ...m.players.flatMap(p => [p.name, p.realm, spec(p.spec)])].join(" ").toLowerCase();
     /* The addon's scoreboard has what a match changed. Until it is saved, the next match's rating tells. */
@@ -452,6 +457,8 @@ const pressedAt = (m, p, name) => { const lists = []; for (const [id, ts] of pre
 /* Instant crowd control that stops a cast, with its range. Left out is what needs combo points, stealth or a delay. */
 const STOPS = {"Intimidation": 40, "Scatter Shot": 20, "Hammer of Justice": 10, "Storm Bolt": 20, "Shockwave": 10, "Intimidating Shout": 8, "Mighty Bash": 5, "Incapacitating Roar": 10, "Leg Sweep": 6, "Paralysis": 20, "Chaos Nova": 8, "Fel Eruption": 20,
   "Imprison": 20, "Asphyxiate": 20, "Blinding Sleet": 12, "Psychic Scream": 8, "Psychic Horror": 30, "Holy Word: Chastise": 30, "Mortal Coil": 20, "Axe Toss": 30, "Blind": 15, "Gouge": 5, "Dragon's Breath": 12, "Lightning Lasso": 20, "Blinding Light": 10};
+/* Nothing stops the cast of someone with Precognition. It has to leave half a second of the cast open to react to. */
+const shielded = (m, e) => (m.players[e.by].guards || []).some(([a, b, name]) => name === "Precognition" && a <= e.t && Math.max(0, a - e.t + e.cast) + Math.max(0, e.t - b) < SEEN);
 /* The stops a player was seen using in that session, with the cast's id and cooldown. */
 let stopsOf = new Map(), kickNames = new Map();
 /* Stops one player had ready for a whole enemy cast, in range, free to act, and not about to use for a setup. */
@@ -501,7 +508,7 @@ const LESSONS = [
       return [all.length, all.flatMap(({use, b}) => waited(m, p, use, b.e) >= LATE && !calm(m, p, use.t) ? [{t: use.t, id: b.e.id, text: `${b.e.name} only after ${secs(use.t - b.e.t)}`}] : [])]; }},
   {key: "open", name: "CC not stopped", short: x => x.text, of: "control casts",
     find: (m, p) => { const id = kickOf.get(p.guid + p.spec), wait = kickWait[id] || Infinity, busy = e => m.events.some(c => c.type === "cc" && c.on === p.index && c !== e && (HARD.has(c.cat) || c.cat === "silence") && c.t < e.t && c.end > e.t - e.cast + 0.4);
-      const died = m.events.find(d => d.type === "death" && d.on === p.index)?.t ?? Infinity, casts = m.events.filter(e => e.type === "cc" && e.t < died && across(m, p, e) && e.cast >= 0.5 && HARD.has(e.cat) && !NOT_KICKABLE.has(e.name)), names = new Set(casts.map(e => e.name).concat([...controlCasts]));
+      const died = m.events.find(d => d.type === "death" && d.on === p.index)?.t ?? Infinity, casts = m.events.filter(e => e.type === "cc" && e.t < died && across(m, p, e) && e.cast >= 0.5 && HARD.has(e.cat) && !NOT_KICKABLE.has(e.name) && !shielded(m, e)), names = new Set(casts.map(e => e.name).concat([...controlCasts]));
       const kicks = m.events.filter(e => (e.type === "kick" || e.type === "miss") && e.by === p.index), stopped = kicks.filter(e => e.type === "kick" && names.has(e.name));
       const kick = e => id && !(e.dists?.[p.index] > (KICK_RANGE[id] || 40) + 5) && !kicks.some(k => k.t <= e.t && e.t - e.cast - k.t < wait) ? [kickNames.get(id) || "a kick"] : [];
       const open = casts.filter(e => !busy(e)).map(e => ({e, had: [...kick(e), ...stops(m, p, e)]})).filter(x => x.had.length);
@@ -585,7 +592,7 @@ const LESSONS = [
         uses.forEach((t, i) => { const from = t + wait, to = uses[i + 1] ?? until, n = to > from ? free(m, p, from, to) : 0; if (n >= 15) { late.push({t: from, id, text: `Sat on ${name} for ${Math.round(n)} s`}); if (i === uses.length - 1) ready++; } }); }
       return [ready, late]; }},
   {key: "miss", name: "Kick hit no cast", short: x => x.text, of: "kicks",
-    find: (m, p) => { const kicks = m.events.filter(e => (e.type === "kick" || e.type === "miss") && e.by === p.index); return [kicks.length, kicks.filter(e => e.type === "miss").map(e => ({t: e.t, on: e.on, text: e.fake ? `Got faked by ${possessive(m, m.players[e.on])}, ${e.name} wasted` : `Missed ${e.name}${e.on === undefined ? "" : " on " + possessive(m, m.players[e.on])}`, id: e.id}))]; }},
+    find: (m, p) => { const kicks = m.events.filter(e => (e.type === "kick" || e.type === "miss") && e.by === p.index); return [kicks.length, kicks.filter(e => e.type === "miss" && !e.landed).map(e => ({t: e.t, on: e.on, text: e.fake ? `Got faked by ${possessive(m, m.players[e.on])}, ${e.name} wasted` : `Missed ${e.name}${e.on === undefined ? "" : " on " + possessive(m, m.players[e.on])}`, id: e.id}))]; }},
   {key: "chain", name: "CC chain dropped", short: x => x.text, of: "bursts with their healer in CC", find: dropped},
   {key: "overlap", name: "CC overlapped", short: x => x.text.split(", ")[0], of: "crowd controls",
     find: (m, p) => { const hard = m.events.filter(e => e.type === "cc" && HARD.has(e.cat)), own = hard.filter(e => e.by === p.index);
@@ -692,7 +699,7 @@ const PLAYS = [
   dodges, goodKicks,
   (m, p) => kobes(m, p).map(e => ({t: e.t, id: e.id, text: `Kobe ${e.name} on ${possessive(m, m.players[e.on])}`})),
   (m, p) => chains(m).filter(c => c.run[0].by === p.index).map(c => ({t: c.run[0].t, id: c.run[0].id, text: `${secs(c.length)} CC on ${possessive(m, c.on)}: ${c.run.map(e => e.name).join(" into ")}`})),
-  (m, p) => m.events.filter(e => e.type === "miss" && e.fake && e.on === p.index && across(m, p, e)).map(e => ({t: e.t, id: e.id, text: `Faked ${possessive(m, m.players[e.by])} with ${e.fake}, ate ${e.name}`})),
+  (m, p) => m.events.filter(e => e.type === "miss" && e.fake && !e.landed && e.on === p.index && across(m, p, e)).map(e => ({t: e.t, id: e.id, text: `Faked ${possessive(m, m.players[e.by])} with ${e.fake}, ate ${e.name}`})),
   /* One button against several, and one button that cost them several. */
   (m, p) => (m.windows || []).filter(w => w.side !== p.side && cheap(m, w)).flatMap(w => { const {spent, paid: [a]} = trade(m, w);
     return a[0] === p.index ? [{t: a[3], id: a[2], text: `Traded only ${spell(a)} for ${listed(unique(spent.map(s => s[1])).slice(0, 3))}`}] : []; }),

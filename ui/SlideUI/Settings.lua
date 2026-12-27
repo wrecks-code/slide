@@ -1835,7 +1835,9 @@ end
 
 -- The search looks at names, hints, choices and the page they are on. Every word has to be there, or what is meant by it.
 local MEANT = {transparency = "opacity", alpha = "opacity", dim = "fade", dimming = "fade", scale = "size", font = "text", clock = "time", bg = "battleground",
-    cc = "control", move = "position", debuff = "debuffs", nameplate = "nameplates", map = "minimap", color = "background"}
+    cc = "control", move = "position", unlock = "position", kick = "interrupt", castbar = "cast bar", hotkey = "key", hotkeys = "key", absorb = "shield", dispel = "debuffs", hp = "health", cd = "cooldown", rested = "experience",
+    aggro = "threat", dps = "damage meter", details = "damage meter", recount = "damage meter", sarena = "arena frames", gladius = "arena frames", bartender = "action bar", plater = "nameplates", talents = "best players", loadout = "best players",
+    debuff = "debuffs", nameplate = "nameplates", map = "minimap", color = "background"}
 local MOST = 60
 
 local function find(typed)

@@ -1065,7 +1065,7 @@ local function type(s) box:SetText(s) box.scripts.OnTextChanged(box) end
 type("small text") is("found",shown("Map and info  /  FPS, time and queues"),true) is("no page behind it",shown("A line below FPS and ping. Off: a bigger panel."),false)
 box.scripts.OnEnterPressed(box) is("enter goes there",shown("A line below FPS and ping. Off: a bigger panel.") and box:GetText()=="",true)
 type("transparency minimap") is("means opacity",shown("Nothing found."),false)
-for _,word in ipairs{"healer","enemy","focus","macro","help","copy","m"} do type(word) is("finds "..word,SlideUIWindow.note.text:find("result")~=nil,true) end
+for _,word in ipairs{"healer","enemy","focus","macro","help","copy","m","kick","castbar","hotkey","unlock","dispel","hp","dps"} do type(word) is("finds "..word,SlideUIWindow.note.text:find("result")~=nil,true) end
 type("xyzzy") is("nothing",shown("Nothing found."),true) box.scripts.OnEscapePressed(box) box.scripts.OnTextChanged(box) is("back to the page",shown("A line below FPS and ping. Off: a bigger panel."),true)
 type("warn below") click("Warn below") is("a click too",shown("Low health warning"),true)
 local low for _,o in ipairs(allobjs) do if o.text=="Warn below" and visible(o) and o.parent.kind=="Frame" then low=o end end is("and it is there",low~=nil,true)

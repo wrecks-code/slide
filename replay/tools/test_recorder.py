@@ -17,7 +17,7 @@ import tempfile
 import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 # Folders of programs, and which stand-ins are not in them.
@@ -56,7 +56,8 @@ exec {shutil.which("ffmpeg")} "$@"
     "deep-filter": '#!/bin/sh\nmkdir -p "$3" && cp "$4" "$3"\n',
     "pgrep": '#!/bin/sh\n[ -e "$PLACE/wow" ]\n',
     "notify-send": '#!/bin/sh\necho "$6" >> "$PLACE/alerts"\n',
-    **{name: "#!/bin/sh\nexit 1\n" for name in ("hyprctl", "pactl", "busctl", "gio", "systemd-run")},
+    **{name: "#!/bin/sh\nexit 1\n" for name in ("hyprctl", "pactl", "busctl", "systemd-run")},
+    "gio": '#!/bin/sh\necho "$2" >> "$PLACE/trash"\n',
 }
 
 
@@ -198,11 +199,16 @@ class Place:
 LOG = gzip.decompress((HERE / "data/skirmish.txt.gz").read_bytes()).decode().splitlines(True)
 
 
+def written(at):
+    """A time as WoW writes it in New York: milliseconds in three digits, and right behind them the hours from UTC."""
+    return f"{datetime.fromtimestamp(at, timezone(timedelta(hours=-5))).strftime(STAMP)[:-3]}-5"
+
+
 def match(gates):
     """The log of a match whose gates open then, in two halves."""
     moment = lambda line: datetime.strptime(line[:line.index("  ")], STAMP).timestamp()
     shift = gates - moment(next(line for line in LOG if "ARENA_MATCH_START" in line))
-    lines = [f"{datetime.fromtimestamp(moment(line) + shift).strftime(STAMP)[:-2]}{line[line.index('  '):]}" for line in LOG]
+    lines = [f"{written(moment(line) + shift)}{line[line.index('  '):]}" for line in LOG]
     return "".join(lines[:900]), "".join(lines[900:])
 
 
@@ -212,7 +218,7 @@ FIELD = gzip.decompress((HERE / "data/battleground.txt.gz").read_bytes()).decode
 def battleground(gates):
     """The log of a battleground whose gates open then: waiting for them, the fights, and leaving."""
     shift = gates - datetime(2026, 1, 2, 20).timestamp()
-    lines = [f"{datetime.fromtimestamp(datetime.strptime(line[:line.index('  ')], STAMP).timestamp() + shift).strftime(STAMP)[:-2]}{line[line.index('  '):]}" for line in FIELD]
+    lines = [f"{written(datetime.strptime(line[:line.index('  ')], STAMP).timestamp() + shift)}{line[line.index('  '):]}" for line in FIELD]
     fights = next(i for i, line in enumerate(FIELD) if "DAMAGE" in line)
     return "".join(lines[:fights]), "".join(lines[fights:-1]), lines[-1]
 
@@ -264,7 +270,7 @@ def the_recorder_dies(place):
     place.recorder(lives=1.5)
     place.start()
     place.begins()
-    place.until("the app notices", lambda: place.status()["problem"])
+    place.until("the app notices", lambda: (now := place.status())["problem"] and not now["recording"] and place.lines("alerts"))
     place.check("it says so at once", [len(place.lines("alerts")), place.status()["recording"]], [1, None])
     place.ends()
     place.check("what it recorded becomes the video", round(place.video()["gatesAt"]), 10)
@@ -538,6 +544,13 @@ def requests(place):
             browser.sendall(f"GET {wanted} HTTP/1.1\r\nHost: 127.0.0.1:{place.port}\r\n\r\n".encode())
     time.sleep(0.5)
     place.check("a closed connection is no error", place.ask("/api/status")[0], 200)
+    clear = lambda *ids: json.loads(place.ask("/api/clear", {"ids": ids})[1])["gone"]
+    place.ask(f"/api/edit/{stored['id']}", {"star": True})
+    place.check("a video with a star is not cleared away", [clear(stored["id"]), bool(place.one()["video"])], [0, True])
+    place.ask(f"/api/edit/{stored['id']}", {"star": False})
+    place.check("others go to the trash, once", [clear(stored["id"], "../settings", "2020-01-01_00-00-00"), clear(stored["id"])], [1, 0])
+    place.check("the match stays", [place.one()["video"], len(place.one()["players"]) > 0], [None, True])
+    place.check("the trash was asked", place.lines("trash"), [str(place.root / "videos" / stored["video"])])
 
 
 # Popped with 38 seconds to accept, and won as Blitz with +21.

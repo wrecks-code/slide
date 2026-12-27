@@ -617,7 +617,7 @@ details[open] > summary > svg { transform: scaleY(-1); }
 /* As many earlier matches as fit next to the recap: a row that does not fit wraps into a second column, out of sight. */
 .board .history { flex: 1 0 40px; height: 0; display: flex; flex-flow: column wrap; align-content: flex-start; overflow: clip; }
 .board .history li { flex: 1 0 40px; width: 100%; display: grid; align-content: center; }
-.abreast .stacked { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 24px 40px; }
+.abreast .stacked { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 24px 40px; } .abreast .stacked .beside { display: grid; justify-items: end; gap: 4px; }
 .abreast .head { grid-column: 1 / -1; }
 .crew { display: grid; grid-template-columns: repeat(var(--people), minmax(0, 1fr)); gap: 18px 12px; margin-bottom: var(--gap); }
 .crew .head { grid-column: 1 / -1; margin-bottom: -8px; }
@@ -844,6 +844,7 @@ li:has(> .again-at) > .wrong { flex: 0 1 auto; width: auto; }
     <option value="">All time</option><option value="1">Last session</option>
     <option value="7">Last 7 days</option><option value="30">Last 30 days</option>
   </select>
+  <a class="pill" id="newer" href="https://github.com/wrecks-code/slide/releases/latest" target="_blank" rel="noreferrer" data-tip="Download the newer file and open it. Your matches stay" hidden></a>
   <div id="status" role="status" class="soft small">Loading</div>
   <details id="options"><summary class="icon" aria-label="Settings" data-tip="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.600 7.600 0 0 0 0-2l2.100-1.600-2-3.500-2.500 1a7.500 7.500 0 0 0-1.700-1L15 3.300h-4l-.400 2.600a7.500 7.500 0 0 0-1.700 1l-2.500-1-2 3.500L6.600 11a7.600 7.600 0 0 0 0 2l-2.200 1.600 2 3.500 2.500-1a7.500 7.500 0 0 0 1.700 1l.400 2.600h4l.400-2.600a7.500 7.500 0 0 0 1.700-1l2.500 1 2-3.500zM13 15.500a3.500 3.500 0 1 1 0-7 3.500 3.500 0 0 1 0 7z"/></svg></summary><div class="menu">
     <h2>Recording</h2><p class="soft small">Changes count from the next match on.</p>
@@ -860,6 +861,10 @@ li:has(> .again-at) > .wrong { flex: 0 1 auto; width: auto; }
     <p class="soft small" id="space"></p>
     <button type="button" class="pill" id="trial" data-tip="Records 5 seconds of WoW with these settings and shows picture and sound. Nothing is kept">Test recording</button>
     <div id="trial-shows" role="status" hidden></div>
+    <h2>Old videos</h2>
+    <label>Older than<select id="old"><option value="7">1 week</option><option value="30" selected>1 month</option><option value="90">3 months</option><option value="180">6 months</option></select></label>
+    <p class="soft small">They go to the trash. Videos with a star stay, and so do all matches and stats.</p>
+    <button type="button" class="pill" id="clear"></button>
     <h2>Queue pop on your phone</h2>
     <label>Solo Shuffle<input type="checkbox" name="popShuffle"></label>
     <label>2v2, 3v3 and Skirmish<input type="checkbox" name="popArena"></label>
@@ -867,7 +872,7 @@ li:has(> .again-at) > .wrong { flex: 0 1 auto; width: auto; }
     <ul id="phones"></ul>
     <button type="button" class="pill main" id="pair" data-tip="Shows a picture to scan with the phone's camera. Alerts then arrive everywhere, also away from home.">Add a phone</button>
     <div id="pairing" role="status" hidden></div>
-    <div class="phone"><input type="url" name="phone" placeholder="ntfy or webhook address" aria-label="Phone address" autocomplete="off"><button type="button" class="pill" id="try">Test</button></div>
+    <p class="soft small" id="release"></p>
   </div></details>
 </header>
 <main id="matches">
@@ -1016,7 +1021,7 @@ function options(name, first, values) {
 let noWow = false;
 const noneYet = () => `<div class="empty"><img src="/sign.svg" alt="">${noWow
   ? '<b>Where is World of Warcraft?</b><span>Start the game, and it is found by itself. Or type in its folder:</span><form class="phone" id="where"><input type="text" name="path" placeholder="/path/to/World of Warcraft" aria-label="Folder of World of Warcraft" autocomplete="off" spellcheck="false" required><button class="pill main">Use it</button></form><span id="there" role="status"></span>'
-  : `<b>No ${battles.length ? "arenas" : "matches"} yet</b>Queue for an arena${battles.length ? "" : " or a battleground"}. It is recorded by itself and shows up here.`}</div>`;
+  : `<b>No ${battles.length ? "arenas" : "matches"} yet</b>Queue for an arena${battles.length ? "" : " or a battleground"}. It is recorded by itself and shows up here.<span>Discord and your voice are only recorded if you switch that on under the gear icon.</span>`}</div>`;
 document.addEventListener("submit", async e => {
   if (e.target.id !== "where") return;
   e.preventDefault();
@@ -1421,7 +1426,7 @@ function sentence(m, e) {
   const lasted = e.end ? `, ${secs(e.end - e.t)}` : "";
   return {
     cc: () => `${e.name} on ${on} by ${by}${lasted}${e.dr ? ", on DR" : ""}`,
-    miss: () => `${by} used ${e.name}${on ? ` on ${on}` : ""} and hit no cast`, kick: () => `${by} kicked ${e.name} from ${on}`, death: () => `${on} died`,
+    miss: () => `${by} used ${e.name}${on ? ` on ${on}` : ""}${e.landed ? "" : " and hit no cast"}`, kick: () => `${by} kicked ${e.name} from ${on}`, death: () => `${on} died`,
     trinket: () => `${by} used ${e.name}${e.broke?.length ? ` against ${listed(unique(e.broke))}` : ""}`,
     def: () => `${by} used ${e.name}${on ? ` on ${on}` : ""}${lasted}`, off: () => `${by} used ${e.name}${lasted}`,
     break: () => `${by} broke ${e.name} on ${on} with ${e.hit[1]}`, kill: () => `${by} killed ${on} with ${e.name}`, carry: () => `${by} carried ${e.name}${lasted}`, dispel: () => `${by} dispelled ${e.name} from ${on}`, purge: () => `${by} ${e.stolen ? "stole" : "purged"} ${listed(unique(e.buffs.map(b => b[1])))} from ${on}`, gates: () => e.name}[e.type]();
@@ -2934,13 +2939,12 @@ document.addEventListener("scroll", hideTip, true);
 
 const saveSetting = async e => {
   e.stopPropagation();
-  if (e.type === "input" && e.target.name === "phone") return;
+  if (!e.target.name) return;
   const answer = await fetch("/api/settings", {method: "POST", headers: {"X-Arena": "1"}, body: JSON.stringify({[e.target.name]: e.target.type === "checkbox" ? e.target.checked : isNaN(e.target.value) ? e.target.value : +e.target.value})});
   if (answer.ok) showSettings(await answer.json());
   if (!answer.ok) { loadSettings(); $("#status").textContent = "Saving failed"; }
 };
 $("#options").addEventListener("input", saveSetting);
-$("[name=phone]").addEventListener("change", saveSetting);
 /* Five seconds with the settings as they are: the picture, and how loud each source was. */
 $("#trial").addEventListener("click", async e => {
   const button = e.currentTarget, box = $("#trial-shows"), loud = {Game: "WoW", Discord: "Discord", Mic: "Microphone"};
@@ -2949,13 +2953,6 @@ $("#trial").addEventListener("click", async e => {
   box.innerHTML = `${got.problem ? `<p>${esc(got.problem)}</p>` : ""}${got.picture ? `<img src="${esc(got.picture)}" alt="What was recorded">` : ""}${Object.entries(got.levels || {}).map(([name, db]) => { const part = Math.max(0, Math.min(1, (db + 60) / 60));
     return `<div class="loud"><span>${loud[name] || esc(name)}</span>${part ? `<span class="meter" style="--part:${Math.round(part * 100)}%"></span>` : "<b>Silent</b>"}</div>`; }).join("")}`;
   box.hidden = false; button.disabled = false; button.textContent = "Test recording"; refresh();
-});
-$("#try").addEventListener("click", async e => {
-  const button = e.currentTarget;
-  button.disabled = true;
-  const sent = await fetch("/api/phone", {method: "POST", headers: {"X-Arena": "1"}}).then(r => r.ok, () => false);
-  button.textContent = sent ? "Sent" : "Failed";
-  setTimeout(() => { button.disabled = false; button.textContent = "Test"; }, 2500);
 });
 const ask = (path, what = {}) => fetch(`/api/${path}`, {method: "POST", headers: {"X-Arena": "1"}, body: JSON.stringify(what)}).then(r => r.ok ? r.json() : null, () => null);
 let paired = "";
@@ -3072,6 +3069,7 @@ async function refresh() {
         render();
       }
     }
+    $("#newer").hidden = !status.newer; $("#newer").textContent = `Version ${status.newer} is out`; $("#release").textContent = status.release ? `Slide Replay ${status.release}` : "";
     box.className = status.recording || !status.addon || status.full || status.problem && !status.saving ? "live small" : status.saving ? "working small" : "soft small";
     box.textContent = status.recording ? `Recording ${status.recording}` : status.full ? "Disk almost full" : status.saving ? "Processing video" : status.wow === false ? "World of Warcraft not found" : !status.addon ? "Turn on the WoW addon Slide Replay, or Recording in Slide UI" : status.problem || "Ready to record";
   } catch (error) { console.error(error); box.className = "small"; box.textContent = "Recorder not running"; }
@@ -3089,9 +3087,27 @@ function showSettings(s) {
   $$("#options [name]").forEach(f => { if (f.type === "checkbox") f.checked = s[f.name]; else f.value = s[f.name]; });
   if (s.sizes) { const films = battles.filter(m => s.sizes[m.video]), bytes = sum(films, m => s.sizes[m.video]);
     $("#battle-space").textContent = `They can last half an hour. ${films.length ? `${films.length} ${films.length === 1 ? "video" : "videos"} so far, ${(bytes / 1e9).toFixed(1)} GB.` : "No video so far."}`; }
+  if (s.sizes) { sizes = s.sizes; showOld(); }
   if (s.videos !== undefined) disk = `${s.videos} ${s.videos === 1 ? "video" : "videos"} so far, ${(s.bytes / 1e9).toFixed(1)} GB. ${Math.round(s.free / 1e9)} GB free.`;
   $("#space").textContent = `About ${Math.round((s.quality * {30: 0.7, 60: 1, 120: 1.5}[s.fps] + 480) * 60 / 8000)} MB a minute. ${disk}`;
 }
+/* What "Old videos" would delete, with the sizes the settings last brought. */
+let sizes = {};
+const oldVideos = () => [...all, ...battles].filter(m => sizes[m.video] && !m.star && m.start < Date.now() / 1000 - $("#old").value * 86400);
+function showOld() {
+  const films = oldVideos(), button = $("#clear"); delete button.dataset.sure;
+  button.disabled = !films.length;
+  button.textContent = films.length ? `Delete ${films.length} ${films.length === 1 ? "video" : "videos"}, ${(sum(films, m => sizes[m.video]) / 1e9).toFixed(1)} GB` : "No video is that old";
+}
+$("#old").addEventListener("change", showOld);
+$("#clear").addEventListener("click", async e => {
+  const button = e.currentTarget, ids = oldVideos().map(m => m.id);
+  if (!button.dataset.sure) { showOld(); button.dataset.sure = "1"; button.textContent = `Move ${ids.length} to the trash?`; setTimeout(() => { if (button.dataset.sure) showOld(); }, 4000); return; }
+  delete button.dataset.sure; button.disabled = true; button.textContent = "Deleting";
+  const answer = await fetch("/api/clear", {method: "POST", headers: {"X-Arena": "1"}, body: JSON.stringify({ids})}).catch(() => ({}));
+  if (!answer.ok) $("#status").textContent = "Deleting failed";
+  await refresh(); loadSettings();
+});
 const loadSettings = () => fetch("/api/settings").then(r => r.json()).then(showSettings);
 loadSettings();
 $("#options").addEventListener("toggle", () => { if ($("#options").open) { loadSettings(); showPhones(); } else endPairing(); });

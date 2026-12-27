@@ -8,10 +8,14 @@ import os
 import shutil
 import sys
 import tempfile
+import time
 from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+# The clock of the logs, which say so with the 0 behind their milliseconds.
+os.environ["TZ"] = "UTC"
+time.tzset()
 failed = False
 
 
@@ -187,4 +191,35 @@ with tempfile.TemporaryDirectory() as folder:
     same("taken up again: with /reload in it", begins(arena + "".join(lines[:300]) + lines[0] + "".join(lines[300:400])), [lines[0].rstrip()])
     same("taken up again: after a battleground, at the last arena", begins(arena + text), [next(line for line in arena.splitlines() if "ARENA_MATCH_START" in line)])
     same("taken up again: only a battleground that is over", begins(text), [])
+    # The hours from UTC stand right behind the three digits of the milliseconds.
+    noon = datetime(2026, 1, 2, 12).timestamp()
+    for what, line, hours in (("New York", "1/2/2026 07:00:00.034-5", 0), ("New York in summer, an hour ahead", "1/2/2026 08:00:00.034-4", 0), ("Berlin", "1/2/2026 13:00:00.0341", 0), ("India", "1/2/2026 17:30:00.0345.5", 0),
+                              ("Newfoundland", "1/2/2026 08:30:00.034-3.5", 0), ("Sydney", "1/2/2026 23:00:00.03411", 0), ("without a zone the clock here counts", "1/2/2026 12:00:00.034", 0), ("one nobody knows", "1/2/2026 12:00:00.034?", 0)):
+        same(f"time of a line: {what}", round(app.timestamp(f"{line}  ZONE_CHANGE") - noon, 3), 0.034)
+    twice = [app.timestamp(f"11/1/2026 01:30:00.000{zone}  ZONE_CHANGE") for zone in ("-4", "-5")]
+    same("the hour that comes twice in autumn", twice[1] - twice[0], 3600)
+
+    # Voices are off, unless someone recorded before that was so.
+    def voices(*matches, kept=None):
+        for file in [*app.MATCHES.glob("*"), *app.DATA.glob("settings.json*")]:
+            file.unlink()
+        for name in matches:
+            app.write_json(app.MATCHES / name, {})
+        if kept is not None:
+            app.SETTINGS.write_text(kept)
+        app.keep_voices()
+        return app.settings()["discord"], json.loads(app.SETTINGS.read_text())["discord"]
+    same("voices: off in a new installation", voices(), (False, False))
+    app.write_json(app.MATCHES / "2026-01-02_12-00-00.json", {})
+    app.keep_voices()
+    same("voices: still off after the first match", app.settings()["discord"], False)
+    same("voices: on for whoever recorded them so far", voices("2026-01-02_12-00-00.json"), (True, True))
+    same("voices: a choice stays", [voices("2026-01-02_12-00-00.json", kept=json.dumps({"discord": on}))[0] for on in (True, False)], [True, False])
+    same("voices: off when the choice was lost", voices("2026-01-02_12-00-00.json", kept='{"half a fi'), (False, False))
+
+    # The hint at a newer version.
+    def hint(mine, newest):
+        app.Release.mine, app.Release.newest = mine, newest
+        return app.Release.newer()
+    same("a newer version", [hint("0.7.1", "0.7.2"), hint("0.9.0", "0.10.0"), hint("0.7.1", "0.7.1"), hint("0.8.0", "0.7.1"), hint("", "0.7.1"), hint("0.7.1", None)], ["0.7.2", "0.10.0", None, None, None, None])
 sys.exit(failed)

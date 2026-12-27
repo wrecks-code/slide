@@ -17,6 +17,12 @@ body:
         - The installation
     validations:
       required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Slide Replay
+      description: It stands under the gear icon, at the very end.
+      placeholder: 0.7.1
   - type: textarea
     id: what
     attributes:

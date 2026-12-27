@@ -25,11 +25,12 @@ Queue, play, look at the second screen. Slide Replay starts recording when the q
 1. Make the file executable, in your file manager under Properties or with `chmod +x`, and open it. It sets itself up, starts with your desktop from then on, and opens its window. The download can be deleted afterwards.
 2. If it doesn't know where WoW is, start the game once or type in the folder.
 3. Restart WoW once, so it finds the addon **Slide Replay**. The addon keeps the combat log on in arenas and battlegrounds, writes down everyone's rating change and the score, and signals queue pops. `/slidereplay` opens its two switches. With [Slide UI](../ui) it is not needed: the same two switches are in its settings under General.
-4. Under the gear icon, choose frame rate, quality, microphone and whether voices are recorded, and make a test recording while WoW runs. If your desktop asks what may be recorded, choose the screen with WoW. It asks only once.
+4. Under the gear icon, choose frame rate and quality and make a test recording while WoW runs. If your desktop asks what may be recorded, choose the screen with WoW. It asks only once.
+5. Only the game is recorded. If you want Discord and your voice in the video too, switch that on there. Tell the others that you do: in many countries they have to agree.
 
 Later you find Slide Replay in the app menu and as an icon in the bar. With Brave, Chromium, Chrome, Vivaldi or Edge it gets a window of its own, otherwise a tab at <http://127.0.0.1:47810/slide-replay>.
 
-To update, download the newer file and open it. Your matches stay.
+A sign in the top bar says when there is a newer version. To update, download the newer file and open it. Your matches stay.
 
 Tested on Arch with Hyprland and an NVIDIA card, where only the WoW window is recorded; on other desktops it is the whole screen. If something goes wrong on yours, [tell us](https://github.com/wrecks-code/slide/issues). There is no version for Windows yet.
 
@@ -120,10 +121,7 @@ If it isn't, the phone shows a text instead. Copy it, send it to your computer, 
 </details>
 
 <details>
-<summary><b>Alerts without the app, and how they work</b></summary>
-
-- [ntfy](https://ntfy.sh): install its app, subscribe to a topic with a name nobody guesses, and enter `https://ntfy.sh/<topic>` under the gear icon.
-- Any webhook, for example an automation in Home Assistant: it gets JSON with `title` and `message`.
+<summary><b>How the alerts work</b></summary>
 
 An addon can't reach the network, and WoW writes its logs late. A screenshot is written at once, so the addon takes one with a small marker in the corner when a queue pops. Slide Replay reads and deletes it; your own screenshots stay. The marker also carries the seconds left to accept.
 
@@ -154,7 +152,7 @@ An addon can't reach the network, and WoW writes its logs late. A screenshot is 
 
 No rule for mistakes looks at them, as those are made for arenas, and Progress and Character are about arenas only. The combat log has only what happens near you; score, bases and scoreboard come from the addon, and WoW hands them over when you log out or type `/reload`. The result and your rating change are there at once. Battlegrounds from old combat logs have neither score nor result.
 
-A video of half an hour takes a lot of room. Under the gear icon you see how much, and can switch battlegrounds off.
+A video of half an hour takes a lot of room. Under the gear icon you see how much, can switch battlegrounds off, and move all videos older than a week, a month or longer to the trash. Those with a star stay, and so do all matches and stats.
 
 **Progress** has rating and MMR, which mistakes get rarer from session to session and which come more often in losses, how often kill attempts work with the trinket up or down and by the health of the target, the teams you face, wins by match length and map, who dies first and who kills you.
 
@@ -168,7 +166,7 @@ A video of half an hour takes a lot of room. Under the gear icon you see how muc
 
 ## What counts as a mistake
 
-Slide Replay judges only what the combat log proves. The first four weigh double in the score; the last six are slips and weigh a third: in the recorded matches they happen as often in wins as in losses. Which mistakes are worth counting was checked against the rules of [ArenaCoach](https://arenacoach.gg/mistakes) and guides by Skill Capped and Icy Veins.
+Slide Replay judges only what the combat log proves. The first six weigh double in the score; the last six are slips and weigh a third: in the recorded matches they happen as often in wins as in losses. Which mistakes are worth counting was checked against the rules of [ArenaCoach](https://arenacoach.gg/mistakes) and guides by Skill Capped and Icy Veins.
 
 | Mistake | Counted when |
 |---|---|
@@ -176,9 +174,11 @@ Slide Replay judges only what the combat log proves. The first four weigh double
 | Mate died, external up | A defensive for others was ready and there were 2 seconds to press it before a teammate died |
 | Trinket too late | A burst was already running and the trinket came 2.5 seconds or more after the control |
 | No defensive in time | One was ready during a burst, there were 2 seconds to press it, and health fell to 35% or less |
+| Out of your healer's sight | You died or fell to 35% health or less, and were out of your healer's sight for 3 of the 6 seconds before, with the healer free |
+| CC up, healer off DR | Their healer could be controlled at full length and yours was ready, but you waited: 8 seconds or more with a trap, 12 with anything else |
 | Defensive too late | It came at 35% health or less, after 3 seconds free to press it |
 | Trinket wasted | It saved less than a second, or nobody was in danger |
-| CC not stopped | A kick or stun was ready, in range and free to press. Line of sight is not in the log |
+| CC not stopped | A kick or stun was ready, in range and free to press. Not while Precognition protects the caster. Line of sight is not in the log |
 | CC chain dropped | The control on their healer ran out during a burst, and someone free had another one ready that the healer was not immune to by DR |
 | CC not dispelled | A healer left magic control on a mate, with the dispel ready and 2 seconds free. Line of sight is no excuse |
 | Healer ate avoidable CC | A cast of a second or more hit a healer with Fade, Grounding Totem, Nullifying Shroud, Holy Ward or Shadowmeld ready, and a mate was below 75% health |
@@ -187,15 +187,16 @@ Slide Replay judges only what the combat log proves. The first four weigh double
 | Own CC broken | Damage pressed after a control of your own team ended it with 1.5 seconds or more left |
 | Defensives overlapped | A second big one above 70% health while the first still ran, or trinket and defensive for one cooldown |
 | Defensive for nothing | Everyone was above 70% and no burst came within 5 seconds |
+| Burst into defensive | A cooldown of a minute or more was pressed while the target had a big defensive running for at least 3 more seconds |
 | Trap missed | It caught nobody |
 | Big cooldown held back | 15 seconds ready while free to press it, or no first use within 30 seconds |
-| Kick hit no cast | The kick interrupted nothing |
+| Nothing pressed | 8 seconds or more without a spell, with an enemy in range. Only for you |
+| Kick hit no cast | The kick interrupted nothing. A Silence that landed did its job |
 | CC overlapped | The control already running half a second before the press had 1.5 seconds or more left |
 | CC into DR | The target was on diminishing returns half a second before the press |
 | CC into immunity | The target was immune half a second before the press, or a totem took it. For control that waits on the ground, like Binding Shot, only what was there as it was thrown counts. The reason is always named: the spell that was up, whose control used up the DR, or the control they were already in. If the log has none, it says so |
 | Hit into immunity | Two or more hits into an immunity, Evasion or Die by the Sword that had been up for 1.5 seconds, or one spell into Spell Reflection |
 | CC held back | An instant control stayed ready for 60 seconds free to press it |
-| Burst into defensive | A cooldown of a minute or more was pressed while the target had a big defensive running for at least 3 more seconds |
 
 Each press gets one verdict: several mistakes in one are the weightiest of them, and a slip that worked out is a good play. Nothing counts after your own death. Whether a spell was ready goes by the cooldown players really have with their talents, learned from your matches.
 
@@ -223,7 +224,7 @@ Videos, matches and notes stay on your computer, and the app answers on `127.0.0
 | The push service of a paired phone's browser: Google, Apple or Mozilla | Queue pops | A message only the phone can read |
 | ppng.io, a public mailbox run by somebody else | Adding a phone, only while that is open | A message locked with the code on your screen, and the internet addresses of your computer and the phone |
 | GitHub, where the page of Slide Companion lies | Opening the app on the phone | The phone's internet address |
-| Your phone address, if you enter one | Queue pops | Which queue popped |
+| GitHub's list of releases, once a day | Whether there is a newer version | Nothing about you |
 
 ## Good to know
 

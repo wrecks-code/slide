@@ -76,6 +76,7 @@ rule("late", "a trinket that waited while it burned", match(pinned(3)), match(pi
 rule("idle", "nothing pressed with the enemy in range", match({0: {idle: [[30, 4, 4]]}}), match({0: {idle: [[30, 4, 1]]}}));
 const poly = (more = {}) => ({events: [cc(30, 36, 2, 1, "Polymorph", {cast: 1.5, dists: [20, 20, 0, 20]}), {type: "kick", t: 3, by: 0, on: 2, name: "Polymorph", kick: ID["Counter Shot"]}, ...more.events || []]});
 rule("open", "a cast that a ready kick let through", match(poly()), match(poly({events: [{type: "miss", t: 20, by: 0, on: 2, name: "Counter Shot", id: ID["Counter Shot"]}]})));
+rule("open", "nothing stops them in Precognition, only what is left of the cast after it", match({...poly(), 2: {guards: [[26, 29.4, "Precognition"]]}}), match({...poly(), 2: {guards: [[26, 29.6, "Precognition"]]}}));
 rule("open", "none after the own death, three against three", match({...poly(), extra: [["Third", "ally", PALADIN], ["Fourth", "enemy", 62]]}), match({...poly({events: [death(25, 0)]}), extra: [["Third", "ally", PALADIN], ["Fourth", "enemy", 62]]}));
 const trapped = more => match({events: [cc(30, 38, 2, 0, "Freezing Trap"), {type: "dispel", t: 2, by: 1, on: 0, name: "Polymorph", id: "118"}, ...more], windows: []});
 rule("dispel", "magic control left on a mate", trapped([]), trapped([{type: "dispel", t: 29.5, by: 1, on: 0, name: "Fear", id: "5782"}]), 1);
@@ -115,6 +116,13 @@ rule("held", "a stun not pressed for more than a minute", match({duration: 200, 
   /* A trap nothing held them for is a Kobe, on diminishing returns or not. */
   const {bad, good} = judge(match({0: {casts: [[30, "Freezing Trap"]], traps: [[30, 0.8, null, null, null]]}, events: [cc(20, 26, 1, 3, "Polymorph"), cc(30.8, 34.8, 0, 3, "Freezing Trap", {dr: 1})]}))();
   check("verdict: a Kobe trap is no mistake", good.some(x => x.key === "Kobe traps") && !bad.some(x => x.key === "dr"), {bad, good});
+  /* Silence is a kick and a control: where it lands it did its job. */
+  const silence = {type: "miss", t: 30, by: 0, on: 3, name: "Silence", id: "15487"}, hit = cc(30, 34, 0, 3, "Silence", {id: "15487", cat: "silence"});
+  const [fine, wasted] = [judge(match({events: [silence, hit], 0: {kicksUsed: 1}}))(), judge(match({events: [silence], 0: {kicksUsed: 1}}))()];
+  check("miss: a silence that lands is none, one that does not is", !fine.bad.some(x => x.key === "miss") && wasted.bad.filter(x => x.key === "miss").length === 1, [fine.bad, wasted.bad]);
+  check("miss: it does not count as a used kick either", fine.m.players[0].kicksUsed === 0 && wasted.m.players[0].kicksUsed === 1, fine.m.players[0].kicksUsed);
+}
+{
   /* A kick into nothing gives them Precognition. What fails on it is the same mistake. */
   const late = judge(match({3: {guards: [[30, 34, "Precognition"]]}, events: [{type: "miss", t: 30, by: 0, on: 3, name: "Counter Shot", id: ID["Counter Shot"]}], 0: {casts: [[31.5, "Intimidation"]], missed: [[31.5, ID.Intimidation, "Intimidation", 3, "IMMUNE", ["up", "Precognition", ID.Precognition, 3]]]}}))().bad;
   check("verdict: what follows from a mistake is part of it", late.length === 1 && late[0].key === "miss" && late[0].also.length === 1, late);
