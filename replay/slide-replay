@@ -146,6 +146,14 @@ RECAP = 10
 GCD = 1.5
 # Casts the game makes by itself, and how long one press of these keeps a player busy.
 AUTOMATIC = {"219199", "132764", "470411", "415388", "452538", "454351"}
+# While it runs, a druid steps out of the tree and back in for free, which the log writes like a new press.
+TREE, TREE_LASTS = "33891", 41
+# This silence neither gives DR nor suffers from it.
+UA_SILENCE = "196364"
+# Berserker Shout also gives the warrior what his team gets, for a tenth of a second and under the same name.
+SHOUT_FLASH = "384102"
+# A kick on Penance works, but the log never says so. It has it a moment after the cast, while the bolts still fly.
+PENANCE, PENANCE_LASTS = "47540", 1.4
 BUSY = {"421453": 5.2, "370960": 4.4, "605": 8, "1261193": 2.7, "357210": 2.6, "433874": 2.6, "1257052": 2.3,
         "186265": 8, "305483": 5, "45438": 10, "113656": 3.3, "205021": 3.2, "391528": 3, "47540": 2, "257044": 1.9,
         "5143": 2, "740": 5, "234153": 4, "15407": 3, "263165": 3, "356995": 3, "198013": 2,
@@ -229,26 +237,28 @@ HARD_CC = {"stun", "incapacitate", "disorient"}
 # What lets crowd control do nothing, as the logs show it. Buffs that only happen to make immune, like a big heal, are left out.
 AVOIDING = {"Phase Shift", "Nullifying Shroud", "Psychic Shroud", "Precognition", "Spell Reflection", "Cloak of Shadows", "Evasion", "Die by the Sword",
             "Aspect of the Turtle", "Divine Shield", "Blessing of Protection", "Blessing of Spellwarding", "Blessing of Sanctuary", "Ice Block", "Bladestorm",
-            "Netherwalk", "Blur", "Anti-Magic Shell", "Icebound Fortitude", "Lichborne", "Berserker Rage", "Holy Ward", "Grounding Totem", "Dispersion",
-            "Glimpse", "Ancient of Lore", "Peaceweaver"}
+            "Netherwalk", "Anti-Magic Shell", "Icebound Fortitude", "Lichborne", "Berserker Rage", "Nether Ward", "Grounding Totem", "Dispersion",
+            "Glimpse", "Ancient of Lore", "Peaceweaver", "Burrow", "Berserker Shout"}
 # Make immune too, but nobody presses them for that.
 PASSING = {"Ultimate Penitence", "Deep Breath", "The Hunt", "Blink"}
 # A dead priest who still heals. Nobody can do anything to it, but it is not an answer to crowd control either.
 SPIRIT = "Spirit of Redemption"
 # How long they last at most. The log loses some ends, mostly of players nobody sees at that moment.
-LONGEST = {"Vanish": 3, "Shadowmeld": 3, "Blessing of Sanctuary": 5, "Glimpse": 6, "Psychic Shroud": 6.2, "Cloak of Shadows": 7, SPIRIT: 9.2, "Blur": 10, "Evasion": 10}
+LONGEST = {"Vanish": 3, "Shadowmeld": 3, "Blessing of Sanctuary": 5, "Burrow": 5, "Glimpse": 6, "Psychic Shroud": 6.2, "Cloak of Shadows": 7, SPIRIT: 9.2, "Evasion": 10}
 # Gone with the first control they stop, and those that only help against some.
-ONCE, WEAK = {"Nullifying Shroud", "Psychic Shroud"}, {"Evasion", "Die by the Sword", "Blur", "Dispersion", "Lichborne", "Berserker Rage", "Holy Ward"}
+ONCE, WEAK = {"Nullifying Shroud", "Psychic Shroud"}, {"Evasion", "Die by the Sword", "Dispersion", "Lichborne", "Berserker Rage", "Berserker Shout"}
 # Buffs that never come with a cast in the log. Any other one without its cast is a talent's proc, not a press.
-UNCAST = {"Shield of Vengeance", "Alter Time", "Restitution", "Hand of Divinity", "Cauterized", "Zen Focus Tea", "Tyr's Deliverance", "Rain from Above"}
+UNCAST = {"Shield of Vengeance", "Alter Time", "Restitution", "Hand of Divinity", "Cauterized", "Zen Focus Tea", "Tyr's Deliverance", "Rain from Above", "Void Metamorphosis"}
 # These end a cast that is already on its way.
 VANISHING = {"Shadowmeld", "Vanish"}
+# What an interrupt is called by in the log, and its button.
+BUTTONS = {"93985": "106839", "97547": "78675"}
 # Slow casts that hurt enough for stepping behind a pillar to be worth it.
 NUKES = {"Glacial Spike", "Collapsing Star", "Tempest", "Mindgames", "Chaos Bolt", "Greater Pyroblast"}
 # Instant crowd control that stops a cast.
 CC_NAMES = {"Intimidation", "Scatter Shot", "Hammer of Justice", "Blinding Light", "Storm Bolt", "Shockwave", "Intimidating Shout", "Mighty Bash",
-            "Incapacitating Roar", "Leg Sweep", "Paralysis", "Chaos Nova", "Fel Eruption", "Imprison", "Asphyxiate", "Blinding Sleet", "Psychic Scream",
-            "Psychic Horror", "Holy Word: Chastise", "Mortal Coil", "Axe Toss", "Blind", "Gouge", "Dragon's Breath", "Lightning Lasso"}
+            "Incapacitating Roar", "Leg Sweep", "Paralysis", "Chaos Nova", "Imprison", "Asphyxiate", "Blinding Sleet", "Psychic Scream",
+            "Holy Word: Chastise", "Mortal Coil", "Axe Toss", "Blind", "Gouge", "Dragon's Breath", "Lightning Lasso", "Void Nova"}
 # Measured in 27 logs: a third control of a kind is still refused 20 seconds after the last one ended, and works from 21 on.
 DR_RESET = 20
 
@@ -1468,6 +1478,9 @@ class Match:
         cc = [e for e in self.events if e["type"] == "cc" and "on" in e and "by" in e]
         last = {}
         for e in cc:
+            if e["id"] == UA_SILENCE:
+                e["dr"] = 0
+                continue
             seen, count = last.get((e["on"], e["cat"]), (float("-inf"), 0))
             count = count + 1 if e["t"] - seen < DR_RESET else 0
             e["dr"] = count
@@ -1533,6 +1546,20 @@ class Match:
             player.update(idle=idle, able=round(max(0, until - covered(held)), 1), full=[full, metered])
         return names
 
+    def penances(self):
+        """Turns misses that stopped a Penance into kicks. Precognition right after says that there was nothing to stop."""
+        for kick in self.events:
+            if kick["type"] != "miss" or "on" not in kick:
+                continue
+            t, guid = kick["t"], self.order[kick["on"]]
+            last = next(((at, spell) for at, spell, *_ in reversed(self.presses.get(guid, [])) if at <= t), None)
+            if not last or last[1] != PENANCE or t - last[0] > PENANCE_LASTS or any(
+                    g[2] == "Precognition" and abs(g[0] - t) <= 0.5 for g in self.guards.get(guid, [])) or any(
+                    e["type"] == "kick" and e.get("on") == kick["on"] and last[0] <= e["t"] <= t for e in self.events):
+                continue
+            kick.update(type="kick", kick=kick["id"], id=PENANCE, name="Penance")
+            self.players[self.order[kick["by"]]]["kicks"] += 1
+
     def fakes(self):
         """Marks kicks that hit nothing because the target had just stopped a cast. The log has no stopped casts of other
         players, only a start that never went off; one stopped by crowd control is no fake."""
@@ -1563,7 +1590,7 @@ class Match:
         """What someone pressed for nothing: crowd control that caught nobody, and hits on someone who took none of it."""
         control, hits = [], []
         for t, by, why, name, spell, spell_name, target in self.resisted:
-            if by != guid or spell == TRAP_HIT:
+            if by != guid or spell == TRAP_HIT or why == "ABSORB": # a shield took the damage of it, no more
                 continue
             on = self.order.index(target) if target in self.players else None
             if on is not None and self.teams[target] == self.teams[guid]:
@@ -1585,7 +1612,7 @@ class Match:
     def refused(self, target, spell, t):
         """Why crowd control did nothing to someone: [kind, name, spell, whose], or None where the log has no reason."""
         kind, on = CC.get(spell), self.order.index(target)
-        up = [g for g in self.guards.get(target, []) if g[2] not in {SPIRIT, *VANISHING} and g[0] - 0.1 <= t <= g[1] + 0.5]
+        up = [g for g in self.guards.get(target, []) if g[2] not in {SPIRIT, "Blessing of Sanctuary", *VANISHING} and g[0] - 0.1 <= t <= g[1] + 0.5]
         same = [e for e in self.events if e["type"] == "cc" and e.get("on") == on and e["cat"] == kind and e["t"] < t - 0.05]
         chain, start = 0, t
         for e in sorted(same, key=lambda e: -e["t"]):
@@ -1765,6 +1792,7 @@ class Match:
         ratings = [int(r) for r in final[3:5]] if final else None
         self.settle(end)
         names = self.rhythm()
+        self.penances()
         self.fakes()
         for guid, player in self.players.items():
             shut = [[round(max(0, a), 1), round(min(b, self.length), 1), name] for a, b, name, _, _ in self.guards.get(guid, [])]
@@ -2287,7 +2315,7 @@ class Recorder:
         else:
             if event.startswith("SPELL_AURA") and f[1] == f[5] and f[1] in match.players and f[9] in PROCS:
                 match.buffs.setdefault(f[1], []).append((t, event, f[9]))
-            if event in ("SPELL_AURA_APPLIED", "SPELL_AURA_REMOVED") and f[5] in match.players and (answer := f[10].strip('"')) in {SPIRIT, *AVOIDING, *PASSING, *VANISHING} and f[12].strip() == "BUFF":
+            if event in ("SPELL_AURA_APPLIED", "SPELL_AURA_REMOVED") and f[5] in match.players and (answer := f[10].strip('"')) in {SPIRIT, *AVOIDING, *PASSING, *VANISHING} and f[9] != SHOUT_FLASH and f[12].strip() == "BUFF":
                 guards = match.guards.setdefault(f[5], [])
                 if event == "SPELL_AURA_APPLIED":
                     guards.append([t, t + LONGEST.get(answer, 12), answer, f[9], f[1]])
@@ -2376,7 +2404,7 @@ class Recorder:
                                and when - match.gates - e["t"] < 1), None)
                 if missed:
                     match.events.remove(missed)
-                match.event(when, "kick", f[13].strip('"'), by, target, id=f[12], kick=spell)
+                match.event(when, "kick", f[13].strip('"'), by, target, id=f[12], kick=BUTTONS.get(spell, spell))
         elif event == "SPELL_DISPEL":
             if source:
                 source["dispels"] += 1
@@ -2395,6 +2423,8 @@ class Recorder:
                 return
             if f[1] in match.players and target in match.players and target != f[1]:
                 match.aims.append((when - match.gates, f[1], target))
+            if spell == TREE and any(s == TREE and when - match.gates - t < TREE_LASTS for t, s, *_ in match.presses.get(f[1], [])):
+                return
             if f[1] in match.players and spell not in AUTOMATIC:
                 match.presses.setdefault(f[1], []).append((when - match.gates, spell, name, f[22:25]))
             if spell in KICKS:
@@ -2405,7 +2435,7 @@ class Recorder:
                 match.event(when, "trinket", name, by, broke=broke, id=spell)
             elif spell in COOLDOWNS:
                 self.cooldown(when, spell, name, by, target)
-        elif spell in CC and target in match.players:
+        elif spell in CC and target in match.players and (across or spell not in COOLDOWNS): # Time Stop on a mate is a defensive
             key = (spell, target)
             match.close(key, when)
             if event != "SPELL_AURA_REMOVED" and across and by in match.players:
@@ -2420,7 +2450,7 @@ class Recorder:
             key = (spell, by)
             if event == "SPELL_AURA_REMOVED":
                 match.close(key, when)
-            elif event == "SPELL_AURA_APPLIED" and COOLDOWNS[spell][0] == "def":
+            elif event == "SPELL_AURA_APPLIED" and (COOLDOWNS[spell][0] == "def" or name in UNCAST):
                 self.cooldown(when, spell, name, by, target, buff=name not in UNCAST)
 
     def cooldown(self, when, spell, name, by, target, buff=False):

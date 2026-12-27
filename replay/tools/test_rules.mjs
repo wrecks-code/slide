@@ -3,7 +3,7 @@ import {load, verdicts} from "./rules.mjs";
 
 const BM = 253, WARRIOR = 71, DISC = 256, SHAMAN = 264, PALADIN = 70, PRIEST_SPELL = "8122";
 const ID = {"Freezing Trap": "187650", "Intimidation": "19577", "Binding Shot": "109248", "Scatter Shot": "213691", "Exhilaration": "109304", "Aspect of the Turtle": "186265", "Survival of the Fittest": "264735", "Roar of Sacrifice": "53480",
-  "Bestial Wrath": "19574", "Counter Shot": "147362", "Polymorph": "118", "Hammer of Justice": "853", "Avatar": "107574", "Obsidian Scales": "363916", "Pain Suppression": "33206", "Divine Shield": "642", "Trinket": "336126", "Psychic Scream": PRIEST_SPELL,
+  "Bestial Wrath": "19574", "Counter Shot": "147362", "Polymorph": "118", "Hammer of Justice": "853", "Avatar": "107574", "Obsidian Scales": "363916", "Pain Suppression": "33206", "Divine Shield": "642", "Lay on Hands": "633", "Blessing of Protection": "1022", "Blessing of Spellwarding": "204018", "Trinket": "336126", "Psychic Scream": PRIEST_SPELL,
   "Purify": "527", "Die by the Sword": "118038", "Blessing of Sanctuary": "210256", "Barbed Shot": "217200", "Kill Command": "34026", "Fade": "586", "Grounding Totem": "204336", "Nullifying Shroud": "378464", "Precognition": "377362", "Recklessness": "1719", "Enraged Regeneration": "184364"};
 const NAME = Object.fromEntries(Object.entries(ID).map(([name, id]) => [id, name])), CAT = {"Freezing Trap": "incapacitate", "Polymorph": "incapacitate", "Scatter Shot": "incapacitate", "Intimidation": "stun", "Binding Shot": "stun", "Hammer of Justice": "stun", "Psychic Scream": "disorient"};
 let failed = 0, checked = 0, clock = 1.7e9;
@@ -57,6 +57,15 @@ rule("ready", "stunned from start to end there was nothing to press", fell(135),
   check("ready: every round of a shuffle knows the whole session", judge(whole)(0, 2).bad.some(x => x.key === "ready"), judge(whole)(0, 2).bad);
 }
 rule("outside", "an external ready as a mate died", match({duration: 150, events: [def(10, 20, 0, "Roar of Sacrifice", 1), death(140, 1)], 0: {casts: [[10, "Roar of Sacrifice"]]}}), match({events: [def(80, 90, 0, "Roar of Sacrifice", 1), death(90, 1)], 0: {casts: [[80, "Roar of Sacrifice"]]}}));
+{
+  /* A paladin next to you. Forbearance keeps his blessing off you for half a minute, and the two blessings share a cooldown. */
+  const blessed = (events, casts) => match({start: 1.6e9 + 600, duration: 141, extra: [["Pala", "ally", PALADIN], ["Fourth", "enemy", 62]], events: [...events, death(140, 0)], 4: {casts}});
+  const first = [5, "Blessing of Protection"], sat = (...m) => judge(...m)(4).bad.filter(x => x.key === "outside");
+  const past = match({start: 1.6e9, duration: 60, extra: [["Pala", "ally", PALADIN]], events: [def(5, 15, 4, "Blessing of Protection", 1), def(20, 21, 4, "Lay on Hands", 1)], 4: {casts: [first, [20, "Lay on Hands"]]}});
+  check("outside: Lay on Hands and Blessing of Protection ready as a mate died", sat(past, blessed([], [])).some(x => /Protection/.test(x.text) && /Lay on Hands/.test(x.text)), sat(past, blessed([], [])));
+  check("outside: not on someone with Forbearance", !sat(past, blessed([def(120, 128, 0, "Divine Shield")], [])).length, sat(past, blessed([def(120, 128, 0, "Divine Shield")], [])));
+  check("outside: Blessing of Spellwarding uses up Blessing of Protection", !sat(past, blessed([def(60, 70, 4, "Blessing of Spellwarding", 1)], [[60, "Blessing of Spellwarding"]])).some(x => /Protection/.test(x.text)), sat(past, blessed([def(60, 70, 4, "Blessing of Spellwarding", 1)], [])));
+}
 rule("blind", "out of the healer's sight at a death", match({events: [death(50, 0)], 0: {heal: "2".repeat(44) + "0".repeat(16)}}), match({events: [death(50, 0)], 0: {heal: "2".repeat(60)}}));
 {
   const open = {0: {casts: [[5, "Scatter Shot"]], reach: "1".repeat(120)}}, first = cc(5, 9, 0, 3, "Scatter Shot"), sat = judge(match({...open, events: [first]}))().bad.filter(x => x.key === "sat");

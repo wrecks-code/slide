@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """After a patch: makes the cooldowns and kicks in app/spells.json anew from the game's own tables on wago.tools and says what
-changed. The crowd control in that file is not touched.
+changed. The crowd control in that file and app/procs.json are not touched, but what doesn't fit the tables there is said as well.
 
 A button counts as defensive when the game marks it as a big or external defensive, and as offensive when it marks it as important.
 What has no mark and still decides matches is in DEFENSIVE and OFFENSIVE. Seconds and durations come from the game, except the
@@ -55,26 +55,38 @@ LOGGED = {"def": """
 184662 Shield of Vengeance, 414273 Hand of Divinity, 211319 Restitution, 87024 Cauterized, 209584 Zen Focus Tea
 48020 Demonic Circle: Teleport, 452930 Demonic Healthstone, 119996 Transcendence: Transfer, 446035 Bladestorm
 """, "off": """
-433874 Deep Breath, 204361 Bloodlust, 204362 Heroism
+433874 Deep Breath, 204361 Bloodlust, 204362 Heroism, 200166 Metamorphosis, 1217607 Void Metamorphosis
 """}
 # Seconds measured in our own matches, where talents nearly everybody takes make a button come back sooner or something else sets it off.
 # The app learns that from matches too, but only once it has seen enough of them.
 WAITS = {
     410358: 30, 48707: 40,  # Anti-Magic Shell on others and on oneself
-    342246: 50, 108271: 90, 31821: 120, 64843: 121, 2050: 45,  # Alter Time, Astral Shift, Aura Mastery, Divine Hymn, Holy Word: Serenity
-    498: 42, 403876: 72, 184662: 72, 414273: 60, 199448: 107, 410126: 57,  # Divine Protection and the Shield of Vengeance it gives, Hand of Divinity, Blessing of Sacrifice, Searing Glare
-    118038: 108, 47585: 104, 115203: 97, 116849: 90, 388615: 156,  # Die by the Sword, Dispersion, Fortifying Brew, Life Cocoon, Restoral
-    108416: 45, 391528: 60, 209584: 30,  # Dark Pact, Convoke the Spirits, Zen Focus Tea
+    342246: 50, 31821: 150, 2050: 55, 472433: 45,  # Alter Time, Aura Mastery, Holy Word: Serenity, Evangelism
+    498: 42, 403876: 72, 184662: 72, 414273: 60, 642: 210, 633: 420, 471195: 420,  # Divine Protection and the Shield of Vengeance it gives, Hand of Divinity, Divine Shield, Lay on Hands
+    118038: 108, 47585: 104, 115203: 120, 116849: 90, 388615: 156,  # Die by the Sword, Dispersion, Fortifying Brew, Life Cocoon, Restoral
+    391528: 60, 209584: 30,  # Convoke the Spirits, Zen Focus Tea
+    102543: 90, 102560: 120, 194223: 120, 106951: 120, 433874: 60, 1249625: 60,  # Avatar of Ashamane, Chosen of Elune, Celestial Alignment, Berserk, Deep Breath of Devastation, Zenith
+    200166: 120, 1217607: 60, 370965: 60, 49028: 90, 49039: 90, 871: 162,  # Metamorphosis (of the button the log has only the leap), Void Metamorphosis, The Hunt of Havoc, Dancing Rune Weapon, Lichborne, Shield Wall
+    190319: 60, 1122: 90, 186265: 150, 109304: 60, 2139: 20,  # Combustion, Summon Infernal, Aspect of the Turtle, Exhilaration, Counterspell
 }
 # How long these last at most with the usual talents. When their end is in the log, that counts, so a defensive only needs one if its buff
 # has another number, as that of Blur.
 LASTS = {
     31884: 30, 107574: 24, 190319: 16, 1719: 29, 1233448: 22, 51271: 18, 1249658: 18, 375087: 27, 102543: 25,  # Avenging Wrath, Avatar, Combustion, Recklessness, Dark Transformation, Pillar of Frost, Breath of Sindragosa, Dragonrage, Avatar of Ashamane
     198589: 10, 1250646: 10, 5217: 15, 288613: 17, 265187: 20, 258860: 5,  # Blur, Takedown, Tiger's Fury, Trueshot, Summon Demonic Tyrant, Essence Break
+    200166: 30, 1217607: 40,  # Metamorphosis, Void Metamorphosis
+    # Defensives whose buff has another number, and those that are over at once.
+    115203: 15, 97462: 15, 109304: 8, 1856: 3, 410126: 4, 236077: 5, 98008: 6, 51052: 8, 196718: 8,  # Fortifying Brew, Rallying Cry, Exhilaration, Vanish, Searing Glare, Disarm, Spirit Link Totem, Anti-Magic Zone, Darkness
+    633: 3, 471195: 3, 374251: 3, 452930: 3, 388615: 3, 115310: 3, 205604: 3, 2050: 3,  # Lay on Hands, Cauterizing Flame, Demonic Healthstone, Restoral, Revival, Reverse Magic, Holy Word: Serenity
     255937: 5, 280719: 3, 51690: 3,  # Wake of Ashes, Secret Technique, Killing Spree: the game has several spells of that name
 }
 # Silence and Solar Beam do the work of a kick, Skull Bash hands it on to another spell. The others are those of pets.
 KICKS = "15487 Silence, 78675 Solar Beam, 106839 Skull Bash, 19647 Spell Lock, 132409 Spell Lock, 115781 Optical Blast, 171138 Shadow Lock, 91807 Shambling Rush"
+
+DIMINISH = {"1": "root", "4": "stun", "16": "incapacitate", "32": "disorient", "48": "disorient", "64": "silence", "128": "disarm"}
+# Buttons whose control has a number of its own, a silence and an interrupt that players don't get as one, what no log ever had, and Void Volley,
+# which ends with Voidform.
+KNOWN = {22570, 88625, 107570, 31935, 347008, 120086, 212332, 212337, 1242171}
 
 
 def fetch(name):
@@ -172,12 +184,27 @@ for spell in sorted(kinds, key=int):
 # A shield that hurts and also interrupts, or a shout with a long cooldown, is no kick.
 kicks = {spell for spell in held if wait.get(spell, 99) <= 60 and INTERRUPT in effects[spell] and DAMAGE not in effects[spell]}
 sets_off = {other: wait[spell] for spell in leads for other in leads[spell] if wait.get(spell)}
-kicks = {spell: seconds(wait.get(spell) or sets_off[spell]) for spell in sorted(kicks | set(listed(KICKS)), key=int)}
+kicks = {spell: seconds(WAITS.get(int(spell)) or wait.get(spell) or sets_off[spell]) for spell in sorted(kicks | set(listed(KICKS)), key=int)}
 
 for key, new in (("cds", cds), ("kicks", kicks)):
     for spell in sorted(old[key].keys() | new.keys(), key=lambda spell: names.get(spell, "")):
         was, now = old[key].get(spell), new.get(spell)
         if was != now:
             print(f"{key}: {spell} {names.get(spell, 'gone from the game')}: {was or 'new'} -> {now or 'out'}" + (" (by its mark)" if not was and key == "cds" and marks.get(spell) == now[0] else ""))
+# Crowd control by its diminishing returns, and procs by how long they last. What is known to be right all the same is in KNOWN.
+dr = {row["SpellID"]: DIMINISH.get(row["DiminishType"]) for row in table("SpellCategories")}
+for spell, kind in old["cc"].items():
+    if spell not in names:
+        print(f"cc: {spell} is gone from the game")
+    elif dr.get(spell) and dr[spell] != kind:
+        print(f"cc: {spell} {names[spell]} is {kind} here and {dr[spell]} in the game")
+for spell in sorted(held | {other for spell in held for other in leads[spell]}, key=int):
+    if dr.get(spell) in ("stun", "incapacitate", "disorient", "silence") and spell not in old["cc"] and int(spell) not in KNOWN and spell in misc:
+        print(f"cc: {spell} {names.get(spell)} gives DR as {dr[spell]} and is missing")
+for spell, (name, _, last) in json.loads((FILE.parent / "procs.json").read_text()).items():
+    if names.get(spell) != name:
+        print(f"procs: {spell} {name} is now {names.get(spell, 'gone from the game')}")
+    elif lasts(spell) != last and int(spell) not in KNOWN:
+        print(f"procs: {spell} {name} lasts {seconds(last)} s here and {lasts(spell)} in the game")
 FILE.write_text(json.dumps({**old, "cds": cds, "kicks": kicks}, separators=(",", ":")))
 print(len(cds), "cooldowns,", len(kicks), "kicks")

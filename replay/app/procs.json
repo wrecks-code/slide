@@ -21,12 +21,11 @@
 [
 "Void Shield"
 ],
-16.1
+30.0
 ],
 "1271383": [
 "Masterwork: Bulwark",
 [
-"Reclamation",
 "Holy Shock",
 "Crusader Strike"
 ],
@@ -35,7 +34,6 @@
 "433019": [
 "Blessed Assurance",
 [
-"Reclamation",
 "Holy Shock"
 ],
 20.0
@@ -43,7 +41,6 @@
 "1271436": [
 "Masterwork: Weapon",
 [
-"Reclamation",
 "Holy Shock",
 "Crusader Strike"
 ],
@@ -53,8 +50,8 @@
 "Divine Purpose",
 [
 "Final Verdict",
-"Crusading Strikes",
-"Eternal Flame"
+"Eternal Flame",
+"Divine Storm"
 ],
 12.0
 ],
@@ -62,9 +59,7 @@
 "Warblade's Hunger",
 [
 "Annihilation",
-"Chaos Strike",
-"Shattered Souls",
-"Throw Glaive"
+"Chaos Strike"
 ],
 30.0
 ],
@@ -97,27 +92,19 @@
 ],
 10.0
 ],
-"53390": [
-"Tidal Waves",
-[
-"Healing Wave",
-"Riptide"
-],
-15.0
-],
 "442442": [
 "Rending Strike",
 [
 "Annihilation",
-"Chaos Strike",
-"Throw Glaive"
+"Chaos Strike"
 ],
 30.0
 ],
 "1271092": [
 "Eternal Hunt",
 [
-"Throw Glaive"
+"Death Sweep",
+"Blade Dance"
 ],
 8.0
 ],
@@ -277,7 +264,7 @@
 [
 "Fire Blast"
 ],
-7.5
+10.0
 ],
 "458964": [
 "Heat Shimmer",
@@ -292,13 +279,6 @@
 "Void Volley"
 ],
 20.0
-],
-"411055": [
-"Imminent Destruction",
-[
-"Disintegrate"
-],
-30.0
 ],
 "375802": [
 "Burnout",
@@ -327,5 +307,248 @@
 "Pyroblast"
 ],
 15.0
+],
+"81340": [
+"Sudden Doom",
+[
+"Death Coil",
+"Necrotic Coil",
+"Epidemic"
+],
+10.0
+],
+"51124": [
+"Killing Machine",
+[
+"Obliterate",
+"Frostscythe"
+],
+10.0
+],
+"59052": [
+"Rime",
+[
+"Howling Blast"
+],
+15.0
+],
+"1242654": [
+"Reaping",
+[
+"Soul Reaper"
+],
+30.0
+],
+"1238495": [
+"Moment of Craving",
+[
+"Reap",
+"Cull"
+],
+8.0
+],
+"1239525": [
+"Hungering Slash",
+[
+"Hungering Slash"
+],
+6.0
+],
+"1245523": [
+"Reaper's Toll",
+[
+"Reaper's Toll"
+],
+6.0
+],
+"114108": [
+"Soul of the Forest",
+[
+"Rejuvenation",
+"Regrowth",
+"Rejuvenation (Germination)"
+],
+15.0
+],
+"290213": [
+"Full Bloom",
+[
+"Wild Growth"
+],
+30.0
+],
+"449538": [
+"Coiled to Spring",
+[
+"Ferocious Bite",
+"Primal Wrath"
+],
+15.0
+],
+"1244483": [
+"Sudden Ambush",
+[
+"Rake",
+"Shred",
+"Swipe"
+],
+15.0
+],
+"1263363": [
+"Ascendant Fires",
+[
+"Starfire",
+"Wrath"
+],
+15.0
+],
+"450360": [
+"Touch the Cosmos",
+[
+"Starsurge",
+"Starfall"
+],
+15.0
+],
+"450599": [
+"Astral Communion",
+[
+"Starsurge",
+"Starfall"
+],
+15.0
+],
+"359618": [
+"Essence Burst",
+[
+"Disintegrate",
+"Pyre"
+],
+15.0
+],
+"436336": [
+"Mass Disintegrate",
+[
+"Disintegrate"
+],
+15.0
+],
+"1256579": [
+"Merithra's Blessing",
+[
+"Merithra's Blessing"
+],
+30.0
+],
+"116768": [
+"Blackout Kick!",
+[
+"Blackout Kick"
+],
+15.0
+],
+"1250554": [
+"Rushing Wind Kick",
+[
+"Rushing Wind Kick"
+],
+15.0
+],
+"1296687": [
+"Rising Sun Kick",
+[
+"Rushing Wind Kick",
+"Rising Sun Kick"
+],
+20.0
+],
+"1259491": [
+"Purging Flames",
+[
+"Lava Burst"
+],
+30.0
+],
+"1300222": [
+"Overcharge!",
+[
+"Earth Shock",
+"Elemental Blast",
+"Earthquake"
+],
+20.0
+],
+"454015": [
+"Tempest",
+[
+"Tempest"
+],
+30.0
+],
+"1218125": [
+"Primordial Storm",
+[
+"Primordial Storm"
+],
+15.0
+],
+"457280": [
+"Darkest Night",
+[
+"Eviscerate",
+"Envenom"
+],
+30.0
+],
+"223819": [
+"Divine Purpose",
+[
+"Word of Glory",
+"Eternal Flame"
+],
+12.0
+],
+"472325": [
+"Howl of the Pack Leader",
+[
+"Kill Command"
+],
+30.0
+],
+"1260269": [
+"Shard Instability",
+[
+"Unstable Affliction",
+"Seed of Corruption"
+],
+30.0
+],
+"263725": [
+"Clearcasting",
+[
+"Arcane Missiles"
+],
+20.0
+],
+"1223797": [
+"Intuition",
+[
+"Arcane Barrage"
+],
+10.0
+],
+"264173": [
+"Demonic Core",
+[
+"Demonbolt"
+],
+20.0
+],
+"1245664": [
+"Fiendish Cruelty",
+[
+"Shadowburn"
+],
+30.0
 ]
 }

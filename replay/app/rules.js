@@ -94,7 +94,7 @@ function prepare(matches) {
       if (e.by === undefined) continue;
       const p = m.players[e.by];
       if (e.type === "trinket") trinketUsers.add(p.guid);
-      if (e.type === "miss" || e.type === "kick") kickOf.set(p.guid + p.spec, e.kick || e.id);
+      if ((e.type === "miss" || e.type === "kick") && KICK_RANGE[e.kick || e.id]) kickOf.set(p.guid + p.spec, e.kick || e.id);
       if (e.type === "def" && e.on === undefined) {
         const seen = p.guid + p.spec + session(m.start);
         habits.set(seen, (habits.get(seen) || new Map()).set(e.id, e.name));
@@ -134,7 +134,7 @@ function leftover(m, death) {
   const p = m.players[death.on], mine = m.events.filter(e => e.by === death.on && e.t < death.t);
   const used = mine.filter(e => e.type === "trinket").at(-1);
   const trinket = trinketUsers.has(p.guid) ? (!used || death.t - used.t >= trinketWait(p.spec) ? "ready" : "used") : null;
-  const defensives = [...walls(m, p)].filter(([id, name]) => cooldowns[id]?.[1] >= 45 && !NO_SAVE.has(name) && isUp(m, p, id, name, death.t)).map(([, name]) => name);
+  const defensives = [...walls(m, p)].filter(([id, name]) => cooldowns[id]?.[1] >= 45 && !NO_SAVE.has(name) && isUp(m, p, id, name, death.t) && !forbidden(m, death.on, name, death.t)).map(([, name]) => name);
   return {trinket, defensives};
 }
 
@@ -202,7 +202,7 @@ function unseenBy(m, p, t, last = 6) {
   let n = 0; for (let s = Math.max(0, Math.floor(t - last)); s < t; s++) n += p.heal[s] === "0" && !m.events.some(e => (e.type === "cc" && e.on === healer.index && HARD.has(e.cat) && e.t <= s && e.end > s) || (e.type === "death" && e.on === healer.index && e.t <= s) || (e.type === "cc" && e.on === p.index && HARD.has(e.cat) && e.t <= s - 1 && e.end > s));
   return {n, healer};
 }
-const EXTERNAL = new Set(["Roar of Sacrifice", "Ironbark", "Pain Suppression", "Guardian Spirit", "Life Cocoon", "Blessing of Protection", "Lay on Hands", "Blessing of Sacrifice", "Time Dilation"]);
+const EXTERNAL = new Set(["Roar of Sacrifice", "Ironbark", "Pain Suppression", "Guardian Spirit", "Life Cocoon", "Blessing of Protection", "Lay on Hands", "Blessing of Sacrifice", "Time Dilation", "Guardian of the Forgotten Queen"]);
 /* What keeps a mate alive: externals and the big heals. */
 const RESCUE = new Set([...EXTERNAL, "Healing Tide Totem", "Ascendance", "Spirit Link Totem", "Restoral", "Revival", "Invoke Chi-Ji", "Invoke Yu'lon", "Rewind", "Emerald Communion", "Ultimate Penitence", "Power Word: Barrier", "Aura Mastery", "Incarnation: Tree of Life", "Tranquility", "Apotheosis", "Divine Hymn", "Holy Word: Serenity", "Nature's Swiftness", "Ancient of Lore", "Blessing of Spellwarding", "Rescue", "Rallying Cry", "Anti-Magic Zone", "Darkness"]);
 /* What a team still had when one of them died: the dead their trinket and defensives, the others what could have saved them.
@@ -213,7 +213,7 @@ function readyAt(m, d) {
     const left = leftover(m, {on: p.index, t: d.t}), key = p.guid + p.spec + session(m.start), had = [];
     if (left.trinket === "ready" && (p === dead || HEALERS.has(p.spec) && free(m, p, d.t - 3, d.t) < 3)) had.push("Trinket");
     if (p === dead) had.push(...left.defensives);
-    else for (const [id, name] of new Map([...(habits.get(key) || []), ...(externals.get(key) || [])])) if (RESCUE.has(name) && cooldowns[id] && cooldowns[id][0] !== "off" && isUp(m, p, id, name, d.t)) had.push(name);
+    else for (const [id, name] of new Map([...(habits.get(key) || []), ...(externals.get(key) || [])])) if (RESCUE.has(name) && cooldowns[id] && cooldowns[id][0] !== "off" && isUp(m, p, id, name, d.t) && !forbidden(m, d.on, name, d.t)) had.push(name);
     return {p, had: unique(had).filter(name => spellIds.has(name))};
   }).filter(x => x.had.length);
 }
@@ -314,13 +314,15 @@ function score(m, p) {
   return found;
 }
 const bracketOf = m => m.kind in {"2v2": 1, "3v3": 1, "Solo Shuffle": 1} ? m.kind : m.players.length > 4 ? "3v3" : "2v2";
-/* Yards, five more are allowed for movement. */
-const KICK_RANGE = {147362: 40, 187707: 5, 57994: 30, 2139: 40, 47528: 15, 6552: 5, 96231: 5, 106839: 13, 1766: 5, 183752: 10, 351338: 25, 15487: 30, 116705: 5};
+/* Yards, five more are allowed for movement. What interrupts and is not in here, like the stun of a pet, is nobody's kick. */
+const KICK_RANGE = {147362: 40, 187707: 5, 57994: 30, 2139: 40, 47528: 15, 6552: 5, 96231: 5, 106839: 13, 1766: 5, 183752: 10, 351338: 25, 15487: 40, 116705: 5, 78675: 40, 19647: 40, 132409: 40, 115781: 40, 171138: 40};
+/* Where one spec has it otherwise than the rest of its class: Wind Shear for Restoration, Nature's Swiftness of druids with a PvP talent, Fortifying Brew for Brewmaster, Disrupt for Devourer. */
+const SPEC_WAITS = {"264/57994": 30, "105/132158": 120, "268/115203": 360}, SPEC_RANGE = {"1480/183752": 30};
 /* These hold through some damage, so breaking them is no mistake. */
-const TOUGH = new Set(["Psychic Scream", "Fear", "Howl of Terror", "Intimidating Shout", "Blinding Light", "Blinding Sleet", "Sigil of Misery", "Song of Chi-Ji", "Seduction"]);
-const NOT_KICKABLE = new Set(["Capacitor Totem", "War Stomp", "Unstable Affliction"]);
+const TOUGH = new Set(["Psychic Scream", "Fear", "Howl of Terror", "Intimidating Shout", "Blinding Light", "Blinding Sleet", "Sigil of Misery", "Song of Chi-Ji", "Seduction", "Sleep Walk"]);
+const NOT_KICKABLE = new Set(["Capacitor Totem", "War Stomp", "Haymaker", "Unstable Affliction"]);
 const NO_SAVE = new Set(["Spirit of Redemption", "Spiritwalker's Grace", "Spirit Walk", "Evangelism", "Nature's Swiftness", "Zen Focus Tea", "Disarm", "Bladestorm", "Avenging Crusader", "Stasis", "Berserker Shout", "Berserker Rage",
-  "Demonic Circle: Teleport", "Rescue", "Transcendence: Transfer", "Cauterized", "Hand of Divinity", "Reverse Magic", "Nether Ward", "Searing Glare", "Soul Rip", "Aura Mastery", "Time Stop", "Cauterizing Flame"]);
+  "Lichborne", "Shield of Vengeance", "Tyr's Deliverance", "Demonic Circle: Teleport", "Rescue", "Transcendence: Transfer", "Cauterized", "Hand of Divinity", "Reverse Magic", "Nether Ward", "Searing Glare", "Soul Rip", "Aura Mastery", "Time Stop", "Cauterizing Flame"]);
 const hardOn = (m, p) => m.events.filter(e => e.type === "cc" && e.on === p.index && HARD.has(e.cat));
 /* Seconds between a and b in which a player was free to act. */
 function free(m, p, a, b) {
@@ -344,8 +346,8 @@ const across = (m, p, e) => e.by !== undefined && m.players[e.by].side !== p.sid
 /* Every lesson counts moments (what went wrong) out of chances (how often it could have), for one player of a match. */
 /* Trades: what a team spent to answer a burst. Only buttons pressed against damage count as a wall. Vanish, healing boosts and the like
    are pressed for other reasons too, and an immunity can be meant for crowd control. */
-const IMMUNE = new Set(["Aspect of the Turtle", "Ice Block", "Divine Shield", "Blessing of Protection", "Blessing of Spellwarding", "Cloak of Shadows", "Netherwalk"]);
-const NO_WALL = new Set(["Vanish", "Greater Invisibility", "Ascendance", "Ultimate Penitence", "Incarnation: Tree of Life", "Tranquility", "Divine Hymn", "Apotheosis", "Emerald Communion", "Rain from Above", "Mirror Image", "Lichborne", "Tyr's Deliverance", "Anti-Magic Zone", "Darkness", "Invoke Chi-Ji", "Shield of Vengeance", "Demonic Healthstone"]);
+const IMMUNE = new Set(["Aspect of the Turtle", "Ice Block", "Divine Shield", "Blessing of Protection", "Blessing of Spellwarding", "Cloak of Shadows", "Netherwalk", "Burrow", "Guardian of the Forgotten Queen"]);
+const NO_WALL = new Set(["Vanish", "Greater Invisibility", "Ascendance", "Ultimate Penitence", "Incarnation: Tree of Life", "Tranquility", "Divine Hymn", "Apotheosis", "Emerald Communion", "Rain from Above", "Mirror Image", "Lichborne", "Tyr's Deliverance", "Anti-Magic Zone", "Darkness", "Invoke Chi-Ji", "Invoke Yu'lon", "Invoke Niuzao", "Shield of Vengeance", "Demonic Healthstone"]);
 const isWall = (id, name, least = 60) => cooldowns[id]?.[0] === "def" && cooldowns[id][1] >= least && !NO_SAVE.has(name) && !NO_WALL.has(name);
 const isTrinket = id => ["336126", "59752"].includes(String(id));
 const level = (p, t) => { const s = Object.keys(p.hp || {}).map(Number).filter(x => x <= t); return s.length ? p.hp[Math.max(...s)] : 100; };
@@ -358,18 +360,20 @@ function trade(m, w) {
   return {spent, paid, cost: sum(spent, s => price(m, s[0], s[2])), worth: sum(paid, a => isTrinket(a[2]) ? trinketWait(m.players[a[0]].spec) : cooldowns[a[2]][1])};
 }
 /* Not immune, but most hits of one school miss. */
-/* The control of the same kind that a player's DR came from, 20 seconds back at most. */
-const drFrom = (m, on, cat, t) => m.events.filter(e => e.type === "cc" && e.on === on && e.cat === cat && e.t < t && t - e.end < 20.2).sort((a, b) => b.t - a.t)[0];
+/* The control of the same kind that a player's DR came from, 20 seconds back at most. The silence of Unstable Affliction gives none. */
+const drFrom = (m, on, cat, t) => m.events.filter(e => e.type === "cc" && e.on === on && e.cat === cat && e.id !== "196364" && e.t < t && t - e.end < 20.2).sort((a, b) => b.t - a.t)[0];
 const because = (m, p, from) => `DR from ${from.by === p.index || from.by === undefined ? "" : `{${from.by}} `}${from.name}`;
 /* Nobody is just immune: what was up, what they were already in, or whose control used up the DR. */
 const immune = (m, p, reason) => { if (!reason) return "immune, reason not in the log"; const [kind, name, , by] = reason;
   return kind === "dr" ? `immune, ${because(m, p, {name, by})}` : kind === "in" ? `immune, already in ${name}` : kind === "after" ? `immune right after ${name}` : `immune in ${name}`; };
 const AVOID = new Set(["Evasion", "Die by the Sword"]);
-const SOFTENS = new Set(["Pain Suppression", "Survival of the Fittest", "Obsidian Scales", "Blur", "Divine Protection", "Barkskin", "Ironbark", "Astral Shift", "Icebound Fortitude", "Die by the Sword", "Evasion", "Unending Resolve", "Guardian Spirit", "Life Cocoon", "Time Dilation", "Dispersion", "Touch of Karma", "Fortifying Brew", "Blessing of Sacrifice", "Spirit Link Totem", "Survival Instincts", "Feint", "Diffuse Magic"]);
+const SOFTENS = new Set(["Pain Suppression", "Survival of the Fittest", "Obsidian Scales", "Blur", "Divine Protection", "Barkskin", "Ironbark", "Astral Shift", "Icebound Fortitude", "Die by the Sword", "Evasion", "Unending Resolve", "Guardian Spirit", "Life Cocoon", "Time Dilation", "Dispersion", "Touch of Karma", "Fortifying Brew", "Blessing of Sacrifice", "Spirit Link Totem", "Survival Instincts", "Feint", "Diffuse Magic", "Enraged Regeneration", "Shield Wall", "Ardent Defender", "Guardian of Ancient Kings"]);
 /* Defensives for someone else, and who was seen using one that day. */
 let externals = new Map();
 /* Magic that every healer can take off a mate, and whatever else healers were seen dispelling. A dispel is back after 8 seconds. */
-const DISPEL = 8, MAGIC = ["Hammer of Justice", "Polymorph", "Freezing Trap", "Fear", "Psychic Scream", "Howl of Terror", "Mortal Coil", "Blinding Light", "Repentance", "Mind Control", "Dragon's Breath", "Ring of Frost", "Sleep Walk", "Seduction", "Holy Word: Chastise"];
+const DISPEL = 8, MAGIC = ["Hammer of Justice", "Polymorph", "Freezing Trap", "Fear", "Psychic Scream", "Howl of Terror", "Mortal Coil", "Blinding Light", "Dragon's Breath", "Ring of Frost", "Sleep Walk", "Seduction", "Song of Chi-Ji"];
+/* Taken off now and then all the same, but by Mass Dispel, a dispel for enemies or a talent only druids and shamans have. The Imprison of that number is a talent nothing dispels. */
+const NEVER_OFF = new Set(["Cyclone", "Mind Control"]), takesOff = (p, e) => dispellable.has(e.name) && e.id !== "221527" && (e.name !== "Hex" || p.spec === 105 || p.spec === 264);
 let dispellable = new Set(MAGIC);
 /* A trinket could be anyone's, and so could the spell of a class that is there twice. */
 const whose = (m, a) => isTrinket(a[2]) || m.players.filter(p => p.side === m.players[a[0]].side && SPECS[p.spec]?.[1] === SPECS[m.players[a[0]].spec]?.[1]).length > 1 ? `{${a[0]}}` : "";
@@ -379,9 +383,9 @@ const GROUP = new Set(["Tranquility", "Incarnation: Tree of Life", "Nature's Swi
   "Revival", "Restoral", "Emerald Communion", "Rewind", "Spirit Link Totem", "Healing Tide Totem", "Aura Mastery", "Avenging Crusader", "Avenging Wrath", "Rallying Cry", "Tyr's Deliverance", "Zephyr", "Stasis", "Evangelism"]);
 /* Everything that kept a target alive through a burst: also what was already running, and what the team did. */
 const saves = (m, w) => m.events.filter(e => (e.type === "def" || e.type === "trinket") && e.t <= w.end && Math.max(e.end ?? e.t, e.t + (GROUP.has(e.name) ? 3 : 0)) >= w.t
-  && (e.on === w.target || (e.on === undefined && (e.by === w.target || (GROUP.has(e.name) && m.players[e.by]?.side === m.players[w.target].side)))));
+  && (e.by === undefined || m.players[e.by]?.side === m.players[w.target].side) && (e.on === w.target || (e.on === undefined && (e.by === w.target || (GROUP.has(e.name) && m.players[e.by]?.side === m.players[w.target].side)))));
 /* What a healer can press against control on its way: seconds until it is back, and the PvP talent it needs. Without one it counts once it was pressed in that match. */
-const ANSWERS = {"Fade": [30, "408557"], "Grounding Totem": [30, "204336"], "Nullifying Shroud": [90], "Holy Ward": [45], "Shadowmeld": [120]};
+const ANSWERS = {"Fade": [25, "408557"], "Grounding Totem": [25, "204336"], "Shadowmeld": [120]};
 /* Damage dealers who can take control off a mate: which, and seconds until it is back. */
 const FEARS = new Set(["Fear", "Psychic Scream", "Howl of Terror", "Intimidating Shout", "Mortal Coil"]), curse = e => e.name === "Hex";
 const HELPS = {"Remove Curse": [8, curse], "Remove Corruption": [8, curse], "Cleanse Spirit": [8, curse], "Blessing of Sanctuary": [60, e => e.cat === "stun" || FEARS.has(e.name)]};
@@ -391,8 +395,8 @@ const AROUND = new Set(["Psychic Scream", "Howl of Terror", "Intimidating Shout"
 /* How soon a spell comes back, as [charges, seconds]. Talents shorten cooldowns and add charges, so it is learned from what players did: nobody
    presses sooner than possible. What someone showed themselves counts first, then their spec if nearly everyone there is faster than the table. */
 let returns = new Map(), ccWait = new Map();
-const baseWait = id => cooldowns[id]?.[1] || kickWait[id] || facts.names["cd/" + id]?.[0] || ccWait.get(String(id)) || 0;
-const comes = (p, id) => isTrinket(id) ? [1, trinketWait(p.spec)] : returns.get(p.guid + p.spec + "/" + id) || returns.get(p.spec + "/" + id) || [1, baseWait(id)];
+const baseWait = (id, spec) => SPEC_WAITS[spec + "/" + id] || cooldowns[id]?.[1] || kickWait[id] || facts.names["cd/" + id]?.[0] || ccWait.get(String(id)) || 0;
+const comes = (p, id) => isTrinket(id) ? [1, trinketWait(p.spec)] : returns.get(p.guid + p.spec + "/" + id) || returns.get(p.spec + "/" + id) || [1, baseWait(id, p.spec)];
 function learnReturns() {
   const spans = new Map(), long = new Map(), early = xs => ascending(xs)[Math.floor(xs.length / 5)];
   for (const m of all.flatMap(partsOf)) for (const p of m.players) for (const [id, times] of presses(p)) {
@@ -401,11 +405,11 @@ function learnReturns() {
     if (!long.get(id)) continue;
     const ts = times.filter((t, i, l) => !i || t - l[i - 1] > 2);
     for (const key of [p.spec + "/" + id, p.guid + p.spec + "/" + id]) {
-      const got = spans.get(key) || {one: [], two: [], who: new Map()}; spans.set(key, got);
+      const got = spans.get(key) || {one: [], two: [], who: new Map(), base: baseWait(id, p.spec)}; spans.set(key, got);
       ts.forEach((t, i) => { if (i) { got.one.push(t - ts[i - 1]); got.who.set(p.guid, Math.min(got.who.get(p.guid) ?? Infinity, t - ts[i - 1])); } if (i > 1) got.two.push(t - ts[i - 2]); });
     }
   }
-  returns = new Map([...spans].flatMap(([key, {one, two, who}]) => { const base = baseWait(key.split("/")[1]), alone = /\D/.test(key.split("/")[0]);
+  returns = new Map([...spans].flatMap(([key, {one, two, who, base}]) => { const alone = /\D/.test(key.split("/")[0]);
     if (one.length < (alone ? 5 : 8) || !alone && [...who.values()].filter(n => n < base * 0.95).length < who.size * 0.8) return [];
     const a = early(one), b = two.length >= 6 ? Math.min(base, early(two)) : base; return [[key, a < b * 0.45 ? [2, b] : [1, Math.min(base, a)]]]; })
     /* Defensives that come back sooner the more happens differ from fight to fight: never count on less than half the table. */
@@ -427,12 +431,17 @@ function usesOf(m, p, name) {
   const cast = pressedAt(m, p, name), also = m.events.filter(e => e.by === p.index && (["def", "off", "miss"].includes(e.type) && e.name === name || e.type === "kick" && kickNames.get(e.kick) === name)).map(e => e.t);
   return [...cast, ...also.filter(t => !cast.some(c => Math.abs(c - t) < 2))].sort((a, b) => a - b).filter((t, i, l) => !i || t - l[i - 1] > 1);
 }
+/* Two buttons with one cooldown. */
+const SHARED = {"Blessing of Protection": "Blessing of Spellwarding", "Blessing of Spellwarding": "Blessing of Protection"};
+/* These leave Forbearance for 30 seconds, and all but Divine Shield do nothing for someone who has it. */
+const FORBIDS = new Set(["Blessing of Protection", "Blessing of Spellwarding", "Lay on Hands", "Divine Shield"]);
+const forbidden = (m, on, name, t) => name !== "Divine Shield" && FORBIDS.has(name) && m.events.some(e => e.type === "def" && FORBIDS.has(e.name) && (e.on ?? e.by) === on && e.t < t && t - e.t < 30);
 /* Whether a player had a spell ready at a time. Every rule and the live frames go by this. */
-const isUp = (m, p, id, name, t) => !downs(usesOf(m, p, name).filter(x => x < t), comes(p, id)).some(([, back]) => back > t);
+const isUp = (m, p, id, name, t) => !downs([name, SHARED[name]].flatMap(n => n ? usesOf(m, p, n) : []).filter(x => x < t).sort((a, b) => a - b), comes(p, id)).some(([, back]) => back > t);
 /* When a control was pressed or its cast was through, and what could be seen by then: only what had been there for half a second. */
 const SEEN = 0.5, pressOf = (m, p, name, t) => pressedAt(m, p, name).filter(x => x <= t + 0.1 && t - x < 12).at(-1) ?? t;
 /* These wait on the ground, and whoever walks in is not always the one they were for. */
-const GROUND = new Set(["Binding Shot", "Capacitor Totem", "Sigil of Misery", "Ring of Frost"]);
+const GROUND = new Set(["Binding Shot", "Capacitor Totem", "Sigil of Misery", "Ring of Frost", "Ring of Fire"]);
 /* When a buff or control that was on someone at a time had begun. */
 const began = (m, on, name, t) => [...(m.players[on].guards || []).filter(g => g[2] === name && g[0] <= t + 0.1 && g[1] >= t - 0.5).map(g => g[0]),
   ...m.events.filter(e => (e.type === "def" || e.type === "cc") && e.name === name && (e.on ?? e.by) === on && e.t <= t + 0.1 && (e.end ?? e.t) >= t - 0.5).map(e => e.t)].sort((a, b) => a - b)[0];
@@ -455,8 +464,8 @@ function presses(p) {
 }
 const pressedAt = (m, p, name) => { const lists = []; for (const [id, ts] of presses(p)) if (m.spells[id] === name) lists.push(ts); return lists.length > 1 ? lists.flat().sort((a, b) => a - b) : [...lists[0] || []]; };
 /* Instant crowd control that stops a cast, with its range. Left out is what needs combo points, stealth or a delay. */
-const STOPS = {"Intimidation": 40, "Scatter Shot": 20, "Hammer of Justice": 10, "Storm Bolt": 20, "Shockwave": 10, "Intimidating Shout": 8, "Mighty Bash": 5, "Incapacitating Roar": 10, "Leg Sweep": 6, "Paralysis": 20, "Chaos Nova": 8, "Fel Eruption": 20,
-  "Imprison": 20, "Asphyxiate": 20, "Blinding Sleet": 12, "Psychic Scream": 8, "Psychic Horror": 30, "Holy Word: Chastise": 30, "Mortal Coil": 20, "Axe Toss": 30, "Blind": 15, "Gouge": 5, "Dragon's Breath": 12, "Lightning Lasso": 20, "Blinding Light": 10};
+const STOPS = {"Intimidation": 40, "Scatter Shot": 20, "Hammer of Justice": 10, "Storm Bolt": 20, "Shockwave": 10, "Intimidating Shout": 8, "Mighty Bash": 5, "Incapacitating Roar": 10, "Leg Sweep": 6, "Paralysis": 20, "Chaos Nova": 8, 
+  "Imprison": 20, "Asphyxiate": 20, "Blinding Sleet": 12, "Psychic Scream": 8, "Holy Word: Chastise": 30, "Mortal Coil": 20, "Axe Toss": 30, "Blind": 15, "Gouge": 5, "Dragon's Breath": 12, "Lightning Lasso": 20, "Blinding Light": 10, "Void Nova": 30};
 /* Nothing stops the cast of someone with Precognition. It has to leave half a second of the cast open to react to. */
 const shielded = (m, e) => (m.players[e.by].guards || []).some(([a, b, name]) => name === "Precognition" && a <= e.t && Math.max(0, a - e.t + e.cast) + Math.max(0, e.t - b) < SEEN);
 /* The stops a player was seen using in that session, with the cast's id and cooldown. */
@@ -483,7 +492,7 @@ const LESSONS = [
   {key: "outside", name: "Mate died, external up", short: x => `Sat on ${x.text}`, of: "deaths of mates",
     find: (m, p) => { const mine = externals.get(p.guid + p.spec + session(m.start)); if (!mine) return [0, []];
       const deaths = m.events.filter(d => d.type === "death" && d.on !== p.index && m.players[d.on].side === p.side && !m.events.some(e => e.type === "death" && e.on === p.index && e.t <= d.t));
-      return [deaths.length, deaths.flatMap(d => { const had = [...mine].filter(([id, name]) => isUp(m, p, id, name, d.t));
+      return [deaths.length, deaths.flatMap(d => { const had = [...mine].filter(([id, name]) => isUp(m, p, id, name, d.t) && !forbidden(m, d.on, name, d.t));
         return had.length && free(m, p, d.t - 4, d.t) >= 2 ? [{t: d.t - 4, id: had[0][0], text: `${listed(had.map(x => x[1]))} as ${possessive(m, m.players[d.on])} died`}] : []; })]; }},
   {key: "blind", name: "Out of your healer's sight", short: x => x.text, of: "times you got low",
     find: (m, p) => { if (HEALERS.has(p.spec) || !p.heal) return [0, []];
@@ -507,17 +516,17 @@ const LESSONS = [
     find: (m, p) => { const all = usedBy(m, p, "trinket").map(use => ({use, b: broken(m, use)})).filter(x => x.b && x.b.left >= 1);
       return [all.length, all.flatMap(({use, b}) => waited(m, p, use, b.e) >= LATE && !calm(m, p, use.t) ? [{t: use.t, id: b.e.id, text: `${b.e.name} only after ${secs(use.t - b.e.t)}`}] : [])]; }},
   {key: "open", name: "CC not stopped", short: x => x.text, of: "control casts",
-    find: (m, p) => { const id = kickOf.get(p.guid + p.spec), wait = kickWait[id] || Infinity, busy = e => m.events.some(c => c.type === "cc" && c.on === p.index && c !== e && (HARD.has(c.cat) || c.cat === "silence") && c.t < e.t && c.end > e.t - e.cast + 0.4);
+    find: (m, p) => { const id = kickOf.get(p.guid + p.spec), wait = baseWait(id, p.spec) || Infinity, far = SPEC_RANGE[p.spec + "/" + id] || KICK_RANGE[id], busy = e => m.events.some(c => c.type === "cc" && c.on === p.index && c !== e && (HARD.has(c.cat) || c.cat === "silence") && c.t < e.t && c.end > e.t - e.cast + 0.4);
       const died = m.events.find(d => d.type === "death" && d.on === p.index)?.t ?? Infinity, casts = m.events.filter(e => e.type === "cc" && e.t < died && across(m, p, e) && e.cast >= 0.5 && HARD.has(e.cat) && !NOT_KICKABLE.has(e.name) && !shielded(m, e)), names = new Set(casts.map(e => e.name).concat([...controlCasts]));
       const kicks = m.events.filter(e => (e.type === "kick" || e.type === "miss") && e.by === p.index), stopped = kicks.filter(e => e.type === "kick" && names.has(e.name));
-      const kick = e => id && !(e.dists?.[p.index] > (KICK_RANGE[id] || 40) + 5) && !kicks.some(k => k.t <= e.t && e.t - e.cast - k.t < wait) ? [kickNames.get(id) || "a kick"] : [];
+      const kick = e => id && !(e.dists?.[p.index] > far + 5) && !kicks.some(k => k.t <= e.t && e.t - e.cast - k.t < wait) ? [kickNames.get(id) || "a kick"] : [];
       const open = casts.filter(e => !busy(e)).map(e => ({e, had: [...kick(e), ...stops(m, p, e)]})).filter(x => x.had.length);
       return [open.length + stopped.length, open.map(({e, had}) => ({t: e.t - e.cast, text: `Let ${e.name} go off on ${possessive(m, m.players[e.on])} with ${listed(had.slice(0, 2))} up`, id: e.id}))]; }},
   /* Line of sight is no excuse: getting there is part of the job. */
   {key: "dispel", name: "CC not dispelled", short: x => x.text, of: "dispellable CC on mates",
     find: (m, p) => { if (!HEALERS.has(p.spec) || !m.enemies.length) return [0, []];
       const own = usedBy(m, p, "dispel").filter(d => d.on !== undefined && m.players[d.on].side === p.side), died = m.events.find(d => d.type === "death" && d.on === p.index)?.t ?? Infinity;
-      const all = m.events.filter(e => e.type === "cc" && dispellable.has(e.name) && e.on !== p.index && m.players[e.on].side === p.side && across(m, p, e) && e.t < died);
+      const all = m.events.filter(e => e.type === "cc" && takesOff(p, e) && e.on !== p.index && m.players[e.on].side === p.side && across(m, p, e) && e.t < died);
       return [all.length, all.flatMap(e => { const last = own.filter(d => d.t < e.t).at(-1), from = Math.max(e.t, last ? last.t + DISPEL : 0);
         const locked = m.events.some(x => x.on === p.index && (x.type === "cc" && x.cat === "silence" && x.t < e.end && x.end > from || x.type === "kick" && x.t < e.end && x.t + 4 > from));
         return !locked && !own.some(d => d.t >= e.t && d.t <= e.end + 0.4) && e.end > from && free(m, p, from, e.end) >= 2 ? [{t: e.t, id: e.id, text: `Left ${e.name} on ${possessive(m, m.players[e.on])} for ${secs(e.end - e.t)}`}] : []; })]; }},
@@ -591,8 +600,9 @@ const LESSONS = [
         if (free(m, p, 0, uses[0]) >= 30) late.push({t: uses[0], id, text: `Held first ${name} until ${clock(uses[0])}`});
         uses.forEach((t, i) => { const from = t + wait, to = uses[i + 1] ?? until, n = to > from ? free(m, p, from, to) : 0; if (n >= 15) { late.push({t: from, id, text: `Sat on ${name} for ${Math.round(n)} s`}); if (i === uses.length - 1) ready++; } }); }
       return [ready, late]; }},
+  /* The log never says whom a Solar Beam silenced. */
   {key: "miss", name: "Kick hit no cast", short: x => x.text, of: "kicks",
-    find: (m, p) => { const kicks = m.events.filter(e => (e.type === "kick" || e.type === "miss") && e.by === p.index); return [kicks.length, kicks.filter(e => e.type === "miss" && !e.landed).map(e => ({t: e.t, on: e.on, text: e.fake ? `Got faked by ${possessive(m, m.players[e.on])}, ${e.name} wasted` : `Missed ${e.name}${e.on === undefined ? "" : " on " + possessive(m, m.players[e.on])}`, id: e.id}))]; }},
+    find: (m, p) => { const kicks = m.events.filter(e => (e.type === "kick" || e.type === "miss") && e.by === p.index); return [kicks.length, kicks.filter(e => e.type === "miss" && !e.landed && e.name !== "Solar Beam").map(e => ({t: e.t, on: e.on, text: e.fake ? `Got faked by ${possessive(m, m.players[e.on])}, ${e.name} wasted` : `Missed ${e.name}${e.on === undefined ? "" : " on " + possessive(m, m.players[e.on])}`, id: e.id}))]; }},
   {key: "chain", name: "CC chain dropped", short: x => x.text, of: "bursts with their healer in CC", find: dropped},
   {key: "overlap", name: "CC overlapped", short: x => x.text.split(", ")[0], of: "crowd controls",
     find: (m, p) => { const hard = m.events.filter(e => e.type === "cc" && HARD.has(e.cat)), own = hard.filter(e => e.by === p.index);
@@ -624,7 +634,7 @@ const setUp = (m, p, t, name) => m.events.some(e => e.type === "cc" && m.players
 /* A Kobe: the trap was thrown at someone nothing held in place, and it landed. */
 const kobes = (m, p) => m.events.filter(e => e.type === "cc" && e.name === "Freezing Trap" && e.by === p.index && !lucky(p, e) && !m.events.some(x => x !== e && x.type === "cc" && x.on === e.on && x.t <= e.t && x.end >= e.t - 0.5));
 /* Control that can follow another one on the healer, with its cooldown where the log or the spell data knows none. */
-const FOLLOW = {"Hex": 30, "Freezing Trap": 25, "Polymorph": 0, "Cyclone": 0, "Fear": 0, "Sleep Walk": 0, "Repentance": 15};
+const FOLLOW = {"Hex": 30, "Freezing Trap": 25, "Polymorph": 0, "Cyclone": 0, "Fear": 0, "Sleep Walk": 0};
 let followers = new Map(), ccKinds = new Map();
 /* Bursts during which the control on the healer ran out while someone who was free still had one that would have worked. */
 function dropped(m, p) {
@@ -644,8 +654,8 @@ function dropped(m, p) {
 }
 /* Seconds in which a ready control would have worked on the enemy healer: in range and in sight, no DR, not controlled or immune,
    not the one your team is bursting, and you free to press it. Every spell on its own; control of the same kind on the healer starts the count again. */
-/* Nothing works on a healer in one of these. Blessing of Sanctuary only stops stuns. */
-const SHUT = new Set([...IMMUNE, "Ultimate Penitence", "Psychic Shroud", "Nullifying Shroud", "Precognition", "Phase Shift", "Spirit of Redemption", "Peaceweaver", "Shadowmeld", "Vanish"]);
+/* Nothing works on a healer in one of these. In Blessing of Sanctuary a stun is hardly worth it. */
+const SHUT = new Set([...IMMUNE, "Ultimate Penitence", "Psychic Shroud", "Nullifying Shroud", "Precognition", "Phase Shift", "Spirit of Redemption", "Peaceweaver", "Ancient of Lore", "Shadowmeld", "Vanish"]);
 const openings = new Map();
 function openTimes(m, p) {
   const key = m.id + p.index; if (openings.has(key)) return openings.get(key);
@@ -760,7 +770,7 @@ function learn() {
   spellIds.set("Trinket", "336126");
   externals = new Map();
   const taken = all.flatMap((m, i) => seen[i].dispel.filter(e => e.on !== undefined && e.by !== e.on && HEALERS.has(m.players[e.by].spec) && m.players[e.by].side === m.players[e.on].side).map(e => e.name)), hard = new Set(seen.flatMap(x => x.hard.map(e => e.name)));
-  dispellable = new Set([...MAGIC, ...taken.filter((n, i) => hard.has(n) && taken.indexOf(n) !== i)]);
+  dispellable = new Set([...MAGIC, ...taken.filter((n, i) => hard.has(n) && !NEVER_OFF.has(n) && taken.indexOf(n) !== i)]);
   for (const [i, m] of all.entries()) for (const e of seen[i].def) if (e.by !== undefined && EXTERNAL.has(e.name) && cooldowns[e.id]) { const p = m.players[e.by], who = p.guid + p.spec + session(m.start); externals.set(who, (externals.get(who) || new Map()).set(e.id, e.name)); }
   rarest = new Map(); for (const m of all) for (const p of m.players) for (const [id, , , , bonus] of p.gear || []) if (id) rarest.set(id, Math.max(rarest.get(id) || 0, rarity(id, bonus)));
   const kinds = ccKinds = new Map(seen.flatMap(x => x.hard.map(e => [e.name, e.cat])));

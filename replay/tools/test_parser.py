@@ -105,13 +105,36 @@ with tempfile.TemporaryDirectory() as folder:
     same("shuffle: kicks", [events(part, "kick", "by", "on", "name") for part in (first, second)],
          [[(5, 1, "Void Blast")], [(0, 1, "Void Blast"), (5, 4, "Shadow Mend")]])
     same("shuffle: immune in the first round", guards(first),
-         {3: [[18.8, 28.1, "Blur"], [20.1, 20.8, "The Hunt"]], 5: [[8.9, 14.9, "Anti-Magic Shell"]]})
+         {3: [[20.1, 20.8, "The Hunt"]], 5: [[8.9, 14.9, "Anti-Magic Shell"]]})
     same("shuffle: immune in the match, from its start", guards(match)[2], [[70.7, 76.7, "Anti-Magic Shell"], [71.5, 79.5, "Icebound Fortitude"], [104.5, 105.9, "Anti-Magic Shell"]])
     same("a comma in the name of a spell", [row for row in first["players"][3]["meter"] if row[2] == "First In, Last Out"],
          [["h", "1266619", "First In, Last Out", 3, 73513, 0, 0, 0]])
 
     match, = read(app, "skirmish", lambda text: text.replace('"Cheap Shot"', '"Cheap Shot, the Very Cheap Shot"').replace("01/02/2026 12", "01/02/2026 16").replace("01/02/2026 11", "01/02/2026 15"))
     same("a title behind the name of a spell is left out", events(match, "death", "cc"), [(["Cheap Shot"],), ([],)])
+
+    # Lines of our own, 25 seconds in: two kicks a second after a Penance, the second of them gives Precognition. Then a druid back into the tree.
+    def unit(name, number, flags):
+        return f'Player-1-0000000{number},"{name}-Nordhafen-EU",{flags},0x80000000'
+    dario, bruno, carla = unit("Dario", 4, "0x511"), unit("Bruno", 2, "0x548"), unit("Carla", 3, "0x512")
+
+    stood = ",Player-1-00000004,0000000000000000,900000,1000000,4319,609,1807,3448,0,0,2,100,100,0,971.37,-299.44,0,5.3881,344"
+
+    def pressed(second, who, on, spell, name, event="CAST_SUCCESS", more=""):
+        return f'01/02/2026 06:00:{second:07.4f}  SPELL_{event},{who},{on},{spell},"{name}",0x2{more or stood}\n'
+
+    def added(text):
+        text = text.replace("01/02/2026 12", "01/02/2026 06").replace("01/02/2026 11", "01/02/2026 05")
+        lines = text.splitlines(True)
+        mine = [pressed(1, bruno, dario, 47540, "Penance"), pressed(2, dario, bruno, 147362, "Counter Shot"),
+                pressed(20, bruno, dario, 47540, "Penance"), pressed(21, dario, bruno, 147362, "Counter Shot"), pressed(21.2, bruno, bruno, 377362, "Precognition", "AURA_APPLIED", ",BUFF"),
+                pressed(5, carla, carla, 33891, "Incarnation: Tree of Life"), pressed(15, carla, carla, 33891, "Incarnation: Tree of Life")]
+        return "".join([lines[0], *sorted([*lines[1:], *mine], key=lambda line: line.split("  ")[0])])
+    match, = read(app, "skirmish", added)
+    same("a kick on Penance counts, unless there was nothing to stop", [events(match, kind, "by", "on", "name", "id", "kick") for kind in ("kick", "miss")],
+         [[(3, 1, "Penance", "47540", "147362")], [(3, 1, "Counter Shot", "147362", None)]])
+    same("... and is one of the kicks that worked", [match["players"][3][key] for key in ("kicks", "kicksUsed")], [1, 2])
+    same("back into the Tree of Life is no new press", len([1 for _, spell, _ in match["players"][2]["casts"] if spell == "33891"]), 1)
 
     half = lambda text: "".join(text.splitlines(True)[:900]).replace("01/02/2026 12", "01/02/2026 18").replace("01/02/2026 11", "01/02/2026 17")
     same("a match without an end may still be running", read(app, "skirmish", half), [])
@@ -168,7 +191,7 @@ with tempfile.TemporaryDirectory() as folder:
     app.import_log(app.newest_log())
     again = app.read_json(app.match_file(match["id"]), {})
     same("read again: scoreboard, video and note stay", again, {**known, "video": "b.mp4", "note": "Hello"})
-    same("arenas and battlegrounds apart", [len(list(app.matches())), [m["id"] for m in app.matches(battle=True)]], [4, [match["id"]]])
+    same("arenas and battlegrounds apart", [len(list(app.matches())), [m["id"] for m in app.matches(battle=True)]], [5, [match["id"]]])
 
     later = lambda hour: lambda text: text.replace("01/02/2026 20", f"01/02/2026 {hour + 1}").replace("01/02/2026 19", f"01/02/2026 {hour}")
     match, = read(app, "battleground", lambda text: later(20)("".join(line for line in text.splitlines(True) if "Preparation" not in line)))
