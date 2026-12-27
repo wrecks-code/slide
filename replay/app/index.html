@@ -1208,10 +1208,10 @@ function attemptList(m, title, list, go, kind = "") {
   return list.length || title === "Kill attempts" ? `<section class="attempts ${kind}">${heading(ICONS.sword, `${title}${list.length ? ` <span class="soft">${list.length}</span>` : ""}`)}${list.length ? heads : ""}<ul class="plain tries">${list.map((x, i) => hiding(line(x), hides(i))).join("") || '<li class="soft">None</li>'}</ul>${more}</section>` : "";
 }
 /* The spells a line is about come first, in their own column, and the words close up around the gap. */
-const CLOSED = [[/^Pillared from /, "Pillared "], [/ with(?=,|$)/, ""], [/^Died with up$/, "Up on death"], [/^Let go/, "Let it go"], [/, wasted$/, ""], [/^No wall into/, "No wall"], [/^Left on/, "Left it on"], [/^Sat on (?=for|as)/, "Sat on it "], [/^Traded only/, "Traded"], [/: into /, ", into "]];
+const CLOSED = [[/^Pillared from /, "Pillared "], [/ with(?=,|$)/, ""], [/^Died with up$/, "Up on death"], [/^Let go/, "Let it go"], [/, wasted$/, ""], [/^No wall into/, "No wall"], [/^Left on/, "Left it on"], [/ in (?=with |as )/, " in it "], [/^Sat on (?=for|as)/, "Sat on it "], [/^Traded only/, "Traded"], [/: into /, ", into "]];
 function parted(text, m, id) {
   const said = linked(text, m), box = document.createElement("template"); box.innerHTML = said.html;
-  const all_ = [...box.content.querySelectorAll("img.spell")], forced = /^Forced/.test(text), joins = n => /^(, | and )$/.test(n?.data || "") && n.nextSibling?.matches?.("img.spell");
+  const all_ = [...box.content.querySelectorAll("img.spell")], forced = /^Forced/.test(text), joins = n => /^(, | and )$/.test(n?.data || "") && n.nextSibling?.matches?.("img.spell") && !/^ at /.test(n.nextSibling.nextSibling?.data || "");
   if (!all_.length) return {lead: pic(id), html: said.html};
   const run = [forced ? all_.at(-1) : all_[0]];
   while (joins(run.at(-1).nextSibling)) { run.push(run.at(-1).nextSibling.nextSibling); run.at(-2).nextSibling.remove(); }

@@ -280,7 +280,8 @@ STAGGER = "115069"
 ALWAYS = {"ZONE_CHANGE", "ARENA_MATCH_START", "SPELL_SUMMON"}
 DAMAGE = {"SPELL_DAMAGE": 31, "SPELL_PERIODIC_DAMAGE": 31, "RANGE_DAMAGE": 31, "SWING_DAMAGE": 28}
 HEALING = {"SPELL_HEAL", "SPELL_PERIODIC_HEAL"}
-TRAP_THROW, TRAP_HIT = "187650", "3355"
+# With a talent of Marksmanship and Survival the trap that catches someone has a number of its own.
+TRAP_THROW, TRAP_HIT = "187650", {"3355", "203337"}
 DAMPENING = "110310"
 PLACED = {"SPELL_CAST_SUCCESS", *DAMAGE, *HEALING}
 IN_MATCH = {"COMBATANT_INFO", "ARENA_MATCH_END", "SPELL_AURA_APPLIED", "SPELL_ABSORBED",
@@ -1211,9 +1212,9 @@ def add_movement(record, zone, file=None, shift=0):
             if b and c and 8 <= math.dist(a, c) and math.dist(a, b) <= 42 and (math.dist(a, b) < 8 or not behind(walls, a, b)) and behind(walls, a, c):
                 players[i]["avoided"] = sorted([*players[i].get("avoided", []), [round(t + lasts, 1), spell, name, by, "pillar", spell, i]])
                 break
-    for e in record["events"] if walls else []:
+    for e in [*record["events"], *record.get("decisive", [])] if walls else []:
         # Who had a wall between them and the caster as long as a kick would have helped.
-        if e["type"] == "cc" and e.get("cast", 0) >= 0.5 and "by" in e:
+        if e["type"] in ("cc", "cast") and e.get("cast", 0) >= 0.5 and "by" in e:
             times = [e["t"] - n / 4 for n in range(1, max(2, int((e["cast"] - 0.4) * 4) + 1))]
             spots = [[(a, b) for t in times if (a := place(paths[i], t + shift)) and (b := place(paths[e["by"]], t + shift))] for i in range(len(players))]
             if hidden := [i for i, both in enumerate(spots) if both and all(math.dist(a, b) >= 8 and behind(walls, a, b) for a, b in both)]:
@@ -1362,6 +1363,8 @@ class Match:
         self.hits = {}
         self.heals = {}
         self.casts = {}
+        self.hard = []
+        self.most = {}
         self.presses = {}
         self.aims = []
         self.denied = []
@@ -1426,7 +1429,7 @@ class Match:
         for player in found["players"]:
             for key in ("name", "realm", "spec", "rating", *GEAR_KEYS):
                 player.pop(key, None)
-        return {key: found[key] for key in ("start", "duration", "fight", "dampening", "result", "players", "events", "windows", "spells", "begun")}
+        return {key: found[key] for key in ("start", "duration", "fight", "dampening", "result", "players", "events", "windows", "spells", "begun", "decisive")}
 
     def side(self, guid, me):
         return "ally" if self.teams.get(guid) == self.teams.get(me) else "enemy"
@@ -1596,8 +1599,15 @@ class Match:
             if kick["type"] != "miss" or "on" not in kick:
                 continue
             t, presses = kick["t"], self.presses.get(self.order[kick["on"]], [])
+            if any(why == "IMMUNE" and spell_name == kick["name"] and by == self.order[kick["by"]] and target == self.order[kick["on"]] and abs(at - t) <= 0.3
+                   for at, by, why, _, _, spell_name, target in self.resisted):
+                kick["immune"] = True
+            # Precognition comes only from a kick that found no cast: what goes off afterwards was another try.
+            guarded = any(g[2] == "Precognition" and -0.1 <= g[0] - t <= 0.4 for g in self.guards.get(self.order[kick["on"]], []))
             started = next(((at, name) for at, spell, name, _ in reversed(presses) if spell is None and t - 2.5 <= at <= t), None)
-            if not started or any(spell and name == started[1] and started[0] - 0.1 <= at <= started[0] + 5 for at, spell, name, _ in presses):
+            # What goes off after they began the same spell once more was the second try.
+            again = started and next((at for at, spell, name, _ in presses if spell is None and name == started[1] and at > started[0] + 0.1), float("inf"))
+            if not started or any(spell and name == started[1] and started[0] - 0.1 <= at <= min(started[0] + 5, again, t if guarded else float("inf")) for at, spell, name, _ in presses):
                 continue
             if not any(e["type"] in ("cc", "kick", "death") and e.get("on") == kick["on"] and started[0] - 0.2 <= e["t"] <= t for e in self.events):
                 kick["fake"] = started[1]
@@ -1608,9 +1618,9 @@ class Match:
         found = []
         for t, following in zip(thrown, thrown[1:] + [float("inf")]):
             stop = min(following, t + 62)
-            caught = next((e for e in self.events if e["type"] == "cc" and e["id"] == TRAP_HIT and e.get("by") == index
+            caught = next((e for e in self.events if e["type"] == "cc" and e["id"] in TRAP_HIT and e.get("by") == index
                            and t - 0.2 <= e["t"] < stop), None)
-            stopped = next(((why, name, self.refused(target, spell, at) if target in self.players else None) for at, by, why, name, spell, _, target in self.resisted if spell == TRAP_HIT and by == guid and t - 0.2 <= at < stop), None)
+            stopped = next(((why, name, self.refused(target, spell, at) if target in self.players else None) for at, by, why, name, spell, _, target in self.resisted if spell in TRAP_HIT and by == guid and t - 0.2 <= at < stop), None)
             if caught or stopped or self.length - t > 3:
                 found.append([round(t, 1), round(max(0, caught["t"] - t), 1) if caught else None, *(stopped or (None, None, None))])
         return found
@@ -1619,7 +1629,7 @@ class Match:
         """What someone pressed for nothing: crowd control that caught nobody, and hits on someone who took none of it."""
         control, hits = [], []
         for t, by, why, name, spell, spell_name, target in self.resisted:
-            if by != guid or spell == TRAP_HIT or why == "ABSORB": # a shield took the damage of it, no more
+            if by != guid or spell in TRAP_HIT or why == "ABSORB": # a shield took the damage of it, no more
                 continue
             on = self.order.index(target) if target in self.players else None
             if on is not None and self.teams[target] == self.teams[guid]:
@@ -1634,7 +1644,10 @@ class Match:
                 if up is not None and any(cast and name == spell_name and up + 0.5 <= at <= t + 0.3 and t - at <= 2.5 for at, cast, name, _ in self.presses.get(guid, [])):
                     hits.append([round(t, 1), spell, spell_name, on, why])
             elif on is not None and why in ("IMMUNE", "DODGE", "PARRY") and not any(h[1] == spell and t - h[0] < 0.7 for h in hits):
-                if any(cast and name == spell_name and -0.3 <= t - at <= 1.5 for at, cast, name, _ in self.presses.get(guid, [])):
+                pressed = next((at for at, cast, name, _ in reversed(self.presses.get(guid, [])) if cast and name == spell_name and -0.3 <= t - at <= 1.5), None)
+                # Aimed at somebody else it only came along.
+                aimed = {whom for at, who, whom in self.aims if who == guid and pressed is not None and abs(at - pressed) < 0.01}
+                if pressed is not None and (not aimed or target in aimed):
                     hits.append([round(t, 1), spell, spell_name, on, why])
         return control, hits
 
@@ -1732,6 +1745,28 @@ class Match:
                 at |= {e["on"] for e in self.events if e["type"] == "cc" and e.get("by") == i and e["name"] == name and "on" in e and self.players[self.order[e["on"]]]["spec"] in HEALERS}
                 if at:
                     found.append([round(t, 1), round(lasts, 1), i, spell, name, sorted(at)])
+        return found
+
+    def decisive(self):
+        """Casts of a second or more that decided something: who died within three seconds of a hit that took a good part
+        of the health, and who was pulled up from the edge by a heal."""
+        found = []
+        for t, cast, by, spell, name, dists in self.hard if len(self.players) <= 6 else []:
+            entry = {"t": round(t, 1), "type": "cast", "name": name, "id": spell, "by": self.order.index(by), "cast": round(cast, 1), "dists": dists}
+            for guid in self.order:
+                most = self.most.get(guid)
+                if not most:
+                    continue
+                if self.teams[guid] != self.teams[by]:
+                    hits = [h for h in self.hits.get(guid, []) if h[1] == by and h[2][0] == name and t - 0.1 <= h[0] <= t + 1.5]
+                    died = next((e["t"] for e in self.events if e["type"] == "death" and e.get("on") == self.order.index(guid) and t <= e["t"] <= t + 3), None)
+                    if hits and died is not None and (share := round(100 * sum(h[3] for h in hits) / most)) >= 10:
+                        found.append({**entry, "on": self.order.index(guid), "share": share, "died": round(died - t, 1)})
+                else:
+                    heals = [h for h in self.heals.get(guid, []) if h[2] == by and h[3] == name and t - 0.1 <= h[0] <= t + 1]
+                    share = round(100 * sum(h[1] for h in heals) / most)
+                    if heals and share >= 10 and heals[0][4] is not None and (low := heals[0][4] - round(100 * heals[0][1] / most)) <= 35:
+                        found.append({**entry, "on": self.order.index(guid), "share": share, "low": max(1, low)})
         return found
 
     def proc_lasts(self, guid, spell):
@@ -1853,7 +1888,7 @@ class Match:
             "mmr": ratings[::-1] if ratings and mine == "1" and not self.shuffle else ratings,
             "players": [{"guid": guid, "side": None if self.shuffle else self.side(guid, me), **player}
                         for guid, player in self.players.items()],
-            "events": self.events, "windows": self.windows(me), "begun": self.begun(), "denied": denied, "rounds": rounds, "spells": names, "video": None, "gatesAt": None, "tracks": [], "voice": None, "star": False, "note": "",
+            "events": self.events, "windows": self.windows(me), "begun": self.begun(), "decisive": self.decisive(), "denied": denied, "rounds": rounds, "spells": names, "video": None, "gatesAt": None, "tracks": [], "voice": None, "star": False, "note": "",
         }
 
 
@@ -2316,6 +2351,7 @@ class Recorder:
             if unit in match.players and int(most):
                 levels, second = match.players[unit]["hp"], int(t)
                 share = round(100 * int(hp) / int(most))
+                match.most[unit] = int(most)
                 levels[second] = min(levels.get(second, 100), share)
                 level = share if unit == f[5] else None
         if event in DAMAGE:
@@ -2334,7 +2370,7 @@ class Recorder:
         elif event in HEALING:
             if source:
                 source["healing"] += int(f[31]) - int(f[33])
-                match.heals.setdefault(f[5], match.recent()).append((t, int(f[31]) - int(f[33])))
+                match.heals.setdefault(f[5], match.recent()).append((t, int(f[31]) - int(f[33]), self.owners.get(f[1], f[1]), f[10].strip('"'), level))
                 match.add(self.owners.get(f[1], f[1]), f[10].strip('"'), f[9], "healing", int(f[31]) - int(f[33]), f[5], f[35] == "1")
         elif event == "SPELL_ABSORBED":
             shielder = self.player(f[-10])
@@ -2400,7 +2436,7 @@ class Recorder:
                     hits=[[match.order.index(by), *spell, amount] for (by, spell), amount in
                           sorted(sums.items(), key=lambda kv: -kv[1])[:4] if by in match.players],
                     total=sum(sums.values()), last=self.last_seconds(t, victim),
-                    healed=sum(amount for at, amount in match.heals.get(victim, []) if 0 <= t - at <= RECAP),
+                    healed=sum(amount for at, amount, *_ in match.heals.get(victim, []) if 0 <= t - at <= RECAP),
                     healerDist=min((d for i in healers if (d := match.distance(victim, match.order[i], t)) is not None), default=None))
         if match.battle:
             match.down = entry
@@ -2474,6 +2510,10 @@ class Recorder:
                 match.aims.append((when - match.gates, f[1], target))
             if spell == TREE and any(s == TREE and when - match.gates - t < TREE_LASTS for t, s, *_ in match.presses.get(f[1], [])):
                 return
+            began = match.casts.get((by, name))
+            if f[1] in match.players and spell not in CC and began is not None and 1 <= when - began < 4:
+                t = when - match.gates
+                match.hard.append((t, when - began, by, spell, name, [match.distance(guid, by, t) for guid in match.order]))
             if f[1] in match.players and spell not in AUTOMATIC:
                 match.presses.setdefault(f[1], []).append((when - match.gates, spell, name, f[22:25]))
             if spell in KICKS:
@@ -2665,50 +2705,83 @@ def spec_facts():
     return {"usual": cached(DATA / "specs.json", 3 * 24, make) or {}}
 
 
+CLASSES = "deathknight|demonhunter|druid|evoker|hunter|mage|monk|paladin|priest|rogue|shaman|warlock|warrior"
+
+
+def item_numbers():
+    """The number of an item, gem or enchant by its name. The pieces of a season are called the same for several classes:
+    those have one for each class, told apart by their picture."""
+    def make():
+        data, numbers = "https://www.raidbots.com/static/data/live/", {}
+        for item in sorted((i for i in json.loads(fetch(data + "equippable-items.json")) if i.get("name")), key=lambda i: (-(i.get("expansion") or 0), i["id"])):
+            kind = re.search(rf"_raid({CLASSES})", item.get("icon") or "")
+            numbers.setdefault(item["name"], {}).setdefault(kind[1] if kind else "", item["id"])
+        for e in sorted((e for e in json.loads(fetch(data + "enchantments.json")) if e.get("itemId") and e.get("itemName")), key=lambda e: -e["itemId"]):
+            numbers.setdefault(e["itemName"], {}).setdefault("", e["itemId"])
+        return numbers
+    return cached(DATA / "numbers.json", 7 * 24, make) or {}
+
+
+def read_best(page, names, trees, number):
+    """What a page of murlok.io says about a spec. number: gives the number of an item by its name, 0 without one."""
+    text = lambda piece: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", piece))).strip()
+
+    def parts(piece, level):
+        """The headings of a level and what stands below each, up to the next of the same or a higher one."""
+        found = [(m.start(), m.end(), int(m[1]), text(m[2])) for m in re.finditer(r"<h([1-3])[^>]*>(.*?)</h\1>", piece, re.S)]
+        ends = lambda i: next((start for start, _, other, _ in found[i + 1:] if other <= level), len(piece))
+        return [(title, piece[end:ends(i)]) for i, (_, end, of, title) in enumerate(found) if of == level]
+
+    # The first list of the page has the same words in it, without anything below them.
+    chapters = {title: piece for title, piece in parts(page, 2) if "<h3" in piece}
+    cards = lambda piece: [(html.unescape(m[1]).strip(), int(m[2])) for m in re.finditer(
+        r'<div class="text-ellipsis[^"]*">([^<]+)</div>(?:(?!text-ellipsis).)*?</svg>\s*(\d+)\s*</li>', piece, re.S)]
+    found = {"class": {}, "spec": {}, "hero": {}, "pvp": {}}
+    low, high = re.search(r"From (\d+) to (\d+)", text(page)).groups()
+    found["rating"] = [int(low), int(high)]
+    found["trees"] = {name: int(n[1]) for name in trees if (n := re.search(rf">\s*(\d+)\s+{re.escape(name)}s?\s*<", page))}
+    for title, piece in parts("<h2>" + chapters["Talents"], 3):
+        part = {names[0]: "class", names[1]: "spec", "PvP": "pvp"}.get(title) or ("hero" if title in trees else None)
+        for cell in re.split(r'<li class="vi-poppable"', piece)[1:] if part else []:
+            taken = re.search(r'<img alt="([^"]+)"[^>]*>(?:\s*<div class="talent-cell-select-\w+">[^<]*</div>)*\s*(?:<p>(\d+)</p>)?', cell)
+            if not taken:
+                continue
+            name, count = html.unescape(taken[1]), int(taken[2] or 0)
+            found[part][name] = max(count, found[part].get(name, 0))
+            # The other half of a choice has no count of its own, only its first five players.
+            for other in re.split(r"<h4", cell)[2:]:
+                name, listed = text("<h4" + other[:other.index("</h4>")]), len(set(re.findall(r'href="/character/([^"]+)"', other)))
+                rest = max(0, (found["trees"].get(title, 0) if part == "hero" else sum(found["trees"].values())) - count)
+                found[part].setdefault(name, listed if listed < 5 else max(5, min(rest, count)))
+    for key, chapter in (("gear", "Gear"), ("enchants", "Enchantments"), ("gems", "Gems")):
+        found[key] = {title: [(number(name), name, n) for name, n in cards(piece)[:8]] for title, piece in parts("<h2>" + chapters[chapter], 3)}
+    found["embellishments"] = dict(cards(chapters.get("Embellishments", "")))
+    found["stats"] = {name: int(value) for value, name in re.findall(r'<dd class="comment">\+(\d+)</dd>\s*<dt class="comment">([A-Za-z ]+)</dt>', chapters["Stats"])}
+    found["players"] = max(found["spec"].values())
+    if len(found["spec"]) < 20 or not found["gear"].get("Head") or not found["stats"]:
+        raise ValueError("the page looks different now")
+    return found
+
+
 def best_players(spec, bracket):
     """What the best-rated players of a spec run, counted by murlok.io."""
     names = talents()["specs"].get(str(spec))
     if not names or bracket not in BRACKETS:
         return None
     where = "/".join(name.lower().replace(" ", "-") for name in names) + "/" + BRACKETS[bracket]
+    file = DATA / "top" / f"{spec}-{BRACKETS[bracket]}-gear.json"
 
     def make():
-        page = fetch(f"https://murlok.io/{where}").decode("utf-8", "replace")
-        text = lambda piece: html.unescape(re.sub(r"<[^>]+>", "", piece)).strip()
-        heads = [(m.start(), m[1], text(m[2])) for m in re.finditer(r"<h([23])[^>]*>(.*?)</h\1>", page, re.S)]
-        part = lambda i: page[heads[i][0]:heads[i + 1][0] if i + 1 < len(heads) else len(page)]
-        found = {"url": f"https://murlok.io/{where}", "class": {}, "spec": {}, "hero": {}, "pvp": {}, "gear": {}, "enchants": {}, "gems": {}, "embellishments": {}}
-        section = None
-        for i, (_, level, title) in enumerate(heads):
-            if title.startswith("Best-in-Slot Gear"):
-                section = "gear"
-            elif title in ("Enchantments", "Gems", "Embellishments"):
-                section = {"Enchantments": "enchants"}.get(title, title.lower())
-            elif title.startswith("Most Played"):
-                section = None
-            talent = {f"{names[0]} Talents": "class", f"{names[1]} Talents": "spec", "PvP Talents": "pvp"}.get(title)
-            talent = talent or ("hero" if title.endswith("Hero Talents") else None)
-            counts = re.findall(r'<img alt="([^"]+)"[^>]*>\s*<div class="guide-talent-count">(\d+)</div>', part(i))
-            if talent and counts:
-                found[talent].update({html.unescape(name): max(int(n), found[talent].get(html.unescape(name), 0)) for name, n in counts})
-            if section == "embellishments" and level == "3":
-                found[section][title] = int((re.findall(r"</svg>\s*(\d+)\s*</li>", part(i)) or [0])[0])
-            if section in ("gear", "enchants", "gems") and level == "3":
-                rows = [(int(m[1]), text(m[2]), int(re.findall(r"</svg>\s*(\d+)\s*</li>", m[3])[-1])) for m in
-                        re.finditer(r'wowhead\.com/item=(\d+)".*?<h4[^>]*>(.*?)</h4>(.*?)</a>', part(i), re.S)
-                        if re.findall(r"</svg>\s*(\d+)\s*</li>", m[3])]
-                found[section][title] = rows[:8]
-        plain = text(page[:page.index("Stat Priority</h2")] if "Stat Priority</h2" in page else page)
-        low, high = re.search(r"From (\d+) to (\d+) Rating", plain).groups()
-        found["rating"] = [int(low), int(high)]
-        trees = {name for name, _, kind, of in talents()["entries"].values() if kind == "subTree" and spec in of}
-        found["trees"] = {name: int(n[1]) for name in trees if (n := re.search(rf"(\d+)\s+{re.escape(name)}", plain))}
-        found["stats"] = {name: int(value) for name, value in re.findall(r"<span>\d+% ([A-Za-z ]+)</span>\s*<span class=\"h3\">\+(\d+)", page)}
-        found["players"] = max(found["spec"].values())
-        if len(found["spec"]) < 20:
-            raise ValueError("the page looks different now")
-        return found
-    return cached(DATA / "top" / f"{spec}-{BRACKETS[bracket]}-gear.json", 24, make)
+        numbers, kind = item_numbers(), names[0].lower().replace(" ", "")
+        trees = {name for name, _, part, of in talents()["entries"].values() if part == "subTree" and spec in of}
+        found = read_best(fetch(f"https://murlok.io/{where}").decode("utf-8", "replace"), names, trees,
+                          lambda name: (of := numbers.get(name, {})).get(kind) or of.get("") or next(iter(of.values()), 0))
+        # A list that is only filling up again says less than the one from last week.
+        before = read_json(file, None)
+        if before and time.time() - file.stat().st_mtime < 14 * 24 * 3600 and found["rating"][0] < before["rating"][0] - 300:
+            raise ValueError("far weaker players than before, the old list stays")
+        return {"url": f"https://murlok.io/{where}", **found}
+    return cached(file, 24, make)
 
 
 def lua(value):

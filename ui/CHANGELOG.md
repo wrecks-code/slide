@@ -1,7 +1,9 @@
 # What is new in Slide UI
 
-## 0.7.3
+## 0.8.0
 
+- **Heals on your team:** Chi Cocoon and Lifebloom show again on the frames, and Tranquility counts as a big defensive. Spells the game no longer has are gone from the lists.
+- **WoW Forever:** more crowd control and slows are known, among them Frost Trap, Aftermath, Improved Kick, Improved Shield Bash and Earthbound.
 - **Settings from somebody else** (General, Profiles) can no longer bring in a choice that doesn't exist. Such a text could break a settings page.
 - **The settings window** fits on the screen now, also with the game's interface scale at its largest.
 - **Macros** that are nearly full are left alone when Targeting writes the numbers into them. Before, the end of such a macro could get lost.

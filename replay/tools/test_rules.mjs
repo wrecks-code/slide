@@ -4,7 +4,7 @@ import {load, verdicts} from "./rules.mjs";
 const BM = 253, WARRIOR = 71, DISC = 256, SHAMAN = 264, PALADIN = 70, PRIEST_SPELL = "8122";
 const ID = {"Freezing Trap": "187650", "Intimidation": "19577", "Binding Shot": "109248", "Scatter Shot": "213691", "Exhilaration": "109304", "Aspect of the Turtle": "186265", "Survival of the Fittest": "264735", "Roar of Sacrifice": "53480",
   "Bestial Wrath": "19574", "Counter Shot": "147362", "Polymorph": "118", "Hammer of Justice": "853", "Avatar": "107574", "Obsidian Scales": "363916", "Pain Suppression": "33206", "Divine Shield": "642", "Lay on Hands": "633", "Blessing of Protection": "1022", "Blessing of Spellwarding": "204018", "Trinket": "336126", "Psychic Scream": PRIEST_SPELL,
-  "Purify": "527", "Die by the Sword": "118038", "Blessing of Sanctuary": "210256", "Barbed Shot": "217200", "Kill Command": "34026", "Fade": "586", "Grounding Totem": "204336", "Nullifying Shroud": "378464", "Precognition": "377362", "Recklessness": "1719", "Enraged Regeneration": "184364", "Penance": "47540", "Flash Heal": "2061", "Unending Resolve": "104773", "Spiritwalker's Grace": "79206", "Convoke the Spirits": "391528"};
+  "Purify": "527", "Die by the Sword": "118038", "Blessing of Sanctuary": "210256", "Barbed Shot": "217200", "Kill Command": "34026", "Fade": "586", "Grounding Totem": "204336", "Nullifying Shroud": "378464", "Precognition": "377362", "Recklessness": "1719", "Enraged Regeneration": "184364", "Penance": "47540", "Power Infusion": "10060", "Flash Heal": "2061", "Unending Resolve": "104773", "Spiritwalker's Grace": "79206", "Convoke the Spirits": "391528"};
 const NAME = Object.fromEntries(Object.entries(ID).map(([name, id]) => [id, name])), CAT = {"Freezing Trap": "incapacitate", "Polymorph": "incapacitate", "Scatter Shot": "incapacitate", "Intimidation": "stun", "Binding Shot": "stun", "Hammer of Justice": "stun", "Psychic Scream": "disorient"};
 let failed = 0, checked = 0, clock = 1.7e9;
 
@@ -15,7 +15,7 @@ function match({result = "Loss", duration = 120, events = [], windows = [], extr
   for (const [i, more] of Object.entries(over)) if (/^\d$/.test(i)) Object.assign(players[i], more, more.casts ? {casts: more.casts.map(([t, name]) => [t, ID[name], 1])} : {});
   events = events.map(e => ({id: ID[e.name], ...e, ...(e.type === "cc" ? {cat: CAT[e.name], cast: 0, dr: 0, ...e} : {})})).sort((a, b) => a.t - b.t);
   for (const e of events) if (e.type === "death") players[e.on].deaths++;
-  return {id: over.id || `m${clock}`, start: over.start || (clock += 7200), kind: "2v2", zone: 1505, me: "Me", result, duration, players, events, windows: windows.map(w => ({before: 100, away: 0, hidden: 0, killed: null, answers: [], spells: [[w.side === "ally" ? 0 : 2, w.side === "ally" ? "Bestial Wrath" : "Avatar", w.side === "ally" ? ID["Bestial Wrath"] : ID.Avatar]], ...w})), rounds: [], spells: NAME, note: "", star: false};
+  return {id: over.id || `m${clock}`, start: over.start || (clock += 7200), kind: "2v2", zone: 1505, me: "Me", result, duration, players, events, windows: windows.map(w => ({before: 100, away: 0, hidden: 0, killed: null, answers: [], spells: [[w.side === "ally" ? 0 : 2, w.side === "ally" ? "Bestial Wrath" : "Avatar", w.side === "ally" ? ID["Bestial Wrath"] : ID.Avatar]], ...w})), rounds: [], decisive: over.decisive, spells: NAME, note: "", star: false};
 }
 const HEAL = new Set([DISC, SHAMAN]);
 const cc = (t, end, by, on, name, more = {}) => ({type: "cc", t, end, by, on, name, ...more}), def = (t, end, by, name, on) => ({type: "def", t, end, by, name, ...(on === undefined ? {} : {on})}), trinket = (t, by) => ({type: "trinket", t, by, name: "Trinket", id: ID.Trinket}), death = (t, on, last = []) => ({type: "death", t, on, last});
@@ -68,7 +68,7 @@ rule("ready", "stunned from start to end there was nothing to press", fell(135),
   /* The matches before show it back after a minute: that counts for the same talents, but not where only the fight did it. */
   const before = talents => Array.from({length: 4}, () => ({...with_(200, talents, [1], {}, [10, 71, 132, 193]), events: []}));
   check("talents: what was seen has the last word", up(...before([9]), with_(80, [9])) && !up(...before([9]), with_(80, [1], [1])));
-  check("talents: what a fight brings back sooner is no promise for the next one", !up(...before([2]), with_(80, [2])) && up(...before([2]), with_(131, [2])));
+  check("talents: what a fight brings back sooner is no promise for the next one", !up(...before([2]), with_(80, [2])) && up(...before([2]), with_(133, [2])));
   const past = Array.from({length: 6}, () => match({events: [def(30, 38, 0, "Aspect of the Turtle")], 0: {casts: [[30, "Aspect of the Turtle"]]}})), turtle = talents => judged({talented}, ...past, match({events: [death(70, 0)], duration: 71, 0: {talents, ranks: [1]}}))().bad.some(x => /Turtle/.test(x.text));
   check("talents: nobody had what they did not pick", turtle([3]) && !turtle([9]));
   const {rules, m} = judged({talented}, match({events: [cc(10, 15, 0, 2, "Intimidation"), cc(30, 36, 0, 2, "Polymorph"), cc(50, 55, 1, 2, "Intimidation")], 0: {talents: [7], ranks: [1]}}))(), last = rules.run("wouldLast");
@@ -97,12 +97,32 @@ rule("outside", "an external ready as a mate died", match({duration: 150, events
   check("outside: not on someone with Forbearance", !sat(past, blessed([def(120, 128, 0, "Divine Shield")], [])).length, sat(past, blessed([def(120, 128, 0, "Divine Shield")], [])));
   check("outside: Blessing of Spellwarding uses up Blessing of Protection", !sat(past, blessed([def(60, 70, 4, "Blessing of Spellwarding", 1)], [[60, "Blessing of Spellwarding"]])).some(x => /Protection/.test(x.text)), sat(past, blessed([def(60, 70, 4, "Blessing of Spellwarding", 1)], [])));
 }
+{
+  /* The day's first match shows who has what. */
+  const day = 1.65e9, roar = match({start: day, duration: 60, events: [def(5, 17, 0, "Roar of Sacrifice", 1), def(8, 16, 1, "Pain Suppression", 0), trinket(9, 1)], 0: {casts: [[5, "Roar of Sacrifice"]]}, 1: {casts: [[8, "Pain Suppression"]]}});
+  const lost = (on, events, more = {}) => match({start: day + 300, duration: 101, events: [death(100, on), ...events], extra: [["Mate", "ally", PALADIN]], ...more});
+  rule("outside", "one that can be pressed in a stun", [roar, lost(4, [cc(95, 100, 2, 0, "Hammer of Justice")])], [roar, lost(4, [cc(95, 100, 2, 0, "Polymorph")])]);
+  rule("late", "the trinket kept in control as a mate died", [roar, lost(0, [cc(94, 100, 2, 1, "Hammer of Justice")])], [roar, lost(0, [cc(97.5, 100, 2, 1, "Hammer of Justice")])], 1);
+}
+rule("ready", "not alone against both of them", fell(135), fell(135, {events: [death(120, 1)]}));
+rule("ready", "not what came back in the last two seconds", fell(135), fell(71));
+rule("trinket", "not to go for a kill", ...[80, 30].map(low => match({2: {hp: hp([[1, 100], [28, low]])}, events: [cc(29, 31, 2, 0, "Hammer of Justice"), trinket(31, 0), ...[1, 2, 3, 4, 5, 6].map(i => cc(40 + i * 10, 46 + i * 10, 2, 0, "Hammer of Justice"))]})));
+{
+  const left = (more = {}) => match({...more, 1: {casts: [[1, "Purify"]], ...more[1]}, events: [cc(30, 38, 2, 0, "Polymorph"), ...more.events || []]});
+  rule("dispel", "a control left on a mate", left(), left({events: [{type: "dispel", t: 33, by: 1, on: 0, name: "Polymorph", id: ID.Polymorph}], 1: {casts: [[33, "Purify"]]}}), 1);
+  rule("dispel", "not where a stun holds them all the while", left(), left({events: [cc(29.8, 37.5, 2, 0, "Kidney Shot", {id: "408", cat: "stun"})]}), 1);
+  rule("dispel", "not while someone is dying", left(), left({1: {hp: hp([[1, 100], [29, 20]])}}), 1);
+  rule("dispel", "not in two halves of a second", left(), left({events: [cc(31.5, 36.5, 2, 1, "Hammer of Justice")]}), 1);
+  rule("dispel", "not while the dispel is still away", left(), left({1: {casts: [[29.5, "Purify"]]}}), 1);
+}
 rule("blind", "out of the healer's sight at a death", match({events: [death(50, 0)], 0: {heal: "2".repeat(44) + "0".repeat(16)}}), match({events: [death(50, 0)], 0: {heal: "2".repeat(60)}}));
 {
   const open = {0: {casts: [[5, "Scatter Shot"]], reach: "1".repeat(120)}}, first = cc(5, 9, 0, 3, "Scatter Shot"), sat = judge(match({...open, events: [first]}))().bad.filter(x => x.key === "sat");
   check("sat: a control that would have worked on their healer", sat.length === 1, sat);
   for (const name of ["Ultimate Penitence", "Psychic Shroud", "Nullifying Shroud", "Precognition", "Phase Shift", "Spirit of Redemption"]) { const {bad} = judge(match({...open, 3: {guards: [[30, 120, name]]}, events: [first]}))(); check(`sat: not while their healer had ${name}`, !bad.some(x => x.key === "sat"), bad); }
   const stun = {0: {casts: [[5, "Intimidation"]], reach: "1".repeat(120)}, events: [cc(5, 9, 0, 3, "Intimidation")]}, held = judge(match({...stun, 3: {guards: [[60, 120, "Blessing of Sanctuary"]]}}))().bad;
+  const again = [22, 32, 42, 52, 62, 72, 82, 92, 102, 112].map(t => [t, null, "IMMUNE", "Freezing Trap", ["dr"]]), traps = judge(match({0: {...open[0], traps: again}, events: [cc(5, 9, 0, 3, "Scatter Shot")]}))().bad;
+  check("sat: not while a trap on them was still immune", !traps.some(x => x.key === "sat"), traps);
   check("sat: a stun counts, but not into Blessing of Sanctuary", judge(match(stun))().bad.some(x => x.key === "sat") && !held.some(x => x.key === "sat"), held);
 }
 {
@@ -123,6 +143,18 @@ rule("idle", "nothing pressed with the enemy in range", match({0: {idle: [[30, 4
 const poly = (more = {}) => ({events: [cc(30, 36, 2, 1, "Polymorph", {cast: 1.5, dists: [20, 20, 0, 20]}), {type: "kick", t: 3, by: 0, on: 2, name: "Polymorph", kick: ID["Counter Shot"]}, ...more.events || []]});
 rule("idle", "not while every enemy is immune", match({0: {idle: [[30, 4, 4]]}}), match({0: {idle: [[30, 4, 4]]}, events: [def(29, 37, 2, "Divine Shield")]}));
 rule("open", "a cast that a ready kick let through", match(poly()), match(poly({events: [{type: "miss", t: 20, by: 0, on: 2, name: "Counter Shot", id: ID["Counter Shot"]}]})));
+{
+  const big = (cast = {}, more = {}) => ({...poly(), 0: {reach: "2".repeat(120)}, decisive: [{t: 60, type: "cast", name: "Glacial Spike", id: "199786", by: 2, on: 1, cast: 2, dists: [20, 20, 0, 20], share: 25, died: 1, ...cast}], ...more});
+  const heal = more => big({name: "Flash Heal", id: "2061", by: 3, on: 2, died: undefined, low: 20, ...more}), gone = more => match({...big(), ...more, events: [...poly().events, ...more.events || []]});
+  rule("through", "what somebody died to, with the kick ready", match(big()), match(big({dists: [45, 20, 0, 20]})));
+  rule("through", "the heal that saved their target", match(heal()), match(heal({share: 11})));
+  rule("through", "not what no kick stops", match(big()), match(big({name: "Collapsing Star"})));
+  rule("through", "not from behind a pillar", match(big()), match(big({hidden: [0]})));
+  rule("through", "not while the kick was on cooldown", match(big()), gone({events: [{type: "miss", t: 50, by: 0, on: 2, name: "Counter Shot", id: ID["Counter Shot"]}]}));
+  const healer = hp => match(big({on: 0}, {0: {hp}, 1: {spec: SHAMAN, reach: "2".repeat(120)}, events: [{type: "kick", t: 5, by: 1, on: 2, name: "Polymorph", kick: "57994"}]}));
+  rule("through", "not from a healer whose mate is about to die", healer({1: 100}), healer({1: 100, 58: 20}), 1);
+  rule("through", "not while stunned", match(big()), gone({events: [cc(57, 61, 2, 0, "Hammer of Justice")]}));
+}
 rule("open", "nothing stops them in Precognition, only what is left of the cast after it", match({...poly(), 2: {guards: [[26, 29.4, "Precognition"]]}}), match({...poly(), 2: {guards: [[26, 29.6, "Precognition"]]}}));
 rule("open", "none after the own death, three against three", match({...poly(), extra: [["Third", "ally", PALADIN], ["Fourth", "enemy", 62]]}), match({...poly({events: [death(25, 0)]}), extra: [["Third", "ally", PALADIN], ["Fourth", "enemy", 62]]}));
 {
@@ -141,13 +173,22 @@ rule("dispel", "magic control left on a mate", trapped([]), trapped([{type: "dis
 const eaten = low => match({0: {hp: hp([[1, 100], [29, low]])}, 1: {pvp: [408557]}, events: [cc(30, 36, 2, 1, "Polymorph", {cast: 1.5, dists: [20, 20, 0, 20]})]});
 rule("ate", "a cast eaten with Fade up while a mate was hurt", eaten(50), eaten(90), 1);
 rule("help", "a mate left in a stun that Sanctuary ends", match({extra: [["Pala", "ally", PALADIN], ["Fourth", "enemy", 62]], 4: {casts: [[1, "Blessing of Sanctuary"]]}, events: [cc(80, 85, 2, 1, "Hammer of Justice")]}), match({extra: [["Pala", "ally", PALADIN], ["Fourth", "enemy", 62]], 4: {casts: [[50, "Blessing of Sanctuary"]]}, events: [cc(80, 85, 2, 1, "Hammer of Justice")]}), 4);
+{
+  const left = more => match({extra: [["Pala", "ally", PALADIN], ["Fourth", "enemy", 62]], 4: {casts: [[1, "Blessing of Sanctuary"]]}, events: [cc(80, 85, 2, 1, "Hammer of Justice"), ...more]});
+  rule("help", "not while they sat in something else as well", left([]), left([cc(81, 84, 3, 1, "Cyclone", {cat: "disorient"})]), 4);
+}
 rule("whiff", "a scream that reached nobody", match({1: {casts: [[30, "Psychic Scream"]]}}), match({1: {casts: [[30, "Psychic Scream"]]}, events: [cc(30, 36, 1, 2, "Psychic Scream")]}), 1);
 const long = [1, 2, 3, 4, 5, 6].map(i => cc(i * 9, i * 9 + 8, 1, 3, "Freezing Trap")), hit = (t, press) => match({duration: 200, events: [...long, cc(100, t, 1, 3, "Freezing Trap"), {type: "break", t, by: 0, on: 3, name: "Freezing Trap", id: ID["Freezing Trap"], hit: [ID["Barbed Shot"], "Barbed Shot"]}], 0: {casts: [[press, "Barbed Shot"]]}});
 rule("broke", "damage pressed into the own control", hit(103, 103), hit(103, 98));
 rule("broke", "none after the own death", hit(103, 103), {...hit(103, 102), events: [...hit(103, 102).events, death(102.5, 0)]});
 const answered = (low, wall) => match({events: [def(5, 7, 0, "Aspect of the Turtle"), ...wall], 0: {casts: [[5, "Aspect of the Turtle"]], hp: hp([[1, 100], [205, low]])}, windows: [burst(200, 212, low)], duration: 240});
 rule("burst", "nothing pressed into a burst", answered(30, []), answered(30, [def(202, 210, 1, "Pain Suppression", 0)]));
-rule("low", "a wall that came at 20%", match({windows: [burst(20, 32, 20)], 0: {hp: hp([[1, 100], [25, 20]]), casts: [[26, "Aspect of the Turtle"]]}, events: [def(26, 34, 0, "Aspect of the Turtle")]}), match({windows: [burst(20, 32, 60)], 0: {hp: hp([[1, 100], [25, 60]]), casts: [[26, "Aspect of the Turtle"]]}, events: [def(26, 34, 0, "Aspect of the Turtle")]}));
+rule("low", "a wall that came at 20%", match({windows: [burst(20, 32, 20)], 0: {hp: hp([[1, 100], [23, 45], [25, 20]]), casts: [[26, "Aspect of the Turtle"]]}, events: [def(26, 34, 0, "Aspect of the Turtle")]}), match({windows: [burst(20, 32, 60)], 0: {hp: hp([[1, 100], [25, 60]]), casts: [[26, "Aspect of the Turtle"]]}, events: [def(26, 34, 0, "Aspect of the Turtle")]}));
+{
+  const wall = (from, more = []) => match({windows: [burst(20, 32, 20)], 0: {hp: hp([[1, 100], [from, 45], [25, 20]]), casts: [[26, "Aspect of the Turtle"]]}, events: [def(26, 34, 0, "Aspect of the Turtle"), ...more]});
+  rule("low", "not where health fell in a second", wall(23), wall(25));
+  rule("low", "not alone against both of them", wall(23), wall(23, [death(15, 1)]));
+}
 {
   const shot = {...hit(103, 103)}, blow = name => { const m = structuredClone(shot); m.events.find(e => e.type === "break").hit = ["1", name]; return judge(m)().bad.filter(x => x.key === "broke").length; };
   check("broke: not by what nobody pressed, like an automatic shot", blow("Auto Shot") === 0 && blow("Stomp") === 1, [blow("Auto Shot"), blow("Stomp")]);
@@ -160,23 +201,53 @@ const gift = low => match({1: {hp: hp([[1, 100], [28, low]])}, 0: {casts: [[30, 
 rule("early", "an external on yourself while a mate is dying", gift(25), gift(80));
 const into = up => match({windows: [{side: "ally", target: 2, t: 30, end: 42, low: 70}], events: [def(up, up + 8, 2, "Die by the Sword"), {type: "off", t: 30, end: 45, by: 0, name: "Bestial Wrath"}]});
 rule("wall", "a big cooldown into a running wall", into(28), into(31));
-rule("into", "hits into an immunity that was there to see", match({events: [def(30, 38, 2, "Divine Shield")], 0: {into: [[33, ID["Kill Command"], "Kill Command", 2, "IMMUNE"], [34, ID["Barbed Shot"], "Barbed Shot", 2, "IMMUNE"]]}}), match({events: [def(30, 38, 2, "Divine Shield")], 0: {into: [[30.5, ID["Kill Command"], "Kill Command", 2, "IMMUNE"], [31, ID["Barbed Shot"], "Barbed Shot", 2, "IMMUNE"]]}}));
+{
+  const other = (name, more) => match({windows: [{side: "ally", target: 2, t: 30, end: 42, low: 70}], events: [def(28, 36, 2, name), {type: "off", t: 30, end: 45, by: 0, name: "Bestial Wrath"}], ...more});
+  rule("wall", "a small one is no reason to wait", other("Die by the Sword"), other("Barkskin"));
+  rule("wall", "not where somebody else was being hit", other("Die by the Sword"), other("Die by the Sword", {3: {hp: hp([[1, 100], [32, 50]])}}));
+}
+rule("into", "hits into an immunity that was there to see", match({events: [def(30, 38, 2, "Divine Shield")], 0: {casts: [[33, "Kill Command"], [34, "Barbed Shot"]], into: [[33, ID["Kill Command"], "Kill Command", 2, "IMMUNE"], [34, ID["Barbed Shot"], "Barbed Shot", 2, "IMMUNE"]]}}), match({events: [def(30, 38, 2, "Divine Shield")], 0: {casts: [[30.5, "Kill Command"], [31, "Barbed Shot"]], into: [[30.5, ID["Kill Command"], "Kill Command", 2, "IMMUNE"], [31, ID["Barbed Shot"], "Barbed Shot", 2, "IMMUNE"]]}}));
+{
+  const row = (t, name) => [t, ID[name] || "1", name, 2, "IMMUNE"], bubble = (casts, rows) => match({events: [def(30, 38, 2, "Divine Shield")], 0: {casts, into: rows}});
+  rule("into", "one press that misses twice is one", bubble([[33, "Kill Command"], [35, "Kill Command"]], [row(33, "Kill Command"), row(35, "Kill Command")]), bubble([[33, "Kill Command"]], [row(33, "Kill Command"), row(33.2, "Kill Command")]));
+  const mirror = name => match({3: {}, 2: {guards: [[28, 33, "Spell Reflection"]]}, 0: {into: [[32, "1", name, 2, "REFLECT"]]}});
+  rule("into", "a quick spell to take a reflect off is no mistake", mirror("Chaos Bolt"), mirror("Shadow Word: Pain"));
+}
 const shrouded = (name, from, press, land = press) => match({3: {guards: [[from, from + 8, "Nullifying Shroud"]]}, 0: {casts: [[press, name]], missed: [[land, ID[name], name, 3, "IMMUNE", ["up", "Nullifying Shroud", ID["Nullifying Shroud"], 3]]]}});
 rule("immune", "control into a shroud that was up", shrouded("Intimidation", 28, 30), shrouded("Intimidation", 29.8, 30));
-rule("immune", "what waits on the ground is judged by the throw", shrouded("Binding Shot", 28, 30, 32), shrouded("Binding Shot", 31, 30, 32));
+rule("immune", "never for what waits on the ground, anyone can walk out of it", shrouded("Intimidation", 28, 30), shrouded("Binding Shot", 28, 30, 32));
+rule("immune", "a buff that had just come up", shrouded("Intimidation", 28.9, 30), shrouded("Intimidation", 29.2, 30));
 rule("trap", "a trap that caught nobody", match({0: {traps: [[30, null, null, null, null]]}}), match({0: {traps: [[30, 0.6, null, null, null]]}}));
 {
   const {bad} = judge(match({0: {traps: [[30, 8, null, null, null]]}, events: [cc(38, 44, 0, 3, "Freezing Trap")]}))();
   check("trap: somebody walking into it later is a miss", bad.some(x => x.key === "trap" && /walked in 8 s later/.test(x.text)), bad);
   const short = judge(match({0: {traps: [[30, null, null, null, null]]}, events: [cc(26, 30.5, 0, 3, "Intimidation")]}))().bad;
-  check("trap: says when the stun was too short", short.some(x => /Intimidation had only 0.5 s left/.test(x.text)), short);
+  check("trap: says when the stun was too short", short.some(x => /with only 0.5 s left on Intimidation/.test(x.text)), short);
+}
+{
+  const stray = by => match({windows: [{side: "ally", target: 2, t: 28, end: 40, low: 60}], 0: {casts: [[30, "Freezing Trap"], [31.6, "Kill Command"]], traps: [[30, 0.8, null, null, null]]}, events: [cc(30.8, 32, 0, 2, "Freezing Trap"), {type: "break", t: 32, by, on: 2, name: "Freezing Trap", id: ID["Freezing Trap"], hit: [ID["Kill Command"], "Kill Command"]}, ...[1, 2, 3, 4, 5].map(i => cc(50 + i * 9, 58 + i * 9, 0, 3, "Freezing Trap"))]});
+  rule("trap", "it caught the one being killed", stray(0), match({0: {traps: [[30, 0.6, null, null, null]]}}));
+  const {bad} = judge(stray(0))(); check("broke: the throw was the mistake, not the shot", !bad.some(x => x.key === "broke"), bad);
 }
 const totem = t => match({0: {traps: [[30, null, "IMMUNE", "Grounding Totem", null]]}, 3: {casts: [[t, "Grounding Totem"]]}});
+const thrown = (...events) => match({0: {traps: [[30, null, null, null, null]]}, events}), said = (key, m) => judge(m)().bad.filter(x => x.key === key).map(x => x.text);
+rule("trap", "not where the healer trinketed as it flew", thrown({...trinket(28, 3), broke: ["Intimidation"]}), thrown({...trinket(29.8, 3), broke: ["Intimidation"]}));
+rule("trap", "not where one of them dies that moment", thrown(), thrown(death(30.4, 2)));
+check("trap: what came too late says so", /, 1 s after Intimidation ended$/.test(said("trap", thrown(cc(25, 29, 0, 3, "Intimidation")))[0]), said("trap", thrown(cc(25, 29, 0, 3, "Intimidation"))));
 rule("trap", "a totem that was there to see", totem(28.5), totem(30.2));
-const late = met => match({duration: 60, 0: {casts: [[5, "Barbed Shot"], [40, "Bestial Wrath"]]}, events: [cc(met, met + 4, 2, 0, "Hammer of Justice")]});
+const late = met => match({duration: 60, 0: {casts: [[5, "Barbed Shot"], [10, "Kill Command"], [18, "Kill Command"], [26, "Kill Command"], [34, "Kill Command"], [40, "Bestial Wrath"]]}, events: [cc(met, met + 4, 2, 0, "Hammer of Justice")]});
 rule("big", "held back from the moment the teams met", late(5), late(25));
-rule("big", "a big cooldown left ready", match({duration: 60, 0: {casts: [[5, "Barbed Shot"], [40, "Bestial Wrath"]]}}), match({duration: 60, 0: {casts: [[5, "Bestial Wrath"]]}}));
+rule("big", "a big cooldown left ready", match({duration: 60, 0: {casts: [[5, "Barbed Shot"], [10, "Kill Command"], [18, "Kill Command"], [26, "Kill Command"], [40, "Bestial Wrath"]]}}), match({duration: 60, 0: {casts: [[5, "Bestial Wrath"]]}}));
+rule("big", "not while there was nothing to hit", late(5), match({duration: 60, 0: {casts: [[5, "Barbed Shot"], [40, "Bestial Wrath"]]}, events: [cc(5, 9, 2, 0, "Hammer of Justice")]}));
+{
+  const off = (t, end, by, name, on) => ({type: "off", t, end, by, name, ...(on === undefined ? {} : {on})}), priest = (at, runs) => match({duration: 100, 1: {casts: [[at, "Power Infusion"]]}, events: [off(at, at + 15, 1, "Power Infusion", 0), ...runs]});
+  rule("alone", "on a mate with nothing up", priest(20, [off(45, 60, 0, "Avatar")]), priest(20, [off(22, 40, 0, "Avatar")]), 1);
+  rule("alone", "as the burst of a mate runs out", priest(38, [off(20, 40, 0, "Avatar")]), priest(24, [off(20, 40, 0, "Avatar")]), 1);
+}
 rule("miss", "a kick into nothing", match({events: [{type: "miss", t: 30, by: 0, on: 2, name: "Counter Shot", id: ID["Counter Shot"]}]}), match({events: [{type: "kick", t: 30, by: 0, on: 2, name: "Polymorph", id: "118", kick: ID["Counter Shot"]}]}));
+const bounced = from => match({events: [{type: "miss", t: 30, by: 0, on: 2, name: "Counter Shot", id: ID["Counter Shot"], immune: true}], 2: {guards: [[from, 33, "Precognition"]]}});
+rule("miss", "not into what came up that very moment", bounced(27), bounced(29.8));
+check("miss: it says what the kick bounced off", /, immune in Precognition$/.test(said("miss", bounced(27))[0]), said("miss", bounced(27)));
 rule("miss", "not where a mate was a moment faster", ...[29, 29.9].map(t => match({events: [{type: "kick", t, by: 1, on: 2, name: "Polymorph", id: "118", kick: "15487"}, {type: "miss", t: 30, by: 0, on: 2, name: "Counter Shot", id: ID["Counter Shot"]}]})));
 {
   /* Penance: the log has no line for it. */
@@ -190,11 +261,12 @@ rule("miss", "not where a mate was a moment faster", ...[29, 29.9].map(t => matc
   check("miss: the same in a round of a shuffle", !part.bad.some(x => x.key === "miss") && part.m.players[0].kicks === 1, part.m.players[0].kicks);
 }
 {
-  const drop = more => match({duration: 100, windows: [{side: "ally", target: 2, t: 48, end: 62, low: 60}], 0: {casts: [[5, "Freezing Trap"], ...more]}, events: [cc(5, 13, 0, 3, "Freezing Trap"), cc(50, 53, 1, 3, "Psychic Scream")]});
+  const drop = more => match({duration: 100, windows: [{side: "ally", target: 2, t: 48, end: 62, low: 60}], 2: {hp: hp([[1, 100], [49, 60]])}, 0: {casts: [[5, "Freezing Trap"], ...more]}, events: [cc(5, 13, 0, 3, "Freezing Trap"), cc(50, 53, 1, 3, "Hammer of Justice")]});
   rule("chain", "their healer free in the middle of a burst with a trap ready", drop([]), drop([[53.5, "Freezing Trap"]]));
   const with_ = (more, own = {}) => { const m = drop([]); m.events.push(...more); m.events.sort((a, b) => a.t - b.t); Object.assign(m.players[0], own); return m; };
   rule("chain", "not on diminishing returns", drop([]), with_([cc(36, 40, 1, 3, "Polymorph", {cat: "incapacitate", id: ID.Polymorph, dr: 0})]));
   rule("chain", "not from out of reach", with_([], {reach: "2".repeat(100)}), with_([], {reach: "0".repeat(100)}));
+  rule("chain", "not once the burst came to nothing", drop([]), (m => { m.players[2].hp = hp([[1, 100], [49, 60], [52, 95]]); return m; })(drop([])));
   rule("chain", "not while dying", drop([]), with_([], {hp: hp([[1, 100], [50, 30]])}));
 }
 const stacked = start => match({0: {casts: [[30, "Intimidation"]]}, events: [cc(start, start + 6, 1, 3, "Psychic Scream"), cc(30, 35, 0, 3, "Intimidation")]});
@@ -203,6 +275,14 @@ const stacked = start => match({0: {casts: [[30, "Intimidation"]]}, events: [cc(
   rule("held", "not a PvP talent that wasn't picked", [scatter([213691]), other([213691])], [scatter([213691]), other([356962])]);
 }
 rule("overlap", "control into control that had been running for a second", stacked(29), stacked(29.8));
+{
+  const half = (more = {}) => match({...more, 0: {casts: [[30, "Intimidation"]]}, events: [cc(20, 25, 1, more.on ?? 3, "Hammer of Justice"), cc(30, 32.5, 0, more.on ?? 3, "Intimidation", {dr: 1}), ...more.events || []]});
+  rule("dr", "not on their healer while the other one is dying", half(), half({2: {hp: hp([[1, 100], [29, 40]])}}));
+  rule("dr", "not to stop them while a mate is dying", half({on: 2}), half({on: 2, 1: {hp: hp([[1, 100], [29, 40]])}}));
+  rule("dr", "not where a full control followed", half(), half({events: [cc(32.4, 38, 1, 3, "Polymorph")]}));
+  const area = both => match({0: {casts: [[30, "Binding Shot"]]}, events: [cc(20, 25, 1, 3, "Hammer of Justice"), cc(32, 34, 0, 3, "Binding Shot", {dr: 1}), ...both ? [cc(31, 35, 0, 2, "Binding Shot")] : []]});
+  rule("dr", "not where it caught the other one at full length", area(false), area(true));
+}
 const again = start => match({0: {casts: [[30, "Freezing Trap"]]}, events: [cc(start, 29.7, 1, 3, "Polymorph"), cc(30.8, 34.8, 0, 3, "Freezing Trap", {dr: 1})]});
 rule("dr", "control on the same diminishing returns", again(24), again(29.6));
 rule("held", "a stun not pressed for more than a minute", match({duration: 200, 0: {casts: [[5, "Intimidation"]]}, events: [cc(5, 10, 0, 2, "Intimidation")]}), match({duration: 100, 0: {casts: [[5, "Intimidation"]]}, events: [cc(5, 10, 0, 2, "Intimidation")]}));
