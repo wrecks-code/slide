@@ -1597,10 +1597,12 @@ class Match:
             if kick["type"] != "miss" or "on" not in kick:
                 continue
             t, presses = kick["t"], self.presses.get(self.order[kick["on"]], [])
+            # Precognition comes only from a kick that found no cast: what goes off afterwards was another try.
+            guarded = any(g[2] == "Precognition" and -0.1 <= g[0] - t <= 0.4 for g in self.guards.get(self.order[kick["on"]], []))
             started = next(((at, name) for at, spell, name, _ in reversed(presses) if spell is None and t - 2.5 <= at <= t), None)
             # What goes off after they began the same spell once more was the second try.
             again = started and next((at for at, spell, name, _ in presses if spell is None and name == started[1] and at > started[0] + 0.1), float("inf"))
-            if not started or any(spell and name == started[1] and started[0] - 0.1 <= at <= min(started[0] + 5, again) for at, spell, name, _ in presses):
+            if not started or any(spell and name == started[1] and started[0] - 0.1 <= at <= min(started[0] + 5, again, t if guarded else float("inf")) for at, spell, name, _ in presses):
                 continue
             if not any(e["type"] in ("cc", "kick", "death") and e.get("on") == kick["on"] and started[0] - 0.2 <= e["t"] <= t for e in self.events):
                 kick["fake"] = started[1]

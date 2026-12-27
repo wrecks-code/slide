@@ -408,6 +408,7 @@ const immune = (m, p, reason, soon) => { if (!reason) return "immune, reason not
   return kind === "dr" ? `immune, ${because(m, p, {name, by})}${soon ? ", a second too early" : ""}` : kind === "in" ? `immune, already in ${name}` : kind === "after" ? `immune right after ${name}` : `immune in ${name}`; };
 /* The DR would have been gone a moment later. */
 const almost = (m, on, reason, t) => { const from = reason?.[0] === "dr" && drFrom(m, on, m.events.find(e => e.type === "cc" && e.name === reason[1])?.cat, t); return !!from && t - from.end >= 18.5; };
+const MAGIC_ONLY = new Set(["Cloak of Shadows", "Anti-Magic Shell", "Blessing of Spellwarding", "Diffuse Magic"]), PHYSICAL = new Set(["Hunter", "Rogue", "Warrior"]);
 const AVOID = new Set(["Evasion", "Die by the Sword"]);
 const SOFTENS = new Set(["Pain Suppression", "Survival of the Fittest", "Obsidian Scales", "Blur", "Divine Protection", "Barkskin", "Ironbark", "Astral Shift", "Icebound Fortitude", "Die by the Sword", "Evasion", "Unending Resolve", "Guardian Spirit", "Life Cocoon", "Time Dilation", "Dispersion", "Touch of Karma", "Fortifying Brew", "Blessing of Sacrifice", "Spirit Link Totem", "Survival Instincts", "Feint", "Diffuse Magic", "Enraged Regeneration", "Shield Wall", "Ardent Defender", "Guardian of Ancient Kings"]);
 /* Defensives for someone else, and who was seen using one that day. */
@@ -502,7 +503,7 @@ function usesOf(m, p, name) {
   return [...cast, ...also.filter(t => !cast.some(c => Math.abs(c - t) < 2))].sort((a, b) => a - b).filter((t, i, l) => !i || t - l[i - 1] > 1);
 }
 /* These hit whoever stands around, so an immune one among them is no mistake. */
-const CLEAVES = new Set(["Void Shield", "Whirlwind", "Cleave", "Bladestorm", "Blade Flurry", "Divine Storm", "Chain Lightning", "Consecration", "Wake of Ashes", "Holy Nova", "Death and Decay", "Fan of Knives", "Spinning Crane Kick", "Eye Beam", "Blade Dance", "Death Sweep", "Immolation Aura", "Swipe", "Thrash", "Arcane Explosion", "Blizzard", "Flamestrike", "Rain of Fire", "Epidemic", "Howling Blast", "Frostscythe", "Multi-Shot", "Stomp", "Beast Cleave", "Shuriken Storm", "Black Powder", "Fire Breath", "Deep Breath", "Crash Lightning", "Sundering", "Thunder Clap", "Shockwave"]);
+const CLEAVES = new Set(["Void Shield", "Divine Hammer", "Whirlwind", "Cleave", "Bladestorm", "Blade Flurry", "Divine Storm", "Chain Lightning", "Consecration", "Wake of Ashes", "Holy Nova", "Death and Decay", "Fan of Knives", "Spinning Crane Kick", "Eye Beam", "Blade Dance", "Death Sweep", "Immolation Aura", "Swipe", "Thrash", "Arcane Explosion", "Blizzard", "Flamestrike", "Rain of Fire", "Epidemic", "Howling Blast", "Frostscythe", "Multi-Shot", "Stomp", "Beast Cleave", "Shuriken Storm", "Black Powder", "Fire Breath", "Deep Breath", "Crash Lightning", "Sundering", "Thunder Clap", "Shockwave"]);
 /* Quick ones that take a Spell Reflection off: the right answer to it. */
 const CLEARS = new Set(["Shadow Word: Pain", "Shadow Word: Death", "Moonfire", "Sunfire", "Flame Shock", "Frost Shock", "Earth Shock", "Corruption", "Agony", "Wither", "Fire Blast", "Ice Lance", "Arcane Barrage", "Scorch", "Azure Strike", "Living Flame", "Judgment", "Purge the Wicked", "Vampiric Touch", "Devouring Plague", "Arcane Shot", "Death Coil", "Mind Freeze"]);
 /* Two buttons with one cooldown. */
@@ -561,8 +562,9 @@ const contact = m => { const first = [...m.events.filter(e => e.type === "cc" &&
 /* What stopped a trap came less than half a second before the throw, or after it. */
 function sudden(m, [t, , why, name, reason]) {
   const at = t - SEEN, q = m.players.find(q => q.name === name);
-  /* The healer got away as it flew. */
-  if (m.players.some(h => h.side === foeOf(m.players.find(x => x.traps?.some(y => y[0] === t)) || {}) && HEALERS.has(h.spec) && (!name || h === q) && ["Fade", "Shadowmeld", "Vanish"].some(n => pressedAt(m, h, n).some(x => x > at && x <= t + 1.5)))) return true;
+  /* The healer got away out of the control it was thrown into. */
+  const p = m.players.find(x => x.traps?.some(y => y[0] === t));
+  if (p && m.players.some(h => h.side === foeOf(p) && HEALERS.has(h.spec) && (!name || h === q) && hardOn(m, h).some(e => e.t <= t && e.end >= t + SEEN) && ["Transcendence: Transfer", "Fade", "Shadowmeld", "Vanish"].some(n => pressedAt(m, h, n).some(x => x > at && x <= t + 1.5)))) return true;
   if (why !== "IMMUNE") return false;
   if (name === "Grounding Totem") return m.players.some(q => pressedAt(m, q, name).some(x => x > at && x < t + 3)) && !m.players.some(q => pressedAt(m, q, name).some(x => x <= at && at - x < 3));
   if (!q || !reason) return false;
@@ -579,7 +581,8 @@ const toolsOf = (map, m, p) => [...map.get(p.guid + p.spec + session(m.start)) |
 function stops(m, p, e) {
   const from = e.t - e.cast, far = e.dists?.[p.index], caster = m.players[e.by];
   /* Whoever was still busy with the spell before had no moment for a stun. A kick needs none. */
-  const last = (p.casts || []).findLast(c => c[0] <= from + SEEN)?.[0], late = e.t - 0.1; if (last !== undefined && late - last < 1.2 && !(p.casts || []).some(c => c[0] > from + SEEN && c[0] < late)) return [];
+  const seen = from + 0.7, last = (p.casts || []).findLast(c => c[0] <= seen)?.[0], late = e.t - 0.1; if (last !== undefined && late - last < 1.2 && !(p.casts || []).some(c => c[0] > seen && c[0] < e.t - SEEN)) return [];
+  if (HEALERS.has(p.spec) && lowest(m, p.side, from, e.t) <= 35) return [];
   if (e.cast < 1 || far === undefined || far === null || m.events.some(x => x.type === "def" && IMMUNE.has(x.name) && (x.on ?? x.by) === e.by && x.t <= e.t && x.end >= from)) return [];
   return toolsOf(stopsOf, m, p).filter(([name, {wait}]) => {
     const used = p.casts?.filter(c => m.spells[c[1]] === name).map(c => c[0]) || [], cat = m.events.find(x => x.type === "cc" && x.name === name)?.cat;
@@ -620,8 +623,8 @@ const LESSONS = [
         /* Saving a mate, or going for a kill, is what it is for too. */
         const foes = m.players.filter(q => q.side && q.side !== p.side), low = lowest(m, foeOf(p), use.t - 1, use.t + 1);
         if (lowest(m, p.side, use.t - 1, use.t + 1) <= 40 || !(b?.left < 1) && (foes.some(q => fallen(m, q, use.t)) || low <= 45 || low <= 80 && healerHeld(m, foeOf(p), use.t))) return [];
-        /* Out of it to kick something is what it is for. */
-        if (m.events.some(k => k.type === "kick" && k.by === p.index && k.t >= use.t - 0.1 && k.t - use.t <= 1.5)) return [];
+        /* Out of it to kick or control something is what it is for. */
+        if (m.events.some(k => (k.type === "kick" || k.type === "cc" && HARD.has(k.cat) && !k.dr) && k.by === p.index && k.t >= use.t - 0.1 && k.t - use.t <= 1.5)) return [];
         const d = m.events.find(e => e.type === "death" && e.on === p.index && e.t > use.t && e.t - use.t < trinketWait(p.spec)), after = d && d.t - use.t <= 45 ? `, dead ${Math.round(d.t - use.t)} s later` : "";
         return [{t: use.t, id: b?.e.id || use.id, text: b ? `${b.e.name}, ${b.left < 0.3 ? "just as it ended" : `${b.left < 1 ? "only " : ""}${secs(b.left)} left`}${safe ? ", nobody low" : ""}${after}` : `no hard CC, nobody low${after}`}]; })]; }},
   {key: "idle", name: "Nothing pressed", short: x => x.text, of: "rounds",
@@ -662,7 +665,7 @@ const LESSONS = [
       return [all.length, all.flatMap(e => { const last = pressed.findLast(t => t < e.t), from = Math.max(e.t, last === undefined ? 0 : last + DISPEL), q = m.players[e.on];
         /* Healing comes first while someone is dying, and nothing matters much with one of them dead. */
         const low = lowest(m, p.side, e.t, e.t), brief = e.end - e.t <= 3.6 && (wouldLast(e) <= 3.6 || e.dr), foes = (m.windows || []).some(w => w.side !== p.side && w.t - 1 <= e.end && w.end >= e.t);
-        if (low <= 35 || low <= 45 && lowest(m, p.side, e.t, e.end) <= 25 || m.players.some(x => x.side === foeOf(p) && fallen(m, x, e.t))) return [];
+        if (low <= 35 || low <= 45 && lowest(m, p.side, e.t, e.end) <= 25 || from > e.t + 1.5 && lowest(m, p.side, from, e.end) <= 60 || m.players.some(x => x.side === foeOf(p) && fallen(m, x, e.t))) return [];
         if (brief && (!(level(q, e.t) < 60 || foes && lowest(m, p.side, e.t, e.end + 1) <= 70 || m.events.some(x => x.type === "off" && x.by === e.on && x.t <= e.t && x.end > e.t + 1)) || q.heal && Array.from({length: Math.floor(e.end) - Math.floor(e.t) + 1}, (_, i) => q.heal[Math.floor(e.t) + i]).every(x => x === "0"))) return [];
         const locked = m.events.some(x => x.on === p.index && (x.type === "cc" && x.cat === "silence" && x.t < e.end && x.end > from || x.type === "kick" && x.t < e.end && x.t + 4 > from));
         return !locked && !own.some(d => d.t >= e.t && d.t <= e.end + 0.4) && e.end > from && stretch(m, p, from, e.end) >= 2 ? [{t: e.t, id: e.id, text: `Left ${e.name} on ${possessive(m, m.players[e.on])} for ${secs(e.end - e.t)}`}] : []; })]; }},
@@ -682,7 +685,7 @@ const LESSONS = [
       for (const {e, name} of all) { const at = pressedAt(m, p, name);
         if (!m.result || m.players.some(q => q.side === foeOf(p) && fallen(m, q, e.end))) continue;
         /* The long cooldown is for the healer. */
-        if (e.end - e.t < 3.5 || (HELPS[name][0] > 30 && !HEALERS.has(m.players[e.on].spec)) || at.some(t => t > e.t - HELPS[name][0] && t <= e.end + 0.4) || free(m, p, e.t, e.end) < 2.5) continue;
+        if (e.end - e.t < 3.5 || (HELPS[name][0] > 30 && !HEALERS.has(m.players[e.on].spec)) || at.some(t => t > e.t - HELPS[name][0] && t <= e.end + 0.4) || free(m, p, e.t, e.end) < 2.5 || m.events.some(c => c !== e && c.type === "cc" && c.on === e.on && HARD.has(c.cat) && !HELPS[name][1](c) && Math.min(c.end, e.end) - Math.max(c.t, e.t) > 1)) continue;
         found.push({t: e.t, id: e.id, text: `Left ${possessive(m, m.players[e.on])} in ${e.name} with ${name} up`}); }
       return [all.length, found]; }},
   {key: "whiff", name: "CC hit nobody", short: x => x.text, of: "AoE crowd controls",
@@ -692,14 +695,14 @@ const LESSONS = [
   {key: "broke", name: "Own CC broken", short: x => x.text, of: "crowd controls of your team",
     find: (m, p) => { const own = m.events.filter(e => e.type === "cc" && HARD.has(e.cat) && !TOUGH.has(e.name) && m.players[e.by]?.side === p.side && m.players[e.on]?.side !== p.side);
       /* Whoever is being killed is no one to hold, nor is the last one standing. */
-      const fair = (cc, t) => !(m.windows || []).some(w => w.side === p.side && w.target === cc.on && w.t - 1 <= t && w.end >= cc.t) && m.players.some(q => q.side === foeOf(p) && q.index !== cc.on && !fallen(m, q, t)) && !strayed(m, null, cc.t).length;
+      const fair = (cc, t) => !(m.windows || []).some(w => w.side === p.side && cc.by !== p.index && w.target === cc.on && w.t + 0.5 <= cc.t && w.end >= cc.t) && m.players.some(q => q.side === foeOf(p) && q.index !== cc.on && !fallen(m, q, t)) && !strayed(m, null, cc.t).length;
       return [own.length, usedBy(m, p, "break").filter((e, i, l) => l.findIndex(x => x.t === e.t && x.on === e.on) === i).flatMap(e => { const cc = own.find(c => c.on === e.on && c.name === e.name && c.t <= e.t && Math.abs(c.end - e.t) <= 0.4), left = cc ? wouldLast(cc) - (e.t - cc.t) : 0;
         /* A dot or a shot from before the control is nobody's mistake. */
         const by = e.hit[1].replace(/ \(.*/, ""), at = (by === "Stomp" ? ["Barbed Shot", "Bestial Wrath"] : [by]).flatMap(n => pressedAt(m, p, n)).filter(t => t <= e.t + 0.2).sort((a, b) => a - b).at(-1);
         /* Nor is an automatic shot, a proc, or a press nobody could hold back any more. */
         return left >= 1.5 && at >= cc.t + SEEN && fair(cc, e.t) && !m.events.some(d => d.type === "death" && d.on === e.on && d.t >= e.t && d.t - e.t < 4) ? [{t: e.t, id: e.id, text: `Broke ${e.name} on ${possessive(m, m.players[e.on])} with ${e.hit[1]}, ${secs(left)} left`}] : []; })]; }},
   {key: "burst", name: "No defensive in time", short: x => `No wall into ${x.text}`, of: "bursts with a defensive ready",
-    find: (m, p) => { const on = (m.windows || []).filter(w => w.side !== p.side && w.target === p.index && !fatal(m, w) && !alone(m, p, w.t)).map(w => ({w, had: leftover(m, {on: p.index, t: w.t}).defensives.filter(name => !NO_WALL.has(name))})).filter(({w, had}) => had.length && free(m, p, w.t, w.end) >= 2);
+    find: (m, p) => { const on = (m.windows || []).filter(w => w.side !== p.side && w.target === p.index && !fatal(m, w) && !alone(m, p, w.t)).map(w => ({w, had: leftover(m, {on: p.index, t: w.t}).defensives.filter(name => !NO_WALL.has(name) && !(MAGIC_ONLY.has(name) && w.spells.every(([by]) => PHYSICAL.has(SPECS[m.players[by]?.spec]?.[1]))))})).filter(({w, had}) => had.length && free(m, p, w.t, w.end) >= 2);
       return [on.length, on.filter(({w}) => !saves(m, w).length && w.low <= 35 && lowAt(m, w) < m.duration - 2).map(({w, had}) => ({t: w.t, text: `${listed(unique(w.spells.map(s => s[1])).slice(0, 2))}, at ${w.low}% with ${listed(had.slice(0, 2))} up`, id: w.spells[0][2]}))]; }},
   {key: "low", name: "Defensive too late", short: x => x.text, of: "bursts answered",
     find: (m, p) => { const own = (m.windows || []).filter(w => w.side !== p.side && w.target === p.index && !alone(m, p, w.t)).map(w => ({w, e: m.events.find(e => e.type === "def" && e.by === p.index && isWall(e.id, e.name, 45) && e.t >= w.t && e.t <= w.end)})).filter(x => x.e);
@@ -711,7 +714,7 @@ const LESSONS = [
       const on = e => m.players[e.on ?? e.by], burst = e => (m.windows || []).find(w => w.side !== p.side && w.t - 1 <= e.t && e.t <= w.end), heavy = e => { const w = burst(e); return w && trade(m, w).spent.length > 1; };
       for (const e of own) { const hp = Math.min(level(on(e), e.t), level(on(e), e.t - 1)), first = walls.find(o => o !== e && on(o) === on(e) && o.t < e.t && !(o.by !== e.by && e.t - o.t < 1) && (o.end ?? o.t) > e.t + 3);
         /* Healing for the whole group is not for whoever cast it. */
-        if (first && !IMMUNE.has(e.name) && !GROUP.has(e.name) && !GROUP.has(first.name) && Math.min(...Object.entries(on(e).hp || {}).filter(([s]) => s >= e.t && s <= e.t + 8).map(x => x[1]), 100) > 55 && hp >= 70 && !heavy(e) && !healerHeld(m, p.side, e.t)) found.push({t: e.t, id: e.id, text: `Overlapped ${e.name} with ${first.name} at ${hp}%`}); }
+        if (first && !IMMUNE.has(e.name) && !(e.name === "Icebound Fortitude" && hardOn(m, p).some(c => c.cat === "stun" && c.t < e.t && Math.abs(c.end - e.t) <= 0.4)) && !GROUP.has(e.name) && !GROUP.has(first.name) && Math.min(...Object.entries(on(e).hp || {}).filter(([s]) => s >= e.t && s <= e.t + 8).map(x => x[1]), 100) > 55 && hp >= 70 && !heavy(e) && !healerHeld(m, p.side, e.t)) found.push({t: e.t, id: e.id, text: `Overlapped ${e.name} with ${first.name} at ${hp}%`}); }
       for (const w of (m.windows || []).filter(w => w.side !== p.side && w.killed === null && w.low >= 55)) { const {spent, paid} = trade(m, w), mine = paid.filter(a => a[0] === p.index), wall = mine.find(a => !isTrinket(a[2])), trinket = mine.find(a => isTrinket(a[2]));
         /* A trinket that ended nothing the log knows ended something it doesn't. */
         const blank = trinket && m.events.some(e => e.type === "trinket" && e.by === p.index && Math.abs(e.t - trinket[3]) < 0.1 && e.broke && !e.broke.length);
@@ -732,8 +735,10 @@ const LESSONS = [
   {key: "wall", name: "Burst into defensive", short: x => x.text, of: "big cooldowns in a burst",
     find: (m, p) => { if (HEALERS.has(p.spec)) return [0, []];
       const own = (m.windows || []).filter(w => w.side === p.side && w.killed === null).flatMap(w => w.spells.filter(([by, , id]) => by === p.index && cooldowns[id]?.[1] >= 60 && price(m, by, id) >= 60).map(([, name, id]) => ({w, e: m.events.find(e => e.type === "off" && e.by === p.index && e.id === id && e.t >= w.t - 0.1 && e.t <= w.end)}))).filter(x => x.e);
-      const joined = e => m.events.some(o => o.type === "off" && o.by !== p.index && m.players[o.by]?.side === p.side && price(m, o.by, o.id) >= 60 && o.t < e.t - 0.5 && o.end >= e.t + 3), lasts = (up, e) => up.end - e.t >= Math.min(5, (e.end - e.t) * 0.4 || 5);
-      return [own.length, own.filter((x, i) => !own.slice(0, i).some(y => Math.abs(y.e.t - x.e.t) < 5)).flatMap(({w, e}) => { if (joined(e) || level(m.players[w.target], e.t) <= 50) return []; const up = m.events.find(d => d.type === "def" && (d.on ?? d.by) === w.target && m.players[d.by]?.side !== p.side && (SOFTENS.has(d.name) || IMMUNE.has(d.name)) && d.t < e.t - 1 && d.end >= e.t + 3 && lasts(d, e));
+      const joined = e => m.events.some(o => o.type === "off" && m.players[o.by]?.side === p.side && price(m, o.by, o.id) >= 60 && o.t < e.t - 0.5 && o.end >= e.t + 3),
+        /* Somebody else was the one losing health. */
+        elsewhere = (w, e) => { const lost = q => level(q, e.t) - Math.min(level(q, e.t + 3), level(q, e.t + 6)); return m.players.some(q => q.side === foeOf(p) && q.index !== w.target && lost(q) >= lost(m.players[w.target]) + 10); }, lasts = (up, e) => up.end - e.t >= Math.min(5, (e.end - e.t) * 0.4 || 5);
+      return [own.length, own.filter((x, i) => !own.slice(0, i).some(y => Math.abs(y.e.t - x.e.t) < 5)).flatMap(({w, e}) => { if (joined(e) || elsewhere(w, e) || level(m.players[w.target], e.t) <= 50) return []; const up = m.events.find(d => d.type === "def" && (d.on ?? d.by) === w.target && m.players[d.by]?.side !== p.side && (SOFTENS.has(d.name) && !["Barkskin", "Blessing of Sacrifice", "Feint"].includes(d.name) || IMMUNE.has(d.name)) && d.t < e.t - 1 && d.end >= e.t + 3 && lasts(d, e));
         return up ? [{t: e.t, id: e.id, text: `${e.name} into ${up.name}, ${secs(Math.round(up.end - e.t))} left on it`}] : []; })]; }},
   {key: "into", name: "Hit into immunity", short: x => x.text, of: "enemy immunities",
     find: (m, p) => { const walls = m.events.filter(e => e.type === "def" && (IMMUNE.has(e.name) || AVOID.has(e.name)) && m.players[e.on ?? e.by].side !== p.side);
@@ -746,7 +751,7 @@ const LESSONS = [
     find: (m, p) => { const own = m.events.filter(e => e.type === "cc" && HARD.has(e.cat) && e.by === p.index), all = p.missed || [];
       return [own.length + all.length, all.filter(x => foreseen(m, p, x)).map(([t, id, name, on, why, reason]) => { return {t, at: pressOf(m, p, name, t), id, on, up: reason?.[1], text: on === null ? `${name} got grounded` : `${name} on ${possessive(m, m.players[on])}, ${why !== "IMMUNE" ? `missed${reason?.[0] === "up" ? ` in ${reason[1]}` : ""}` : immune(m, p, reason, almost(m, on, reason, t))}`}; })]; }},
   {key: "trap", name: "Trap missed", short: x => x.text, of: "traps",
-    find: (m, p) => { const all = p.traps || [], healer = m.players.find(q => q.side && q.side !== p.side && HEALERS.has(q.spec)), walked = (t, after) => { if (after <= 5) return []; const e = m.events.find(e => walkedIn(p, e) && Math.abs(t + after - e.t) < 0.3); return e ? [{t, id: "3355", text: `Missed Freezing Trap, ${possessive(m, m.players[e.on])} walked in ${Math.round(after)} s later`}] : []; };
+    find: (m, p) => { const all = p.traps || [], healer = m.players.find(q => q.side && q.side !== p.side && HEALERS.has(q.spec)), walked = (t, after) => { if (after <= 4) return []; const e = m.events.find(e => walkedIn(p, e) && Math.abs(t + after - e.t) < 0.3); return e ? [{t, id: "3355", text: `Missed Freezing Trap, ${possessive(m, m.players[e.on])} walked in ${Math.round(after)} s later`}] : []; };
       const held = t => m.events.filter(e => e.type === "cc" && HARD.has(e.cat) && e.name !== "Freezing Trap" && m.players[e.on]?.side !== p.side && m.players[e.by]?.side === p.side && (!healer || e.on === healer.index) && e.t <= t && e.end >= t).sort((a, b) => b.end - a.end)[0];
       const short = t => { const e = held(t), left = e && e.end - t; return !e || left >= 0.7 ? "" : left < 0.15 ? `, ${e.name} just ended` : `, ${e.name} had only ${secs(left)} left`; };
       return [all.length, all.flatMap(([t, after]) => after === null ? [] : after <= 1.5 ? strayed(m, p, t + after).map(e => ({t, id: "3355", text: `Freezing Trap caught ${possessive(m, m.players[e.on])}, the one you were hitting`})) : walked(t, after)).concat(all.filter(x => x[1] === null && !sudden(m, x)).map(([t, , why, name, reason]) => ({t, id: "3355", text: why === null ? `Missed Freezing Trap${setUp(m, p, t, healer?.name) ? short(t) : ", no CC first"}` : why === "IMMUNE" ? name === "Grounding Totem" ? "Freezing Trap got grounded" : `Freezing Trap on ${name}, ${m.players.some(q => q.name === name) ? immune(m, p, reason) : "not a player"}` : `Missed Freezing Trap on ${name}${setUp(m, p, t, name) ? "" : ", no CC first"}`})))]; }},
@@ -754,7 +759,7 @@ const LESSONS = [
     find: (m, p) => { const own = usedBy(m, p, "off").filter(e => e.name === "Power Infusion" && e.on !== undefined && e.on !== p.index && m.players[e.on].side === p.side);
       return [own.length, own.flatMap(e => { const q = m.players[e.on], runs = m.events.filter(o => o.type === "off" && o.by === e.on), rest = runs.filter(o => (o.end ?? 0) > e.t - 1 && o.t <= e.t + 12);
         /* Or it came as theirs ran out. */
-        const spent = rest.length && rest.every(o => o.t < e.t - 6 && o.end < e.t + 3) && rest.find(o => price(m, e.on, o.id) >= 60); if (spent) return [{t: e.t, id: e.id, text: `Power Infusion with ${spent.end > e.t ? `only ${secs(spent.end - e.t)} of ${spent.name} left` : `${spent.name} just over`}`}];
+        const spent = lowest(m, p.side, e.t - 1, e.t) > 50 && rest.length && rest.every(o => o.t < e.t - 6 && o.end < e.t + 3) && rest.find(o => price(m, e.on, o.id) >= 60); if (spent) return [{t: e.t, id: e.id, text: `Power Infusion with ${spent.end > e.t ? `only ${secs(spent.end - e.t)} of ${spent.name} left` : `${spent.name} just over`}`}];
         const next = runs.find(o => o.t > e.t + 12 && o.t <= e.t + 45 && (price(m, e.on, o.id) >= 60 || o.name === "Secret Technique"));
         if (!next || runs.some(o => o.t <= e.t + 12 && (o.end ?? o.t + 1) >= e.t - 1) || own.some(o => o.t > e.t && o.t <= next.t + 12) || lowest(m, foeOf(p), e.t - 1, e.t + 15) <= 45 || lowest(m, p.side, e.t, e.t) <= 50 || level(q, e.t) < 60) return [];
         return [{t: e.t, id: e.id, text: `Power Infusion with nothing up, ${next.name} came ${Math.round(next.t - e.t)} s later`}]; })]; }},
@@ -779,7 +784,7 @@ const LESSONS = [
   {key: "chain", name: "CC chain dropped", short: x => x.text, of: "bursts with their healer in CC", find: dropped},
   {key: "overlap", name: "CC overlapped", short: x => x.text.split(", ")[0], of: "crowd controls",
     find: (m, p) => { const hard = m.events.filter(e => e.type === "cc" && HARD.has(e.cat)), own = hard.filter(e => e.by === p.index);
-      return [own.length, own.flatMap(e => { const at = Math.min(pressOf(m, p, e.name, e.t), e.t - (e.cast || 0)), other = hard.find(o => o !== e && o.on === e.on && o.t <= at - SEEN && o.end - e.t >= 1.5); return other && !wide(m, p, e, true) && !(e.name === "Freezing Trap" && other.cat !== "incapacitate" && other.end - e.t <= 2.5) ? [{t: e.t, at, text: `Overlapped ${e.name} with ${other.name} on ${possessive(m, m.players[e.on])}, ${secs(other.end - e.t)} left`, id: e.id}] : []; })]; }},
+      return [own.length, own.flatMap(e => { const at = Math.min(pressOf(m, p, e.name, e.t), e.t - (e.cast || 0)), other = hard.find(o => o !== e && o.on === e.on && o.t <= at - SEEN && o.end - e.t >= 1.5); return other && !wide(m, p, e, true) && lowest(m, p.side, e.t - 1, e.t) > 40 && !(e.cat === "stun" && TOUGH.has(other.name) && (m.windows || []).some(w => w.side === p.side && w.target === e.on && w.t - 2 <= e.t && w.end >= e.t)) && !(e.name === "Freezing Trap" && other.cat !== "incapacitate" && other.end - e.t <= 2.5) ? [{t: e.t, at, text: `Overlapped ${e.name} with ${other.name} on ${possessive(m, m.players[e.on])}, ${secs(other.end - e.t)} left`, id: e.id}] : []; })]; }},
   {key: "dr", name: "CC into DR", short: x => x.text, of: "crowd controls",
     find: (m, p) => { const own = m.events.filter(e => e.type === "cc" && HARD.has(e.cat) && e.by === p.index);
       return [own.length, own.filter(e => e.dr && !meant(m, p, e) && !m.events.some(o => o.type === "cc" && HARD.has(o.cat) && o !== e && o.on === e.on && o.t < e.t && o.end - e.t >= 1.5)).flatMap(e => { const at = pressOf(m, p, e.name, e.t), from = drFrom(m, e.on, e.cat, at - SEEN);
@@ -792,7 +797,8 @@ const LESSONS = [
         for (let t = Math.floor(a); t < b; t++) n += +p.reach[t] > 0 && +p.reach[t] * 10 <= far && !dr.some(e => e.t <= t && t < e.end + 20); return n >= (lowest(m, p.side, a, b) <= 20 ? 3 : 10); };
       const until = m.events.find(e => e.type === "death" && e.on === p.index)?.t ?? m.duration, met = contact(m); let ready = 0;
       const found = mine.flatMap(([name, {id, wait}]) => { let from = met, most = [0, 0, 0];
-        for (const t of [...p.casts.filter(c => m.spells[c[1]] === name).map(c => c[0]), until]) { ready++; const n = t > from ? free(m, p, from, t) : 0; if (n > most[0]) most = [n, from, t]; from = t + wait; }
+        const hits = m.events.filter(e => e.type === "cc" && e.by === p.index && e.name === name).map(e => e.t);
+        for (const t of [...new Set([...p.casts.filter(c => m.spells[c[1]] === name).map(c => c[0]), ...hits])].sort((a, b) => a - b).concat(until)) { ready++; const n = t > from ? free(m, p, from, t) : 0; if (n > most[0]) most = [n, from, t]; from = t + wait; }
         const [n, since, end] = most, whole = Math.round(n);
         /* Ready since the gates: what tells something is when it was pressed at last, not 0:00. */
         const later = since !== met; return n >= 60 && chance(name, since, end) ? [{t: later ? since : end, id, text: later ? `Sat on ${name} for ${whole} s` : end === until ? `Never pressed ${name}` : `Held first ${name} until ${clock(end)}`}] : []; });
@@ -804,7 +810,7 @@ const wide = (m, p, e, short) => m.events.some(x => x !== e && x.type === "cc" &
 function meant(m, p, e) {
   const q = m.players[e.on], foes = foeOf(p), going = on => (m.windows || []).some(w => w.side === p.side && (on === undefined || w.target === on) && w.t - 2 <= e.t && w.end >= e.t), dies = x => m.events.some(d => d.type === "death" && d.on === x.index && d.t >= e.t && d.t - e.t <= 8);
   const low = (x, hp) => Math.min(level(x, e.t), ...Object.entries(x.hp || {}).filter(([s]) => s > e.t && s <= e.t + 3).map(y => y[1])) <= hp;
-  if (going(e.on) || m.events.some(o => o.type === "off" && o.by === e.on && o.t <= e.t + 0.5 && o.end >= e.t && price(m, e.on, o.id) >= 30 && !HEALERS.has(q.spec)) || low(q, 50) || dies(q) || wide(m, p, e)) return true;
+  if (going(e.on) || !HEALERS.has(q.spec) && m.events.some(o => o.type === "off" && o.by === p.index && o.t <= e.t && o.end > e.t) || m.events.some(o => o.type === "off" && o.by === e.on && o.t <= e.t + 0.5 && o.end >= e.t && price(m, e.on, o.id) >= 30 && !HEALERS.has(q.spec)) || low(q, 50) || dies(q) || wide(m, p, e)) return true;
   if (HEALERS.has(q.spec)) { if (m.players.some(x => x.side === foes && x !== q && !fallen(m, x, e.t) && (low(x, 50) || dies(x))) || going() && m.events.some(x => x.type === "cc" && HARD.has(x.cat) && x !== e && x.on === e.on && x.t < e.t && x.end >= e.t - 2)) return true; }
   else if ((m.windows || []).some(w => w.side !== p.side && w.t - 1 <= e.t && w.end >= e.t) || lowest(m, p.side, e.t - 1, e.t + 1) <= 50) return true;
   return m.events.some(x => x.type === "cc" && HARD.has(x.cat) && x.on === e.on && m.players[x.by]?.side === p.side && !x.dr && x.t > e.t && x.t <= e.end + 0.5 && x.end - x.t >= 2);
@@ -838,7 +844,7 @@ function dropped(m, p) {
     const last = held.at(-1), at = last.end, on = last.on;
     if (at > w.end - 3 || w.killed !== null || m.events.some(e => e.type === "break" && e.on === on && Math.abs(e.t - at) <= 0.5) || m.events.some(e => e.type === "trinket" && e.by === on && Math.abs(e.t - at) <= 0.5) || m.events.some(e => e.type === "death" && e.t < at + 3) || free(m, p, at - 2, at + 1) < 2.5) return [];
     /* Not while fighting for your own life, nor from out of reach or behind a pillar. */
-    const reach = +p.reach?.[Math.floor(at)]; if (lowest(m, p.side, at, at) <= 40 || p.reach && !reach) return [];
+    const reach = +p.reach?.[Math.floor(at)]; if (lowest(m, p.side, at - 1, at) <= (HEALERS.has(p.spec) ? 60 : 40) || p.reach && !reach) return [];
     /* Nor once the burst has come to nothing, or while nothing works on the healer. */
     const target = m.players[w.target], away = q => (q.guards || []).some(([a, b, name]) => SHUT.has(name) && a <= at + 0.5 && b > at + 0.5) || m.events.some(e => e.type === "def" && IMMUNE.has(e.name) && (e.on ?? e.by) === q.index && e.t <= at + 0.5 && e.end > at + 0.5);
     if (level(target, at) >= 80 || away(target) || away(m.players[on]) || m.events.some(e => e.type === "cc" && HARD.has(e.cat) && e.on === on && m.players[e.by]?.side === p.side && e.t > at && e.t <= at + 2.6)) return [];
@@ -859,6 +865,8 @@ function openTimes(m, p) {
   const found = [], healer = m.players.find(q => q.side && q.side !== p.side && HEALERS.has(q.spec)); openings.set(key, found);
   if (!healer || !p.reach || !p.casts || !p.side) return found;
   const tools = new Map([...toolsOf(followers, m, p), ...toolsOf(stopsOf, m, p)]), on = m.events.filter(e => e.type === "cc" && e.on === healer.index && e.end), own = hardOn(m, p);
+  /* What was immune for the diminishing returns says that they weren't over, whatever the count says. */
+  const refused = m.players.flatMap(q => (q.missed || []).filter(x => x[3] === healer.index && x[4] === "IMMUNE" && (!x[5] || x[5][0] === "dr")).map(x => ({t: x[0], cat: ccKinds.get(x[2])})).concat((q.traps || []).filter(x => x[2] === "IMMUNE" && (!x[4] || x[4][0] === "dr")).map(x => ({t: x[0], cat: "incapacitate"}))));
   const until = Math.min(m.duration, ...m.events.filter(e => e.type === "death" && (e.on === p.index || e.on === healer.index)).map(e => e.t));
   const safe = t => (healer.guards || []).some(([a, b, name]) => SHUT.has(name) && a <= t + 0.5 && b > t), sure = t => (healer.guards || []).some(([a, b, name]) => name === "Blessing of Sanctuary" && a <= t + 0.5 && b > t);
   const shut = t => safe(t) || on.some(e => SOLID(e) && e.t <= t && e.end > t) || own.some(e => e.t <= t && e.end > t) || m.events.some(e => e.type === "def" && IMMUNE.has(e.name) && (e.on ?? e.by) === healer.index && e.t <= t && e.end > t) || (m.windows || []).some(w => w.side === p.side && w.target === healer.index && w.t <= t && w.end >= t)
@@ -876,7 +884,7 @@ function openTimes(m, p) {
     for (let t = 0; t < until; t++) {
       if (presses.some(x => x >= t && x < t + 1)) { close(t, true); continue; }
       if (dr.some(e => e.t >= t && e.t < t + 1)) close(t, false);
-      if (!quiet[t] || cat === "stun" && sure(t) || !(+p.reach[t] && +p.reach[t] * 10 <= Math.max(10, range)) || presses.some(x => x < t && t - x < wait) || dr.some(e => e.t <= t && t < e.end + 20) || bare(t) || HEALERS.has(p.spec) && lowest(m, p.side, t, t) < 70) continue;
+      if (!quiet[t] || cat === "stun" && sure(t) || !(+p.reach[t] && +p.reach[t] * 10 <= Math.max(10, range)) || presses.some(x => x < t && t - x < wait) || dr.some(e => e.t <= t && t < e.end + 20) || refused.some(e => e.cat === cat && Math.abs(e.t - t) < 12) || bare(t) || HEALERS.has(p.spec) && lowest(m, p.side, t, t) < 70) continue;
       if (n && t - last > 2) keep();
       if (!n) since = t; n++; total++; last = t;
     }

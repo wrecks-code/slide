@@ -120,6 +120,8 @@ rule("blind", "out of the healer's sight at a death", match({events: [death(50, 
   check("sat: a control that would have worked on their healer", sat.length === 1, sat);
   for (const name of ["Ultimate Penitence", "Psychic Shroud", "Nullifying Shroud", "Precognition", "Phase Shift", "Spirit of Redemption"]) { const {bad} = judge(match({...open, 3: {guards: [[30, 120, name]]}, events: [first]}))(); check(`sat: not while their healer had ${name}`, !bad.some(x => x.key === "sat"), bad); }
   const stun = {0: {casts: [[5, "Intimidation"]], reach: "1".repeat(120)}, events: [cc(5, 9, 0, 3, "Intimidation")]}, held = judge(match({...stun, 3: {guards: [[60, 120, "Blessing of Sanctuary"]]}}))().bad;
+  const again = [22, 32, 42, 52, 62, 72, 82, 92, 102, 112].map(t => [t, null, "IMMUNE", "Freezing Trap", ["dr"]]), traps = judge(match({0: {...open[0], traps: again}, events: [cc(5, 9, 0, 3, "Scatter Shot")]}))().bad;
+  check("sat: not while a trap on them was still immune", !traps.some(x => x.key === "sat"), traps);
   check("sat: a stun counts, but not into Blessing of Sanctuary", judge(match(stun))().bad.some(x => x.key === "sat") && !held.some(x => x.key === "sat"), held);
 }
 {
@@ -158,6 +160,10 @@ rule("dispel", "magic control left on a mate", trapped([]), trapped([{type: "dis
 const eaten = low => match({0: {hp: hp([[1, 100], [29, low]])}, 1: {pvp: [408557]}, events: [cc(30, 36, 2, 1, "Polymorph", {cast: 1.5, dists: [20, 20, 0, 20]})]});
 rule("ate", "a cast eaten with Fade up while a mate was hurt", eaten(50), eaten(90), 1);
 rule("help", "a mate left in a stun that Sanctuary ends", match({extra: [["Pala", "ally", PALADIN], ["Fourth", "enemy", 62]], 4: {casts: [[1, "Blessing of Sanctuary"]]}, events: [cc(80, 85, 2, 1, "Hammer of Justice")]}), match({extra: [["Pala", "ally", PALADIN], ["Fourth", "enemy", 62]], 4: {casts: [[50, "Blessing of Sanctuary"]]}, events: [cc(80, 85, 2, 1, "Hammer of Justice")]}), 4);
+{
+  const left = more => match({extra: [["Pala", "ally", PALADIN], ["Fourth", "enemy", 62]], 4: {casts: [[1, "Blessing of Sanctuary"]]}, events: [cc(80, 85, 2, 1, "Hammer of Justice"), ...more]});
+  rule("help", "not while they sat in something else as well", left([]), left([cc(81, 84, 3, 1, "Cyclone", {cat: "disorient"})]), 4);
+}
 rule("whiff", "a scream that reached nobody", match({1: {casts: [[30, "Psychic Scream"]]}}), match({1: {casts: [[30, "Psychic Scream"]]}, events: [cc(30, 36, 1, 2, "Psychic Scream")]}), 1);
 const long = [1, 2, 3, 4, 5, 6].map(i => cc(i * 9, i * 9 + 8, 1, 3, "Freezing Trap")), hit = (t, press) => match({duration: 200, events: [...long, cc(100, t, 1, 3, "Freezing Trap"), {type: "break", t, by: 0, on: 3, name: "Freezing Trap", id: ID["Freezing Trap"], hit: [ID["Barbed Shot"], "Barbed Shot"]}], 0: {casts: [[press, "Barbed Shot"]]}});
 rule("broke", "damage pressed into the own control", hit(103, 103), hit(103, 98));
@@ -182,6 +188,11 @@ const gift = low => match({1: {hp: hp([[1, 100], [28, low]])}, 0: {casts: [[30, 
 rule("early", "an external on yourself while a mate is dying", gift(25), gift(80));
 const into = up => match({windows: [{side: "ally", target: 2, t: 30, end: 42, low: 70}], events: [def(up, up + 8, 2, "Die by the Sword"), {type: "off", t: 30, end: 45, by: 0, name: "Bestial Wrath"}]});
 rule("wall", "a big cooldown into a running wall", into(28), into(31));
+{
+  const other = (name, more) => match({windows: [{side: "ally", target: 2, t: 30, end: 42, low: 70}], events: [def(28, 36, 2, name), {type: "off", t: 30, end: 45, by: 0, name: "Bestial Wrath"}], ...more});
+  rule("wall", "a small one is no reason to wait", other("Die by the Sword"), other("Barkskin"));
+  rule("wall", "not where somebody else was being hit", other("Die by the Sword"), other("Die by the Sword", {3: {hp: hp([[1, 100], [32, 50]])}}));
+}
 rule("into", "hits into an immunity that was there to see", match({events: [def(30, 38, 2, "Divine Shield")], 0: {casts: [[33, "Kill Command"], [34, "Barbed Shot"]], into: [[33, ID["Kill Command"], "Kill Command", 2, "IMMUNE"], [34, ID["Barbed Shot"], "Barbed Shot", 2, "IMMUNE"]]}}), match({events: [def(30, 38, 2, "Divine Shield")], 0: {casts: [[30.5, "Kill Command"], [31, "Barbed Shot"]], into: [[30.5, ID["Kill Command"], "Kill Command", 2, "IMMUNE"], [31, ID["Barbed Shot"], "Barbed Shot", 2, "IMMUNE"]]}}));
 {
   const row = (t, name) => [t, ID[name] || "1", name, 2, "IMMUNE"], bubble = (casts, rows) => match({events: [def(30, 38, 2, "Divine Shield")], 0: {casts, into: rows}});
