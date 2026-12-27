@@ -432,10 +432,18 @@ local function startTop()
     -- Plates of enemies far away stop below this line. The game measures it as a share of the screen.
     local function keepClear()
         local now = tonumber(C_CVar.GetCVar("nameplateTopInset") or "")
+        if select(2, IsInInstance()) == "arena" and not ns.wasTopInset then
+            -- Seen in recordings: some plates stand up here all the same. Kept for reading after the match, see SUITE.md.
+            ns.wasTopInset = C_CVar.GetCVar("nameplateTopInset") or "none"
+            SlideUIProfiles.topInset = {was = ns.wasTopInset}
+        end
         if InCombatLockdown() or not now or now < 0 or now >= 1 then
             return
         elseif select(2, IsInInstance()) == "arena" then
             ns.setCVar("match", "nameplateTopInset", CLEAR)
+            if SlideUIProfiles.topInset then
+                SlideUIProfiles.topInset.now = C_CVar.GetCVar("nameplateTopInset")
+            end
         else
             ns.restoreCVars("match", "nameplateTopInset")
         end
