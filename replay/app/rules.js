@@ -549,6 +549,8 @@ const STOPS = {"Intimidation": 40, "Scatter Shot": 20, "Hammer of Justice": 10, 
 /* Nothing stops the cast of someone with Precognition. It has to leave half a second of the cast open to react to. */
 const shielded = (m, e) => (m.players[e.by].guards || []).some(([a, b, name]) => name === "Precognition" && a <= e.t && Math.max(0, a - e.t + e.cast) + Math.max(0, e.t - b) < SEEN);
 /* No kick stops these. Spiritwalker's Grace holds for 5 seconds with its talent, Obsidian Scales only with a PvP talent. */
+/* Damage and heals that were kicked in the logs these rules were tested with. Some look like casts and can't be, such as Collapsing Star. */
+const KICKED = new Set(["Benediction", "Chaos Bolt", "Flash Heal", "Glacial Spike", "Greater Pyroblast", "Haunt", "Healing Surge", "Healing Wave", "Holy Light", "Infernal Bolt", "Lava Burst", "Lightning Bolt", "Mindgames", "Prismatic Bolt", "Pyroblast", "Regrowth", "Scorch", "Shadow Mend", "Smite", "Tempest", "Void Blast"]);
 const steadfast = (m, e) => m.events.some(x => { const on = x.on ?? x.by, until = x.name === "Spiritwalker's Grace" ? x.t + 5 : x.end;
   return x.type === "def" && on === e.by && (["Unending Resolve", "Divine Shield", "Spiritwalker's Grace"].includes(x.name) || x.name === "Obsidian Scales" && (m.players[on].pvp || []).map(String).includes("378444")) && x.t <= e.t && Math.max(0, x.t - e.t + e.cast) + Math.max(0, e.t - until) < SEEN; });
 /* Nobody kicks out of one of these. */
@@ -592,7 +594,7 @@ function stops(m, p, e) {
   }).map(([name]) => name);
 }
 /* What a mistake costs. Slips happen as often in wins as in losses, so they count little and get one line. */
-const LIGHT = new Set(["dr", "miss", "overlap", "held", "immune", "into"]), HEAVY = new Set(["ready", "blind", "outside", "sat", "late", "burst"]);
+const LIGHT = new Set(["dr", "miss", "overlap", "held", "immune", "into"]), HEAVY = new Set(["ready", "blind", "outside", "sat", "late", "burst", "through"]);
 const weigh = key => LIGHT.has(key) ? 0.3 : HEAVY.has(key) ? 2 : 1;
 const LESSONS = [
   {key: "ready", name: "Died with something up", short: x => `Died with ${x.text}`, of: "deaths",
@@ -656,6 +658,16 @@ const LESSONS = [
         return e.t < died && p.reach && [Math.floor(from), Math.floor(e.t)].every(t => +p.reach[t] > 0 && +p.reach[t] * 10 <= Math.max(10, far)) && !kicks.some(k => k.t <= e.t + 0.2 && from - k.t < wait) && !locked({...e, cast: 1.2}) && free(m, p, from - 0.3, e.t) >= 1.45 && !(q.guards || []).some(guard) && !m.events.some(x => x.type === "def" && IMMUNE.has(x.name) && (x.on ?? x.by) === e.by && x.t <= e.t && x.end >= from); });
       const open = casts.filter(e => !busy(e) && !e.hidden?.includes(p.index)).map(e => ({e, had: [...kick(e), ...stops(m, p, e)]})).filter(x => x.had.length);
       return [open.length + stopped.length + big.length, big.map(e => ({t: e.t - 1.2, id: e.id, text: `Let Ultimate Penitence go off with ${kickNames.get(id) || "a kick"} up`})).concat(open.map(({e, had}) => ({t: e.t - e.cast, text: `Let ${e.name} go off on ${possessive(m, m.players[e.on])} with ${listed(had.slice(0, 2))} up`, id: e.id})))]; }},
+  /* Only casts that decided something: the hit somebody died to, or the heal that pulled their target up from the edge. */
+  {key: "through", name: "Big cast not kicked", short: x => x.text, of: "casts that decided something",
+    find: (m, p) => { const id = kickOf.get(p.guid + p.spec), range = SPEC_RANGE[p.spec + "/" + id] || KICK_RANGE[id]; if (!id) return [0, []];
+      const wait = comes(p, id)[1], kicks = m.events.filter(e => (e.type === "kick" || e.type === "miss") && e.by === p.index), died = m.events.find(d => d.type === "death" && d.on === p.index)?.t ?? Infinity, fell = (on, a, b) => m.events.some(d => d.type === "death" && d.on === on && d.t >= a && d.t <= b);
+      const all = (m.decisive || []).filter(e => m.players[e.by].side === foeOf(p) && e.t < died && KICKED.has(e.name) && e.share >= 15 && (e.died !== undefined || !fell(e.on, e.t, e.t + 5)));
+      return [all.length, all.filter(e => { const from = e.t - e.cast;
+        /* A healer has something better to do while somebody could die. */
+        return !(HEALERS.has(p.spec) && lowest(m, p.side, from, e.t) <= 35) && (e.dists[p.index] ?? 99) <= range && Array.from({length: Math.floor(e.t) - Math.floor(from) + 1}, (_, i) => +p.reach?.[Math.floor(from) + i] > 0).some(Boolean) && !e.hidden?.includes(p.index) && !shielded(m, e) && !steadfast(m, e) && !kicks.some(k => k.t <= e.t + 0.2 && from - k.t < wait) && free(m, p, from + SEEN, e.t) >= Math.min(0.5, e.cast - SEEN - 0.1)
+          && !(MAGICAL.has(String(id)) && m.events.some(k => k.type === "kick" && k.on === p.index && k.t < e.t && k.t + 3 > from + SEEN)) && !m.events.some(x => x.type === "def" && (IMMUNE.has(x.name) || x.name === "Spirit of Redemption") && (x.on ?? x.by) === e.by && x.t <= e.t && x.end >= from); })
+        .map(e => ({t: e.t - e.cast, id: e.id, on: e.on, text: e.died !== undefined ? `Let ${e.name} go off with ${kickNames.get(id) || "a kick"} up, ${possessive(m, m.players[e.on])} died right after` : `Let ${e.name} go off on ${possessive(m, m.players[e.on])} at ${e.low}% with ${kickNames.get(id) || "a kick"} up`}))]; }},
   /* Here line of sight is no excuse: getting there is part of the job. Only what lasts three seconds is over by then, and healers leave
      that alone unless something is at stake. */
   {key: "dispel", name: "CC not dispelled", short: x => x.text, of: "dispellable CC on mates",
@@ -753,7 +765,7 @@ const LESSONS = [
   {key: "trap", name: "Trap missed", short: x => x.text, of: "traps",
     find: (m, p) => { const all = p.traps || [], healer = m.players.find(q => q.side && q.side !== p.side && HEALERS.has(q.spec)), walked = (t, after) => { if (after <= 4) return []; const e = m.events.find(e => walkedIn(p, e) && Math.abs(t + after - e.t) < 0.3); return e ? [{t, id: "3355", text: `Missed Freezing Trap, ${possessive(m, m.players[e.on])} walked in ${Math.round(after)} s later`}] : []; };
       const held = t => m.events.filter(e => e.type === "cc" && HARD.has(e.cat) && e.name !== "Freezing Trap" && m.players[e.on]?.side !== p.side && m.players[e.by]?.side === p.side && (!healer || e.on === healer.index) && e.t <= t && e.end >= t).sort((a, b) => b.end - a.end)[0];
-      const short = t => { const e = held(t), left = e && e.end - t; return !e || left >= 0.7 ? "" : left < 0.15 ? `, ${e.name} just ended` : `, ${e.name} had only ${secs(left)} left`; };
+      const short = t => { const e = held(t), left = e && e.end - t; return !e || left >= 0.7 ? "" : left < 0.15 ? ` just as ${e.name} ended` : ` with only ${secs(left)} left on ${e.name}`; };
       return [all.length, all.flatMap(([t, after]) => after === null ? [] : after <= 1.5 ? strayed(m, p, t + after).map(e => ({t, id: "3355", text: `Freezing Trap caught ${possessive(m, m.players[e.on])}, the one you were hitting`})) : walked(t, after)).concat(all.filter(x => x[1] === null && !sudden(m, x)).map(([t, , why, name, reason]) => ({t, id: "3355", text: why === null ? `Missed Freezing Trap${setUp(m, p, t, healer?.name) ? short(t) : ", no CC first"}` : why === "IMMUNE" ? name === "Grounding Totem" ? "Freezing Trap got grounded" : `Freezing Trap on ${name}, ${m.players.some(q => q.name === name) ? immune(m, p, reason) : "not a player"}` : `Missed Freezing Trap on ${name}${setUp(m, p, t, name) ? "" : ", no CC first"}`})))]; }},
   {key: "alone", name: "Power Infusion wasted", short: x => x.text, of: "Power Infusions",
     find: (m, p) => { const own = usedBy(m, p, "off").filter(e => e.name === "Power Infusion" && e.on !== undefined && e.on !== p.index && m.players[e.on].side === p.side);

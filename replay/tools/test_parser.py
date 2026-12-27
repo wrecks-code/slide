@@ -312,9 +312,40 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=os.name == "nt") as folde
         procs.append((match.proc_lasts("Me", "48108"), match.procs("Me", 99)[0][3]))
     same("procs that last longer by a talent", procs, [(15, [26]), (20, []), (30, []), (30, [])])
 
+    # Casts that decided something: what somebody died to, and the heal that saved somebody.
+    match = app.Match("1505")
+    match.gates, match.teams, match.order = 0, {"a": "0", "b": "1", "c": "1"}, ["a", "b", "c"]
+    match.players, match.most = {g: {} for g in "abc"}, {g: 1000 for g in "abc"}
+    match.hard = [(10, 2.04, "a", "1", "Bolt", [0, 9, 9]), (20, 1.5, "c", "2", "Heal", [9, 9, 0]), (30, 1.5, "a", "1", "Bolt", [0, 9, 9])]
+    match.hits = {"b": [(10.4, "a", ("Bolt", "1"), 250, 40, 0), (30.2, "a", ("Bolt", "1"), 300, 60, 0)]}
+    match.heals = {"b": [(20, 200, "c", "Heal", 42), (25, 200, "c", "Heal", 90)]}
+    match.events = [{"t": 11.5, "type": "death", "on": 1}]
+    cast = lambda t, name, spell, by, lasts, dists, **more: {"t": t, "type": "cast", "name": name, "id": spell, "by": by, "cast": lasts, "dists": dists, "on": 1, **more}
+    same("casts that decided something", match.decisive(), [cast(10, "Bolt", "1", 0, 2.0, [0, 9, 9], share=25, died=1.5), cast(20, "Heal", "2", 2, 1.5, [9, 9, 0], share=20, low=22)])
+
     # The hint at a newer version.
     def hint(mine, newest):
         app.Release.mine, app.Release.newest = mine, newest
         return app.Release.newer()
     same("a newer version", [hint("0.7.1", "0.7.2"), hint("0.9.0", "0.10.0"), hint("0.7.1", "0.7.1"), hint("0.8.0", "0.7.1"), hint("", "0.7.1"), hint("0.7.1", None)], ["0.7.2", "0.10.0", None, None, None, None])
+
+    # A page of the best players, as the site has it since 27 December 2026.
+    user = lambda *names: "".join(f'<li><a class="rare" href="/character/eu/there/{n}/pvp"><span>1</span></a></li>' for n in names)
+    cell = lambda count, name, *others: f"""<li class="vi-poppable"><div class="vi-box talent-cell"> <img alt="{name}" src="x.jpg">
+        {'<div class="talent-cell-select-left">&lt;</div> <div class="talent-cell-select-right">&gt;</div>' if others else ""} {f"<p>{count}</p>" if count else ""}</div>
+        <div><h4><img alt=""> {name}</h4>{user("a")}{"".join(f"<h4>{other}</h4>{user(*who)}" for other, who in others)}</div></li>"""
+    card = lambda name, count, more="": f"""<li><div class="text-ellipsis normal-text">{name}</div><ul><li><svg></svg> {count} </li>{more}</ul><h4>{name}</h4><dl>{user("a", "b")}</dl></li>"""
+    page = f"""<h2>Index</h2><ul><li>Talents</li></ul><h1>Hunter</h1><a>40 Beast Mastery Hunters</a> <div>From 2400 to 3100</div><a> <img> 30 Pack Leaders </a><a> 10 Dark Rangers </a>
+        <h2>Stats</h2><h3>Secondary Stats</h3><dl><dd>+6%</dd> <dd class="comment">+191</dd> <dt class="comment">Haste</dt></dl>
+        <h2>Talents</h2><h3> <img> Hunter</h3>{cell(40, "Posthaste")}{cell(25, "Hunter&#39;s Trap", ("Other Trap", "abcde"))}{cell(38, "Bow", ("Gun", "ab"))}<h3>Mastery</h3>{"".join(cell(40 - i, f"Talent {i}") for i in range(20))}{cell(0, "Nobody&#39;s")}
+        <h3>Pack Leader</h3>{cell(28, "Howl", ("Roar", "ab"))}<h3><svg></svg> PvP </h3>{cell(9, "Scatter Shot")}
+        <h2>Gear</h2><h3>Head</h3>{card("Viper&#39;s Fangs", 32, "<li>Set</li>")}{card("Plain Helm", 8)}<h3>Neck</h3>{card("Amulet", 40)}
+        <h2>Embellishments</h2><li><div class="text-ellipsis normal-text">Lining</div><ul><li><svg></svg> 51 </li></ul><h3>Lining</h3></li>
+        <h2>Enchantments</h2><h3>Head</h3>{card("Enchant Helm", 30)}<h2>Gems</h2><h3>Prismatic</h3>{card("Ruby", 120)}<h2>Races</h2><h3>Orc</h3>"""
+    best = app.read_best(page, ["Hunter", "Mastery"], {"Pack Leader", "Dark Ranger"}, lambda name: {"Viper's Fangs": 7}.get(name, 0))
+    same("best players: rating, trees and stats", [best[key] for key in ("rating", "players", "trees", "stats")], [[2400, 3100], 40, {"Pack Leader": 30, "Dark Ranger": 10}, {"Haste": 191}])
+    same("best players: talents, both halves of a choice", [best["class"], best["hero"], best["pvp"], best["spec"]["Nobody's"]],
+         [{"Posthaste": 40, "Hunter's Trap": 25, "Other Trap": 15, "Bow": 38, "Gun": 2}, {"Howl": 28, "Roar": 2}, {"Scatter Shot": 9}, 0])
+    same("best players: gear, enchants and gems", [best[key] for key in ("gear", "enchants", "gems", "embellishments")],
+         [{"Head": [(7, "Viper's Fangs", 32), (0, "Plain Helm", 8)], "Neck": [(0, "Amulet", 40)]}, {"Head": [(0, "Enchant Helm", 30)]}, {"Prismatic": [(0, "Ruby", 120)]}, {"Lining": 51}])
 sys.exit(failed)
