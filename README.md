@@ -4,7 +4,7 @@
 
 **Three things for World of Warcraft players, made for arenas first.**
 
-[Website](https://wrecks-code.github.io/slide/) · [Downloads](https://github.com/wrecks-code/slide/releases/latest) · [Report a mistake](https://github.com/wrecks-code/slide/issues)
+[Website](https://wrecks-code.github.io/slide/) · [Downloads](https://github.com/wrecks-code/slide/releases/latest) · [Mistakes and wishes](https://github.com/wrecks-code/slide/issues)
 
 </div>
 

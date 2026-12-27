@@ -1,6 +1,6 @@
 ## Interface: 120107, 16001
 ## Title: Slide UI
-## Notes: The whole interface in one quiet, flat look: nameplates, frames, bars, bags, map and arena helpers. /slide
+## Notes: The whole interface in one clean, flat look: nameplates, frames, bars, bags, map and arena helpers. /slide
 ## DefaultState: enabled
 ## Version: 0.7.0
 ## IconTexture: Interface\AddOns\SlideUI\icon

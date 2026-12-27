@@ -6,7 +6,7 @@
 
 Retail 12.1.7 · WoW Forever 1.60.1 · free · [GPL-3.0](SlideUI/LICENSE)
 
-[Website](https://wrecks-code.github.io/slide/) · [Install](#install) · [Use](#use) · [WoW Forever](#wow-forever) · [Report a mistake](#report-a-mistake)
+[Website](https://wrecks-code.github.io/slide/) · [Install](#install) · [Use](#use) · [WoW Forever](#wow-forever) · [Mistakes and wishes](#mistakes-and-wishes)
 
 ![A Solo Shuffle round: your team on the left, the enemies on the right, their nameplates above, your action bars below](docs/arena.webp)
 
@@ -113,9 +113,9 @@ Profiles can be kept per character or per specialization and shared as text, und
 - The calls follow the arena guides on skill-capped.com and what top players pick on murlok.io, patch 12.1. Hunter is the class it is played with; the others are checked outside the game only.
 - The battleground part has not been seen in a real match yet.
 
-## Report a mistake
+## Mistakes and wishes
 
-[Here](https://github.com/wrecks-code/slide/issues), in English or German. It helps most with the version (at the bottom left of `/slide`), what you did, and the text from `/slide errors`. A picture says a lot too; please cover the names of other players.
+[Here](https://github.com/wrecks-code/slide/issues), in English or German. You miss something or have an idea? That is just as welcome. For a mistake it helps most to have the version (at the bottom left of `/slide`), what you did, and the text from `/slide errors`. A picture says a lot too; please cover the names of other players.
 
 ## Working on it
 

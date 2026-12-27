@@ -13,7 +13,7 @@ What to paste there. The rules it follows: <https://support.curseforge.com/en/su
 
 ## Summary
 
-Your whole interface in one addon, set up with one click: frames, nameplates, action bars, bags and map. Made for arenas, and works in the open world and WoW Forever too.
+One clean interface in one addon, set up with one click: frames, nameplates, action bars, bags and map. Made for arenas, and works in the open world and WoW Forever too.
 
 ## Description
 
@@ -52,9 +52,10 @@ The addons it replaces are only switched off, their settings stay as they are. `
 ### Good to know
 
 - It is a beta for Retail, played in many arenas, and an alpha for WoW Forever, where it has hardly been played yet. Please report mistakes, with the text from `/slide errors`.
+- Ideas and wishes are welcome too, on GitHub.
 - It uses only what the game allows addons to read in arenas.
 - The names of players in the pictures are made up.
 
 ---
 
-[Website](https://wrecks-code.github.io/slide/) · [Source](https://github.com/wrecks-code/slide/tree/main/ui) · [Report a mistake](https://github.com/wrecks-code/slide/issues)
+[Website](https://wrecks-code.github.io/slide/) · [Source](https://github.com/wrecks-code/slide/tree/main/ui) · [Mistakes and wishes](https://github.com/wrecks-code/slide/issues)
