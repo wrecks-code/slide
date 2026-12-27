@@ -209,7 +209,7 @@ rule("trap", "a trap that caught nobody", match({0: {traps: [[30, null, null, nu
   const {bad} = judge(match({0: {traps: [[30, 8, null, null, null]]}, events: [cc(38, 44, 0, 3, "Freezing Trap")]}))();
   check("trap: somebody walking into it later is a miss", bad.some(x => x.key === "trap" && /walked in 8 s later/.test(x.text)), bad);
   const short = judge(match({0: {traps: [[30, null, null, null, null]]}, events: [cc(26, 30.5, 0, 3, "Intimidation")]}))().bad;
-  check("trap: says when the stun was too short", short.some(x => /Intimidation had only 0.5 s left/.test(x.text)), short);
+  check("trap: says when the stun was too short", short.some(x => /with only 0.5 s left on Intimidation/.test(x.text)), short);
 }
 {
   const stray = by => match({windows: [{side: "ally", target: 2, t: 28, end: 40, low: 60}], 0: {casts: [[30, "Freezing Trap"], [31.6, "Kill Command"]], traps: [[30, 0.8, null, null, null]]}, events: [cc(30.8, 32, 0, 2, "Freezing Trap"), {type: "break", t: 32, by, on: 2, name: "Freezing Trap", id: ID["Freezing Trap"], hit: [ID["Kill Command"], "Kill Command"]}, ...[1, 2, 3, 4, 5].map(i => cc(50 + i * 9, 58 + i * 9, 0, 3, "Freezing Trap"))]});
