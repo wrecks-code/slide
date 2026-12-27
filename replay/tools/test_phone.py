@@ -110,7 +110,7 @@ check("the phone is there", soon(names, ["One"]), ["One"])
 check("and gets a first message", soon(lambda: [(name, news["kind"]) for name, news, _ in sent], [("One", "paired")]), [("One", "paired")])
 check("the code is used up", ask("phones")["code"], None)
 check("nobody waits there any more", soon(lambda: list(box.readers), []), [])
-check("the same message again: nobody takes it", on_phone(f"return leave({box.host!r}, {here['place']!r}, {here['text']!r}, 500)"), "waiting")
+check("the same message again: nobody takes it", on_phone(f"return leave({box.host!r}, {here['place']!r}, {here['text']!r}, 2000)"), "waiting")
 seen = json.dumps([(path, headers, text.decode()) for path, headers, text in box.seen])
 clear = [new["code"], "One", "push.test", app.b64(secret), app.b64(app.point(own)), app.phones()[0]["key"], *(app.b64(text.encode()) for text in ("push.test", "https", "subscription"))]
 check("the mailbox sees nothing of it", [x for x in clear if x in seen], [])
@@ -120,7 +120,7 @@ check("sealed another way every time", seal(new["code"], message("One"))["text"]
 new = ask("pair", {})
 wrong = "A" * 10
 other = seal(wrong, message("Wrong"))
-check("wrong code: nobody waits there", on_phone(f"return leave({box.host!r}, {other['place']!r}, {other['text']!r}, 500)"), "waiting")
+check("wrong code: nobody waits there", on_phone(f"return leave({box.host!r}, {other['place']!r}, {other['text']!r}, 2000)"), "waiting")
 check("wrong code: the text doesn't fit", ask("pair/text", {"text": other["text"]}), 409)
 soon(lambda: bool(box.readers))
 check("closed", ask("pair/stop", {}), {})
