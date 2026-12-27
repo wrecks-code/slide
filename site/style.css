@@ -49,6 +49,12 @@ html:not(.script) .only-script { display: none; }
 .bar__home .lane { fill: var(--blue); }
 .moving .bar__home:hover .lane { animation: pulled 700ms var(--brush); }
 @keyframes pulled { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+/* The triangle is whole until the slide is painted over it. Both are cut at the same height, so both count from the drawing's edges. */
+.bar__home .under { visibility: hidden; }
+.moving .bar__home:hover .under { animation: covered 700ms var(--brush); }
+.moving .bar__home:hover .under + .lane { animation-name: painted; }
+@keyframes covered { from { visibility: visible; clip-path: inset(0) view-box; } to { visibility: visible; clip-path: inset(100% 0 0 0) view-box; } }
+@keyframes painted { from { clip-path: inset(0 0 100% 0) view-box; } to { clip-path: inset(0) view-box; } }
 .bar nav { display: flex; gap: inherit; margin-right: auto; }
 .bar nav a, .bar__github { position: relative; }
 .bar__theme { display: grid; place-items: center; width: 44px; height: 44px; margin-inline: -8px -12px; padding: 0; border: 0; background: none; color: var(--soft); cursor: pointer; }

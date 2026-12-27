@@ -150,7 +150,10 @@ def name(file):
     drawn = (ROOT / f"../brand/{file}.svg").read_text()
     box = re.search(r'viewBox="([^"]+)"', drawn)[1]
     paths = re.findall(r'<path d="([^"]+)" fill="(#[^"]+)"', drawn)
-    return f'<svg viewBox="{box}" aria-hidden="true">' + "".join(f'<path{" class=\'lane\'" if fill == "#2f6bff" else ""} d="{line}"/>' for line, fill in paths) + "</svg>"
+    under = re.search(r'<path d="([^"]+)"', (ROOT / "../brand/sign-under.svg").read_text())[1]
+    parts = [f'<path{" class=\'lane\'" if fill == "#2f6bff" else ""} d="{line}"/>' for line, fill in paths]
+    parts.insert(1, f'<path class="under" d="{under}"/>') # the triangle, the slide on it
+    return f'<svg viewBox="{box}" aria-hidden="true">' + "".join(parts) + "</svg>"
 
 
 def write(page, to, scenes, up=""):

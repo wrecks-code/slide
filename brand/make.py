@@ -124,6 +124,7 @@ def slide(t):
 
 SLIDE = stroke(slide, 13.2, 12)
 TRIANGLE = Polygon([(32, 1.5), (65.2, 59), (-1.2, 59)]).buffer(-3.2).buffer(3.2, quad_segs=24)
+WHOLE = TRIANGLE
 TRIANGLE = soft(TRIANGLE.difference(lane(slide, 13.2, 1.08).buffer(1.8, quad_segs=16)), .45)
 T, S = path(TRIANGLE), path(SLIDE)
 
@@ -158,6 +159,7 @@ def washes(shape):
 BOX = (0, 0, 64, 64)
 MIDDLE = ' transform="translate(32 32) scale({0}) translate(-32 -33)"'
 save("sign.svg", BOX, sign())
+save("sign-under.svg", BOX, f'<path d="{path(WHOLE.difference(TRIANGLE.buffer(-1)))}" fill="{WHITE}"/>')
 save("sign-on-light.svg", BOX, sign(INK))
 save("sign-white.svg", BOX, sign(WHITE, WHITE))
 save("sign-black.svg", BOX, sign(INK, INK))

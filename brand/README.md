@@ -45,6 +45,7 @@ A white triangle, and in front of it a blue slide painted with one pull of the b
 |---|---|
 | `sign.svg` | On dark, the usual one |
 | `sign-on-light.svg` | On light |
+| `sign-under.svg` | What the slide covers of the triangle. Only for a moving sign: the triangle is whole until the slide is painted over it |
 | `sign-white.svg`, `sign-black.svg` | Where only one colour is possible |
 | `icon.svg` | Icon in the tray, dock, start menu, on the desktop and in a browser tab: the sign alone, nothing behind it. A thin dark rim keeps it visible on light |
 | `app.svg`, `app-full.svg` | Icon on phones, which want a back: with corners and without (for systems that cut it themselves) |
