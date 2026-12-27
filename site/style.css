@@ -19,7 +19,7 @@
   --brush: cubic-bezier(0.45, 0.05, 0.25, 1);
   --bar: 60px;
   --side: clamp(16px, 3.4vw, 64px);
-  --room: clamp(72px, 9vw, 152px);
+  --room: clamp(56px, 6vw, 104px);
 }
 
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
@@ -31,7 +31,7 @@ body { color: var(--ink); font: 500 18px/1.55 Manrope, system-ui, sans-serif; }
 h1, h2, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 ul { list-style: none; }
 img { display: block; max-width: 100%; height: auto; }
-h1, .replay h2, .companion h2 { font-family: var(--big); font-weight: 800; letter-spacing: -0.02em; line-height: 1.06; }
+h1, .get h2, .start h2, .replay h2, .companion h2 { font-family: var(--big); font-weight: 800; letter-spacing: -0.02em; line-height: 1.06; }
 h2 { font-size: clamp(28px, 2.7vw, 42px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.12; text-wrap: balance; }
 p { text-wrap: pretty; }
 a { color: inherit; text-decoration: underline 1.5px var(--mark); text-underline-offset: 0.24em; }
@@ -44,8 +44,7 @@ html:not(.script) .only-script { display: none; }
 
 .bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: clamp(14px, 2.4vw, 36px); height: var(--bar); padding-inline: var(--side); background: var(--paper); }
 .bar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 17px; font-weight: 600; text-decoration: none; white-space: nowrap; }
-.bar .bar__home { gap: 8px; margin-left: -6px; font: 800 22px/1 var(--big); letter-spacing: -0.02em; }
-.bar__home svg { width: 38px; height: 38px; fill: currentColor; }
+.bar__home svg { display: block; width: auto; height: 38px; fill: currentColor; }
 .bar__home .lane { fill: var(--blue); }
 .moving .bar__home:hover .lane { animation: pulled 700ms var(--brush); }
 @keyframes pulled { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
@@ -72,6 +71,14 @@ html[data-theme="light"] .bar__theme svg { rotate: 180deg; }
 .button { display: inline-block; margin-top: 24px; padding: 14px 26px 15px; border-radius: var(--round); background: var(--blue); box-shadow: inset 0 1px 0 #ffffff33, 0 10px 30px -10px #2f6bffb3; color: #fff; font-size: 19px; font-weight: 700; line-height: 1.3; text-decoration: none; transition: box-shadow 220ms, transform 220ms var(--ease); }
 .button:hover { box-shadow: inset 0 1px 0 #ffffff4d, 0 14px 44px -8px #2f6bffe6; transform: translateY(-1px); }
 .button:active { transform: translateY(1px); }
+/* Where it is to be had. As long as CurseForge hasn't let it in, only GitHub shows, see pages.sh. */
+html[data-curseforge="soon"] .when-out, html[data-curseforge="out"] .when-soon { display: none; }
+.ways { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.ways .button { display: inline-flex; align-items: center; gap: 13px; margin: 0; padding: 10px 22px 11px 18px; font-size: 20px; line-height: 1.1; }
+.ways small { display: block; margin-bottom: 2px; font-size: 13px; font-weight: 600; }
+.logo { flex: none; width: 30px; height: 30px; fill: currentColor; }
+html[data-curseforge="out"] .when-out + .button { background: light-dark(#0e0f1312, #ffffff14); box-shadow: inset 0 0 0 1.5px light-dark(#0e0f1340, #ffffff3d); color: var(--ink); }
+html[data-curseforge="out"] .when-out + .button:hover { background: light-dark(#0e0f131f, #ffffff24); box-shadow: inset 0 0 0 1.5px light-dark(#0e0f1380, #ffffff7a); }
 .show__foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px 36px; padding: 12px var(--side); color: var(--soft); font-size: 16px; }
 .scenes { display: flex; gap: 22px; }
 .scenes button { min-height: 44px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--soft); font: inherit; font-weight: 600; cursor: pointer; }
@@ -161,8 +168,10 @@ html[data-theme="light"] .bar__theme svg { rotate: 180deg; }
 /* The one painted thing on the page: the window of the first login lies on a pull of the brush. */
 .get { overflow-x: clip; padding-top: var(--room); }
 .get .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(32px, 6vw, 96px); align-items: center; }
-.get ol { display: grid; gap: 16px; margin-top: 26px; padding-left: 1.3em; }
-.get li::marker { font-weight: 800; }
+.steps { display: grid; gap: 22px; margin-top: 26px; list-style: none; counter-reset: step; }
+.steps li { position: relative; padding-left: 58px; counter-increment: step; }
+.steps li::before { content: counter(step); position: absolute; top: -0.12em; left: 0; color: var(--mark); font: 800 38px/1 var(--big); }
+.steps b { display: block; }
 .get li, .get__text > p { max-width: 50ch; }
 .get__text > p { margin-top: 26px; color: var(--soft); }
 .get__picture { position: relative; padding: clamp(40px, 5vw, 84px) 0 clamp(72px, 9vw, 150px); }
@@ -176,9 +185,7 @@ html[data-theme="light"] .bar__theme svg { rotate: 180deg; }
 #kill-window { position: absolute; }
 
 .start { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px clamp(32px, 6vw, 96px); padding-top: var(--room); }
-.start ol, .start ul { display: grid; gap: 16px; margin-top: 22px; }
-.start ol { padding-left: 1.3em; }
-.start li::marker { font-weight: 800; }
+.start ul { display: grid; gap: 16px; margin-top: 26px; }
 .start li, .start p { max-width: 50ch; }
 .start p { margin-top: 22px; color: var(--soft); }
 
@@ -186,12 +193,18 @@ html[data-theme="light"] .bar__theme svg { rotate: 180deg; }
 .companion__phone { width: min(100%, 290px); aspect-ratio: 623 / 860; margin-inline: auto; object-fit: cover; object-position: top; }
 .companion p { max-width: 46ch; margin-top: 16px; }
 
-footer { padding-block: 24px 44px; border-top: 1px solid var(--line); color: var(--soft); font-size: 15px; }
+.foot { display: flex; flex-wrap: wrap; gap: 10px 30px; margin-bottom: 18px; }
+.foot a { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-size: 16px; font-weight: 600; text-decoration: none; }
+.foot a:hover { text-decoration: underline 1.5px var(--mark); }
+.foot .logo { width: 20px; height: 20px; }
+footer { padding-block: 32px 44px; border-top: 1px solid var(--line); color: var(--soft); font-size: 15px; }
 
 @media (max-width: 760px) {
   body { font-size: 17px; }
-  .bar .bar__home { gap: 0; font-size: 0; }
-  .bar nav a:first-child { display: none; }
+  .bar { gap: 16px; }
+  .bar__home svg { height: 32px; }
+  .bar nav a:first-child, .bar .bar__github { display: none; }
+  .bar nav { margin-left: auto; margin-right: 0; }
   .get .wrap, .start, .replay { grid-template-columns: minmax(0, 1fr); }
   .replay { padding-inline: var(--side); }
   .replay picture { width: min(100%, 420px); }

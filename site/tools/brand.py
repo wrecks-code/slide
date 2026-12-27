@@ -80,7 +80,7 @@ with TemporaryDirectory() as folder:
 
     subprocess.run(["rsvg-convert", "-w", "180", BRAND / "app-full.svg", "-o", ROOT / "img/touch.png"], check=True)
 
-for name in ("app", "sign", "stroke"):
+for name in ("icon", "stroke"):
     shutil.copy(BRAND / f"{name}.svg", ROOT / "img")
 shutil.copy(BRAND / "archivo-expanded.woff2", ROOT / "fonts")
 shutil.copy(BRAND / "archivo-OFL.txt", ROOT / "fonts")

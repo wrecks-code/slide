@@ -38,9 +38,9 @@ def save(name, wide, high, *parts):
 
 if __name__ == "__main__":
     save("icon", 64, 64, ("app", 0, 0, 64, 64))
-    # The name is 247 by 68, so its picture has room at the right: ns.brandName in Theme.lua cuts it off.
-    save("name", 512, 128, ("name-ui", 0, 0, 465, 128))
-    save("name_small", 256, 64, ("name-ui", 0, 0, 232, 64))
+    # The name is 243 by 68, so its picture has room at the right: ns.brandName in Theme.lua cuts it off.
+    save("name", 512, 128, ("name-ui", 0, 0, 457, 128))
+    save("name_small", 256, 64, ("name-ui", 0, 0, 228, 64))
     # White, the game paints it.
     save("stroke", 512, 64, ("stroke", 0, 0, 512, 64))
     stroke = Image.open(root / "SlideUI" / "stroke.tga")

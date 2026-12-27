@@ -54,7 +54,7 @@ fire("PLAYER_LOGIN") fire("PLAYER_ENTERING_WORLD") tick(6)
 is("nothing without the layout", profile.arrowskin, "fancy")
 look = true tick(6)
 local ours = ZGV.db.all["Slide UI"] or {}
-is("a profile of its own", ZGV.db:GetCurrentProfile(), "Slide UI") is("yours as it was", profile.arrowskin .. profile.frame_anchor[4], "fancy5")
+is("a profile of its own", ZGV.db:GetCurrentProfile(), "Slide UI") is("yours as it was", profile.arrowskin .. profile.frame_anchor[4], "fancy5") is("no flights by itself", ours.autotaxi, nil)
 is("the arrow", ours.arrowskin, "Starlight") is("the guide", ours.frame_anchor[4], -315) is("drawn", drawn, 1)
 is("see-through at once", ZGV.seen, "stealth-glass") is("it doesn't sell", ours.autosell, false)
 is("BigWigs only in Forever", BigWigsLoader.db:GetCurrentProfile(), W.forever and "Slide UI" or "Default")
@@ -159,6 +159,72 @@ gossip:Hide() is("closed", keys.shown, false)
 quest:Show() detail.shown = true is("accept", key("SPACE"), "accept") detail.shown = false
 QuestFrameCompleteButton.parent.shown = true is("go on", key("1"), "go on") QuestFrameCompleteButton.off = true is("not yet", key("1"), nil) QuestFrameCompleteButton.parent.shown = false
 reward.shown = true is("complete", key("1"), "complete") choices = 2 is("choose", key("2"), "second") is("then space", key("SPACE"), "complete") reward.shown = false
+-- What goes by itself: the only answer, quests, films and the word before something is deleted.
+do
+    local kept = {after = C_Timer.After, clock = GetTime, inst = IsInInstance, info = C_Item.GetItemInfoInstant}
+    local clock, options, active, open, place, needs, items = 100, {}, {}, {}, "none", {money = 0, coins = 0}, {}
+    GetTime = function() return clock end
+    C_Timer.After = function(_, run) run() end
+    IsInInstance = function() return place ~= "none", place end
+    Enum.GossipOptionStatus = {Available = 0, Unavailable = 1}
+    Enum.ItemClass = Enum.ItemClass or {} Enum.ItemClass.Questitem = 12
+    C_GossipInfo.GetOptions = function() return options end
+    C_GossipInfo.GetActiveQuests, C_GossipInfo.GetAvailableQuests = function() return active end, function() return open end
+    C_GossipInfo.GetNumActiveQuests, C_GossipInfo.GetNumAvailableQuests = function() return #active end, function() return #open end
+    C_GossipInfo.ForceGossip = function() return false end
+    GetQuestMoneyToGet, GetNumQuestCurrencies, GetNumQuestItems = function() return needs.money end, function() return needs.coins end, function() return #items end
+    GetQuestItemInfo = function(_, i) return "it", 1, 1, 1, true, items[i] end
+    C_Item.GetItemInfoInstant = function(item) return item, "", "", "", 1, item end -- the number of an item is its class here
+    local function listens(file, name) -- the frame whose events reach that function or table
+        for _, o in ipairs(allobjs) do
+            local run = o.scripts.OnEvent
+            for i = 1, run and debug.getinfo(run).source:find(file, 1, true) and 60 or 0 do
+                if debug.getupvalue(run, i) == name then return o end
+            end
+        end
+    end
+    local talk, watch = listens("/Talk.lua", "QUESTS"), listens("/Everyday.lua", "noFilm")
+    local function event(name) clock, said, pressed = clock + 5, nil, nil talk.scripts.OnEvent(talk, name) return said or pressed end
+    local one = {gossipOptionID = 7, name = "Go on", status = 0, orderIndex = 0}
+    options = {one} is("the only answer", event("GOSSIP_SHOW"), "option 0")
+    talk.scripts.OnEvent(talk, "GOSSIP_SHOW") said = nil talk.scripts.OnEvent(talk, "GOSSIP_SHOW") is("not round and round", said, nil)
+    W.modified = true is("not with Shift", event("GOSSIP_SHOW"), nil) W.modified = nil
+    place = "raid" is("not in a raid", event("GOSSIP_SHOW"), nil) place = "none"
+    one.selectOptionWhenOnlyOption = true is("not what the game does itself", event("GOSSIP_SHOW"), nil) one.selectOptionWhenOnlyOption = nil
+    one.status = 1 is("not what is locked", event("GOSSIP_SHOW"), nil) one.status = 0
+    options = {one, {gossipOptionID = 8, name = "No", status = 0, orderIndex = 1}} is("two answers are yours", event("GOSSIP_SHOW"), nil)
+    options, open = {one}, {{questID = 5}} is("a quest is not passed over", event("GOSSIP_SHOW"), nil)
+    ns.db.everydayTalk = false open = {} is("switched off", event("GOSSIP_SHOW"), nil) ns.db.everydayTalk = true
+    quest:Show() detail.shown = true is("quests are yours at first", event("QUEST_DETAIL"), nil)
+    ns.db.everydayQuests = true is("accepts", event("QUEST_DETAIL"), "accept") detail.shown = false
+    active, open = {{questID = 3}, {questID = 4, isComplete = true}}, {{questID = 5}}
+    is("hands in what is done", event("GOSSIP_SHOW"), "give 4") active = {{questID = 3}} is("then takes the next", event("GOSSIP_SHOW"), "take 5")
+    open = {{questID = 6, isIgnored = true}} is("not an ignored one", event("GOSSIP_SHOW"), nil) active, open, options = {}, {}, {}
+    QuestFrameCompleteButton.off, QuestFrameCompleteButton.parent.shown = nil, true
+    items = {12, 12} is("what was gathered for it", event("QUEST_PROGRESS"), "go on") items = {12, 7} is("nothing else of yours", event("QUEST_PROGRESS"), nil) items = {}
+    needs.money = 5 is("no gold", event("QUEST_PROGRESS"), nil) needs.money, needs.coins = 0, 1 is("no currency", event("QUEST_PROGRESS"), nil) needs.coins = 0
+    QuestFrameCompleteButton.parent.shown, reward.shown = false, true
+    choices = 1 is("one reward", event("QUEST_COMPLETE"), "complete") choices = 2 is("you choose", event("QUEST_COMPLETE"), nil) choices = 0
+    reward.shown = false quest:Hide()
+
+    local ends, tick, visible, shift = 0, C_Timer.NewTicker, StaticPopup_Visible, IsShiftKeyDown
+    C_Timer.NewTicker = function(_, run, times) local on = {Cancel = function(it) it.off = true end} for _ = 1, times do if not on.off then run(on) end end return on end
+    MovieFrame = {shown = true, IsShown = function(it) return it.shown end, FinishMovie = function(it) it.shown, ends = false, ends + 1 end}
+    local function film() MovieFrame.shown, ends = true, 0 watch.scripts.OnEvent(watch, "PLAY_MOVIE", 1) return ends end
+    is("films are shown at first", film(), 0) ns.db.everydayFilms = true is("a film ends, once", film(), 1)
+    IsShiftKeyDown = function() return true end is("Shift watches it", film(), 0) IsShiftKeyDown = shift ns.db.everydayFilms = false
+    MovieFrame = nil C_Timer.NewTicker = tick
+    local box = {text = "", SetText = function(it, text) it.text = text end, ClearFocus = function(it) it.free = true end}
+    DELETE_ITEM_CONFIRM_STRING = "DELETE"
+    StaticPopup_Visible = function(which) if which == "DELETE_GOOD_ITEM" then return which, {GetEditBox = function() return box end} end end
+    ns.db.everydayDelete = false watch.scripts.OnEvent(watch, "DELETE_ITEM_CONFIRM") is("you type it", box.text, "")
+    ns.db.everydayDelete = true watch.scripts.OnEvent(watch, "DELETE_ITEM_CONFIRM") is("it is there", box.text, "DELETE") is("Enter doesn't press it", box.free, true)
+    StaticPopup_Visible = visible
+    W.cvars.ffxGlow = "1" ns.db.everydayCalm = true ns.frameGroups.everyday.update() is("no glow", W.cvars.ffxGlow, "0")
+    ns.db.everydayCalm = false ns.frameGroups.everyday.update() is("as it was", W.cvars.ffxGlow, "1")
+    ns.db.everydayQuests = false
+    C_Timer.After, GetTime, IsInInstance, C_Item.GetItemInfoInstant = kept.after, kept.clock, kept.inst, kept.info
+end
 keys.scripts.OnEvent(keys, "PLAYER_REGEN_DISABLED") is("a fight begins", keys.shown, false) is("and all keys are free", passed, true)
 local fakes = {}
 for b, name in ipairs({"MainActionBar", "MultiBarBottomLeft", "MultiBarRight"}) do

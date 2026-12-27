@@ -77,7 +77,7 @@ function M:GetHeight() if self.h then return self.h end local _,_,_,h=rect(self)
 function M:GetScale() return self.scale or 1 end function M:GetEffectiveAlpha() local a,o=1,self while o do a=a*(o.alpha or 1) o=o.parent end return a end function M:GetRect() local x,y,w,h=rect(self) local s=self:Local() return x/s,y/s,w/s,h/s end
 function M:IsVisible() return visible(self) end
 PH=1440 function GetPhysicalScreenSize() return 2560,PH end
-tIndexOf=tIndexOf or function(t,v) for i,x in ipairs(t) do if x==v then return i end end end C={x=0,y=0} function IsMouselooking() return false end function GetCursorPosition() return C.x*US,C.y*US end function IsShiftKeyDown() return W.shift or false end function IsMouseButtonDown() return W.down or false end
+tIndexOf=tIndexOf or function(t,v) for i,x in ipairs(t) do if x==v then return i end end end C={x=0,y=0} function IsModifierKeyDown() return false end function IsMouselooking() return false end function GetCursorPosition() return C.x*US,C.y*US end function IsShiftKeyDown() return W.shift or false end function IsMouseButtonDown() return W.down or false end
 UIParent=new("frame"); UIParent.w,UIParent.h=UW,UH
 -- Hidden while the setup is asked. The tests look at the rest all the same, W.alone tells.
 UIParent.Hide=function() W.alone=true end UIParent.Show=function() W.alone=false end UIParent.IsShown=function() return not W.alone end

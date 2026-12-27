@@ -46,12 +46,13 @@ A white triangle, and in front of it a blue slide painted with one pull of the b
 | `sign.svg` | On dark, the usual one |
 | `sign-on-light.svg` | On light |
 | `sign-white.svg`, `sign-black.svg` | Where only one colour is possible |
-| `app.svg`, `app-full.svg` | Icon of an app, with corners and without (for systems that cut it themselves) |
-| `name….svg` | Sign with the name, letters as shapes. Each also `-on-light` |
+| `icon.svg` | Icon in the tray, dock, start menu, on the desktop and in a browser tab: the sign alone, nothing behind it. A thin dark rim keeps it visible on light |
+| `app.svg`, `app-full.svg` | Icon on phones, which want a back: with corners and without (for systems that cut it themselves) |
+| `name….svg` | Sign with the name, painted with the same brush: "Slide" calm and white, the second word blue and running out. Each also `-on-light` |
 | `stroke.svg` | The stroke alone |
 | `sign-watercolour.svg` | A picture for a poster or a page header, never the logo |
 
-`make.py` draws all of them. Leave a quarter of its width free around the sign. No glow, no shadow, no gradient, no frame.
+`make.py` draws all of them, the letters too: `LETTERS` holds the pulls of the brush for each. It needs shapely. Leave a quarter of its width free around the sign. No glow, no shadow, no gradient, no frame.
 
 ## Colours
 
@@ -69,7 +70,8 @@ Orange stays the enemy, gold stays "low" and "help". Neither is ever decoration.
 
 ## Type
 
-- **Archivo, expanded, 800** (`archivo-expanded.woff2`, free licence): the name, and on the website the first heading and the names of the apps. Nothing else.
+- **The name** is painted, no font has these letters. Never typed out next to the sign.
+- **Archivo, expanded, 800** (`archivo-expanded.woff2`, free licence): the headings of the website and the numbers of its steps. Nothing else.
 - **Manrope**: everything else.
 
 ## How it feels
@@ -85,8 +87,10 @@ The page is dark or light as the system has it, and the button in the bar turns 
 - The game runs from edge to edge and is always on dark. No hard edges to it: its empty corner fades into the page and says there what this is, its lower edge fades too, and what is beside it is the game itself out of focus.
 - Pictures of windows have a fine rim, small corners and one soft shadow.
 - It shows the real thing: the running game, the running app with matches of nobody (`replay/tools/made_up.py`), cut-outs of them, the window as it comes up. No made-up controls to play with, no drawings of features.
+- Where to get it stands once, as buttons with the sign of the place. CurseForge comes first as soon as it has let the addon in, `site/tools/pages.sh` asks it; until then only GitHub shows.
+- What to do comes as numbered steps, two or three.
 - No cards, no rows of three, no icon before every line, no small pictures as decoration. A list is a list.
-- Sentences say what it does. No slogans, no underlined word in a heading, one blue button on the whole page.
+- Sentences say what it does. No slogans, no underlined word in a heading, one blue button on the whole page, the other one is quiet.
 - The big pull of the brush behind the window of the first login is the one painted thing.
 
 The sign takes up the idea of a painted blue slide in front of triangles. It is drawn from scratch: no covers, no lettering and no names of others anywhere near it.

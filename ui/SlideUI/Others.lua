@@ -9,7 +9,7 @@ local ZYGOR = {
     frame_anchor = {"RIGHT", nil, "RIGHT", -315, 170}, anchor_arrow = {"TOP", nil, "TOP", -1, -59},
     arrowskin = "Starlight", arrowoutline = true, arrowunit = 2, skin = "default", skinstyle = "stealth", opacitytoggle = true,
     showmapbutton = false, showgreysellbutton = false, gold_tooltips_show = false, spam_levelup = false,
-    autotaxi = true, autoselectitem = true, skipauxsteps = true, poienabled = true, poialphatoggle = true, poialpha = 0.68,
+    autoselectitem = true, skipauxsteps = true, poienabled = true, poialphatoggle = true, poialpha = 0.68,
     usernamed = true, autosell = false, autorepair = 1, -- junk and repairs: Everyday.lua
 }
 local LETTERS = {fontName = FONT, outline = "OUTLINE"}
@@ -77,6 +77,14 @@ local function alignZygor()
     end
 end
 
+-- Up to 0.7.1 ours took every flight Zygor suggests by itself. Off once, then it is your choice.
+local function noFlights(profile)
+    if profile.usernamed and not SlideUIProfiles.flights then
+        profile.autotaxi = false
+    end
+    SlideUIProfiles.flights = true
+end
+
 local function fitZygor(again)
     local it, notes, me = zygor(), notesOf("Zygor")
     if it and not InCombatLockdown() and it.db:GetCurrentProfile() == ns.FORMER.name then
@@ -88,6 +96,9 @@ local function fitZygor(again)
         it:SetSkin(it.db.profile.skin, it.db.profile.skinstyle)
         it:ProfileSwitch()
     end
+    if it and it.db:GetCurrentProfile() == PROFILE then
+        noFlights(it.db.profile)
+    end
     if not it or InCombatLockdown() or not again and (notes[me] or not ns.hasLook()) then
         return
     end
@@ -95,6 +106,7 @@ local function fitZygor(again)
     local before, keep = db:GetCurrentProfile(), not again
     if before ~= PROFILE then
         db:SetProfile(PROFILE)
+        noFlights(db.profile)
         if not db.profile.usernamed then
             db:CopyProfile(before, true) -- what else you chose there
             db.profile.is_default = nil -- there is only one for new characters

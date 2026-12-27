@@ -10,6 +10,8 @@ on:
   workflow_run: # a new release: the page names its version
     workflows: [Release]
     types: [completed]
+  schedule:
+    - cron: "23 */6 * * *" # CurseForge becomes the first button once the addon is there
   workflow_dispatch:
 
 permissions:

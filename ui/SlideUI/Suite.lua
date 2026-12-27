@@ -408,11 +408,11 @@ function ns.scenes.fade(when)
 end
 
 -- An intro or a film: the game hides its interface for it and closes every window.
-local function watching()
+function ns.watching()
     return CinematicFrame and CinematicFrame:IsShown() or MovieFrame and MovieFrame:IsShown() or false
 end
 
-local function skipFilm()
+function ns.skipFilm()
     if CinematicFrame and CinematicFrame:IsShown() then
         if CinematicFrame.isRealCinematic then
             StopCinematic()
@@ -420,7 +420,7 @@ local function skipFilm()
             CancelScene()
         end
     elseif MovieFrame and MovieFrame:IsShown() then
-        MovieFrame:Hide()
+        MovieFrame:FinishMovie()
     end
 end
 
@@ -452,7 +452,7 @@ local function buildStage()
     stage:SetScript("OnHide", function()
         if stage.alone then
             stage.alone = false
-            if not watching() then -- the game shows it by itself after a film
+            if not ns.watching() then -- the game shows it by itself after a film
                 UIParent:Show()
             end
         end
@@ -1531,13 +1531,13 @@ local function greet()
         if covered or open then
             ns.makeRoom()
         end
-        if watching() then
+        if ns.watching() then
             if open then
                 stage:Hide()
                 due = true
             end
             if covered and ticks % 10 == 0 then
-                pcall(skipFilm) -- if the game refuses, the question waits for the end
+                pcall(ns.skipFilm) -- if the game refuses, the question waits for the end
             end
         elseif due then
             ask()
@@ -1546,7 +1546,7 @@ local function greet()
         end
     end)
     C_Timer.After(3, function() -- the layouts are not there before
-        if watching() then
+        if ns.watching() then
             due = true
         else
             ask()

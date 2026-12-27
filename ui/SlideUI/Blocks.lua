@@ -134,9 +134,9 @@ function ns.chosen(tile, on)
     if not tile.ring then
         tile.ring = ns.outline(tile, "blue", 1)
         tile.ring:SetFrameLevel(tile:GetFrameLevel() + 10)
-        local wash = ns.block(tile.ring, "blue", "BACKGROUND")
-        wash:SetAllPoints()
-        wash:SetAlpha(0.16)
+        tile.wash = ns.block(tile, "blue", "BORDER") -- behind the picture, which keeps its colours
+        tile.wash:SetAllPoints()
+        tile.wash:SetAlpha(0.16)
         local corner = ns.block(tile.ring, "blue", "OVERLAY")
         corner:SetPoint("TOPRIGHT")
         corner:SetSize(21, 21)
@@ -146,6 +146,7 @@ function ns.chosen(tile, on)
         tile.tick:SetPoint("CENTER", corner)
     end
     tile.ring:SetShown(on)
+    tile.wash:SetShown(on)
     tile.tick:SetShown(on)
 end
 

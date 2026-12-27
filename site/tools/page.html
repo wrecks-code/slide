@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-curseforge="soon"><!-- pages.sh writes "out" there once CurseForge has the addon: it is the first button then -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,7 +18,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="An arena fight with Slide UI, and in the corner its name">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="img/app.svg" type="image/svg+xml">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/touch.png">
 <link rel="preload" href="fonts/archivo-expanded.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
@@ -28,7 +28,7 @@
 </head>
 <body>
 <header class="bar" id="top">
-  <a class="bar__home" href="#top" aria-label="Slide, to the top"><svg viewBox="0 0 64 64" aria-hidden="true"><!-- sign --></svg>Slide</a>
+  <a class="bar__home" href="#top" aria-label="Slide UI, to the top"><!-- name-ui --></a>
   <nav aria-label="Pages">
     <a href="#top" data-near="explore get replay">Slide UI</a>
     <a href="replay/">Replay</a>
@@ -44,8 +44,11 @@
       <div class="label">
         <h1>An interface for World&nbsp;of&nbsp;Warcraft, built for arenas</h1>
         <p>One addon for frames, nameplates, action bars, bags, map and alerts. One click sets it all up.</p>
-        <a class="button" href="https://github.com/wrecks-code/slide/releases/latest/download/SlideUI.zip">Download Slide UI</a>
-        <p class="label__file"><!-- beta --> Free. Beta for Retail, alpha for WoW&nbsp;Forever. <a href="#get">How&nbsp;to&nbsp;install&nbsp;it</a></p>
+        <div class="ways">
+          <a class="button when-out" href="https://www.curseforge.com/wow/addons/slide-ui"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.326 9.2145S23.2261 8.4418 24 6.1882h-7.5066V4.4H0l2.0318 2.3576V9.173s5.1267-.2665 7.1098 1.2372c2.7146 2.516-3.053 5.917-3.053 5.917L5.0995 19.6c1.5465-1.4726 4.494-3.3775 9.8983-3.2857-2.0565.65-4.1245 1.6651-5.7344 3.2857h10.9248l-1.0288-3.2726s-7.918-4.6688-.8336-7.1127z"/></svg><span><small>Get it on</small>CurseForge</span></a>
+          <a class="button" href="https://github.com/wrecks-code/slide/releases/latest/download/SlideUI.zip"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .7z"/></svg><span><small>Download from</small>GitHub</span></a>
+        </div>
+        <p class="label__file"><!-- beta --> Free and open source. Beta for Retail, alpha for WoW&nbsp;Forever. <a href="#get">How&nbsp;to&nbsp;install&nbsp;it</a></p>
       </div>
       <img class="screen__picture" src="img/arena.webp" srcset="img/arena-small.webp 1600w, img/arena.webp 2560w" sizes="100vw" width="2560" height="1440" alt="<!-- alt -->">
       <video class="screen__video" muted loop playsinline preload="none" poster="img/arena-first.webp" width="1920" height="1080" aria-hidden="true"><source src="img/arena.webm" type="video/webm"><source src="img/arena.mp4" type="video/mp4"></video>
@@ -64,11 +67,13 @@
     <div class="wrap">
       <div class="get__text">
         <h2>How to install it</h2>
-        <ol>
-          <li>Unzip <a href="https://github.com/wrecks-code/slide/releases/latest/download/SlideUI.zip">SlideUI.zip</a> into <code>World of Warcraft/<wbr>_retail_/<wbr>Interface/<wbr>AddOns</code>. For WoW Forever the folder is <code>_forever_</code>.</li>
-          <li>Log in. This window comes up and asks how your bars stand and when the interface fades. Something is always chosen already.</li>
-          <li>Press the button, and you can play. You can change every setting, but you don't have to.</li>
+        <ol class="steps">
+          <li class="when-out"><b>Install.</b> Search for <a href="https://www.curseforge.com/wow/addons/slide-ui">Slide UI</a> in the CurseForge app and press Install. Updates come by themselves.</li>
+          <li class="when-soon"><b>Install.</b> Unzip <a href="https://github.com/wrecks-code/slide/releases/latest/download/SlideUI.zip">SlideUI.zip</a> into <code>World of Warcraft/<wbr>_retail_/<wbr>Interface/<wbr>AddOns</code>, for WoW Forever into <code>_forever_</code>.</li>
+          <li><b>Log in.</b> This window comes up and asks how your bars stand and when the interface fades. Something is always chosen already.</li>
+          <li><b>Press the button, and play.</b> You can change every setting, but you don't have to.</li>
         </ol>
+        <p class="when-out">Without the app: unzip <a href="https://github.com/wrecks-code/slide/releases/latest/download/SlideUI.zip">SlideUI.zip</a> into <code>World of Warcraft/<wbr>_retail_/<wbr>Interface/<wbr>AddOns</code>, for WoW Forever into <code>_forever_</code>.</p>
         <p>Just trying it out? Your other addons are only switched off, their settings stay as they are. <b>Turn off Slide UI</b> in the settings brings them back, with the layout and the action bars you had.</p>
         <p>Something is wrong, or you miss something? <a href="https://github.com/wrecks-code/slide/issues">Tell us on GitHub</a>, wishes are welcome.<!-- former --></p>
       </div>
@@ -94,8 +99,14 @@
 </main>
 
 <footer class="wrap">
-  <p>Made by wrecks-code. The player names in the pictures are made up.</p>
-  <p>World of Warcraft and its artwork belong to Blizzard Entertainment. This is a fan project and not connected with Blizzard.</p>
+  <nav class="foot" aria-label="More">
+    <a class="when-out" href="https://www.curseforge.com/wow/addons/slide-ui"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.326 9.2145S23.2261 8.4418 24 6.1882h-7.5066V4.4H0l2.0318 2.3576V9.173s5.1267-.2665 7.1098 1.2372c2.7146 2.516-3.053 5.917-3.053 5.917L5.0995 19.6c1.5465-1.4726 4.494-3.3775 9.8983-3.2857-2.0565.65-4.1245 1.6651-5.7344 3.2857h10.9248l-1.0288-3.2726s-7.918-4.6688-.8336-7.1127z"/></svg>CurseForge</a>
+    <a href="https://github.com/wrecks-code/slide"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .7z"/></svg>GitHub</a>
+    <a href="https://github.com/wrecks-code/slide/blob/main/ui/CHANGELOG.md">What is new</a>
+    <a href="https://github.com/wrecks-code/slide/issues">Report a mistake</a>
+    <a href="https://github.com/wrecks-code/slide/blob/main/LICENSE">License</a>
+  </nav>
+  <p>Made by wrecks-code. The player names in the pictures are made up. World of Warcraft and its artwork belong to Blizzard Entertainment. This is a fan project and not connected with Blizzard.</p>
 </footer>
 </body>
 </html>

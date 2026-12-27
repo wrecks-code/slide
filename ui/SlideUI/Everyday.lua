@@ -355,8 +355,59 @@ local function placeRolls()
     end
 end
 
+-- The game asks for the word before something good is gone for ever. The button stays yours to press.
+local function wordThere()
+    for _, which in ipairs({"DELETE_GOOD_ITEM", "DELETE_GOOD_QUEST_ITEM"}) do
+        local _, dialog = StaticPopup_Visible(which)
+        if dialog then
+            dialog:GetEditBox():SetText(DELETE_ITEM_CONFIRM_STRING)
+            dialog:GetEditBox():ClearFocus() -- or the next Enter would do it
+        end
+    end
+end
+
+-- Some can only be left after a moment, and a ride in a vehicle not at all.
+local TRIES = 6
+local function noFilm()
+    C_Timer.NewTicker(0.5, function(ticker)
+        if ns.watching() then
+            ns.skipFilm()
+        else
+            ticker:Cancel()
+        end
+    end, TRIES)
+end
+
+local function watch()
+    local events = CreateFrame("Frame")
+    for _, event in ipairs({"DELETE_ITEM_CONFIRM", "CINEMATIC_START", "PLAY_MOVIE"}) do
+        events:RegisterEvent(event)
+    end
+    events:SetScript("OnEvent", function(_, event)
+        if event == "DELETE_ITEM_CONFIRM" then
+            if ns.db.everydayDelete then
+                C_Timer.After(0, wordThere)
+            end
+        elseif ns.db.everydayFilms and not IsShiftKeyDown() then
+            noFilm()
+        end
+    end)
+end
+
+-- The glow over everything, the grey of death and the haze of some spells.
+local function calmScreen()
+    for _, cvar in ipairs({"ffxGlow", "ffxDeath", "ffxNether"}) do
+        if ns.db.everydayCalm then
+            ns.setCVar("everyday", cvar, "0")
+        else
+            ns.restoreCVars("everyday", cvar)
+        end
+    end
+end
+
 local function start()
     answer()
+    watch()
     placeRolls()
     calmErrors()
     trade()
@@ -365,6 +416,7 @@ local function start()
     function group.update()
         group.errors()
         autoLoot()
+        calmScreen()
     end
     group.update()
     ns.frameGroups.everyday = group
@@ -383,11 +435,16 @@ local function start()
     end)
 end
 
-ns.module({key = "everyday", name = "Quality of life", text = "Faster loot, automatic repair, selling junk and accepting invites.", default = false, start = start, page = function(on)
+ns.module({key = "everyday", name = "Quality of life", text = "Faster loot, automatic repair, selling junk, skipping dialogs and cinematics.", default = false, start = start, page = function(on)
     ns.kit.tiles(on, {{"everydayLoot", "bags", "Faster loot", "Takes all loot at once without the loot window."},
         {"everydayYes", "join", "Auto accept", "Role checks, invites from friends, resurrections, summons, bound loot."},
+        {"everydayTalk", "talk", "Skip dialogs", "When there is only one answer. Hold Shift to read it first."},
+        {"everydayQuests", "quest", "Auto quests", "Accepts quests and hands them in. You choose the reward. Hold Shift to read them first."},
+        {"everydayFilms", "film", "Skip cinematics", "All of them, also new ones. Hold Shift as one starts to watch it."},
         {"everydaySell", "vendor", "Sell junk", "Sells grey items when you open a merchant."},
         {"everydayRepair", "professions", "Auto repair", "Repairs all gear at a merchant with your own gold."},
+        {"everydayDelete", "trash", "Easy delete", "The word is already filled in. You only press the button."},
+        {"everydayCalm", "blur", "No screen glow", "No glow over the picture and no grey when you are dead."},
         {"everydayErrors", "denied", "Hide errors", "The red messages. Important ones stay, such as full bags or not enough gold."}})
 end})
 ns.module({key = "auras", name = "Buffs and debuffs", text = "The look of your buffs and debuffs next to the minimap.", hidden = true,

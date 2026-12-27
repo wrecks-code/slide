@@ -12,21 +12,21 @@ ROOT = Path(__file__).parent.parent
 WIDTH, HEIGHT = 2560, 1440
 # key: (part of the picture), growth, (middle once grown), side of the text, name, text
 ARENA = {
-    "plate": ((853, 348, 1373, 548), 2.4, (960, 430), "right", "Nameplates",
+    "plate": ((820, 195, 1335, 355), 2.4, (960, 430), "right", "Nameplates",
              "One look at an enemy is enough: its big cooldowns on top, your own debuffs below, and the cast to kick when there is one. The number is the one your macros use."),
-    "team": ((370, 466, 900, 746), 2, (620, 640), "right", "Party frames",
+    "team": ((366, 466, 780, 746), 2, (620, 640), "right", "Party frames",
              "You first, then your healer, or any order you like. Trinkets count down on the left, running cooldowns on the right."),
-    "enemies": ((1590, 470, 2340, 745), 2, (1720, 640), "left", "Arena frames",
+    "enemies": ((1595, 470, 2195, 785), 2, (1720, 640), "left", "Arena frames",
              "Their healer is always the same number, in every arena, so your macros hit the right one. The icons on the left count down diminishing returns."),
-    "mates": ((1765, 1010, 1935, 1240), 3, (1500, 760), "right", "Your team in the world",
+    "mates": ((1335, 345, 1465, 530), 3, (1500, 760), "right", "Your team in the world",
              "No health bars over your own team. Class, mark and a cross for the healer are enough to find them, the rest is on the party frames."),
     "running": ((1206, 1038, 1354, 1120), 4, (1280, 960), "right", "My cooldowns",
                 "How long your burst still lasts, right where you look. When it is over, the icon is gone."),
     "bars": ((980, 1138, 1580, 1370), 2, (1280, 1130), "right", "Action bars",
              "Charges are small lines, a sign on each macro tells who it is for, and the keys can hide until the mouse is there."),
-    "match": ((1075, 20, 1500, 72), 3, (1280, 250), "below", "Arena info",
+    "match": ((1018, 18, 1544, 72), 3, (1280, 250), "below", "Arena info",
              "Rounds won and lost, dampening, and the time until Shadow Sight. No window to open for it."),
-    "buffs": ((1945, 18, 2545, 385), 1.7, (1950, 350), "below", "Buffs and debuffs",
+    "buffs": ((1945, 18, 2545, 318), 1.7, (1950, 350), "below", "Buffs and debuffs",
              "Debuffs have a red rim and a row of their own. During a round they step back, until you point at their corner."),
     "clock": ((22, 20, 330, 68), 3, (500, 110), "below", "FPS and time",
               "Queue times join this line while you wait, so you can close the window."),
@@ -145,10 +145,12 @@ def companion(up):
     return f'<img class="companion__phone" src="{up}img/phone.webp" width="{phone.width}" height="{phone.height}" loading="lazy" alt="Slide Companion on a phone: Solo Shuffle popped, with the seconds left to accept">'
 
 
-def sign():
-    """The sign for the bar at the top. Its slide is a part of its own, so it can be pulled again."""
-    triangle, slide = re.findall(r'<path d="([^"]+)" fill="#', (ROOT / "img/sign.svg").read_text())
-    return f'<path d="{triangle}"/><path class="lane" d="{slide}"/>'
+def name(file):
+    """The sign with the name for the bar at the top. What is painted blue is a part of its own, so it can be pulled again."""
+    drawn = (ROOT / f"../brand/{file}.svg").read_text()
+    box = re.search(r'viewBox="([^"]+)"', drawn)[1]
+    paths = re.findall(r'<path d="([^"]+)" fill="(#[^"]+)"', drawn)
+    return f'<svg viewBox="{box}" aria-hidden="true">' + "".join(f'<path{" class=\'lane\'" if fill == "#2f6bff" else ""} d="{line}"/>' for line, fill in paths) + "</svg>"
 
 
 def write(page, to, scenes, up=""):
@@ -163,7 +165,7 @@ def write(page, to, scenes, up=""):
         buttons.append(f'<button type="button" aria-pressed="{"false" if number else "true"}" data-scene="scene-{scene}">{escape(label)}</button>')
     text = (ROOT / "tools" / page).read_text()
     for mark, value in {"scenes": "\n".join(lists), "switch": f'<div class="scenes" role="group" aria-label="Scene">{"".join(buttons)}</div>',
-                        "alt": escape(next(iter(scenes.values()))[1]), "companion": companion(up), "sign": sign()}.items():
+                        "alt": escape(next(iter(scenes.values()))[1]), "companion": companion(up), "name-ui": name("name-ui"), "name-replay": name("name-replay")}.items():
         text = text.replace(f"<!-- {mark} -->", value)
     (ROOT / to).parent.mkdir(exist_ok=True)
     (ROOT / to).write_text(text)
@@ -176,8 +178,8 @@ for scene, (label, alt, parts) in SCENES.items():
     picture.save(ROOT / f"img/{scene}.webp", quality=82 if scene == "arena" else 88, method=6)
     if scene == "arena":
         picture.resize((1600, 900), Image.LANCZOS).save(ROOT / "img/arena-small.webp", quality=82, method=6)
-        card(picture, "name-ui", (283, 78), ("An interface for World of", "Warcraft, built for arenas"), "card")
-card(Image.open(ROOT / "img/match.webp").convert("RGB"), "name-replay", (376, 78), ("Records every arena and", "shows what decided it"), "card-replay")
+        card(picture, "name-ui", (279, 78), ("An interface for World of", "Warcraft, built for arenas"), "card")
+card(Image.open(ROOT / "img/match.webp").convert("RGB"), "name-replay", (392, 78), ("Records every arena and", "shows what decided it"), "card-replay")
 
 write("page.html", "index.html", {scene: (*values, {}) for scene, values in SCENES.items()})
 boxes = json.loads((ROOT / "tools/app.json").read_text())

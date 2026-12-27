@@ -5,7 +5,10 @@
 - **New: click casting**, off until you switch it on (settings, Frames). Cast by clicking the frames of your team: point at a spell and press the mouse button, the wheel or the key you want for it, also with Shift, Ctrl or Alt. Kept for each specialization. It works on the frames of Slide UI and on the game's own party and raid frames.
 - **Clique and the game's own Click Casting** work on the frames of Slide UI now, with every mouse button. If you have Clique, the first window leaves it on, and ours stays out of its way.
 - **The macro generator** is a kit of pictures: you choose who a spell is for on small frames as in an arena, your team on the left and enemies on the right. What the spell can't reach is faint. Extras are small pictures too, and the macro language is gone from the page. If you want the text of the macro, there is a button to copy it.
-- **What is chosen** stands out more, in the first window and in the settings: a thick blue line, a tick on its corner. Before, the line went away once the mouse had been there.
+- **Quality of life** has five new switches: Skip dialogs (where there is only one answer, on), Easy delete (the word is typed in for you, on), Skip cinematics, Auto quests (takes and hands in, the reward stays your choice) and No screen glow. Hold Shift to see a dialog or a film after all.
+- **The name** is painted now, like the slide beside it.
+- **Zygor** no longer takes suggested flight paths by itself. Our profile had that on; it is switched off once, and whoever wants it switches it on again in Zygor.
+- **What is chosen** stands out more, in the first window and in the settings: a thick blue line, a tick on its corner. Before, the line went away once the mouse had been there. The picture in it keeps its own colours.
 - **Turn off Slide UI** and **Run the setup again** are on the page About now, no longer under Profiles.
 - **Your interrupt shows beside an enemy's cast bar** when you can use it right now: it is ready, the enemy is in range and the cast can be interrupted. On nameplates and on the frames of enemies, your target and your focus.
 - **The broken heart** on enemies who are almost dead is gone. Their health bar and its number say it already.

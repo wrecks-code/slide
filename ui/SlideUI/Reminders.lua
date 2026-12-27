@@ -22,7 +22,7 @@ local DEFAULTS = {
     defend = true,
     tranq = false, cleanse = false, -- the first two are the important ones, the rest is an offer
     auctionTips = true, auctionSell = true, auctionSpace = true, auctionCut = 0, auctionHours = 2,
-    everydayLoot = true, everydayYes = true, everydayRelease = true, everydayTab = true, everydaySell = true, everydayRepair = true, othersQuests = true, othersDungeons = true, everydayErrors = true, everydayCorners = true,
+    everydayLoot = true, everydayYes = true, everydayRelease = true, everydayTab = true, everydaySell = true, everydayRepair = true, othersQuests = true, othersDungeons = true, everydayErrors = true, everydayCorners = true, everydayTalk = true, everydayQuests = false, everydayFilms = false, everydayDelete = true, everydayCalm = false,
     runningScale = 1, runningAlpha = 1, guardScale = 1, guardAlpha = 1, petheldScale = 1, petheldAlpha = 1, combatScale = 1, combatAlpha = 1, nearbyScale = 1, nearbyAlpha = 1, nearbySound = "none", nearbyWeak = false, deniedScale = 1, deniedAlpha = 1, scoreScale = 1, scoreAlpha = 1, basesScale = 1, basesAlpha = 1,
     versusScale = 1, versusAlpha = 1, flagScale = 1, flagAlpha = 1, sayScale = 1, sayAlpha = 1, versus = true, flag = true, say = true,
     raidScale = 1, raidAlpha = 1, raidLong = 72, raidHigh = 32,

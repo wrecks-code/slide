@@ -3,7 +3,7 @@
 # under its old name, which only old links still lead to. The other downloads are in the releases on GitHub; version and size of the addon are
 # written into the page. Pages are taken as they were last committed, the addon as it was last released, so nobody gets what isn't out yet.
 #   tools/pages.sh <new folder>
-# Needs git and zip. The addon is in ../ui and the phone app in ../replay/phone; SLIDE_UI and SLIDE_REPLAY name other folders for ui and replay.
+# Needs git, zip and curl. The addon is in ../ui and the phone app in ../replay/phone; SLIDE_UI and SLIDE_REPLAY name other folders for ui and replay.
 set -e
 export LC_ALL=C
 stop() { echo "No page was written: $1" >&2; exit 1; }
@@ -55,10 +55,13 @@ about=$(tr -d '\r' < "$package/SlideUI/SlideUI.toc" | awk -F': *' -v size="$(wc 
         if (!game || version == "") exit 1
         printf "Version %s for patch %d.%d.%d, %.1f MB.", version, int(game / 10000), int(game / 100) % 100, game % 100, size / 1e6
     }') || stop "SlideUI.toc names no version or no patch."
-sed "s|<!-- beta -->|$about|" "$page/index.html" > "$work/index.html"
+# CurseForge names files once it has let the addon in. Its own page doesn't answer scripts, this one does.
+curse=soon
+curl -sf -m 20 https://api.cfwidget.com/1907500 | grep -q '"files":\[{' && curse=out
+sed -e "s|<!-- beta -->|$about|" -e "s|data-curseforge=\"soon\"|data-curseforge=\"$curse\"|" "$page/index.html" > "$work/index.html"
 grep -qF "$about" "$work/index.html" || stop "index.html has no place for the version, <!-- beta -->."
 cp "$work/index.html" "$page/index.html"
 
 mkdir -p "$1"
 cp -R "$page/." "$1/"
-echo "$about"
+echo "$about CurseForge: $curse."

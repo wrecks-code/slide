@@ -11,7 +11,7 @@ inside() { sed -e 's/^<svg[^>]*>//' -e 's/<\/svg>$//' "$1"; }
 # WoW reads pictures from the top down, 32 bit and not packed.
 wow() { magick "$1" -background none -gravity west -extent "$2" -orient TopLeft -type TrueColorAlpha -depth 8 -compress None "addon/SlideReplay/$3.tga"; }
 
-cp "$brand"/app.svg app/icon.svg
+cp "$brand"/icon.svg app/icon.svg
 cp "$brand"/name-replay.svg app/name.svg
 cp "$brand"/sign.svg app/sign.svg
 cp "$brand"/name-companion.svg phone/name.svg
@@ -19,12 +19,15 @@ cp "$brand"/stroke.svg app/stroke.svg
 cp "$brand"/stroke.svg phone/stroke.svg
 
 # While it records, a camera stands in the corner: another shape, so it can be told without its colour. The sign makes room for it.
-camera='<rect x="27.5" y="38.5" width="22.5" height="18" rx="3.2"'
-lens='<path d="M51.7 45.6L58.7 39.6V55.4L51.7 49.4z" stroke-linejoin="round"'
+camera='<rect x="30.5" y="42.5" width="22.5" height="18" rx="3.2"'
+lens='<path d="M54.7 49.6L61.7 43.6V59.4L54.7 53.4z" stroke-linejoin="round"'
 {
     echo '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
-    inside "$brand/app.svg" | sed 's/translate(32 32) scale(0.68)/translate(27.5 27) scale(0.6)/'
-    echo "<g fill=\"#0e0f13\" stroke=\"#0e0f13\">$camera stroke-width=\"5.2\" stroke-linejoin=\"round\"/>$lens stroke-width=\"6.8\"/></g>"
+    echo "<mask id=\"room\"><path d=\"M0 0h64v64H0z\" fill=\"#fff\"/>$camera stroke=\"#000\" stroke-width=\"8.4\" stroke-linejoin=\"round\"/>$lens stroke=\"#000\" stroke-width=\"9.6\"/></mask>"
+    echo '<g mask="url(#room)">'
+    inside "$brand/icon.svg" | sed 's/translate(32 32) scale(0.95)/translate(29.5 29.5) scale(0.87)/'
+    echo '</g>'
+    echo "<g stroke=\"#0e0f13\" fill=\"#0e0f13\">$camera stroke-width=\"3.2\" stroke-linejoin=\"round\"/>$lens stroke-width=\"4.4\"/></g>"
     echo "<g fill=\"#f1f3f7\">$camera/>$lens stroke-width=\"1.6\" stroke=\"#f1f3f7\"/></g>"
     echo '</svg>'
 } > app/recording.svg

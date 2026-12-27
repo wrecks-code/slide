@@ -1,6 +1,7 @@
 -- Talking to somebody without the mouse: the number of an option chooses it, space goes on. Not in fights, where the game
--- lets no addon keep a key to itself.
+-- lets no addon keep a key to itself. What needs no answer of yours goes by itself.
 local _, ns = ...
+local readable = ns.readable
 
 local function gossip(number)
     local data = GossipFrame.GreetingPanel.ScrollBox:GetDataProvider()
@@ -72,7 +73,107 @@ local function label(button, index)
     end
 end
 
+-- Two pages that lead to each other would never end.
+local AGAIN, asked = 2, {}
+local function first(key)
+    local before = asked[key]
+    asked[key] = GetTime()
+    return not before or GetTime() - before > AGAIN
+end
+
+-- In a raid the only answer often starts the fight.
+local function onlyAnswer()
+    local options = C_GossipInfo.GetOptions()
+    local one = options[1]
+    if #options ~= 1 or C_GossipInfo.GetNumAvailableQuests() + C_GossipInfo.GetNumActiveQuests() > 0 or select(2, IsInInstance()) == "raid" then
+        return
+    end
+    local key = readable(one.gossipOptionID) or readable(one.name)
+    local byGame = one.selectOptionWhenOnlyOption and not C_GossipInfo.ForceGossip()
+    if key and not byGame and readable(one.status) == Enum.GossipOptionStatus.Available and first(key) then
+        C_GossipInfo.SelectOptionByIndex(one.orderIndex)
+    end
+end
+
+local function gossipQuest()
+    for _, quest in ipairs(C_GossipInfo.GetActiveQuests()) do
+        if quest.isComplete and first("give" .. quest.questID) then
+            return C_GossipInfo.SelectActiveQuest(quest.questID)
+        end
+    end
+    for _, quest in ipairs(C_GossipInfo.GetAvailableQuests()) do
+        if not quest.isIgnored and first("take" .. quest.questID) then
+            return C_GossipInfo.SelectAvailableQuest(quest.questID)
+        end
+    end
+end
+
+local function greetingQuest()
+    for i = 1, GetNumActiveQuests() do
+        local title, complete = GetActiveTitle(i)
+        if complete and first("give" .. title) then
+            return SelectActiveQuest(i)
+        end
+    end
+    for i = 1, GetNumAvailableQuests() do
+        if first("take" .. GetAvailableTitle(i)) then
+            return SelectAvailableQuest(i)
+        end
+    end
+end
+
+-- Gold, currencies and things you may want for something else are only handed over by you.
+local function costs()
+    if GetQuestMoneyToGet() > 0 or GetNumQuestCurrencies() > 0 then
+        return true
+    end
+    for i = 1, GetNumQuestItems() do
+        local item = select(6, GetQuestItemInfo("required", i))
+        if not item or select(6, C_Item.GetItemInfoInstant(item)) ~= Enum.ItemClass.Questitem then
+            return true
+        end
+    end
+    return false
+end
+
+local QUESTS = {
+    QUEST_DETAIL = function() press(QuestFrameAcceptButton) end,
+    QUEST_PROGRESS = function()
+        if not costs() then
+            press(QuestFrameCompleteButton)
+        end
+    end,
+    QUEST_COMPLETE = function()
+        if GetNumQuestChoices() < 2 and GetQuestMoneyToGet() == 0 then
+            press(QuestFrameCompleteQuestButton)
+        end
+    end,
+    QUEST_GREETING = greetingQuest,
+    GOSSIP_SHOW = gossipQuest,
+}
+
+local function goOn()
+    local events = CreateFrame("Frame")
+    for event in pairs(QUESTS) do
+        events:RegisterEvent(event)
+    end
+    events:SetScript("OnEvent", function(_, event)
+        if IsModifierKeyDown() then
+            return
+        end
+        C_Timer.After(0, function() -- the game fills its window with the same event
+            if ns.db.everydayQuests then
+                QUESTS[event]()
+            end
+            if ns.db.everydayTalk and event == "GOSSIP_SHOW" then
+                onlyAnswer()
+            end
+        end)
+    end)
+end
+
 function ns.startTalk()
+    goOn()
     local keys = CreateFrame("Frame", nil, UIParent)
     keys:Hide()
     keys:EnableKeyboard(true)
