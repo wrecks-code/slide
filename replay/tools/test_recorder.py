@@ -55,7 +55,8 @@ exec {shutil.which("ffmpeg")} "$@"
 """,
     "ffprobe": f'#!/bin/sh\nwhile [ -e "$PLACE/ffprobe" ]; do sleep 0.1; done\nexec {shutil.which("ffprobe")} "$@"\n',
     "deep-filter": '#!/bin/sh\nmkdir -p "$3" && cp "$4" "$3"\n',
-    "pgrep": '#!/bin/sh\n[ -e "$PLACE/wow" ]\n',
+    # The pattern has to fit the name of the file and the one Battle.net starts it with.
+    "pgrep": '#!/bin/sh\n[ -e "$PLACE/wow" ] && for name in Wow.exe WoW.exe; do case "$name" in ${2%%\\\\*}*) ;; *) exit 1;; esac; done\n',
     "notify-send": '#!/bin/sh\necho "$6" >> "$PLACE/alerts"\n',
     **{name: "#!/bin/sh\nexit 1\n" for name in ("hyprctl", "pactl", "busctl", "systemd-run")},
     "gio": '#!/bin/sh\necho "$2" >> "$PLACE/trash"\n',

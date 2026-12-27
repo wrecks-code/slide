@@ -80,6 +80,9 @@ PREFIXES = ["~/.wine", "~/Games/*", "~/.local/share/Steam/steamapps/compatdata/*
             "~/.var/app/com.usebottles.bottles/data/bottles/bottles/*", "~/Games/Heroic/Prefixes/*", "~/Games/Heroic/Prefixes/default/*", "~/Faugus/*",
             "~/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/compatdata/*/pfx"]
 
+# The file is called Wow.exe, but Battle.net starts it as WoW.exe.
+PROGRAM = r"[Ww]o[Ww]\.exe"
+
 
 def find_wow():
     """The game's _retail_ folder: the one install.sh wrote down, or else the last used one in the usual places."""
@@ -93,7 +96,7 @@ def find_wow():
 
 def running_wow():
     """The folder of the retail game that runs right now, None if none does."""
-    found = subprocess.run(["pgrep", "-f", r"WoW\.exe"], capture_output=True, text=True).stdout.split()
+    found = subprocess.run(["pgrep", "-f", PROGRAM], capture_output=True, text=True).stdout.split()
     for process in found:
         with suppress(OSError):
             folder = Path(os.readlink(f"/proc/{process}/cwd"))
@@ -403,7 +406,7 @@ CONNECTIONS = ["/proc/net/tcp", "/proc/net/tcp6"]
 
 
 def wow_running():
-    return subprocess.run(["pgrep", "-f", r"WoW\.exe"], stdout=subprocess.DEVNULL).returncode == 0
+    return subprocess.run(["pgrep", "-f", PROGRAM], stdout=subprocess.DEVNULL).returncode == 0
 
 
 def addon_ready():
