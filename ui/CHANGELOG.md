@@ -1,5 +1,15 @@
 # What is new in Slide UI
 
+## 0.7.3
+
+- **Settings from somebody else** (General, Profiles) can no longer bring in a choice that doesn't exist. Such a text could break a settings page.
+- **The settings window** fits on the screen now, also with the game's interface scale at its largest.
+- **Macros** that are nearly full are left alone when Targeting writes the numbers into them. Before, the end of such a macro could get lost.
+- **The macro generator** no longer cuts a letter in half in the name of a macro, in languages like Russian or Korean.
+- **Chat in other languages:** name and number stand in the right order in the short lines for reputation and skills.
+- **Quick Sell** at the auction house no longer blocks the keyboard if the auction house is opened in a fight.
+- **Smaller things:** no wrong number of addons in a question that has none, and less memory over a long evening.
+
 ## 0.7.2
 
 - **New: click casting**, off until you switch it on (settings, Frames). Cast by clicking the frames of your team. The page lists what each click does; for another one press New click, then the mouse button, the wheel or the key you want, also with Shift, Ctrl or Alt, and choose the spell. Kept for each specialization. It works on the frames of Slide UI and on the game's own party and raid frames.

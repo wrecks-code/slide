@@ -5,6 +5,7 @@ local window, pages, controls = nil, {}, {}
 local current, preview = nil, false
 local index = {} -- everything the search finds: {name, hint, words, scroll, sheet, y, frame}
 ns.ranges = {} -- [setting] = {lowest, highest}
+ns.allowed = {} -- [setting] = {{value, ...}, ...}, the only ones there are
 
 -- The list on the left: {group, its icon, pages}. A group only opens and closes there, one at a time, and has no page itself.
 -- Inside a group what is most about you comes first, and what belongs together stands together.
@@ -369,6 +370,7 @@ local function slider(on, key, name, low, high, step, format, hint)
 end
 
 local function choice(on, key, name, hint, options, picked, width)
+    ns.allowed[key] = options
     if ns.lacks and ns.lacks[key] then
         return
     end
@@ -396,6 +398,7 @@ end
 -- A choice as pictures of what each does. options: {value, name, draw(tile), small words below the name}. small: the height of
 -- the picture. draw() may return a function that is called with every change, or one of ns.scenes.
 local function pictures(on, key, name, hint, options, small, picked)
+    ns.allowed[key] = options
     owns(on, key)
     specs[key] = {name = name, options = options, picked = picked}
     local high = (small or 44) + 40 + (options[1][4] and 15 or 0)
