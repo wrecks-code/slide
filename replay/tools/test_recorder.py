@@ -148,6 +148,9 @@ def serve():
 
 class Place:
     """The folders of a scenario, the app in them, and what was checked."""
+    # A port of its own for each, so no scenario ever talks to the app of another.
+    ports = iter(random.sample(range(20000, 32000), 1000))
+
     def __init__(self, root, name):
         self.root, self.name, self.checks, self.started = root / name, name, [], []
         for folder in ("Logs", "Screenshots", "run"):
@@ -160,13 +163,7 @@ class Place:
         self.log = self.root / "Logs/WoWCombatLog-010226_120000.txt"
         self.log.touch()
         self.output = (self.root / "output").open("w")
-        self.port = None
-        while not self.port:
-            # Below the ports the system gives to connections, so none of them takes it before the app does.
-            port = random.randrange(20000, 32000)
-            with suppress(OSError), socket.socket() as free:
-                free.bind(("127.0.0.1", port))
-                self.port = port
+        self.port = next(Place.ports)
         self.gates = int(time.time()) - 60
 
     def check(self, name, found, wanted=True):
@@ -181,12 +178,23 @@ class Place:
         return found
 
     def start(self, tools="all", hyprland=True, wayland=False, **change):
+        before = os.path.getsize(self.root / "output")
         folders = {"SLIDE_REPLAY_DATA": "data", "SLIDE_REPLAY_LOGS": "Logs", "SLIDE_REPLAY_VIDEOS": "videos", "XDG_RUNTIME_DIR": "run", "HOME": "", "PLACE": ""}
         self.started.append(subprocess.Popen([sys.executable, __file__, "serve"], stdout=self.output, stderr=self.output, start_new_session=True, env={
             **(os.environ if WINDOWS else {}), **{key: str(self.root / folder) for key, folder in folders.items()}, "TOOLS": str(self.root.parent / tools),
             "SLIDE_REPLAY_PORT": str(self.port), "PATH": os.environ["PATH"] if WINDOWS else str(self.root.parent / tools), "CHANGE": json.dumps(change), "PYTHONUNBUFFERED": "1",
             **({"HYPRLAND_INSTANCE_SIGNATURE": "test"} if hyprland else {}), **({"WAYLAND_DISPLAY": "test"} if wayland else {})}))
-        self.until("the app is there", self.status)
+        self.until("the app is there or gone", lambda: self.status() or self.started[-1].poll() is not None)
+        if self.started[-1].poll() is None:
+            return
+        if "Address already in use" not in (self.root / "output").read_text()[before:]:
+            raise RuntimeError("the app ended at once")
+        # Some connection of this computer has the port just now. The next one then.
+        self.started.pop()
+        self.output.truncate(before)
+        self.output.seek(before)
+        self.port = next(Place.ports)
+        self.start(tools, hyprland, wayland, **change)
 
     def stop(self, how=signal.SIGTERM):
         """Ends the app and says how long it took."""
