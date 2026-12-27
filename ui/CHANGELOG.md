@@ -2,6 +2,15 @@
 
 ## 0.8.0
 
+- **New: your target can die** (settings, Nameplates), off until you switch it on. In arenas a glowing icon beside your target while it is below 60 percent health, its trinket is gone and its healer is in crowd control.
+- **New: stunned and in danger** (settings, Ability alerts), off until you switch it on. Your trinket lights up while you can't act, are below 60 percent health and an enemy with their big cooldown is on you.
+- **New: what you could still have pressed** (settings, Ability alerts), off until you switch it on. After you died it shows the big defensives that were ready while you could act.
+- **Your cooldowns** show for Havoc, Assassination and Frost mages too, and Breath of Sindragosa, Dancing Rune Weapon and the Bloodlust of shamans in arenas.
+- **Before an arena starts** nothing lies over the countdown and "Who heals?" any more: the icons of your team come with the open gates, and the struck through swords stay away after a round.
+- **Diminishing returns:** the half that is left is lit up now, so half and immune can be told apart on dark icons too.
+- **Immune:** the shield is small and in the corner, so you can see which spell it was.
+- **Dampening and Shadow Sight** come up together at the start of a round. Before, the first one moved when the second came.
+- **Your buffs** no longer say 0 in their last second.
 - **Heals on your team:** Chi Cocoon and Lifebloom show again on the frames, and Tranquility counts as a big defensive. Spells the game no longer has are gone from the lists.
 - **WoW Forever:** more crowd control and slows are known, among them Frost Trap, Aftermath, Improved Kick, Improved Shield Bash and Earthbound.
 - **Settings from somebody else** (General, Profiles) can no longer bring in a choice that doesn't exist. Such a text could break a settings page.
