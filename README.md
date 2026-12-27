@@ -15,7 +15,7 @@
 </tr>
 <tr>
 <td width="45%"><a href="replay"><img src="replay/docs/match.webp" alt="A match in Slide Replay"></a></td>
-<td><b><a href="replay">Slide Replay</a></b> · app for the PC<br>Records every arena and battleground by itself and shows what decided it: the trinket that came too late, the defensive you died with. For Linux.</td>
+<td><b><a href="replay">Slide Replay</a></b> · app for the PC<br>Records every arena and battleground by itself and shows what decided it: the trinket that came too late, the defensive you died with. For Linux, and as a first test version for Windows.</td>
 </tr>
 <tr>
 <td width="45%"><a href="replay#slide-companion-on-your-phone"><img src="replay/docs/companion.webp" alt="A phone that rings: Solo Shuffle popped, 34 seconds left"></a></td>

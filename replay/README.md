@@ -2,7 +2,7 @@
 
 <picture><source media="(prefers-color-scheme: light)" srcset="../brand/name-replay-on-light.svg"><img src="../brand/name-replay.svg" width="420" alt="Slide Replay"></picture>
 
-**Records every World of Warcraft arena match and battleground on Linux by itself and shows what decided it.**
+**Records every World of Warcraft arena match and battleground by itself and shows what decided it. For Linux, and as a first test version for Windows.**
 
 </div>
 
@@ -20,6 +20,8 @@ Queue, play, look at the second screen. Slide Replay starts recording when the q
 
 ## Install
 
+### Linux
+
 **[Download Slide Replay](https://github.com/wrecks-code/slide/releases/latest/download/Slide-Replay-x86_64.AppImage)**, one file with everything in it. It needs a 64-bit Linux with systemd and PipeWire, and World of Warcraft (retail) running on it.
 
 1. Make the file executable, in your file manager under Properties or with `chmod +x`, and open it. It sets itself up, starts with your desktop from then on, and opens its window. The download can be deleted afterwards.
@@ -32,7 +34,7 @@ Later you find Slide Replay in the app menu and as an icon in the bar. A right c
 
 A sign in the top bar says when there is a newer version. To update, download the newer file and open it. Your matches stay.
 
-Tested on Arch with Hyprland and an NVIDIA card, where only the WoW window is recorded; on other desktops it is the whole screen. If something goes wrong on yours, [tell us](https://github.com/wrecks-code/slide/issues). There is no version for Windows yet.
+Tested on Arch with Hyprland and an NVIDIA card, where only the WoW window is recorded; on other desktops it is the whole screen. If something goes wrong on yours, [tell us](https://github.com/wrecks-code/slide/issues).
 
 <details>
 <summary><b>If the file doesn't open, and how to remove it</b></summary>
@@ -76,6 +78,27 @@ WOW="/path/to/World of Warcraft/_retail_" ./install.sh
 To update, run `git pull` and `./install.sh` again.
 
 </details>
+
+### Windows
+
+**[Download Slide Replay for Windows](https://github.com/wrecks-code/slide/releases/latest/download/Slide-Replay-Setup.exe)**, one file with everything in it. It needs a 64-bit Windows 11, or Windows 10 from version 2004 on.
+
+**This is a first test version.** So far it only ran on the Windows computers of GitHub and in a Windows 11 inside a virtual machine, which have neither a graphics card nor WoW. If you try it, [tell us](https://github.com/wrecks-code/slide/issues) what works and what doesn't, and which graphics card you have.
+
+1. Download and open the file. **You will be warned once**, because the publisher is unknown. That is true: a signature that Windows trusts costs money every year, and Slide has none. The file is built [in public](../.github/workflows/release.yml) from the code you see here. If you trust it:
+   - Edge warns when it has the file: point at it in the list of downloads, click the three dots and **Keep**, then the small arrow beside Delete and **Keep anyway**.
+   - With other browsers Windows warns when you open it: click **More info**, then **Run anyway**. It takes a few seconds until something shows, one double click is enough.
+   - If **Smart App Control** says that it blocked the file, Slide Replay can't run on that computer. Some new ones have it on, and it lets no unknown program without a signature through. It can only be switched off as a whole, and we don't recommend that just for this.
+2. Click **Install**. It sets itself up for you alone, without administrator rights, starts with Windows from then on, and opens its window. The download can be deleted afterwards.
+3. If it doesn't know where WoW is, start the game once or type in the folder.
+4. Restart WoW once, so it finds the addon **Slide Replay**.
+5. Under the gear icon, choose frame rate, quality, microphone and whether voices are recorded, and make a test recording while WoW runs.
+
+Later you find Slide Replay in the start menu and as an icon beside the clock, maybe behind the small arrow there.
+
+On Windows 11 it records only the WoW window, also when something lies in front of it. On Windows 10 it is the whole screen WoW is on, because Windows 10 draws a yellow border around every window that is recorded. The voices are those of Discord, or of another program you choose. NVIDIA, AMD and Intel cards make the video themselves; without one that can, the processor does it and the picture gets a little coarser.
+
+To update, download the newer file and open it. To remove it, use the list of apps in the settings of Windows. Your matches and videos stay either way.
 
 <details>
 <summary><b>Record only the WoW window</b></summary>
@@ -231,23 +254,25 @@ Videos, matches and notes stay on your computer, and the app answers on `127.0.0
 
 ## Good to know
 
+On Windows the command is `"%LOCALAPPDATA%\Programs\Slide Replay\slide-replay.cmd"`.
+
 | Command | What it does |
 |---|---|
 | `slide-replay import` | Rebuilds all stats from the old combat logs; videos, stars and notes stay |
 | `slide-replay icons` | Fetches missing spell icons |
 | `slide-replay builds` | Writes what the best players of your classes wear and choose into WoW, for Slide UI. Happens by itself while the app runs |
 
-| Path | Content |
-|---|---|
-| `~/Videos/WoW Arena` | Videos of arenas and battlegrounds. They are never deleted automatically |
-| `~/.local/share/slide-replay` | Matches, notes, settings and everything fetched. The file `wow` in it says where WoW is |
+| Linux | Windows | Content |
+|---|---|---|
+| `~/Videos/WoW Arena` | `Videos\WoW Arena` | Videos of arenas and battlegrounds. They are never deleted automatically |
+| `~/.local/share/slide-replay` | `%LOCALAPPDATA%\slide-replay` | Matches, notes, settings and everything fetched. The file `wow` in it says where WoW is |
 
 - Your own rating change comes right after the match, through a marked screenshot that is deleted at once. WoW saves those of the others on logout or `/reload`.
 - A restart of the service during a match costs a part of its video, not the match.
 
 ## Something wrong, or missing?
 
-[Tell it here](https://github.com/wrecks-code/slide/issues), in English or German. It helps most if you say what you did and add what `journalctl --user -u slide-replay -n 50` prints. Everything there is public, so cover the names of other players.
+[Tell it here](https://github.com/wrecks-code/slide/issues), in English or German. It helps most if you say what you did and add what `journalctl --user -u slide-replay -n 50` prints, on Windows the end of the file `%LOCALAPPDATA%\slide-replay\log.txt`. Everything there is public, so cover the names of other players.
 
 ## Working on it
 
@@ -258,6 +283,7 @@ To try changes without touching your data, set `SLIDE_REPLAY_LOGS`, `SLIDE_REPLA
 | File | Content |
 |---|---|
 | `tools/appimage.sh` | Packs the AppImage out of the packages of Arch Linux, in [the workflow](../.github/workflows/release.yml) that a tag `v*` starts. `tools/test_appimage.sh` tries every program in it on other systems |
+| `windows` | Everything only Windows needs. `system.py` is what the app asks Windows for, `capture.cpp` the recorder that brings picture and sound to FFmpeg, `start.cpp` the program that starts the app, `setup.iss` the installer. `tools/windows.py` packs all of it, `tools/test_windows.py` tries it on a real Windows |
 | `app/spells.json` | Crowd control, cooldowns and kicks. After a patch, `tools/spells.py` makes the cooldowns and kicks anew from the game's own tables on [wago.tools](https://wago.tools) and says what changed |
 | `app/cooldowns.json` | What each talent, PvP talent, spec and set bonus does to cooldowns, charges and lengths, so that the rules go by what a player really had. Made by `tools/cooldowns.py`; with `--check` it compares the file with your own arenas |
 | `app/specs.json` | Which spell belongs to which spec, as the combat log of a battleground doesn't name them. Made by `tools/specs.py` |
@@ -270,6 +296,7 @@ To try changes without touching your data, set `SLIDE_REPLAY_LOGS`, `SLIDE_REPLA
 Slide Replay is free software under the [GPL 3.0](../LICENSE). Some things in it come from others:
 
 - The AppImage contains unchanged programs and libraries of Arch Linux, among them [GPU Screen Recorder](https://git.dec05eba.com/gpu-screen-recorder/about/), [FFmpeg](https://ffmpeg.org) and [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet). Its folder `licenses` names all of them with their versions, licences and sources.
+- The installer for Windows contains the unchanged programs [Python](https://www.python.org), [FFmpeg](https://ffmpeg.org) as [built by gyan.dev](https://www.gyan.dev/ffmpeg/builds/) and [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet), and the Python packages cryptography, cffi, pycparser and segno. Its folder `licenses` names them in the same way.
 - The typeface [Manrope](https://github.com/sharanda/manrope), and [Archivo](https://github.com/Omnibus-Type/Archivo) for the letters of the names, both under the SIL Open Font License ([Manrope](licenses/Manrope.txt), [Archivo](licenses/Archivo.txt)).
 - The list of crowd control from [sArena Reloaded](https://github.com/Bodify/sArena_Reloaded) ([MIT](licenses/sArena.txt)).
 - Which mistakes are worth counting was checked against [ArenaCoach](https://arenacoach.gg/mistakes) and guides by Skill Capped and Icy Veins.

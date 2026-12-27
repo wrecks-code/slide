@@ -18,6 +18,7 @@ import tempfile
 import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -25,6 +26,8 @@ from pathlib import Path
 TOOLS = {"all": (), "no recorder": ("gpu-screen-recorder",), "few": ("deep-filter", "notify-send", "pactl", "hyprctl")}
 HERE = Path(__file__).resolve().parent
 STAMP = "%m/%d/%Y %H:%M:%S.%f"
+WINDOWS = os.name == "nt"
+KILL = None if WINDOWS else signal.SIGKILL
 
 # What the scenarios say about the stand-ins lies in files next to them: recorder, ffmpeg, ffprobe and wow.
 STAND_INS = {
@@ -62,6 +65,65 @@ exec {shutil.which("ffmpeg")} "$@"
     "gio": '#!/bin/sh\necho "$2" >> "$PLACE/trash"\n',
 }
 
+if WINDOWS:
+    # A file that is being replaced can't be read for a moment. The app waits for that, and so do the checks.
+    sys.path.insert(0, str(HERE.parent / "windows"))
+    import system  # noqa: F401
+    TOOLS = {"all": (), "no recorder": ("slide-capture",), "few": ("deep-filter",)}
+    # The same as scripts of Python, because Windows has no others that can be stopped like a program.
+    STAND_INS = {
+        "slide-capture": """import json, os, shutil, sys, time
+place = os.environ["PLACE"]
+if sys.argv[1:] == ["list"]:
+    print(json.dumps({"microphones": {}, "usual": "", "playing": ["TeamSpeak"], "borderless": True}))
+    sys.exit()
+how = json.load(open(place + "/recorder"))
+open(place + "/recorders", "a").write(" ".join(sys.argv[1:]) + "\\n")
+if how.get("refused"):
+    sys.exit(1)
+tracks = sys.argv.index("--") - 6
+shutil.copy(f"{place}/../{how.get('shows', 'clip')}{tracks}.mkv", sys.argv[-1])
+open(sys.argv[5], "w").write(f"0 {how['from'] * 1e6:.0f}")
+if "lives" in how:
+    time.sleep(how["lives"])
+    sys.exit(1)
+sys.stdin.read()
+if how.get("hangs"):
+    time.sleep(1000)
+""",
+        "ffmpeg": f"""import os, subprocess, sys, time
+state, asked = os.environ["PLACE"] + "/ffmpeg", " ".join(sys.argv[1:])
+said = open(state).read() if os.path.exists(state) else ""
+if asked.endswith("video.mp4"):
+    if said == "broken" or said == "filterless" and "map_metadata" in asked:
+        sys.exit(1)
+    while said == "waits" and os.path.exists(state):
+        time.sleep(0.1)
+sys.exit(subprocess.run([{shutil.which("ffmpeg")!r}, *sys.argv[1:]]).returncode)
+""",
+        "deep-filter": "import os, shutil, sys\nos.makedirs(sys.argv[3], exist_ok=True)\nshutil.copy(sys.argv[4], sys.argv[3])\n",
+    }
+
+
+def on_windows(app):
+    """What the stand-ins need there, and what else would ask the real Windows."""
+    tools, place, system = Path(os.environ["TOOLS"]), Path(os.environ["PLACE"]), app.system
+    begin, which = system.Popen.__init__, shutil.which
+
+    def start(process, asked, **more):
+        script = tools / f"{Path(asked[0]).stem}.py" if isinstance(asked, list) else tools
+        if isinstance(asked, list) and Path(asked[0]).stem in STAND_INS and not script.is_file():
+            raise FileNotFoundError(asked[0])
+        begin(process, [sys.executable, str(script), *asked[1:]] if script.is_file() else asked, **more)
+
+    def tell(_, text):
+        with (place / "alerts").open("a") as handle:
+            handle.write(text + "\n")
+    system.Popen.__init__, system.tell = start, tell
+    shutil.which = lambda name: which(name) if name not in STAND_INS else str(tools / f"{name}.py") if (tools / f"{name}.py").exists() else None
+    app.wow_running, app.running_wow = (place / "wow").exists, lambda: None
+    system.chosen.append("libx264")
+
 
 def serve():
     """The app itself, in a process of its own."""
@@ -81,6 +143,8 @@ def serve():
     app.urlopen, app.tray, app.game_servers, app.TAIL = urlopen, lambda *_: None, set, 0
     for name, value in json.loads(os.environ["CHANGE"]).items():
         setattr(app, name, fails if value == "fails" else Path(value) if name == "LOGS" else value)
+    if WINDOWS:
+        on_windows(app)
     app.main()
 
 
@@ -95,6 +159,7 @@ def is_free(port):
 
 class Place:
     """The folders of a scenario, the app in them, and what was checked."""
+
     def __init__(self, root, name):
         self.root, self.name, self.checks, self.started = root / name, name, [], []
         for folder in ("Logs", "Screenshots", "run"):
@@ -122,17 +187,33 @@ class Place:
         return found
 
     def start(self, tools="all", hyprland=True, wayland=False, **change):
+        before = os.path.getsize(self.root / "output")
         folders = {"SLIDE_REPLAY_DATA": "data", "SLIDE_REPLAY_LOGS": "Logs", "SLIDE_REPLAY_VIDEOS": "videos", "XDG_RUNTIME_DIR": "run", "HOME": "", "PLACE": ""}
         self.started.append(subprocess.Popen([sys.executable, __file__, "serve"], stdout=self.output, stderr=self.output, start_new_session=True, env={
-            **{key: str(self.root / folder) for key, folder in folders.items()},
-            "SLIDE_REPLAY_PORT": str(self.port), "PATH": str(self.root.parent / tools), "CHANGE": json.dumps(change), "PYTHONUNBUFFERED": "1",
+            **(os.environ if WINDOWS else {}), **{key: str(self.root / folder) for key, folder in folders.items()}, "TOOLS": str(self.root.parent / tools),
+            "SLIDE_REPLAY_PORT": str(self.port), "PATH": os.environ["PATH"] if WINDOWS else str(self.root.parent / tools), "CHANGE": json.dumps(change), "PYTHONUNBUFFERED": "1",
             **({"HYPRLAND_INSTANCE_SIGNATURE": "test"} if hyprland else {}), **({"WAYLAND_DISPLAY": "test"} if wayland else {})}))
-        self.until("the app is there", self.status)
+        self.until("the app is there or gone", lambda: self.status() or self.started[-1].poll() is not None)
+        if self.started[-1].poll() is None:
+            return
+        if "Address already in use" not in (self.root / "output").read_text()[before:]:
+            raise RuntimeError("the app ended at once")
+        # Some connection of this computer has the port just now. The next one then.
+        self.started.pop()
+        self.output.truncate(before)
+        self.output.seek(before)
+        self.port = next(port for port in PORTS if is_free(port))
+        self.start(tools, hyprland, wayland, **change)
 
     def stop(self, how=signal.SIGTERM):
         """Ends the app and says how long it took."""
         began = time.monotonic()
-        self.started[-1].send_signal(how)
+        if how == KILL:
+            self.started[-1].kill()
+        elif WINDOWS:
+            self.ask("/api/quit", {})
+        else:
+            self.started[-1].send_signal(how)
         self.started[-1].wait(60)
         return time.monotonic() - began
 
@@ -296,7 +377,7 @@ def the_recorder_hangs(place):
 def the_recorder_is_missing(place):
     place.recorder()
     place.start(tools="no recorder")
-    place.check("the app says so before a match", "gpu-screen-recorder is not installed" in (place.status()["problem"] or ""))
+    place.check("the app says so before a match", ("a part of Slide Replay is gone" if WINDOWS else "gpu-screen-recorder is not installed") in (place.status()["problem"] or ""))
     place.write("".join(match(place.gates)))
     place.until("the match is stored", place.one)
     place.check("the numbers are there without a video", place.one()["video"], None)
@@ -309,13 +390,15 @@ def another_desktop(place):
     place.recorder()
     place.start(tools="few", hyprland=False)
     settings = json.loads(place.ask("/api/settings")[1])
-    place.check("only the whole screen is on offer", [settings["areas"], settings["area"]], [["screen"], "screen"])
+    if not WINDOWS:
+        place.check("only the whole screen is on offer", [settings["areas"], settings["area"]], [["screen"], "screen"])
     place.check("programs with sound can be chosen", settings["chats"], {"": "Discord, Legcord or Vesktop", "TeamSpeak": "TeamSpeak"})
     place.begins()
     place.ends()
     stored = place.video()
     place.check("the video has every track", [place.tracks(stored), sorted(stored["voice"])], [["Everything", "Game", "Discord", "Mic"], ["Discord", "Mic"]])
-    place.check("the recorder took the screen and the chosen program", [part in place.lines("recorders")[0] for part in ("-w screen", "-a app:TeamSpeak -a")], [True, True])
+    wanted = ("record window 60 0", "app:TeamSpeak mic: --") if WINDOWS else ("-w screen", "-a app:TeamSpeak -a")
+    place.check("the recorder took the screen and the chosen program", [part in place.lines("recorders")[0] for part in wanted], [True, True])
     place.check("the page can't make a window fullscreen", place.ask("/api/fullscreen", {"on": True}), (200, b"false"))
 
 
@@ -345,7 +428,8 @@ def wow_is_somewhere_else(place):
     place.check("the addon is there, others stay", sorted(file.name for file in (game / "Interface/AddOns").iterdir()), ["Other", "SlideReplay"])
     time.sleep(1.5)
     place.until("it is back by itself", place.status)
-    place.check("as the same process", service.poll(), None)
+    if not WINDOWS:
+        place.check("as the same process", service.poll(), None)
 
 
 def wow_is_not_found(place):
@@ -391,7 +475,7 @@ def killed_while_saving(place):
     (place.root / "ffmpeg").write_text("waits")
     place.ends()
     place.until("the video is being made", lambda: place.status()["saving"])
-    place.stop(signal.SIGKILL)
+    place.stop(KILL)
     (place.root / "ffmpeg").unlink()
     place.start()
     place.video()
@@ -492,6 +576,8 @@ def a_queue_pop(place):
     def pop():
         place.shows(1, 0, 1, 1, 0, 0, 0, 1)
         place.until("it records in case an arena follows", lambda: place.status()["waiting"])
+    # What lies there when the app looks for the first time counts as old.
+    time.sleep(1)
     pop()
     place.check("the screenshot is gone", place.files("Screenshots/*"), [])
     place.until("it stops when none follows", lambda: not place.status()["waiting"])
@@ -704,6 +790,8 @@ def ends_right_after_a_restart(place):
 SCENARIOS = [a_match, the_next_match_while_saving, the_recorder_dies, the_recorder_hangs, the_recorder_is_missing, another_desktop, a_desktop_that_asks, wow_is_somewhere_else, wow_is_not_found, the_filters_fail, the_video_fails, killed_while_saving,
              restarted_during_a_match, started_during_a_match, matches_nobody_was_there_for, wow_closes, part_of_a_match_fails, damaged_files, a_queue_pop, a_test_recording, requests, old_videos,
              a_battleground, battlegrounds_switched_off, restarted_during_a_battleground, ends_right_after_a_restart]
+if WINDOWS:
+    SCENARIOS.remove(a_desktop_that_asks)
 # Where a traceback in the journal is right.
 LOUD = {the_recorder_is_missing, the_video_fails, part_of_a_match_fails}
 
@@ -720,23 +808,32 @@ def play(root, scenario):
         place.check(f"{type(error).__name__}: {error}", False)
         place.checks[-1] = False, place.checks[-1][1], "".join(traceback.format_tb(error.__traceback__)[1:2]) + (place.root / "output").read_text()[-2000:]
     finally:
-        for service in place.started:
+        for service in place.started if not WINDOWS else ():
             try:
                 os.killpg(service.pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
             service.wait()
+        if WINDOWS:
+            with suppress(OSError):
+                place.ask("/api/quit", {})
+            for service in place.started:
+                subprocess.run(["taskkill", "/t", "/f", "/pid", str(service.pid)], capture_output=True)
+                service.wait()
     return place
 
 
 def main(names):
-    with tempfile.TemporaryDirectory() as folder:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=WINDOWS) as folder:
         root = Path(folder)
         for tools, missing in TOOLS.items():
             (root / tools).mkdir()
-            for name in ("cat", "cp", "mkdir", "sleep"):
+            for name in () if WINDOWS else ("cat", "cp", "mkdir", "sleep"):
                 (root / tools / name).symlink_to(shutil.which(name))
             for name in STAND_INS.keys() - set(missing):
+                if WINDOWS:
+                    (root / tools / f"{name}.py").write_text(STAND_INS[name])
+                    continue
                 (root / tools / name).write_text(STAND_INS[name])
                 (root / tools / name).chmod(0o755)
         sounds = ["sine=300", "sine=500,volume=-10dB", "anullsrc"]

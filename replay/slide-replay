@@ -34,7 +34,6 @@ SLIDE_REPLAY_COMPANION (the page of the phone app) and SLIDE_REPLAY_MAILBOX chan
 import array
 import base64
 import bisect
-import fcntl
 import glob
 import gzip
 import hashlib
@@ -72,8 +71,15 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 APP = Path(__file__).resolve().parent / "app"
-OUT = Path(os.environ.get("SLIDE_REPLAY_VIDEOS", Path.home() / "Videos/WoW Arena"))
-DATA = Path(os.environ.get("SLIDE_REPLAY_DATA", Path.home() / ".local/share/slide-replay"))
+# Everything only Windows needs is in windows/system.py. Without it everything here is for Linux.
+WINDOWS = os.name == "nt"
+if WINDOWS:
+    sys.path.insert(0, str(APP.parent / "windows"))
+    import system
+else:
+    import fcntl
+OUT = Path(os.environ.get("SLIDE_REPLAY_VIDEOS", system.VIDEOS if WINDOWS else Path.home() / "Videos/WoW Arena"))
+DATA = Path(os.environ.get("SLIDE_REPLAY_DATA", system.DATA if WINDOWS else Path.home() / ".local/share/slide-replay"))
 MATCHES, ICONS = DATA / "matches", DATA / "icons"
 DRIVES = ["~", "/mnt/*", "/media/*/*", "/run/media/*/*"]
 PREFIXES = ["~/.wine", "~/Games/*", "~/.local/share/Steam/steamapps/compatdata/*/pfx", "~/.local/share/bottles/bottles/*",
@@ -89,6 +95,8 @@ def find_wow():
     noted = DATA / "wow"
     if noted.exists() and (path := noted.read_text().strip()):
         return Path(path)
+    if WINDOWS:
+        return max(system.wow_folders(), key=lambda path: path.stat().st_mtime, default=None)
     places = [*DRIVES, *(f"{drive}/Games" for drive in DRIVES), *(f"{prefix}/drive_c/Program Files (x86)" for prefix in PREFIXES)]
     found = [Path(path) for place in places for path in glob.glob(os.path.expanduser(f"{place}/World of Warcraft/_retail_"))]
     return max(found, key=lambda path: path.stat().st_mtime, default=None)
@@ -96,6 +104,8 @@ def find_wow():
 
 def running_wow():
     """The folder of the retail game that runs right now, None if none does."""
+    if WINDOWS:
+        return system.running_wow()
     found = subprocess.run(["pgrep", "-f", PROGRAM], capture_output=True, text=True).stdout.split()
     for process in found:
         with suppress(OSError):
@@ -174,7 +184,7 @@ HYPRLAND = "HYPRLAND_INSTANCE_SIGNATURE" in os.environ
 # What the app lets you choose, default first. Quality is in kbit/s at 60 fps.
 CHOICES = {
     "discord": [False, True], "battlegrounds": [True, False],
-    "area": ["window", "screen"] if HYPRLAND else ["screen"], "fps": [60, 30, 120], "quality": [10000, 6000, 15000, 25000],
+    "area": system.AREAS if WINDOWS else ["window", "screen"] if HYPRLAND else ["screen"], "fps": [60, 30, 120], "quality": [10000, 6000, 15000, 25000],
     "height": [0, 1080, 720], "lead": [10, 30, 60],
     "popShuffle": [True, False], "popArena": [False, True], "popOther": [False, True],
     "away": [0, 30, 90, 180, 365],  # after how many days a video moves to the other folder
@@ -191,6 +201,9 @@ TRACKS = {
     "Discord": ("app:legcord|app:discord|app:vesktop|app:WEBRTC VoiceEngine", "dynaudnorm=f=250:g=11:p=0.6:m=20:t=0.012", -18),
     "Mic": (DEFAULT_MIC, "highpass=f=90,dynaudnorm=f=250:g=11:p=0.6:m=20:t=0.012", -18),
 }
+if WINDOWS:
+    TRACKS = {name: (system.SOURCES[name], *rest) for name, (_, *rest) in TRACKS.items()}
+RECORDER = system.RECORDER if WINDOWS else "gpu-screen-recorder"
 MAX_GAIN = 30
 
 ARENAS = {
@@ -414,11 +427,15 @@ CONNECTIONS = ["/proc/net/tcp", "/proc/net/tcp6"]
 
 def game_servers():
     """WoW's connections to game servers (port 3724), as the kernel lists them."""
+    if WINDOWS:
+        return system.game_servers()
     rows = [line.split() for file in map(Path, CONNECTIONS) if file.exists() for line in file.read_text().splitlines()[1:]]
     return {(row[1], row[2]) for row in rows if row[2].endswith(":0E8C") and row[3] == "01"}
 
 
 def wow_running():
+    if WINDOWS:
+        return system.wow_running()
     return subprocess.run(["pgrep", "-f", PROGRAM], stdout=subprocess.DEVNULL).returncode == 0
 
 
@@ -583,7 +600,8 @@ class Pairing:
     def __init__(self):
         self.code = "".join(secrets.choice("23456789ABCDEFGHJKMNPQRSTUVWXYZ") for _ in range(10))
         # A server never sees what stands behind the #.
-        drawn = subprocess.run(["qrencode", "-t", "SVG", "-m", "2", "--svg-path", "-o", "-", f"{COMPANION}#{self.code}@{MAILBOX}"], capture_output=True, text=True, check=True).stdout
+        address = f"{COMPANION}#{self.code}@{MAILBOX}"
+        drawn = system.picture_to_scan(address) if WINDOWS else subprocess.run(["qrencode", "-t", "SVG", "-m", "2", "--svg-path", "-o", "-", address], capture_output=True, text=True, check=True).stdout
         self.picture = drawn[drawn.index("<svg"):]
         # So slow that nobody who saw the place and the message can find the code by trying them all.
         root = hashlib.pbkdf2_hmac("sha256", self.code.encode(), b"slide-companion", 1_000_000)
@@ -685,10 +703,14 @@ def watch_queue(recorder):
                     before, size = size, file.stat().st_size
                     if size and size == before:
                         break
+                if WINDOWS:
+                    system.wait_until_written(file)
                 if not (found := marked(file)):
                     continue
                 taken = file.stat().st_mtime
-                file.unlink()
+                # On Windows a virus scanner may not let go of it. The alert goes out all the same.
+                with suppress(PermissionError):
+                    file.unlink()
             except FileNotFoundError:
                 continue
             kind, number, seconds = found
@@ -719,13 +741,17 @@ def printed(*command):
 
 def voice_chats():
     """The programs whose sound can be recorded as voices, by their name: those running now and the chosen one."""
-    running = printed("gpu-screen-recorder", "--list-application-audio").splitlines()
+    running = system.devices()["playing"] if WINDOWS else printed("gpu-screen-recorder", "--list-application-audio").splitlines()
     names = {*running, settings()["chat"]} - {"", WINDOW}
     return {"": "Discord, Legcord or Vesktop", **{name: name for name in sorted(names)}}
 
 
 def microphones():
     """Every microphone that is plugged in, by its id, with the name to show."""
+    if WINDOWS:
+        there = system.devices()
+        found, usual = there["microphones"], there["usual"]
+        return {DEFAULT_MIC: f"System default ({found[usual]})" if usual in found else "System default", **found}
     devices = dict(line.split("|", 1) for line in printed("gpu-screen-recorder", "--list-audio-devices").splitlines() if "|" in line)
     usual = printed("pactl", "get-default-source").strip()
     found = {key: name for key, name in devices.items() if not key.startswith("default_") and not key.endswith(".monitor")}
@@ -816,6 +842,8 @@ def answers_itself():
 def desktop_asks():
     """Whether the desktop has to be asked for a picture. It asks once and remembers the answer. On Wayland the recorder only gets
     a whole screen by itself with a helper that was installed with special rights; without, it would want a password each time."""
+    if WINDOWS:
+        return False
     if settings()["area"] == "window":
         return not answers_itself()
     helper = shutil.which("gsr-kms-server")
@@ -835,7 +863,7 @@ def disk_full():
 def no_picture():
     if settings()["area"] == "window":
         return "The WoW window could not be recorded. Make a test recording while WoW runs, or choose the whole screen in the settings."
-    return f"The screen could not be recorded. Make a test recording while WoW runs{', or choose only the WoW window in the settings' if HYPRLAND else ''}."
+    return f"The screen could not be recorded. Make a test recording while WoW runs{', or choose only the WoW window in the settings' if len(CHOICES['area']) > 1 else ''}."
 
 
 class Capture:
@@ -853,6 +881,11 @@ class Capture:
             sources["Discord"] = f"app:{wanted['chat']}"
         RECORDINGS.mkdir(parents=True, exist_ok=True)
         self.file = RECORDINGS / f"{datetime.now():%Y-%m-%d_%H-%M-%S-%f}.mkv"
+        rate = round(wanted["quality"] * {30: 0.7, 60: 1, 120: 1.5}[wanted["fps"]])
+        if WINDOWS:
+            self.running.add(self.file)
+            self.process = system.Recorder(self.file, stamp(self.file), wanted, sources, rate)
+            return
         if desktop_asks():
             source = ["-w", "portal", "-restore-portal-session", "yes", "-portal-session-token-filepath", str(ALLOWED)]
         elif wanted["area"] == "window":
@@ -863,7 +896,6 @@ class Capture:
             source = ["-w", wow_monitor() if HYPRLAND else "screen"]
         if wanted["height"]:
             source += ["-s", f"{wanted['height'] * 4}x{wanted['height']}"]
-        rate = round(wanted["quality"] * {30: 0.7, 60: 1, 120: 1.5}[wanted["fps"]])
         self.running.add(self.file)
         self.process = subprocess.Popen([
             "gpu-screen-recorder", *source, "-f", str(wanted["fps"]),
@@ -984,7 +1016,7 @@ class Recording:
         chapters = folder / "chapters"
         chapters.write_text(";FFMETADATA1\n" + "".join(
             f"[CHAPTER]\nTIMEBASE=1/1000\nSTART={at}\nEND={end}\ntitle={title}\n"
-            for (at, title), end in zip(points, ends)))
+            for (at, title), end in zip(points, ends)), newline="\n")
         voices = {"Discord": voice_track(self.file, 1, folder), "Mic": voice_only(self.file, 2, folder)} if "Mic" in self.tracks else {}
         spoken = {who: [[round(max(a, cut) - cut - gates_at, 1), round(b - cut - gates_at, 1)] for a, b in speech(file) if b > cut] for who, file in voices.items()}
         self.write(video, chapters, cut, seconds, voices)
@@ -1030,6 +1062,10 @@ def matches(battle=False):
 def changing():
     """Lets one at a time change match files: the page, the recorder and an import from another process."""
     MATCHES.mkdir(parents=True, exist_ok=True)
+    if WINDOWS:
+        with system.locked(DATA / "matches.lock"):
+            yield
+        return
     with (DATA / "matches.lock").open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         yield
@@ -1969,14 +2005,16 @@ class Recorder:
         """What keeps the next match from being recorded and what to do about it, None if nothing does."""
         if not LOGS.parent.is_dir():
             return "World of Warcraft was not found. Start it once, then Slide Replay knows where it is."
-        if not shutil.which("gpu-screen-recorder"):
+        if WINDOWS and not shutil.which(RECORDER):
+            return "No match gets a video, because a part of Slide Replay is gone, maybe taken away by a virus scanner. Open its installer again."
+        if not shutil.which(RECORDER):
             return "No match gets a video, because gpu-screen-recorder is not installed. Install it, and recording works at once."
         if desktop_asks() and not ALLOWED.exists():
             return "Your desktop will ask what may be recorded. Make a test recording in the settings and choose the screen with WoW, then it doesn't ask again."
         return PROBLEM.read_text() if PROBLEM.exists() else None
 
     def failed(self, problem):
-        if shutil.which("gpu-screen-recorder"):
+        if shutil.which(RECORDER):
             PROBLEM.write_text(problem)
         alert(self.problem())
 
@@ -2063,7 +2101,7 @@ class Recorder:
                 return False, {"problem": "The test made room for a match. Test again after it."}
         if not problem:
             PROBLEM.unlink(missing_ok=True)
-        elif shutil.which("gpu-screen-recorder"):
+        elif shutil.which(RECORDER):
             PROBLEM.write_text(problem)
         return True, {"problem": self.problem(), "picture": f"data:image/jpeg;base64,{base64.b64encode(picture).decode()}" if picture else None, "levels": levels}
 
@@ -2147,7 +2185,10 @@ class Recorder:
     def save_videos(self, missed):
         """Makes the videos of finished matches, one after the other and with what the game leaves of the computer.
         First come the matches nobody was there for, as there may be a recording of them."""
-        os.setpriority(os.PRIO_PROCESS, threading.get_native_id(), 19)
+        if WINDOWS:
+            system.be_quiet()
+        else:
+            os.setpriority(os.PRIO_PROCESS, threading.get_native_id(), 19)
         for path, begin, end in missed:
             try:
                 import_log(path, begin, end, close=True)
@@ -3210,11 +3251,16 @@ def busy():
 
 def index_characters():
     """Fills the index, the players already met first, then from the top of the leaderboards down."""
-    lock = (DATA / "alts.lock").open("w")
-    try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        return
+    if WINDOWS:
+        system.be_quiet()
+        if not system.alone(DATA / "alts.lock"):
+            return
+    else:
+        lock = (DATA / "alts.lock").open("w")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return
     met, region = {}, ""
     for match in matches():
         home = next((p["realm"] for p in match["players"] if p["guid"] == match["me"]), "")
@@ -3287,7 +3333,7 @@ def keep_indexing():
     while True:
         time.sleep(30)
         if KEY.exists() and KEY.read_text().strip():
-            subprocess.run(["nice", "-n", "19", sys.executable, __file__, "index"], check=False)
+            subprocess.run(system.myself("index") if WINDOWS else ["nice", "-n", "19", sys.executable, __file__, "index"], check=False)
         time.sleep(6 * 3600)
 
 
@@ -3752,7 +3798,10 @@ def keep_tidy(recorder):
 
 
 def drop_video(match_id, video):
-    subprocess.run(["gio", "trash", str(film(video))], check=True)
+    if WINDOWS:
+        system.trash(film(video))
+    else:
+        subprocess.run(["gio", "trash", str(film(video))], check=True)
     return change_match(match_id, lambda stored: stored.update(video=None))
 
 
@@ -3944,10 +3993,11 @@ class Browser(BaseHTTPRequestHandler):
         """One sound track on its own: browsers can only play a video's first one."""
         if file.suffix != ".mp4" or not file.is_file():
             return self.reply(404)
-        with tempfile.NamedTemporaryFile(suffix=".m4a") as part:
+        with tempfile.TemporaryDirectory() as folder:
+            part = Path(folder, "sound.m4a")
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(file), "-map", f"0:a:{track}",
-                            "-c", "copy", part.name], check=True)
-            self.reply(200, Path(part.name).read_bytes(), "audio/mp4")
+                            "-c", "copy", str(part)], check=True)
+            self.reply(200, part.read_bytes(), "audio/mp4")
 
     def video(self, file):
         if file.suffix != ".mp4" or not file.is_file():
@@ -3965,7 +4015,7 @@ class Browser(BaseHTTPRequestHandler):
         if asked:
             self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
         self.end_headers()
-        with file.open("rb") as handle:
+        with system.shared(file) if WINDOWS else file.open("rb") as handle:
             handle.seek(start)
             left = end - start + 1
             while left and (chunk := handle.read(min(left, 1 << 20))):
@@ -4025,6 +4075,9 @@ class Browser(BaseHTTPRequestHandler):
             if found:
                 threading.Timer(0.5, begin_again).start()
             return None
+        if action == "quit" and WINDOWS:
+            self.reply(200, b"{}")
+            return system.leave()
         if action == "test":
             done, found = self.recorder.try_out()
             return self.reply(200 if done else 409, json.dumps(found).encode())
@@ -4045,6 +4098,8 @@ class Browser(BaseHTTPRequestHandler):
         if action == "edit":
             change = json.loads(body)
             match = change_match(match_id, lambda stored: stored.update(star=bool(change.get("star", stored["star"])), note=str(change.get("note", stored["note"]))[:2000]))
+        elif action == "show" and match["video"] and WINDOWS:
+            system.reveal(film(match["video"]))
         elif action == "show" and match["video"]:
             subprocess.run(["busctl", "--user", "call", "org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
                             "org.freedesktop.FileManager1", "ShowItems", "ass", "1", film(match["video"]).as_uri(), ""], check=True, stdout=subprocess.DEVNULL)
@@ -4057,6 +4112,8 @@ class Browser(BaseHTTPRequestHandler):
 
 def show(page=""):
     """Brings the app's window to the front, or opens one. With a page it is always a window of its own."""
+    if WINDOWS:
+        return system.show(f"http://127.0.0.1:{PORT}/slide-replay{page}", "Slide Replay", anew=bool(page))
     window = next((c for c in hypr("clients") if WEB_CLASS in c["class"]), None) if HYPRLAND and not page else None
     if window:
         # The second one is for a Hyprland whose settings aren't written in Lua.
@@ -4081,8 +4138,22 @@ TRAY = """<node><interface name="org.kde.StatusNotifierItem">
 </interface></node>"""
 
 
+def doing(recorder):
+    """What the recorder is doing, and whether that is recording a match."""
+    match = recorder.match if recorder.capture else None
+    return f"Recording {PLACES.get(match.zone, 'arena')}" if match else recorder.problem() or ("Ready to record" if addon_ready() else "Turn on the WoW addon Slide Replay, or Recording in Slide UI"), bool(match)
+
+
+# What Quit is called, by whether a match is recorded.
+LEAVE = {False: "Quit", True: "Quit and end this recording"}
+
+
 def tray(recorder):
     """The icon in the bar. A click opens the app, its menu says what the recorder is doing."""
+    if WINDOWS:
+        return system.Tray("Slide Replay", lambda: doing(recorder), [
+            ("Open Slide Replay", show), ("Last match in its own window", lambda: show("#tab=last")), ("Video folder", lambda: os.startfile(OUT)),
+            ("Settings", lambda: show("#options=1")), (None, None), (LEAVE, system.leave)], show).run()
     try:
         import gi
         gi.require_version("Dbusmenu", "0.4")
@@ -4137,12 +4208,11 @@ def tray(recorder):
         show()
 
     def update():
-        match = recorder.match if recorder.capture else None
-        text = f"Recording {PLACES.get(match.zone, 'arena')}" if match else recorder.problem() or ("Ready to record" if addon_ready() else "Turn on the WoW addon Slide Replay, or Recording in Slide UI")
+        text, recording = doing(recorder)
         if text != now["text"]:
-            now.update(text=text, recording=bool(match))
+            now.update(text=text, recording=recording)
             state.property_set("label", text)
-            leave.property_set("label", "Quit and end this recording" if match else "Quit")
+            leave.property_set("label", LEAVE[recording])
             for signal_name in ("NewIcon", "NewToolTip"):
                 bus.emit_signal(None, "/StatusNotifierItem", "org.kde.StatusNotifierItem", signal_name, None)
         return True
@@ -4160,6 +4230,8 @@ def tray(recorder):
 
 def alert(text, title="Recording failed"):
     print(text, file=sys.stderr, flush=True)
+    if WINDOWS:
+        return system.tell(title, text)
     printed("notify-send", "-a", "Slide Replay", "-i", "slide-replay", title, text)
 
 
@@ -4196,6 +4268,8 @@ class Release:
 
 def begin_again():
     """This very process starts from the beginning, for what is only read once."""
+    if WINDOWS:
+        system.begin_again()
     os.execv(sys.executable, [sys.executable, *sys.argv])
 
 
@@ -4216,6 +4290,33 @@ def restart():
     subprocess.run(["systemctl", "--user", "restart", "slide-replay"], check=False)
 
 
+def answers():
+    """Whether the service is there."""
+    with suppress(OSError):
+        socket.create_connection(("127.0.0.1", PORT), timeout=1).close()
+        return True
+    return False
+
+
+def stop():
+    """Ends the service, for the installer on Windows: what runs can't be replaced there. False while a match is on."""
+    address = f"http://127.0.0.1:{PORT}/api"
+    try:
+        with urlopen(f"{address}/status", timeout=5) as answer:
+            now = json.load(answer)
+        if now["recording"] or now["waiting"] or now["saving"]:
+            return False
+        urlopen(Request(f"{address}/quit", b"", {"X-Arena": "1"}), timeout=5).close()
+    except OSError:
+        return True
+    for _ in range(600):
+        time.sleep(0.1)
+        if not answers():
+            time.sleep(0.5)
+            return True
+    return False
+
+
 def wait_until_ready():
     for _ in range(100):
         with suppress(OSError):
@@ -4229,12 +4330,26 @@ def keep_voices():
         write_json(SETTINGS, settings({"discord": any(MATCHES.glob("*.json")) and not Path(f"{SETTINGS}.broken").exists()}))
 
 
+class Server(ThreadingHTTPServer):
+    # On Windows this would let a second service answer beside the first one.
+    allow_reuse_address = not WINDOWS
+
+
 def main():
     for folder in (OUT, DATA):
         folder.mkdir(parents=True, exist_ok=True)
+    if WINDOWS:
+        system.begin(DATA)
     keep_voices()
     recorder = Browser.recorder = Recorder(Capture)
-    server = ThreadingHTTPServer(("127.0.0.1", PORT), Browser)
+    try:
+        server = Server(("127.0.0.1", PORT), Browser)
+    except OSError:
+        if WINDOWS:
+            return show()
+        raise
+    if WINDOWS:
+        threading.Thread(target=system.encoder, daemon=True).start()
     threading.Thread(target=server.serve_forever, daemon=True).start()
     threading.Thread(target=tray, args=(recorder,), daemon=True).start()
     threading.Thread(target=watch_queue, args=(recorder,), daemon=True).start()
@@ -4314,6 +4429,8 @@ def main():
         until = time.monotonic() + 45 * (not recorder.match)
         while recorder.jobs.unfinished_tasks and time.monotonic() < until:
             time.sleep(0.1)
+        if WINDOWS:
+            system.done.set()
 
 
 if __name__ == "__main__":
@@ -4326,15 +4443,31 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["icons"]:
         import_names()
         import_icons()
-    elif sys.argv[1:] == ["open"]:
-        subprocess.run(["systemctl", "--user", "start", "slide-replay"], check=False)
+    elif sys.argv[1:] == ["open"] or sys.argv[1:] == ["installed"] and WINDOWS:
+        # The installer starts it with this. On Linux install.sh copies the addon.
+        if sys.argv[1] == "installed" and LOGS.parent.is_dir():
+            use_wow(str(LOGS.parent))
+        if not WINDOWS:
+            subprocess.run(["systemctl", "--user", "start", "slide-replay"], check=False)
+        elif not answers():
+            system.start()
         wait_until_ready()
         show()
     elif sys.argv[1:2] == ["wow"] and len(sys.argv) == 3:
         sys.exit(0 if use_wow(sys.argv[2]) else f"World of Warcraft is not in {sys.argv[2]}.")
     elif sys.argv[1:] == ["restart"]:
         restart()
+    elif sys.argv[1:] == ["quit"] and WINDOWS:
+        sys.exit(0 if stop() else "A match is being recorded or saved.")
     elif sys.argv[1:] == ["find"]:
         print(find_wow() or "")
     else:
-        main()
+        try:
+            main()
+        except Exception:
+            if not WINDOWS:
+                raise
+            # On Linux systemd starts it again.
+            traceback.print_exc()
+            time.sleep(10)
+            system.begin_again()
