@@ -7,33 +7,70 @@ local SETTLE = 2 -- seconds after the end of a round, for the last hits to arriv
 local ROWS, HEAD = 6, 24
 local TYPES = Enum.DamageMeterType
 local NAMES = {[TYPES.DamageDone] = "Damage", [TYPES.HealingDone] = "Healing", [TYPES.Absorbs] = "Absorbs", [TYPES.Interrupts] = "Interrupts",
-    [TYPES.Dispels] = "Dispels", [TYPES.DamageTaken] = "Damage taken", [TYPES.AvoidableDamageTaken] = "Avoidable damage"}
-local LIKE = {[TYPES.Hps] = TYPES.HealingDone} -- what can't be told apart by round shows damage
+    [TYPES.Dispels] = "Dispels", [TYPES.DamageTaken] = "Damage taken", [TYPES.AvoidableDamageTaken] = "Avoidable damage",
+    [TYPES.EnemyDamageTaken] = "Enemy damage taken", [TYPES.Deaths] = "Deaths"}
+local PER_SECOND = {[TYPES.Dps] = TYPES.DamageDone, [TYPES.Hps] = TYPES.HealingDone} -- the same list, the number per second first
 local COUNTS = {[TYPES.Interrupts] = true, [TYPES.Dispels] = true}
+-- What pets interrupt and dispel stands in the game's list under the name of the pet, with a class of its own.
+local PETS = {[416] = "WARLOCK", [417] = "WARLOCK", [17252] = "WARLOCK", [258584] = "WARLOCK", [223453] = "MAGE"}
 
--- One entry for each player. nil while the game keeps the amounts to itself.
-local function totals(kind)
-    local list = {}
-    for _, source in ipairs(C_DamageMeter.GetCombatSessionFromType(Enum.DamageMeterSessionType.Overall, kind).combatSources) do
-        if source.classFilename ~= "" then -- players only
-            local amount = readable(source.totalAmount)
-            if not amount then
+-- The only one of a class, else nil.
+local function onlyOf(people, class)
+    local found
+    for _, one in ipairs(people) do
+        if one.class == class then
+            if found then
                 return nil
             end
-            list[#list + 1] = {amount = amount, source = source, guid = readable(source.sourceGUID), name = readable(source.name),
-                me = source.isLocalPlayer or nil, class = source.classFilename}
+            found = one
         end
+    end
+    return found
+end
+
+-- One entry for each player, for deaths one for each death. nil while the game keeps the amounts to itself.
+-- people: the list of damage, where everybody is. A class nobody there has is a pet whose number the game hides.
+local function totals(kind, people)
+    local list, classes, pets = {}, {}, {}
+    for _, one in ipairs(people or {}) do
+        classes[one.class] = true
+    end
+    for _, source in ipairs(C_DamageMeter.GetCombatSessionFromType(Enum.DamageMeterSessionType.Overall, kind).combatSources) do
+        local amount, class, guid = readable(source.totalAmount), source.classFilename, readable(source.sourceGUID)
+        if not amount then
+            return nil
+        end
+        local creature = readable(source.sourceCreatureID) or guid and tonumber(guid:match("^%a+%-%d+%-%d+%-%d+%-%d+%-(%d+)"))
+        if class ~= "" and not creature and (not people or classes[class] or guid and guid:find("^Player%-")) then
+            list[#list + 1] = {amount = amount, source = source, guid = guid, name = readable(source.name),
+                me = source.isLocalPlayer or nil, class = class, death = source.deathRecapID}
+        elseif COUNTS[kind] then
+            local owner = onlyOf(people, creature and PETS[creature] or not creature and class ~= "" and "WARLOCK")
+            if owner then
+                pets[owner] = (pets[owner] or 0) + amount
+            end
+        end
+    end
+    for owner, amount in pairs(pets) do
+        local entry = onlyOf(list, owner.class)
+        if not entry then
+            entry = {amount = 0, source = owner.source, guid = owner.guid, name = owner.name, me = owner.me, class = owner.class}
+            list[#list + 1] = entry
+        end
+        entry.amount = entry.amount + amount
     end
     return list
 end
 
+-- Damage first: an empty list of interrupts can be read at any time and says nothing about the others.
 local function snapshot()
-    if InCombatLockdown() then
+    local people = not InCombatLockdown() and totals(TYPES.DamageDone)
+    if not people then
         return nil
     end
-    local all = {}
+    local all = {[TYPES.DamageDone] = people}
     for kind in pairs(NAMES) do
-        all[kind] = totals(kind)
+        all[kind] = all[kind] or totals(kind, people)
     end
     return all
 end
@@ -125,6 +162,20 @@ function ns.roundOf(before, after)
     return list
 end
 
+-- Every death has a number of its own.
+local function deathsOf(before, after)
+    local known, list = {}, {}
+    for _, entry in ipairs(before) do
+        known[entry.death] = true
+    end
+    for _, entry in ipairs(after) do
+        if entry.death ~= 0 and not known[entry.death] then
+            list[#list + 1] = {amount = 1, source = entry.source, name = entry.name}
+        end
+    end
+    return list
+end
+
 local shown = false
 function ns.roundShown()
     return shown
@@ -137,8 +188,14 @@ function ns.startRounds()
     title:SetPoint("LEFT", panel, "TOPLEFT", 8, -HEAD / 2)
     local note = ns.text(panel, 13, "soft", "OUTLINE")
     note:SetPoint("LEFT", title, "RIGHT", 10, 0)
-    note:SetText("last round")
     local rows = {}
+    -- The game's list lies unseen below: its title still opens the menu of kinds, its rows must not answer.
+    local cover = CreateFrame("Frame", nil, panel)
+    cover:SetPoint("TOPLEFT", 0, -HEAD)
+    cover:SetPoint("BOTTOMRIGHT")
+    cover:EnableMouse(true)
+    cover:EnableMouseWheel(true)
+    cover:Hide()
     local function row(i)
         if rows[i] then
             return rows[i]
@@ -164,23 +221,23 @@ function ns.startRounds()
         return line
     end
 
-    local function wanted()
-        local kind = DamageMeterSessionWindow1:GetDamageMeterType()
-        return NAMES[kind] and kind or LIKE[kind] or TYPES.DamageDone
-    end
-    local function draw(before, after, seconds)
-        local window, kind = DamageMeterSessionWindow1, wanted()
-        if not (before[kind] and after[kind]) then
-            return
+    local last, drawn -- the totals before and after the round and its seconds; the kind that shows
+    local function draw()
+        local window = DamageMeterSessionWindow1
+        drawn = window:GetDamageMeterType()
+        local kind = PER_SECOND[drawn] or drawn
+        local before, after, seconds = last.before[kind], last.after[kind], last.seconds
+        if not (before and after) then
+            return false
         end
-        local list = ns.roundOf(before[kind], after[kind])
-        if not (list[1] and list[1].amount) then
-            return
-        end
+        local list = (kind == TYPES.Deaths and deathsOf or ns.roundOf)(before, after)
+        local most = list[1] and list[1].amount or 1
         panel:ClearAllPoints()
         panel:SetPoint("TOPLEFT", window, 5, 0)
         panel:SetPoint("BOTTOMRIGHT", window, -1, 0)
-        title:SetText(NAMES[kind])
+        cover:SetFrameLevel(window:GetFrameLevel() + 50)
+        title:SetText(drawn == TYPES.Dps and "DPS" or drawn == TYPES.Hps and "HPS" or NAMES[kind])
+        note:SetText(list[1] and "last round" or kind == TYPES.Deaths and "not known" or "none last round")
         for i = 1, math.max(math.min(#list, ROWS), #rows) do
             local line, entry = row(i), list[i]
             line:SetShown(entry ~= nil)
@@ -189,27 +246,38 @@ function ns.startRounds()
                 line.icon.art:SetAtlas("classicon-" .. source.classFilename:lower())
                 line.icon.spec:SetTexture(source.specIconID) -- secret, and nothing for some: then the class below it shows
                 line.fill:SetStatusBarColor(ns.classShade(source.classFilename))
-                line.fill:SetValue((entry.amount or 0) / list[1].amount)
+                line.fill:SetValue((entry.amount or 0) / most)
                 line.name:SetFormattedText("%d. %s", i, Ambiguate(entry.name or source.name, "short"))
                 if not entry.amount then
                     line.value:SetText("?") -- two of one class changed sides, and both could be either
+                elseif kind == TYPES.Deaths then
+                    line.value:SetText("")
                 elseif COUNTS[kind] then
                     line.value:SetText(entry.amount)
                 else
-                    line.value:SetFormattedText("%s (%s)", ns.short(entry.amount), ns.short(math.floor(entry.amount / seconds + 0.5)))
+                    local all, each = ns.short(entry.amount), ns.short(math.floor(entry.amount / seconds + 0.5))
+                    line.value:SetFormattedText("%s (%s)", drawn ~= kind and each or all, drawn ~= kind and all or each)
                 end
             end
         end
         shown = true
+        cover:Show()
         ns.glide(panel, 1)
+        return true
     end
 
     local function hide()
         if shown then
             shown = false
+            cover:Hide()
             ns.glide(panel, 0)
         end
     end
+    cover:SetScript("OnUpdate", function()
+        if shown and DamageMeterSessionWindow1:GetDamageMeterType() ~= drawn and not draw() then
+            hide()
+        end
+    end)
 
     -- before: the totals when the round began. unread: a round was played and is not on the screen yet.
     local before, fighting, began, ended, unread
@@ -239,13 +307,15 @@ function ns.startRounds()
         end
         if unread or not ended then
             local now = snapshot()
-            now = now and now[wanted()] and now -- right after a round the game may still keep it to itself, so it is asked again
-            if now and unread and before and ns.db.meterRound then
-                draw(before, now, math.max(ended - began, 1))
-            end
-            if now then
+            if now then -- right after a round the game may still keep it to itself, then it is asked again
                 for kind, list in pairs(before or {}) do -- who is who, also for the kinds that don't show
-                    pairUp(list, now[kind] or {})
+                    if kind ~= TYPES.Deaths then
+                        pairUp(list, now[kind] or {})
+                    end
+                end
+                if unread and before and ns.db.meterRound then
+                    last = {before = before, after = now, seconds = math.max(ended - began, 1)}
+                    draw()
                 end
                 before, unread = now, nil
             end

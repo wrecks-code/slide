@@ -265,7 +265,7 @@ local function frameOf(t) local o=finds(t); while o and not o.fit do o=o.parent 
 for _,o in ipairs(allobjs) do local f=o.scripts.OnUpdate if f then for i=1,9 do if debug.getupvalue(f,i)=="shaken" then ringDriver=o end end end end local before={}; for _,o in ipairs(allobjs) do if o.fit then before[o]={rect(o)} end end
 click("Edit mode"); for o,b in pairs(before) do near("unlocking moves nothing",(rect(o)),b[1]) end
 local Q,H,P=frameOf("READY"),(function() for _,o in ipairs(allobjs) do if o.fit and o.title=="Health bar" then return o end end end)(),(function() for _,o in ipairs(allobjs) do if o.fit and o.title=="Pet warning" then return o end end end)()
-local mv; for _,o in ipairs(allobjs) do if o.scripts.OnUpdate and o.parent and o~=ringDriver and o~=SlideUIQueueWait and not rawget(o,"label") and not o.skin and not debug.getinfo(o.scripts.OnUpdate).source:find("Calls.lua") and not debug.getinfo(o.scripts.OnUpdate).source:find("Resource.lua") and not debug.getinfo(o.scripts.OnUpdate).source:find("Nearby.lua") and not debug.getinfo(o.scripts.OnUpdate).source:find("Settings.lua") then mv=o end end
+local mv; for _,o in ipairs(allobjs) do if o.scripts.OnUpdate and o.parent and o~=ringDriver and o~=SlideUIQueueWait and not rawget(o,"label") and not o.skin and not debug.getinfo(o.scripts.OnUpdate).source:find("Calls.lua") and not debug.getinfo(o.scripts.OnUpdate).source:find("Resource.lua") and not debug.getinfo(o.scripts.OnUpdate).source:find("Nearby.lua") and not debug.getinfo(o.scripts.OnUpdate).source:find("Rounds.lua") and not debug.getinfo(o.scripts.OnUpdate).source:find("Settings.lua") then mv=o end end
 local function grab(f) W.down=true; local x,y=rect(f); C.x,C.y=x+5,y+5; f.scripts.OnMouseDown(f); f.scripts.OnDragStart(f) end
 local function to(x,y) C.x,C.y=x+5,y+5; mv.scripts.OnUpdate(mv) end
 local function drop(f) W.down=false; f.scripts.OnDragStop(f) end
@@ -1180,6 +1180,21 @@ do local list=function(...) local l={} for _,e in ipairs({...}) do l[#l+1]={name
 is("round: who can't have less is somebody else",said(list({"Shadow",nil,20},{"Holy",nil,5},{nil,nil,8}),list({nil,nil,26},{nil,nil,7},{"Disc",nil,9})),"Shadow 6, Holy 2, Disc 1")
 is("round: another name is somebody else",said(list({"One",nil,5},{nil,nil,6}),list({"Two",nil,9},{nil,nil,9})),"One 4, Two 3") is("round: both could be either",said(list({"One",nil,5},{"Two",nil,6}),list({nil,nil,9},{nil,nil,8})),"- nil, - nil")
 is("round: somebody new is new",said(list({"One",nil,5}),list({"One",nil,7},{nil,nil,3})),"- 3, One 2") end
+-- Another kind chosen from the title of the game's list while the round shows, as on 27 December.
+do local kind=T.DamageDone DamageMeterSessionWindow1.GetDamageMeterType=function() return kind end
+local cover for _,o in ipairs(allobjs) do local f=o.scripts.OnUpdate if f and debug.getinfo(f).source:find("Rounds.lua") then cover=o end end
+local function pick(k) kind=k cover.scripts.OnUpdate(cover,.1) end
+local function died(guid,class,id) local s=src(guid,class,1) s.deathRecapID=id return s end
+local function pet(id,class,amount,hide) return {sourceGUID=hide and W.SECRET or "Pet-0-3113-2509-6590-"..id.."-0A0B0C",name="Keethun",classFilename=class,totalAmount=amount,specIconID=1} end
+local function meter(l) W.meter={[T.DamageDone]={src("a","HUNTER",l.a,true),src("w","WARLOCK",l.w),src("p","PRIEST",1e6)},[T.HealingDone]={src("p","PRIEST",l.heal)},[T.Interrupts]=l.kicks,[T.Deaths]=l.deaths} end
+meter{a=110e6,w=10e6,heal=20e6,kicks={src("a","HUNTER",2,true),pet(17252,"WARRIOR",1)},deaths={died("a","HUNTER",7)}} W.state=3 mine() clock=clock+100 W.state=4 mine() clock=clock+3 mine()
+W.state=3 mine() clock=clock+100 meter{a=120e6,w=15e6,heal=50e6,kicks={src("a","HUNTER",5,true),pet(17252,"WARRIOR",2),pet(17252,"WARRIOR",1),pet(17252,"WARRIOR",1,true)},deaths={died("a","HUNTER",7),died("w","WARLOCK",9)}} W.state=4 mine() clock=clock+3 mine()
+is("round: damage first",shown("10M (100K)") and shown("5M (50K)"),true) pick(T.Interrupts) is("round: the kind can be changed",shown("Interrupts") and not shown("Damage") and row("a"),"3") is("round: what a pet kicks counts for its owner",row("w"),"3") is("round: and has no line of its own",shown("Keethun") or shown("3. Keethun"),false)
+pick(T.HealingDone) is("round: healing",row("p"),"30M (300K)") pick(T.Hps) is("round: per second first",shown("HPS") and row("p"),"300K (30M)") pick(T.Dps) is("round: DPS",shown("DPS") and row("a"),"100K (10M)")
+pick(T.Deaths) is("round: only who died in it",shown("Deaths") and shown("1. w") and not shown("1. a") and not shown("2. a"),true) pick(T.Dispels) is("round: nobody did it",shown("none last round") and not shown("1. w"),true) pick(T.DamageDone) is("round: and back",shown("last round") and row("a"),"10M (100K)")
+is("round: the unseen list below doesn't answer",visible(cover) and cover.mouse,true) kind=T.Interrupts W.state=3 mine() is("round: nothing in the way afterwards",visible(cover),false)
+-- Right after a round the game keeps the amounts to itself. An empty list of interrupts can be read all the same.
+local hidden=W.meter W.meter={[T.DamageDone]={{sourceGUID="a",name="a",classFilename="HUNTER",totalAmount=W.SECRET,isLocalPlayer=true,specIconID=1}}} W.state=4 clock=clock+50 mine() clock=clock+3 mine() is("round: waits for the amounts",ns.roundShown(),false) W.meter=hidden W.meter[T.DamageDone][1].totalAmount=130e6 mine() pick(T.DamageDone) is("round: then has them all",row("a"),"10M (200K)") kind=T.DamageDone end
 W.state=3 mine() W.shuffle=false mine() W.state=4 clock=clock+9 mine() is("only in a shuffle",ns.roundShown(),false)
 DamageMeterSessionWindow1:Hide() W.inst,W.state,W.shuffle,W.combat,GetTime,DamageMeterSessionWindow1,DamageMeter,W.meter=unpack(keep,1,8) end
 

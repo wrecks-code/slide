@@ -6,6 +6,7 @@
 - **The countdown to an arena** slides into the middle of the screen for the last five seconds and is larger there. What stands in its way fades first; while "Who heals?" is still open it stays at the top. As the gates open, crossed swords flash up in its place.
 - **"Who heals?"** always shows where your mouse is: the ring stays, and the name below gets brighter and larger with the icon.
 - **The damage of the last round** in Solo Shuffle also has numbers when several players have the same class, such as three priests. Only if two could really be either of them, there is a question mark. Names stand without the realm.
+- **Last Solo Shuffle round:** the list follows when you choose another kind from its title, such as healing, interrupts or deaths. What a warlock's demon interrupts counts for the warlock and no longer has lines of its own.
 - **The queue buttons beside the minimap** tell your rating while the mouse is on them, with the rank and its sign from the game.
 - **The window after Enter** shows who is still missing by its tiles alone, without a line of text below them.
 - **Colour sets** are all named the same way: Red-green blind and Blue-yellow blind.
