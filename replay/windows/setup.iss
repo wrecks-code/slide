@@ -88,14 +88,14 @@ begin
     end;
 end;
 
-{ Asks the app that is installed. If parts of it are gone it can't answer, and a match isn't on either: then it must be possible to set it up again. }
+{ Asks the app that is installed. If parts of it are gone it can't answer, and a match isn't on either: then it must be possible to set it up again. (3?? would find python3.dll too.) }
 function Says(Asked: String): Integer;
 var
   Found: TFindRec;
   Code: Integer;
 begin
   Result := 0;
-  if FileExists(ExpandConstant('{app}\Slide Replay.exe')) and FileExists(ExpandConstant('{app}\slide-replay')) and FindFirst(ExpandConstant('{app}\python\python3??.dll'), Found) then begin
+  if FileExists(ExpandConstant('{app}\Slide Replay.exe')) and FileExists(ExpandConstant('{app}\slide-replay')) and FindFirst(ExpandConstant('{app}\python\python31?.dll'), Found) then begin
     FindClose(Found);
     if Exec(ExpandConstant('{app}\Slide Replay.exe'), Asked, '', SW_HIDE, ewWaitUntilTerminated, Code) then
       Result := Code;

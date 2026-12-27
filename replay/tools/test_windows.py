@@ -344,12 +344,13 @@ def system(root):
     check("a file somebody reads is replaced as soon as they are done", counter.read_text(), "new")
     video = root / "Müller's video, 2v2.mp4"
     video.write_bytes(b"a" * 100000)
+    binned = lambda: [file for file in Path(f"{video.drive}/$Recycle.Bin").glob("S-1-5-*/$I*.mp4") if video.name in file.read_bytes().decode("utf-16-le", errors="replace")]
+    before = len(binned())
     with asked.shared(video) as handle:
         handle.read(10)
         asked.trash(video)
     check("a video that plays can go to the Recycle Bin", video.exists(), False)
-    binned = [file for file in Path(f"{video.drive}/$Recycle.Bin").glob("S-1-5-*/$I*.mp4") if video.name in file.read_bytes().decode("utf-16-le", errors="replace")]
-    check("and is there", len(binned), 1)
+    check("and is there", len(binned()) - before, 1)
     try:
         asked.trash(root / "nothing.mp4")
         check("what isn't there is an error", False)
