@@ -769,10 +769,11 @@ local function updateEnergy()
     energyBar:SetAlpha((unlocked or preview or shows("health")) and 1 or ns.powerAlpha("player", kind))
 end
 -- 1 for a living unit below the percentage, 0 otherwise. The result is secret.
+-- soft: fades in between so many percent above and below, so health that goes back and forth there doesn't make it blink.
 local curves = {}
-function ns.lowAlpha(unit, percent, from)
-    from = (from or 0) / 100
-    local name = percent + from
+function ns.lowAlpha(unit, percent, from, soft)
+    from, soft = (from or 0) / 100, (soft or 0) / 100
+    local name = percent + from + soft * 1000
     local curve = curves[name]
     if not curve then
         curve = C_CurveUtil.CreateCurve()
@@ -780,7 +781,7 @@ function ns.lowAlpha(unit, percent, from)
         if from > 0 then
             curve:AddPoint(0, 0)
         end
-        for _, point in ipairs({{from, 0}, {from + 0.001, 1}, {percent / 100, 1}, {percent / 100 + 0.001, 0}, {1, 0}}) do
+        for _, point in ipairs({{from, 0}, {from + 0.001, 1}, {percent / 100 - soft, 1}, {percent / 100 + soft + 0.001, 0}, {1, 0}}) do
             curve:AddPoint(point[1], point[2])
         end
         curves[name] = curve
