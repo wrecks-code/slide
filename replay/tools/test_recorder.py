@@ -387,7 +387,10 @@ def the_recorder_is_missing(place):
     place.recorder()
     place.start(tools="no recorder")
     place.check("the app says so before a match", ("a part of Slide Replay is gone" if WINDOWS else "gpu-screen-recorder is not installed") in (place.status()["problem"] or ""))
-    place.write("".join(match(place.gates)))
+    # Not the whole match at once: one that is over before the app first looks at the log is none to record, so nothing is said.
+    place.write(match(place.gates)[0])
+    place.until("the app says so", lambda: place.lines("alerts"))
+    place.ends()
     place.until("the match is stored", place.one)
     place.check("the numbers are there without a video", place.one()["video"], None)
     place.check("one message", len(place.lines("alerts")), 1)
@@ -775,7 +778,10 @@ def restarted_during_a_battleground(place):
     place.recorder()
     place.start()
     waits, fights, leaves = battleground(place.gates)
-    place.write("".join(match(place.gates - 3600)) + waits)
+    place.write("".join(match(place.gates - 3600)))
+    # Its recording has to be gone. One that is still there once the gates are open stays until the end, and is counted too.
+    place.until("the match before is done", lambda: place.one(place.gates - 3600) and not place.files("videos/.recording/*"))
+    place.write(waits)
     place.records()
     place.write(fights[:len(fights) // 2].rpartition("\n")[0] + "\n")
     time.sleep(1.5)
