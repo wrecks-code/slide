@@ -4371,7 +4371,7 @@ def answers():
     return False
 
 
-def busy():
+def at_work():
     """Whether a match is being recorded or saved. An OSError if the service isn't there."""
     with urlopen(f"http://127.0.0.1:{PORT}/api/status", timeout=5) as answer:
         now = json.load(answer)
@@ -4382,7 +4382,7 @@ def stop():
     """Ends the service, for the installer on Windows: what runs can't be replaced there. False while a match is on."""
     address = f"http://127.0.0.1:{PORT}/api"
     try:
-        if busy():
+        if at_work():
             return False
         urlopen(Request(f"{address}/quit", b"", {"X-Arena": "1"}), timeout=5).close()
     except OSError:
@@ -4546,7 +4546,7 @@ if __name__ == "__main__":
             shutil.rmtree(LOGS.parent / "Interface/AddOns/SlideReplay", ignore_errors=True)
     elif sys.argv[1:] == ["busy"] and WINDOWS:
         with suppress(OSError):
-            sys.exit(int(busy()))
+            sys.exit(int(at_work()))
     elif sys.argv[1:] == ["find"]:
         print(find_wow() or "")
     else:
