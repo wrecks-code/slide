@@ -348,12 +348,12 @@ def last_match(path):
             begins = log.find(b"  ARENA_MATCH_START,", log.rfind(b"  ARENA_MATCH_END,", 0, over) + 1)
         # A battleground runs for as long as nobody went elsewhere. The same place comes again after /reload.
         zone, at = None, log.rfind(b"  ZONE_CHANGE,")
-        while at >= 0 and (here := int(log[at + 14:at + 24].partition(b",")[0])) in BATTLEGROUNDS and zone in (None, here):
-            zone, begins, at = here, at, log.rfind(b"  ZONE_CHANGE,", 0, at)
-        return size if begins < 0 else log.rfind(b"\n", 0, begins) + 1
         # The last line may be cut off, as WoW writes in blocks.
         if at >= 0 and b"\n" not in log[at:at + 200]:
             at = log.rfind(b"  ZONE_CHANGE,", 0, at)
+        while at >= 0 and (here := int(log[at + 14:at + 24].partition(b",")[0])) in BATTLEGROUNDS and zone in (None, here):
+            zone, begins, at = here, at, log.rfind(b"  ZONE_CHANGE,", 0, at)
+        return size if begins < 0 else log.rfind(b"\n", 0, begins) + 1
 
 
 def resume():
@@ -368,13 +368,13 @@ def resume():
                    for file in sorted(missed, key=lambda file: file.stat().st_mtime)]
 
 
-def follow(place):
-    """Yields log lines as they are written, and None whenever there is nothing new. `place` always says how far it is."""
-    path = LOGS / place["log"] if place else None
 # A raid evening is more than fits into memory at once.
 BLOCK = 1 << 24
 
 
+def follow(place):
+    """Yields log lines as they are written, and None whenever there is nothing new. `place` always says how far it is."""
+    path = LOGS / place["log"] if place else None
     handle = path.open("rb") if path else None
     if handle:
         handle.seek(place["at"])
@@ -395,13 +395,13 @@ BLOCK = 1 << 24
             path, handle, pending = latest, latest.open("rb"), b""
 
 
-def game_servers():
-    """WoW's connections to game servers (port 3724), as the kernel lists them."""
-    rows = [line.split() for file in map(Path, CONNECTIONS) if file.exists() for line in file.read_text().splitlines()[1:]]
 # The second one is missing where IPv6 is switched off.
 CONNECTIONS = ["/proc/net/tcp", "/proc/net/tcp6"]
 
 
+def game_servers():
+    """WoW's connections to game servers (port 3724), as the kernel lists them."""
+    rows = [line.split() for file in map(Path, CONNECTIONS) if file.exists() for line in file.read_text().splitlines()[1:]]
     return {(row[1], row[2]) for row in rows if row[2].endswith(":0E8C") and row[3] == "01"}
 
 
@@ -933,7 +933,7 @@ class Recording:
             # Its end is only certain once you have left, long after it.
             seconds = min(seconds, match["start"] + match["duration"] + TAIL - self.start - cut)
         name = " ".join(filter(None, [
-            f"{datetime.fromtimestamp(match['start']):%Y-%m-%d_%H-%M}", match["kind"], match["map"], match["result"]]))
+            f"{datetime.fromtimestamp(match['start']):%Y-%m-%d_%H-%M}", match["kind"], match["map"].replace(":", ""), match["result"]]))  # no : on the disks of Windows
         with tempfile.TemporaryDirectory(dir=RECORDINGS) as folder:
             draft = Path(folder, "video.mp4")
             try:
@@ -2489,9 +2489,17 @@ def spell_ids():
     return ids - {None}
 
 
+def whole(answer):
+    """What a site sends. A connection that breaks in the middle is no OSError by itself."""
+    try:
+        return answer.read()
+    except HTTPException as error:
+        raise ConnectionError(f"the answer is not complete: {error!r}") from error
+
+
 def fetch(url):
     with urlopen(Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=20) as answer:
-        return answer.read()
+        return whole(answer)
 
 
 def refused(what):
@@ -2562,7 +2570,7 @@ def comp_facts():
     """Who dies when a comp loses, counted by wowarenalogs.com. One file for all, asked for once a week."""
     def make():
         with urlopen(Request("https://data.wowarenalogs.com/data/comp-stats.v3.json", headers={"User-Agent": "Mozilla/5.0"}), timeout=20) as answer:
-            counted, comps = answer.headers["Last-Modified"], json.loads(answer.read())
+            counted, comps = answer.headers["Last-Modified"], json.loads(whole(answer))
         fallen = {bracket: {comp: found["lose"]["killTargetSpec"] for comp, found in comps[bracket].items()
                             if sum((found.get("lose") or {}).get("killTargetSpec", {}).values()) >= 20} for bracket in ("2v2", "3v3")}
         return {"fallen": fallen, "counted": counted}
@@ -2778,7 +2786,7 @@ def insist(address, **request):
     for attempt in range(4):
         try:
             with urlopen(Request(address, **request), timeout=6) as answer:
-                return answer.read().decode()
+                return whole(answer).decode()
         except HTTPError:
             raise
         except OSError:
@@ -3547,6 +3555,8 @@ def import_log(path, at=0, end=float("inf"), close=False):
                     print(f"{path.name}: {type(error).__name__}: {error}", file=sys.stderr, flush=True)
     if close and recorder.match:
         recorder.finish()
+    if recorder.broken:
+        raise ValueError(f"a match in {path.name} could not be read")
 
 
 def import_all():
@@ -3564,8 +3574,6 @@ TYPES = {".js": "text/javascript; charset=utf-8", ".sight": "application/octet-s
 def film(name):
     """Where a video lies: with the new ones, or in a folder old ones were moved to."""
     return next((folder / name for folder in map(Path, (OUT, *settings()["shelves"])) if (folder / name).is_file()), OUT / name)
-    if recorder.broken:
-        raise ValueError(f"a match in {path.name} could not be read")
 
 
 def films(folder):
@@ -3741,6 +3749,8 @@ class Browser(BaseHTTPRequestHandler):
             self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        # No other website may show the app inside its own page and catch clicks on it.
+        self.send_header("Content-Security-Policy", "frame-ancestors 'self'")
         self.end_headers()
         self.wfile.write(body)
 
@@ -3749,8 +3759,6 @@ class Browser(BaseHTTPRequestHandler):
         return self.headers.get("Host") in (f"127.0.0.1:{PORT}", f"localhost:{PORT}")
 
     def do_GET(self):
-        # No other website may show the app inside its own page and catch clicks on it.
-        self.send_header("Content-Security-Policy", "frame-ancestors 'self'")
         path = unquote(self.path.partition("?")[0])
         if not self.local():
             self.reply(403)
@@ -3889,7 +3897,10 @@ class Browser(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if not self.local() or self.headers.get("X-Arena") != "1":
+            self.close_connection = True  # what it wanted to send isn't read
             return self.reply(403)
+        body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        action, _, match_id = self.path.removeprefix("/api/").partition("/")
         if action == "settings":
             write_json(SETTINGS, settings(json.loads(body)))
             TIDY.set()
@@ -3897,10 +3908,7 @@ class Browser(BaseHTTPRequestHandler):
         if action == "shelf":
             folder = pick_folder()
             problem = use_shelf(folder) if folder else ""
-            self.close_connection = True  # what it wanted to send isn't read
             TIDY.set()
-        body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-        action, _, match_id = self.path.removeprefix("/api/").partition("/")
             return self.reply(200, json.dumps({"problem": problem}).encode())
         if action == "pair" and match_id:
             now, done = Pairing.now, True
@@ -3974,7 +3982,9 @@ def show(page=""):
     """Brings the app's window to the front, or opens one. With a page it is always a window of its own."""
     window = next((c for c in hypr("clients") if WEB_CLASS in c["class"]), None) if HYPRLAND and not page else None
     if window:
-        subprocess.run(["hyprctl", "dispatch", f'hl.dsp.focus({{ window = "address:{window["address"]}" }})'], stdout=subprocess.DEVNULL)
+        # The second one is for a Hyprland whose settings aren't written in Lua.
+        if printed("hyprctl", "dispatch", f'hl.dsp.focus({{ window = "address:{window["address"]}" }})').strip() != "ok":
+            printed("hyprctl", "dispatch", "focuswindow", f"address:{window['address']}")
     else:
         address, browser = f"http://127.0.0.1:{PORT}/slide-replay{page}", next(filter(None, map(shutil.which, BROWSERS)), None)
         # Started apart from this service, or restarting the service would close the window.
@@ -4091,7 +4101,7 @@ class Release:
     def look(cls):
         cls.mine = cls.own()
         with urlopen(Request("https://api.github.com/repos/wrecks-code/slide/releases/latest", headers={"User-Agent": "slide-replay"}), timeout=20) as answer:
-            cls.newest = json.load(answer)["tag_name"].removeprefix("v")
+            cls.newest = json.loads(whole(answer))["tag_name"].removeprefix("v")
 
     @classmethod
     def newer(cls):
