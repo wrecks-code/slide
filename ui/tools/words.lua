@@ -1,8 +1,9 @@
 -- How wide words really are, how the game breaks and cuts them, and what they run into. sim.lua loads this, so every script has it.
--- The widths of the letters come out of the font of the addon; Friz Quadrata of the game is narrower.
-local letters, widths = {}, {}
-do
-    local file = assert(io.open(arg[1] .. "/Manrope.ttf", "rb"))
+-- The widths of the letters come out of the fonts of the addon; Friz Quadrata of the game is narrower.
+local widths = {}
+local function lettersOf(name)
+    local letters = {}
+    local file = assert(io.open(arg[1] .. "/" .. name, "rb"))
     local data = file:read("*a")
     file:close()
     local function u16(at) local a, b = data:byte(at + 1, at + 2) return a * 256 + b end
@@ -24,12 +25,16 @@ do
             if glyph ~= 0 then letters[code] = u16(place.hmtx + math.min(glyph, count - 1) * 4) / em end
         end
     end
+    return letters
 end
+local plain, painted = lettersOf("Manrope.ttf"), lettersOf("slide-brush.ttf")
+function isPainted(file) return type(file) == "string" and file:find("slide-brush", 1, true) ~= nil end
 
 -- Colours count for nothing, icons inside a text as wide as they are said to be.
-function wordWidth(text, size)
+function wordWidth(text, size, file)
     text = tostring(text)
-    local known = widths[text]
+    local letters, key = isPainted(file) and painted or plain, (isPainted(file) and "painted " or "") .. text
+    local known = widths[key]
     if not known then
         local icons, sum = 0, 0
         local function icon(high, wide) icons = icons + tonumber(wide ~= "" and wide or high) return "" end
@@ -37,10 +42,11 @@ function wordWidth(text, size)
         for letter in bare:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
             local a, b, c = letter:byte(1, 3)
             local code = a < 128 and a or a < 224 and a % 32 * 64 + b % 64 or a < 240 and a % 16 * 4096 + b % 64 * 64 + c % 64 or 0
+            if letters == painted and not letters[code] then error(("the painted letters have no %q for %q"):format(letter, text)) end
             sum = sum + (letters[code] or 0.6)
         end
         known = {sum, icons}
-        widths[text] = known
+        widths[key] = known
     end
     return known[1] * size + known[2]
 end
@@ -48,6 +54,7 @@ end
 -- The lines a text has in a field so wide, as the game breaks them, and whether something was cut off.
 function wordLines(o, wide)
     local size, rows, cut = o.size or 12, {}, false
+    local function wordWidth(words) return _G.wordWidth(words, size, o.fontfile) end
     for part in (tostring(o.text or "") .. "\n"):gmatch("(.-)\n") do
         if not wide or o.wrap == false or wordWidth(part, size) <= wide + 0.5 then
             rows[#rows + 1] = part
@@ -92,7 +99,7 @@ function wordRows(o)
     local all = #lines * high
     local top = o.h and y + h / 2 + all / 2 or (o.pts.BOTTOM or o.pts.BOTTOMLEFT or o.pts.BOTTOMRIGHT) and y + all or (o.pts.TOP or o.pts.TOPLEFT or o.pts.TOPRIGHT) and y + h or y + h / 2 + all / 2
     for i, line in ipairs(lines) do
-        local wide = wordWidth(line, o.size or 12) * s
+        local wide = wordWidth(line, o.size or 12, o.fontfile) * s
         local left = not field and #lines == 1 and x or o.just == "LEFT" and x or o.just == "RIGHT" and x + w - wide or x + (w - wide) / 2
         rows[i] = {text = line, x = left, y = top - i * high, w = wide, h = high, size = size}
     end

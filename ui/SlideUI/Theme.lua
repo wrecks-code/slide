@@ -232,6 +232,17 @@ function ns.text(frame, size, color, outline)
     return text
 end
 
+-- The painted letters of the name, only for our own titles: they have no letters but the English ones.
+ns.BRUSH = FOLDER .. "slide-brush.ttf"
+function ns.headline(frame, size)
+    local text = ns.text(frame, size)
+    if ns.earlyTexts then
+        ns.earlyTexts[text] = nil
+    end
+    pcall(text.SetFont, text, ns.BRUSH, size, "") -- the game only finds new files after a restart, until then it stays plain
+    return text
+end
+
 -- 39.1M, 118K, 54.3K. The number may be secret. The game's own steps depend on the language and go up to 39102 K.
 local STEPS = {}
 for _, step in ipairs({{1e9, "B", 1e8, 10}, {1e8, "M", 1e6, 1}, {1e6, "M", 1e5, 10}, {1e5, "K", 1e3, 1}, {1e3, "K", 100, 10},

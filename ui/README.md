@@ -43,7 +43,7 @@ During a round the minimap, chat, tooltips and your own buffs step back. Each ha
 
 - **Mouse:** a ring around it in combat. Shake it, and a big one shows where it is.
 - **Click casting** (off by default): press a mouse button, the wheel or a key, choose what it does, and cast by clicking the frames of your team. If you use Clique, that works too.
-- **Macro generator:** pick a spell and who it is for (target, mouseover, focus, cursor, you, in Retail also enemy and team 1 to 3), add extras such as stopcasting, falling back to your target or Shift for your focus, and drag the finished macro onto a bar. Everything is a picture, no macro language needed. The macro window of the game has a button that opens it.
+- **Macro generator:** pick a spell and who it should hit (target, mouseover, focus, cursor, you, in Retail also enemy and team 1 to 3), tick what else it does, such as stopcasting, falling back to your target or Shift for your focus, and drag the finished macro onto a bar. You see its text, but never have to write any. The macro window of the game has a button that opens it.
 - **World map:** portals and where they go in Retail, dungeon entrances, ships and zeppelins in WoW Forever.
 - **Quest enemies:** a sword to kill, a bag to loot, an exclamation mark for anything else, on nameplates and in the tooltip, which also says how many you have.
 - **Your DoTs:** what they still take from an enemy is dark on its health bar, with a skull once that kills it. Only against creatures unless you want it in PvP, and only with English spell texts.
@@ -135,4 +135,4 @@ After a patch, bring [Spells.lua](SlideUI/Spells.lua) and [ClassCalls.lua](Slide
 
 ## Licence
 
-[GPL-3.0](SlideUI/LICENSE). You may use, change and share it; what you share has to stay under the same licence. Thanks to What's Training? by Sveng ([MIT License](SlideUI/WhatsTraining-LICENSE.txt)) for the numbers of the trainers and to DoesItDie by Joe Greive ([MIT License](SlideUI/DoesItDie-LICENSE.txt)) for the idea with the DoTs. The font Manrope is under the [SIL Open Font License](SlideUI/Manrope-OFL.txt), the icons of the settings are [Material Symbols](https://fonts.google.com/icons) by Google under the [Apache License 2.0](SlideUI/MaterialSymbols-LICENSE.txt).
+[GPL-3.0](SlideUI/LICENSE). You may use, change and share it; what you share has to stay under the same licence. Thanks to What's Training? by Sveng ([MIT License](SlideUI/WhatsTraining-LICENSE.txt)) for the numbers of the trainers and to DoesItDie by Joe Greive ([MIT License](SlideUI/DoesItDie-LICENSE.txt)) for the idea with the DoTs. The font Manrope is under the [SIL Open Font License](SlideUI/Manrope-OFL.txt), and so is Slide Brush, the painted letters, which are made from [Archivo](SlideUI/Archivo-OFL.txt). The icons of the settings are [Material Symbols](https://fonts.google.com/icons) by Google under the [Apache License 2.0](SlideUI/MaterialSymbols-LICENSE.txt).

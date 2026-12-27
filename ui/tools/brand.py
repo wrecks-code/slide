@@ -1,7 +1,7 @@
 """Draws the pictures of the brand for the game from the files in ../brand: SlideUI/icon.tga, name.tga, name_small.tga, name_button.tga
-and stroke.tga. Sizes are powers of two, the alpha is straight, and what is clear keeps the colour beside it, so no dark rim
-shows when the game scales. Needs rsvg-convert, Pillow and numpy."""
-import io, pathlib, subprocess
+and stroke.tga, and copies the painted letters, slide-brush.ttf. Sizes are powers of two, the alpha is straight, and what is clear
+keeps the colour beside it, so no dark rim shows when the game scales. Needs rsvg-convert, Pillow and numpy."""
+import io, pathlib, shutil, subprocess
 import numpy
 from PIL import Image
 
@@ -42,6 +42,7 @@ if __name__ == "__main__":
     save("name", 512, 128, ("name-ui", 0, 0, 457, 128))
     save("name_small", 256, 64, ("name-ui", 0, 0, 228, 64))
     save("name_button", 256, 64, ("name-ui-button", 0, 0, 256, 55))
+    shutil.copy(BRAND / "slide-brush.ttf", root / "SlideUI")
     # White, the game paints it.
     save("stroke", 512, 64, ("stroke", 0, 0, 512, 64))
     stroke = Image.open(root / "SlideUI" / "stroke.tga")

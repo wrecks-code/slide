@@ -1,12 +1,12 @@
 # What is new in Slide UI
 
-## Next version
+## 0.7.2
 
 - **New: click casting**, off until you switch it on (settings, Frames). Cast by clicking the frames of your team. The page lists what each click does; for another one press New click, then the mouse button, the wheel or the key you want, also with Shift, Ctrl or Alt, and choose the spell. Kept for each specialization. It works on the frames of Slide UI and on the game's own party and raid frames.
 - **Clique and the game's own Click Casting** work on the frames of Slide UI now, with every mouse button. If you have Clique, the first window leaves it on, and ours stays out of its way.
-- **The macro generator** is a kit of pictures: you choose who a spell is for on small frames as in an arena, your team on the left and enemies on the right. What the spell can't reach is faint. Extras are small pictures too, and the macro language is gone from the page. If you want the text of the macro, there is a button to copy it.
+- **The macro generator** is three steps now: pick a spell, choose who it should hit, drag it onto a bar. The left side works everywhere, the right side is the numbers in arenas, and only what the spell can reach is there. A sentence says what the macro does, and its text stands below, light blue what comes from a tick.
 - **Quality of life** has five new switches: Skip dialogs (where there is only one answer, on), Easy delete (the word is typed in for you, on), Skip cinematics, Auto quests (takes and hands in, the reward stays your choice) and No screen glow. Hold Shift to see a dialog or a film after all.
-- **The name** is painted now, like the slide beside it, also on the button in the game menu.
+- **The name** is painted now, like the slide beside it, also on the button in the game menu. The titles in the settings have the same letters.
 - **"Who heals?"** can be switched off on the page Targeting. The healer is still found by itself where the game tells.
 - **Zygor** no longer takes suggested flight paths by itself. Our profile had that on; it is switched off once, and whoever wants it switches it on again in Zygor.
 - **What is chosen** stands out more, in the first window and in the settings: a thick blue line, a tick on its corner. Before, the line went away once the mouse had been there. The picture in it keeps its own colours.

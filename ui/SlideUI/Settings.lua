@@ -215,7 +215,7 @@ local function sheet(scroll)
 end
 
 local function heading(on, title)
-    local text = ns.text(on.content, 19, "text")
+    local text = ns.headline(on.content, 18)
     text:SetPoint("TOPLEFT", 0, -on.y - 18)
     text:SetText(title)
     on.y = on.y + 48
@@ -2038,7 +2038,7 @@ function build()
     line:SetPoint("BOTTOMLEFT", SIDE, 1)
     window.badge = ns.picture(window, "look", 42)
     window.badge:SetPoint("TOPLEFT", SIDE + 24, -20)
-    window.title = ns.text(window, 22)
+    window.title = ns.headline(window, 21)
     window.title:SetPoint("TOPLEFT", SIDE + 80, -18)
     window.note = ns.text(window, 13, "soft")
     window.note:SetPoint("TOPLEFT", SIDE + 80, -47)

@@ -96,6 +96,8 @@ done
 # The same file here and in the small addon of the app, whose folder lies beside this one.
 twin="$here/../../replay/addon/SlideReplay/Replay.lua"
 [ ! -e "$twin" ] || cmp -s "$twin" "$addon/Replay.lua" || echo "FAIL Replay.lua differs from $twin" >> "$parts/twin"
+letters="$here/../../brand/slide-brush.ttf"
+[ ! -e "$letters" ] || cmp -s "$letters" "$addon/slide-brush.ttf" || echo "FAIL slide-brush.ttf is another one than $letters: run tools/brand.py" >> "$parts/twin"
 # Settings from before the new name: the empty folder, the old addon still on or off, nothing at all.
 for case in stub asleep running sleeping broken fresh late app; do
     { OWN=1 CASE=$case luajit "$here/sim.lua" "$addon" "$here/former.lua" 2>&1 || echo "FAIL former $case broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/former_$case" &
