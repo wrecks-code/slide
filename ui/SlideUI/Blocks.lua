@@ -823,6 +823,11 @@ function ns.pickIcon(button, size)
         over, down = on, false
         icon.ring:SetShown(on or icon.chosen or false)
     end
+    -- The ring stays while the mouse is there, however often the window is drawn anew.
+    function icon.choose(on)
+        icon.chosen = on
+        icon.ring:SetShown(over or on)
+    end
     button:HookScript("OnEnter", function() point(true) end)
     button:HookScript("OnLeave", function() point(false) end)
     button:HookScript("OnMouseDown", function() down = true end)

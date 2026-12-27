@@ -187,8 +187,7 @@ local function drawWindow(window)
         button:SetPoint("TOP", (i - (count + 1) / 2) * STEP, -HEAD)
         button:EnableMouse(not sample)
         local marked = sample and i == 1 or not sample and ns.markedHealer == "arena" .. i
-        button.icon.chosen = marked
-        button.icon.ring:SetShown(marked)
+        button.icon.choose(marked)
         button.sign:SetShown(marked)
         if sample then
             button:Show()
