@@ -156,6 +156,15 @@ def name(file):
     return f'<svg viewBox="{box}" aria-hidden="true">' + "".join(parts) + "</svg>"
 
 
+def word(file):
+    """The second word of a name alone, as an entry of the bar: beside "Slide" it reads as the whole name."""
+    drawn = (ROOT / f"../brand/{file}.svg").read_text()
+    wide = float(re.search(r'viewBox="0 0 (\S+)', drawn)[1])
+    line = re.findall(r'<path d="([^"]+)" fill="#2f6bff"', drawn)[-1]
+    left = min(float(x) for x in re.findall(r"[ML]([-\d.]+) ", line))
+    return f'<svg viewBox="{left:g} 0 {wide - left:g} 68" aria-hidden="true"><path d="{line}"/></svg>'
+
+
 def write(page, to, scenes, up=""):
     """scenes: key: (name on the button, what the picture shows, its parts with their boxes, tabs of the window that lead to another scene)"""
     lists, buttons = [], []
@@ -168,7 +177,8 @@ def write(page, to, scenes, up=""):
         buttons.append(f'<button type="button" aria-pressed="{"false" if number else "true"}" data-scene="scene-{scene}">{escape(label)}</button>')
     text = (ROOT / "tools" / page).read_text()
     for mark, value in {"scenes": "\n".join(lists), "switch": f'<div class="scenes" role="group" aria-label="Scene">{"".join(buttons)}</div>',
-                        "alt": escape(next(iter(scenes.values()))[1]), "companion": companion(up), "name-ui": name("name-ui"), "name-replay": name("name-replay")}.items():
+                        "alt": escape(next(iter(scenes.values()))[1]), "companion": companion(up), "name": name("name"),
+                        **{f"word-{key}": word(f"name-{key}") for key in ("ui", "replay", "companion")}}.items():
         text = text.replace(f"<!-- {mark} -->", value)
     (ROOT / to).parent.mkdir(exist_ok=True)
     (ROOT / to).write_text(text)

@@ -19,6 +19,7 @@
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --brush: cubic-bezier(0.45, 0.05, 0.25, 1);
   --bar: 60px;
+  --name: 38px; /* the sign with "Slide", and the words beside it that complete the name */
   --side: clamp(16px, 3.4vw, 64px);
   --room: clamp(56px, 6vw, 104px);
 }
@@ -45,7 +46,7 @@ html:not(.script) .only-script { display: none; }
 
 .bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: clamp(14px, 2.4vw, 36px); height: var(--bar); padding-inline: var(--side); background: var(--paper); }
 .bar a { display: inline-flex; align-items: center; min-height: 44px; font: 400 15px/1 "Slide Brush", Manrope; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
-.bar__home svg { display: block; width: auto; height: 38px; fill: currentColor; }
+.bar__home svg, .bar nav svg { display: block; width: auto; height: var(--name); overflow: visible; fill: currentColor; }
 .bar__home .lane { fill: var(--blue); }
 .moving .bar__home:hover .lane { animation: pulled 700ms var(--brush); }
 @keyframes pulled { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
@@ -55,14 +56,22 @@ html:not(.script) .only-script { display: none; }
 .moving .bar__home:hover .under + .lane { animation-name: painted; }
 @keyframes covered { from { visibility: visible; clip-path: inset(0) view-box; } to { visibility: visible; clip-path: inset(100% 0 0 0) view-box; } }
 @keyframes painted { from { clip-path: inset(0 0 100% 0) view-box; } to { clip-path: inset(0) view-box; } }
-.bar nav { display: flex; gap: inherit; margin-right: auto; }
-.bar nav a, .bar__github { position: relative; }
+.bar nav { display: flex; gap: clamp(20px, 1.9vw, 28px); margin-left: calc(clamp(14px, 2.4vw, 36px) * -1 + 14px); margin-right: auto; }
+.bar nav svg { transition: fill 220ms; }
+.bar nav a:hover svg { fill: var(--mark); }
+.bar nav a[aria-current] svg { fill: var(--blue); }
+/* Behind the page you are on, as high above the letters as below: they stand low in their drawing, level with the word in the sign. */
+.bar nav a::before { content: ""; position: absolute; z-index: -1; inset: calc(50% - var(--name) * 0.2) -8px calc(50% - var(--name) * 0.56); border-radius: var(--round); }
+.bar nav a[aria-current]::before { background: var(--line); }
+.bar nav a { position: relative; }
+.bar .bar__github { gap: 8px; padding-top: 13px; font: 700 16px/1 Manrope, system-ui, sans-serif; letter-spacing: 0; } /* not ours: its own sign and a plain font, on the line the names stand on */
+.bar__github .logo { width: 20px; height: 20px; margin: 0; }
+.bar__github:hover { color: var(--mark); }
 .bar__theme { display: grid; place-items: center; width: 44px; height: 44px; margin-inline: -8px -12px; padding: 0; border: 0; background: none; color: var(--soft); cursor: pointer; }
 .bar__theme:hover { color: var(--ink); }
 .bar__theme svg { width: 22px; height: 22px; fill: currentColor; transition: rotate 400ms var(--ease); }
+.bar__theme svg { translate: 0 calc(var(--name) * 0.18); } /* level with the words */
 html[data-theme="light"] .bar__theme svg { rotate: 180deg; }
-.bar nav a::after, .bar__github::after { content: ""; position: absolute; left: -6px; right: -10px; bottom: -1px; aspect-ratio: 240 / 18; background: url(img/stroke.svg) center / 100% auto no-repeat; clip-path: inset(0 110% 0 0); transition: clip-path 320ms var(--brush); }
-.bar nav a:hover::after, .bar nav a[aria-current]::after, .bar__github:hover::after { clip-path: inset(0); }
 
 /* The game from edge to edge, always on dark. The one corner of the screen that is empty fades into the page and says there what this is. */
 .show { container-type: inline-size; color-scheme: dark; overflow: clip; background: var(--paper); color: var(--ink); }
@@ -85,6 +94,7 @@ html[data-curseforge="soon"] .when-out, html[data-curseforge="out"] .when-soon {
 .ways small { display: block; margin-bottom: 2px; font-size: 13px; font-weight: 600; }
 .ways .button--soon { background: light-dark(#0e0f130d, #ffffff0f); box-shadow: inset 0 0 0 1.5px light-dark(#0e0f1326, #ffffff24); color: var(--soft); transform: none; cursor: default; }
 .logo { flex: none; width: 30px; height: 30px; fill: currentColor; }
+.logo--text { width: 1em; height: 1em; margin-right: 0.35em; vertical-align: -0.12em; }
 html[data-curseforge="out"] .when-out + .button { background: light-dark(#0e0f1312, #ffffff14); box-shadow: inset 0 0 0 1.5px light-dark(#0e0f1340, #ffffff3d); color: var(--ink); }
 html[data-curseforge="out"] .when-out + .button:hover { background: light-dark(#0e0f131f, #ffffff24); box-shadow: inset 0 0 0 1.5px light-dark(#0e0f1380, #ffffff7a); }
 .show__foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px 36px; padding: 12px var(--side); color: var(--soft); font-size: 16px; }
@@ -225,10 +235,11 @@ footer { padding-block: 32px 44px; border-top: 1px solid var(--line); color: var
 
 @media (max-width: 760px) {
   body { font-size: 17px; }
-  .bar { gap: 16px; }
-  .bar__home svg { height: 32px; }
-  .bar nav a:first-child, .bar .bar__github { display: none; }
-  .bar nav { margin-left: auto; margin-right: 0; }
+  :root { --name: clamp(22px, 7vw, 34px); }
+  .bar { gap: 8px; }
+  .bar .bar__github { display: none; }
+  .bar__theme { margin-left: auto; }
+  .bar nav { gap: clamp(14px, 4.6vw, 24px); margin-left: 4px; }
   .get .wrap, .start, .replay { grid-template-columns: minmax(0, 1fr); }
   .replay { padding-inline: var(--side); }
   .replay picture { width: min(100%, 420px); }
