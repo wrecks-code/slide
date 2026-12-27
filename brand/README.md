@@ -92,7 +92,7 @@ The page is dark or light as the system has it, and the button in the bar turns 
 - Pictures of windows have a fine rim, small corners and one soft shadow.
 - It shows the real thing: the running game, the running app with matches of nobody (`replay/tools/made_up.py`), cut-outs of them, the window as it comes up. No made-up controls to play with, no drawings of features.
 - Where to get it stands once, as buttons with the sign of the place. CurseForge comes first as soon as it has let the addon in, `site/tools/pages.sh` asks it; until then only GitHub shows.
-- Right below the button stands what is a beta or an alpha, in a small frame.
+- What is a beta says so in a small white badge on the corner of its button.
 - What to do comes as numbered steps, two to four.
 - No cards, no rows of three, no icon before every line, no small pictures as decoration. A list is a list.
 - Sentences say what it does. No slogans, no underlined word in a heading, one blue button on the whole page, the other one is quiet.

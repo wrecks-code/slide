@@ -22,6 +22,8 @@ ARENA = {
              "No health bars over your own team. Class, mark and a cross for the healer are enough to find them, the rest is on the party frames."),
     "running": ((1206, 1038, 1354, 1120), 4, (1280, 960), "right", "My cooldowns",
                 "How long your burst still lasts, right where you look. When it is over, the icon is gone."),
+    "proc": ((1216, 806, 1346, 916), 4, (1280, 720), "right", "Procs",
+             "A spell that is worth pressing right now lights up big below your character, so you don't have to watch your bars for it. You choose which ones do."),
     "bars": ((980, 1138, 1580, 1370), 2, (1280, 1130), "right", "Action bars",
              "Charges are small lines, a sign on each macro tells who it is for, and the keys can hide until the mouse is there."),
     "match": ((1018, 18, 1544, 72), 3, (1280, 250), "below", "Arena info",
