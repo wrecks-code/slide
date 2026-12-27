@@ -71,7 +71,7 @@ Orange stays the enemy, gold stays "low" and "help". Neither is ever decoration.
 ## Type
 
 - **The name** is painted, no font has these letters. Never typed out next to the sign.
-- **Slide Brush** (`slide-brush.ttf`, `.woff2`, made by `make.py`): the same brush for the few words that lead somewhere, such as the tabs of Slide Replay. Never numbers, dates or anything that is read rather than seen, and never below 13 px. In Slide Replay only the tabs, everything below stays Manrope.
+- **Slide Brush** (`slide-brush.ttf`, `.woff2`, made by `make.py`): the same brush for the few words that lead somewhere: the tabs of Slide Replay and the top row of the website. Never numbers, dates or anything that is read rather than seen, and never below 13 px. In Slide Replay only the tabs, everything below stays Manrope.
 - **Archivo, expanded, 800** (`archivo-expanded.woff2`, free licence): the headings of the website and the numbers of its steps. Nothing else.
 - **Manrope**: everything else.
 

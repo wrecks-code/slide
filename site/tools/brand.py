@@ -1,5 +1,5 @@
-"""Everything painted on the page, from the folder brand/ beside this one: copies signs and the font, and paints the pull of the brush
-behind the window of the first login. Run after a change in there. Needs numpy, pillow and shapely, and rsvg-convert.  tools/brand.py [brand folder]"""
+"""Everything painted on the page, from the folder brand/ beside this one: copies signs and the fonts, and paints the pull of the brush
+behind the window of the first login. Run after a change in there. Needs numpy, pillow, shapely, fonttools and brotli, and rsvg-convert.  tools/brand.py [brand folder]"""
 import runpy, shutil, subprocess, sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -69,7 +69,9 @@ def slide(cover, line):
 
 with TemporaryDirectory() as folder:
     folder = Path(folder)
-    shutil.copy(BRAND / "make.py", folder) # it writes its files beside itself
+    for part in ("make.py", "letters.py"): # it writes its files beside itself
+        shutil.copy(BRAND / part, folder)
+    sys.path.insert(0, str(folder))
     brand = runpy.run_path(str(folder / "make.py"))
 
     def draw(shape):
@@ -82,5 +84,6 @@ with TemporaryDirectory() as folder:
 
 for name in ("icon", "stroke"):
     shutil.copy(BRAND / f"{name}.svg", ROOT / "img")
+shutil.copy(BRAND / "slide-brush.woff2", ROOT / "fonts")
 shutil.copy(BRAND / "archivo-expanded.woff2", ROOT / "fonts")
 shutil.copy(BRAND / "archivo-OFL.txt", ROOT / "fonts")
