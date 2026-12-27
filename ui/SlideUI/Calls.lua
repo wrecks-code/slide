@@ -266,6 +266,19 @@ if setup then
         sting:SetShown(silence)
     end
 
+    -- Right after the gates nobody stuns the healer: in 310 rounds of a hunter one in six of these stuns came within 15 seconds,
+    -- the first of a round after 24. Asked for at once the call was left alone, and then quiet just when it was time.
+    local OPENS = 15
+    local opened
+    local function tooEarly()
+        if select(2, IsInInstance()) ~= "arena" or readable(C_PvP.GetActiveMatchState()) ~= Enum.PvPMatchState.Engaged then
+            opened = nil
+            return false
+        end
+        opened = opened or GetTime()
+        return GetTime() - opened < OPENS
+    end
+
     local went, sounded = false, 0
     function updateSetup(sample)
         local now = GetTime()
@@ -296,6 +309,7 @@ if setup then
             trapUntil = nil
         end
         trapReady = ready(TRAP)
+        local early = tooEarly()
         if not ns.db.setup then
             drawSetup(false, false, false)
             return
@@ -310,7 +324,7 @@ if setup then
         local pet = UnitExists("pet") and not readable(UnitIsDead("pet"))
         if ready(INTIMIDATION) and trapReady then
             -- Only when it is clear who heals, and not while you can't press anything.
-            local go = steady("setup", pet and unit and readable(HasFullControl()) ~= false,
+            local go = steady("setup", pet and unit and readable(HasFullControl()) ~= false and not early,
                 unit and inRange(INTIMIDATION, unit) and not isWorn(unit))
             drawSetup(go, false, false)
             if go then
@@ -532,7 +546,10 @@ local function switch(container, on)
 end
 
 -- Defend: by own health, and the first of them already when an enemy with a burst buff is on you.
+-- While you are all but unhurt it can wait: in 480 rounds it would have come before the same falls below 40 percent, on average
+-- 0.2 seconds later.
 local BURST = {"HELPFUL|IMPORTANT|!BIG_DEFENSIVE|!EXTERNAL_DEFENSIVE"}
+local UNHURT, SOFT = 90, 3 -- percent
 local defend = layer(LAYER.defend - 20)
 local defences, bursts = {}, {}
 -- Uppermost what is only for the last moment, then the order of the list.
@@ -671,7 +688,10 @@ local function updateDefend(sample)
         end
     end
     -- One at a time, on the bars as well: each only below its own percentage and above that of whatever comes before it.
-    local covered = 0
+    local covered, most = 0, 0
+    for _, defence in ipairs(kit.defend) do
+        most = math.max(most, DEFEND - defence[2])
+    end
     for _, i in ipairs(inOrder) do
         local defence = kit.defend[i]
         local spell, percent = defence[1], DEFEND - defence[2]
@@ -680,7 +700,7 @@ local function updateDefend(sample)
         if sample then
             defences[i]:SetAlpha(1)
         elseif shown then
-            dimmed = lowAlpha("player", percent, covered)
+            dimmed = lowAlpha("player", percent, covered, percent == most and SOFT or nil)
             covered = percent
             defences[i]:SetAlpha(dimmed)
             ns.light("defend", spell, "any", dimLight)
@@ -690,6 +710,7 @@ local function updateDefend(sample)
         local watch = not sample and on and gate.defence == first and UnitExists(gate.unit)
         switch(gate.container, watch)
         if watch then
+            gate:GetParent():SetAlpha(lowAlpha("player", UNHURT, 0, SOFT))
             showIfTargets(gate, gate.unit, "player")
         end
     end

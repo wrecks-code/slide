@@ -585,6 +585,18 @@ local function identify(entry)
     end
 end
 
+-- How near to the top edge a health bar came, in shares of the screen: whether the game keeps to what we asked for.
+local function noteTop(entry)
+    local notes = SlideUIProfiles.topInset
+    if notes and select(2, IsInInstance()) == "arena" then
+        local fine, _, low, _, high = pcall(ns.rectOf, entry.frame.bar)
+        low, high = readable(low), readable(high)
+        if fine and low and high and low > 0 then
+            notes.nearest = math.min(notes.nearest or 1, math.floor((1 - (low + high) / UIParent:GetHeight()) * 1000 + 0.5) / 1000)
+        end
+    end
+end
+
 local function drawHealth(entry)
     local health = UnitHealthPercent(entry.unit, true, CurveConstants.ScaleTo100)
     entry.frame.bar.fill:SetValue(health)
@@ -1099,6 +1111,7 @@ local function start()
         for _, entry in pairs(attached) do
             if entry.kind == "player" then
                 entry.frame.immune:Hold(ns.untouchable(entry.unit))
+                noteTop(entry)
                 if entry.frame.opening then
                     entry.frame.opening:Draw(entry.unit)
                 end
