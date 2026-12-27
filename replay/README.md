@@ -84,6 +84,7 @@ To update, run `git pull` and `./install.sh` again.
 1. Download and open the file. **You will be warned once**, because the publisher is unknown. That is true: a signature that Windows trusts costs money every year, and Slide has none. The file is built [in public](../.github/workflows/release.yml) from the code you see here. If you trust it:
    - Edge warns when it has the file: point at it in the list of downloads, click the three dots and **Keep**, then the small arrow beside Delete and **Keep anyway**.
    - With other browsers Windows warns when you open it: click **More info**, then **Run anyway**. It takes a few seconds until something shows, one double click is enough.
+   - If **Smart App Control** says that it blocked the file, Slide Replay can't run on that computer. Some new ones have it on, and it lets no unknown program without a signature through. It can only be switched off as a whole, and we don't recommend that just for this.
 2. Click **Install**. It sets itself up for you alone, without administrator rights, starts with Windows from then on, and opens its window. The download can be deleted afterwards.
 3. If it doesn't know where WoW is, start the game once or type in the folder.
 4. Restart WoW once, so it finds the addon **Slide Replay**.
