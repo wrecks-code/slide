@@ -1052,7 +1052,7 @@ document.addEventListener("submit", async e => {
   if (e.target.id !== "where") return;
   e.preventDefault();
   const answer = await fetch("/api/wow", {method: "POST", headers: {"X-Arena": "1"}, body: JSON.stringify({path: e.target.path.value})}).catch(() => ({}));
-  $("#there").textContent = answer.ok ? "Found. Restart WoW once, so it knows the addon Slide Replay." : "There is no World of Warcraft with a folder _retail_ in there.";
+  $("#there").textContent = answer.ok ? (await answer.json()).todo || "Found. Restart WoW once, so it knows the addon Slide Replay." : "There is no World of Warcraft with a folder _retail_ in there.";
 });
 const nothing = '<div class="empty">No matches fit these filters.<button type="button" class="pill" data-clear>Clear filters</button></div>';
 

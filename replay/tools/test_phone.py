@@ -63,8 +63,8 @@ def soon(what, wanted=True):
 
 def marker(bits):
     file = Path(work.name) / "marker.jpg"
-    cells = [part for i, bit in enumerate(bits) for part in ("-fill", "white" if bit == "1" else "black", "-draw", f"rectangle {i * 12},0 {i * 12 + 11},11")]
-    subprocess.run(["magick", "-size", "800x100", "xc:gray40", *cells, "-quality", "90", str(file)], check=True)
+    row = b"".join(bytes([255 * int(bit)]) * 12 for bit in bits).ljust(800, b"\x66")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "gray", "-s", "800x100", "-i", "-", "-q:v", "3", str(file)], input=row * 12 + b"\x66" * 800 * 88, check=True)
     return app.marked(file)
 
 

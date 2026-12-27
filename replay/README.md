@@ -92,13 +92,13 @@ To update, run `git pull` and `./install.sh` again.
 2. Click **Install**. It sets itself up for you alone, without administrator rights, starts with Windows from then on, and opens its window. The download can be deleted afterwards.
 3. If it doesn't know where WoW is, start the game once or type in the folder.
 4. Restart WoW once, so it finds the addon **Slide Replay**.
-5. Under the gear icon, choose frame rate, quality, microphone and whether voices are recorded, and make a test recording while WoW runs.
+5. Under the gear icon, choose frame rate and quality and make a test recording while WoW runs. Only the game is recorded until you switch Discord and your voice on there.
 
 Later you find Slide Replay in the start menu and as an icon beside the clock, maybe behind the small arrow there.
 
 On Windows 11 it records only the WoW window, also when something lies in front of it. On Windows 10 it is the whole screen WoW is on, because Windows 10 draws a yellow border around every window that is recorded. The voices are those of Discord, or of another program you choose. NVIDIA, AMD and Intel cards make the video themselves; without one that can, the processor does it and the picture gets a little coarser.
 
-To update, download the newer file and open it. To remove it, use the list of apps in the settings of Windows. Your matches and videos stay either way.
+To update, download the newer file and open it. To remove it, use the list of apps in the settings of Windows; its addon in WoW goes too. Your matches and videos stay either way.
 
 <details>
 <summary><b>Record only the WoW window</b></summary>
@@ -296,7 +296,7 @@ To try changes without touching your data, set `SLIDE_REPLAY_LOGS`, `SLIDE_REPLA
 Slide Replay is free software under the [GPL 3.0](../LICENSE). Some things in it come from others:
 
 - The AppImage contains unchanged programs and libraries of Arch Linux, among them [GPU Screen Recorder](https://git.dec05eba.com/gpu-screen-recorder/about/), [FFmpeg](https://ffmpeg.org) and [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet). Its folder `licenses` names all of them with their versions, licences and sources.
-- The installer for Windows contains the unchanged programs [Python](https://www.python.org), [FFmpeg](https://ffmpeg.org) as [built by gyan.dev](https://www.gyan.dev/ffmpeg/builds/) and [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet), and the Python packages cryptography, cffi, pycparser and segno. Its folder `licenses` names them in the same way.
+- The installer for Windows contains the unchanged programs [Python](https://www.python.org), [FFmpeg](https://ffmpeg.org) as [built by gyan.dev](https://www.gyan.dev/ffmpeg/builds/) and [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet), and the Python packages cryptography, cffi, pycparser, segno and certifi. Its folder `licenses` names them in the same way.
 - The typeface [Manrope](https://github.com/sharanda/manrope), and [Archivo](https://github.com/Omnibus-Type/Archivo) for the letters of the names, both under the SIL Open Font License ([Manrope](licenses/Manrope.txt), [Archivo](licenses/Archivo.txt)).
 - The list of crowd control from [sArena Reloaded](https://github.com/Bodify/sArena_Reloaded) ([MIT](licenses/sArena.txt)).
 - Which mistakes are worth counting was checked against [ArenaCoach](https://arenacoach.gg/mistakes) and guides by Skill Capped and Icy Veins.

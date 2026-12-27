@@ -101,6 +101,11 @@ if asked.endswith("video.mp4"):
         time.sleep(0.1)
 sys.exit(subprocess.run([{shutil.which("ffmpeg")!r}, *sys.argv[1:]]).returncode)
 """,
+        "ffprobe": f"""import os, subprocess, sys, time
+while os.path.exists(os.environ["PLACE"] + "/ffprobe"):
+    time.sleep(0.1)
+sys.exit(subprocess.run([{shutil.which("ffprobe")!r}, *sys.argv[1:]]).returncode)
+""",
         "deep-filter": "import os, shutil, sys\nos.makedirs(sys.argv[3], exist_ok=True)\nshutil.copy(sys.argv[4], sys.argv[3])\n",
     }
 
@@ -119,7 +124,11 @@ def on_windows(app):
     def tell(_, text):
         with (place / "alerts").open("a") as handle:
             handle.write(text + "\n")
-    system.Popen.__init__, system.tell = start, tell
+
+    def trash(path):
+        with (place / "trash").open("a") as handle:
+            handle.write(f"{path}\n")
+    system.Popen.__init__, system.tell, system.trash = start, tell, trash
     shutil.which = lambda name: which(name) if name not in STAND_INS else str(tools / f"{name}.py") if (tools / f"{name}.py").exists() else None
     app.wow_running, app.running_wow = (place / "wow").exists, lambda: None
     system.chosen.append("libx264")
@@ -439,6 +448,12 @@ def wow_is_not_found(place):
     shutil.rmtree(place.root / "videos")
     place.check("also when the folder for videos was deleted", [place.ask("/api/settings")[0], bool(place.status())], [200, True])
     time.sleep(2)
+    # A file where a folder should be: nothing can be saved there, like in a folder of somebody else.
+    game = place.root / "locked/World of Warcraft/_retail_"
+    game.mkdir(parents=True)
+    (game / "Interface").touch()
+    code, said = place.ask("/api/wow", {"path": str(game.parent)})
+    place.check("a folder that takes no addon: it says what to do", [code, "Copy the folder" in json.loads(said)["todo"], str(game / "Interface/AddOns") in json.loads(said)["todo"]], [200, True, True])
 
 
 def the_filters_fail(place):
@@ -677,8 +692,11 @@ def old_videos(place):
     choose(30)
     time.sleep(1)
     place.check("nothing moves while the disk is off", [years(videos), settings()["shelfFree"]], [everything, None])
-    other = Path(tempfile.mkdtemp(dir="/dev/shm")) # another disk, so they are copied
-    disk.symlink_to(other)
+    if WINDOWS: # there links need rights, and a test computer has one disk
+        disk.mkdir()
+    else:
+        other = Path(tempfile.mkdtemp(dir="/dev/shm")) # another disk, so they are copied
+        disk.symlink_to(other)
     choose(0)
     time.sleep(1)
     place.check("nor without being asked to", years(videos), everything)
@@ -690,7 +708,8 @@ def old_videos(place):
     place.check("whole, with nothing left beside them", [(disk / moved).read_bytes() == (videos / stored["video"]).read_bytes(), len(list(disk.iterdir()))], [True, 2])
     place.check("they still play", [place.ask(f"/{kind}/{moved.replace(' ', '%20')}")[0] for kind in ("video", "audio/0")], [200, 200])
     place.check("and can be deleted", [json.loads(place.ask("/api/clear", {"ids": ["2020-01-01_12-00-00"]})[1])["gone"], place.lines("trash")], [1, [str(disk / moved)]])
-    shutil.rmtree(other)
+    if not WINDOWS:
+        shutil.rmtree(other)
 
 
 # Popped with 38 seconds to accept, and won as Blitz with +21.

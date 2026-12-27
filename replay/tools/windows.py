@@ -36,6 +36,8 @@ PARTS = {
                   "pycparser 3.12", "BSD-3-Clause", "https://github.com/eliben/pycparser/tree/release_v3.12"),
     "segno": (f"{FILES}/d6/02/12c73fd423eb9577b97fc1924966b929eff7074ae6b2e15dd3d30cb9e4ae/segno-1.6.6-py3-none-any.whl", "28c7d081ed0cf935e0411293a465efd4d500704072cdb039778a2ab8736190c7",
               "segno 1.6.6", "BSD-3-Clause", "https://github.com/heuer/segno/tree/1.6.6"),
+    "certifi": (f"{FILES}/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl", "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f",
+                "certifi 2026.11.20, the certificates Mozilla trusts", "MPL-2.0", "https://github.com/certifi/python-certifi/tree/2026.11.20"),
 }
 
 
@@ -108,7 +110,7 @@ def gather(work, app, version):
     pth = next((app / "python").glob("python3*._pth"))
     pth.write_text(f"{pth.stem}.zip\n.\npackages\n")
     shutil.copy(app / "python/LICENSE.txt", licenses / "Python.txt")
-    for name in ("cryptography", "cffi", "pycparser", "segno"):
+    for name in ("cryptography", "cffi", "pycparser", "segno", "certifi"):
         unpack(load(name, parts), packages)
         (licenses / name).mkdir()
         for text in packages.glob(f"{name}-*.dist-info/**/LICENSE*"):
@@ -144,6 +146,9 @@ def gather(work, app, version):
     shutil.copy(HERE / "slide-replay", app)
     for folder in ("app", "addon"):
         shutil.copytree(HERE / folder, app / folder)
+    # Without a number of its own the app never says that there is a newer one.
+    if version != "0.0.0":
+        (app / "app/version").write_text(f"{version}\n")
     (app / "windows").mkdir()
     for name in ("system.py", "icon.ico", "recording.ico"):
         shutil.copy(HERE / "windows" / name, app / "windows")

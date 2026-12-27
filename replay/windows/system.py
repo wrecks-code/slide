@@ -12,6 +12,7 @@ import queue
 import re
 import shutil
 import signal
+import ssl
 import string
 import subprocess
 import sys
@@ -44,11 +45,24 @@ AREAS = ["window", "screen"] if BUILD >= 20348 else ["screen"]
 # A program that can't start says so to us, not in a window that somebody has to close first.
 kernel32.SetErrorMode(0x1 | 0x2)
 
+# Windows loads most of its root certificates only when one of its own programs meets a site that needs them, and Python can't make it do
+# that. So on a new computer nearly every site would be refused without the list that goes along. Those of Windows count too, for scanners.
+with suppress(ImportError):
+    import certifi
+
+    def trusted(*given, **more):
+        context = ssl.create_default_context(*given, **more)
+        context.load_verify_locations(certifi.where())
+        return context
+    ssl._create_default_https_context = trusted
+
 RECORDER = "slide-capture"
 # The programs whose sound is recorded, by their names without .exe. slide-capture takes them in this form.
 SOURCES = {"Game": "app:Wow|Wow-ARM64", "Discord": "app:Discord|DiscordPTB|DiscordCanary|legcord|vesktop", "Mic": "default_input"}
 GAMES = {"wow.exe", "wow-arm64.exe"}
 
+# What others get that we open. With our folder in their PATH a browser takes a library out of it and holds it, and then no update can replace it.
+CLEAN = dict(os.environ)
 # The installer puts the programs that go along into bin.
 os.environ["PATH"] = os.pathsep.join([str(HERE.parent / "bin"), os.environ.get("PATH", "")])
 
@@ -202,6 +216,7 @@ declare(kernel32, "Process32NextW", wintypes.BOOL, HANDLE, POINTER(Entry))
 declare(kernel32, "OpenProcess", HANDLE, DWORD, wintypes.BOOL, DWORD)
 declare(kernel32, "QueryFullProcessImageNameW", wintypes.BOOL, HANDLE, DWORD, wintypes.LPWSTR, POINTER(DWORD))
 declare(kernel32, "WaitForSingleObject", DWORD, HANDLE, DWORD)
+declare(kernel32, "TerminateProcess", wintypes.BOOL, HANDLE, ctypes.c_uint)
 
 
 def program(process):
@@ -215,19 +230,34 @@ def program(process):
         kernel32.CloseHandle(handle)
 
 
-def games():
-    """The retail games that run: their processes."""
+def processes(wanted):
+    """The processes of every program whose name is wanted."""
     found, entry = [], Entry(size=ctypes.sizeof(Entry))
     shot = kernel32.CreateToolhelp32Snapshot(2, 0)
     if shot == NOTHING:
         return found
     more = kernel32.Process32FirstW(shot, ctypes.byref(entry))
     while more:
-        if entry.name.lower() in GAMES:
+        if wanted(entry.name):
             found.append(entry.process)
         more = kernel32.Process32NextW(shot, ctypes.byref(entry))
     kernel32.CloseHandle(shot)
     return found
+
+
+def games():
+    """The retail games that run: their processes."""
+    return processes(lambda name: name.lower() in GAMES)
+
+
+def end_others():
+    """Ends every other process of this app. Files of a program that runs can be neither replaced nor removed."""
+    me = program(os.getpid())
+    for process in processes(lambda name: name.lower() == me.name.lower()):
+        if process != os.getpid() and program(process) == me and (handle := kernel32.OpenProcess(0x100001, False, process)):
+            kernel32.TerminateProcess(handle, 0)
+            kernel32.WaitForSingleObject(handle, 5000)
+            kernel32.CloseHandle(handle)
 
 
 def wow_running():
@@ -374,10 +404,45 @@ def trash(path):
 def reveal(path):
     """Shows a file in its folder."""
     # As one text: Explorer wants its quotes in the middle of the word.
-    subprocess.Popen(f'explorer.exe /select,"{path}"')
+    subprocess.Popen(f'explorer.exe /select,"{path}"', env=CLEAN)
+
+
+def pick_folder(title):
+    """The window of Windows for choosing a folder. None if it was closed."""
+    def ask(thing, number, *given):
+        """Calls a method of a COM object by its place in the table."""
+        table = ctypes.cast(thing, POINTER(POINTER(ctypes.c_void_p))).contents
+        kinds = [ctypes.c_void_p if isinstance(one, (ctypes.c_void_p, HANDLE)) or one is None else type(one) if isinstance(one, ctypes._SimpleCData) else ctypes.c_void_p for one in given]
+        return ctypes.WINFUNCTYPE(LONG, ctypes.c_void_p, *kinds)(table[number])(thing, *given)
+    def guid(text):
+        made = GUID()
+        ole32.CLSIDFromString(ctypes.c_wchar_p(text), ctypes.byref(made))
+        return made
+    begun = ole32.CoInitializeEx(None, 2)
+    dialog, item, name, options = ctypes.c_void_p(), ctypes.c_void_p(), ctypes.c_void_p(), DWORD()
+    try:
+        if ole32.CoCreateInstance(ctypes.byref(guid("{DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7}")), None, 1, ctypes.byref(guid("{D57C7288-D4AD-4768-BE02-9D969532D960}")), ctypes.byref(dialog)):
+            raise OSError("The window for choosing a folder did not open.")
+        ask(dialog, 10, ctypes.byref(options))
+        ask(dialog, 9, DWORD(options.value | 0x20 | 0x40))  # folders only, and only real ones
+        ask(dialog, 17, ctypes.c_wchar_p(title))
+        # In front of the page that asked, as far as Windows allows.
+        if ask(dialog, 3, HANDLE(user32.GetForegroundWindow())) or ask(dialog, 20, ctypes.byref(item)):
+            return None
+        if ask(item, 5, DWORD(0x80058000), ctypes.byref(name)):
+            return None
+        return Path(ctypes.wstring_at(name))
+    finally:
+        ole32.CoTaskMemFree(name)
+        for one in (item, dialog):
+            if one:
+                ask(one, 2)
+        if begun >= 0:
+            ole32.CoUninitialize()
 
 
 declare(user32, "FindWindowW", HANDLE, wintypes.LPCWSTR, wintypes.LPCWSTR)
+declare(user32, "GetForegroundWindow", HANDLE)
 declare(user32, "IsIconic", wintypes.BOOL, HANDLE)
 declare(user32, "ShowWindow", wintypes.BOOL, HANDLE, ctypes.c_int)
 declare(user32, "SetForegroundWindow", wintypes.BOOL, HANDLE)
@@ -404,9 +469,15 @@ def show(address, title, anew):
         user32.SetForegroundWindow(window)
     elif found := browser():
         # What browsers say about themselves doesn't belong into our log, and they would keep it open.
-        subprocess.Popen([found, "--profile-directory=Default", f"--app={address}"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen([found, "--profile-directory=Default", f"--app={address}"], env=CLEAN, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     else:
         os.startfile(address)
+
+
+def close_window(title):
+    """Only a window of its own, never a tab in somebody's browser."""
+    if window := user32.FindWindowW("Chrome_WidgetWin_1", title):
+        user32.PostMessageW(window, 0x10, 0, 0)
 
 
 WNDPROC = ctypes.WINFUNCTYPE(RESULT, HANDLE, ctypes.c_uint, ctypes.c_size_t, ctypes.c_ssize_t)
@@ -443,7 +514,8 @@ CLICKED = 0x8001
 
 
 class Tray:
-    """The icon beside the clock. `state` says what stands in its menu and whether a match is recorded, `entries` are what else is in it."""
+    """The icon beside the clock. `state` says what stands in its menu and whether a match is recorded, `entries` are what else is in it: a label,
+    or one for each of both, and what happens then. Without a label it is a line."""
     now, waiting = None, queue.Queue()
 
     def __init__(self, title, state, entries, click):
@@ -481,7 +553,10 @@ class Tray:
         menu, place = user32.CreatePopupMenu(), wintypes.POINT()
         user32.AppendMenuW(menu, 2, 0, self.text.replace("&", "&&"))
         for i, (label, _) in enumerate(self.entries):
-            user32.AppendMenuW(menu, 0, i + 1, label)
+            if label:
+                user32.AppendMenuW(menu, 0, i + 1, label[self.recording] if isinstance(label, dict) else label)
+            else:
+                user32.AppendMenuW(menu, 0x800, 0, None)
         user32.GetCursorPos(ctypes.byref(place))
         # Else the menu stays when somebody clicks beside it.
         user32.SetForegroundWindow(self.window)
@@ -516,6 +591,11 @@ class Tray:
         said = wintypes.MSG()
         while user32.GetMessageW(ctypes.byref(said), None, 0, 0) > 0:
             user32.DispatchMessageW(ctypes.byref(said))
+
+
+def warn(text):
+    """A window of its own, for what somebody has to do before anything works."""
+    user32.MessageBoxW(None, ctypes.c_wchar_p(text), ctypes.c_wchar_p("Slide Replay"), 0x30 | 0x10000)
 
 
 def tell(title, text):

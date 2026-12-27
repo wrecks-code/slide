@@ -359,12 +359,30 @@ def system(root):
     check("the code to scan is a picture", asked.picture_to_scan("https://example.com/#ABCDE23456@ppng.io")[:4], "<svg")
     check("a browser with windows of its own", asked.browser(), lambda path: path and Path(path).exists())
 
+    import ssl
+    check("sites are trusted that Windows never met", len(ssl._create_default_https_context().get_ca_certs()), lambda count: count > 100)
+
+    # The window for a folder, answered as somebody would: the folder it shows, and later nothing.
+    def answered(button):
+        found = []
+        asking = threading.Thread(target=lambda: found.append(asked.pick_folder("Folder for old videos")), daemon=True)
+        asking.start()
+        window = until("the window for a folder", lambda: asked.user32.FindWindowW("#32770", "Folder for old videos"))
+        time.sleep(1)
+        screenshot(root, f"folder-{button}")
+        asked.user32.PostMessageW(window, 0x111, button, 0)
+        asking.join(10)
+        return found
+    check("a folder is chosen", answered(1), lambda found: found and found[0] and found[0].is_dir())
+    check("or none", answered(2), [None])
+
     # The icon beside the clock.
     clicked, said = threading.Event(), {"text": "Ready to record", "recording": False}
 
     def icon():
         try:
-            asked.Tray("Slide Replay", lambda: (said["text"], said["recording"]), [("Open Slide Replay", clicked.set), ("Quit", clicked.set)], clicked.set).run()
+            asked.Tray("Slide Replay", lambda: (said["text"], said["recording"]), [
+                ("Open Slide Replay", clicked.set), (None, None), ({False: "Quit", True: "Quit and end this recording"}, clicked.set)], clicked.set).run()
         except Exception:
             traceback.print_exc()
     threading.Thread(target=icon, daemon=True).start()
@@ -436,6 +454,8 @@ def installed(root):
     with urlopen(f"{page}/slide-replay") as answer:
         check("the page is there", b"<title>Slide Replay" in answer.read())
     check("nothing is wrong", ask("status")["problem"], None)
+    if (app / "app/version").exists():
+        check("it knows its version", bool(until("it looked for a newer one", lambda: status()["release"])))
     print("    settings:", {name: ask("settings")[name] for name in ("areas", "area", "microphones", "chats")})
     check("the picture for a phone", "<svg" in json.dumps(ask("pair", {})))
     ask("pair/stop", {})
@@ -460,6 +480,9 @@ def installed(root):
     until("it records", lambda: status()["recording"], 15)
     code, said = run("while recording")
     check("no update during a match", [code != 0, "A match is being recorded" in said, service()], [True, True, first])
+    subprocess.run([app / "unins000.exe", "/VERYSILENT", "/SUPPRESSMSGBOXES"], timeout=120)
+    time.sleep(3)
+    check("nor is it removed", [(app / "Slide Replay.exe").exists(), (app / "bin/ffmpeg.exe").exists(), service()], [True, True, first])
     time.sleep(max(0, gates + 36 - time.time()))
     with log.open("a") as handle:
         handle.write(ends_)
@@ -479,7 +502,10 @@ def installed(root):
     playing.end()
     chat.end()
 
+    # Somebody holds a library of it, as a browser did that the app had opened.
+    held = ctypes.WinDLL(str(app / "bin/vcruntime140.dll"))
     code, _ = run("update")
+    ctypes.WinDLL("kernel32").FreeLibrary(ctypes.c_void_p(held._handle))
     until("the service answers again", status)
     check("the same file once more updates it", [code, len(service()), service() != first], [0, 1, True])
     check("the match is still there", [found["id"] for found in ask("matches")["matches"]], [match["id"]])
@@ -490,11 +516,16 @@ def installed(root):
     log = (data / "log.txt").read_text(encoding="utf-8")
     check("no error in the log", "Traceback" in log, False)
     check("nobody writes over somebody else in it", log.count("Slide Replay starts, on Windows"), 3)
+    # One that doesn't answer where it is asked, as while it starts. It held files, and they stayed behind.
+    deaf = subprocess.Popen([app / "Slide Replay.exe"], env={**os.environ, "SLIDE_REPLAY_PORT": "47999", "SLIDE_REPLAY_DATA": str(root / "deaf"), "SLIDE_REPLAY_VIDEOS": str(root / "deaf")})
+    time.sleep(3)
     subprocess.run([app / "unins000.exe", "/VERYSILENT", "/SUPPRESSMSGBOXES"], timeout=120)
+    check("every process of it is ended", deaf.wait(20), 0)
     until("the service is gone", lambda: not service())
     until("the program is gone", lambda: not (app / "Slide Replay.exe").exists())
     time.sleep(2)
     check("nothing is left of the program", [str(file) for file in app.rglob("*")][:9], [])
+    check("nor of the addon", (retail / "Interface/AddOns/SlideReplay").exists(), False)
     check("the matches stay", len(list((data / "matches").glob("*.json"))), 1)
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run") as key:
         names = [winreg.EnumValue(key, i)[0] for i in range(winreg.QueryInfoKey(key)[1])]

@@ -116,16 +116,21 @@ def running_wow():
 
 
 def use_wow(path):
-    """Remembers where WoW is and copies the addon there. The folder of the game is fine too. False if WoW isn't there."""
+    """Remembers where WoW is and copies the addon there. The folder of the game is fine too. False if WoW isn't there,
+    and what is left to do by hand if its folder takes no files from us."""
     folder = Path(path.strip().strip("'\"")).expanduser()
     folder = next((one for one in (folder, *folder.parents) if one.name == "_retail_"), folder / "_retail_")
     if not folder.is_dir():
         return False
     DATA.mkdir(parents=True, exist_ok=True)
+    (DATA / "wow").write_text(f"{folder}\n")
     addon = folder / "Interface/AddOns/SlideReplay"
     shutil.rmtree(addon, ignore_errors=True)
-    shutil.copytree(APP.parent / "addon/SlideReplay", addon)
-    (DATA / "wow").write_text(f"{folder}\n")
+    try:
+        shutil.copytree(APP.parent / "addon/SlideReplay", addon, dirs_exist_ok=True)
+    except OSError as error:
+        print(f"addon: {error}", file=sys.stderr, flush=True)
+        return f"Slide Replay may not save its addon in the folder of WoW. Copy the folder {APP.parent / 'addon/SlideReplay'} to {addon.parent} yourself, then restart WoW."
     return True
 
 
@@ -3707,6 +3712,9 @@ def films(folder):
 
 def pick_folder():
     """Asks with the desktop's own window for the folder old videos go to. None if it was closed."""
+    if WINDOWS:
+        folder = system.pick_folder("Folder for old videos")
+        return folder / "Slide Replay" if folder and folder.is_mount() else folder
     from gi.repository import Gio, GLib
     context = GLib.MainContext.new()
     context.push_thread_default()
@@ -4071,7 +4079,7 @@ class Browser(BaseHTTPRequestHandler):
             return self.reply(200, b"{}")
         if action == "wow":
             found = use_wow(str(json.loads(body)["path"]))
-            self.reply(200 if found else 404, b"{}")
+            self.reply(200 if found else 404, json.dumps({"todo": found if isinstance(found, str) else ""}).encode())
             if found:
                 threading.Timer(0.5, begin_again).start()
             return None
@@ -4276,8 +4284,8 @@ def begin_again():
 def look_for_wow():
     while not LOGS.parent.is_dir():
         time.sleep(5)
-        if (found := running_wow()) and use_wow(str(found)):
-            alert("Restart WoW once, so it finds the addon that starts the recordings.", "Slide Replay found WoW")
+        if (folder := running_wow()) and (found := use_wow(str(folder))):
+            alert(found if isinstance(found, str) else "Restart WoW once, so it finds the addon that starts the recordings.", "Slide Replay found WoW")
             begin_again()
 
 
@@ -4298,13 +4306,18 @@ def answers():
     return False
 
 
+def busy():
+    """Whether a match is being recorded or saved. An OSError if the service isn't there."""
+    with urlopen(f"http://127.0.0.1:{PORT}/api/status", timeout=5) as answer:
+        now = json.load(answer)
+    return bool(now["recording"] or now["waiting"] or now["saving"])
+
+
 def stop():
     """Ends the service, for the installer on Windows: what runs can't be replaced there. False while a match is on."""
     address = f"http://127.0.0.1:{PORT}/api"
     try:
-        with urlopen(f"{address}/status", timeout=5) as answer:
-            now = json.load(answer)
-        if now["recording"] or now["waiting"] or now["saving"]:
+        if busy():
             return False
         urlopen(Request(f"{address}/quit", b"", {"X-Arena": "1"}), timeout=5).close()
     except OSError:
@@ -4446,7 +4459,8 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["open"] or sys.argv[1:] == ["installed"] and WINDOWS:
         # The installer starts it with this. On Linux install.sh copies the addon.
         if sys.argv[1] == "installed" and LOGS.parent.is_dir():
-            use_wow(str(LOGS.parent))
+            if isinstance(todo := use_wow(str(LOGS.parent)), str):
+                system.warn(todo)
         if not WINDOWS:
             subprocess.run(["systemctl", "--user", "start", "slide-replay"], check=False)
         elif not answers():
@@ -4454,11 +4468,20 @@ if __name__ == "__main__":
         wait_until_ready()
         show()
     elif sys.argv[1:2] == ["wow"] and len(sys.argv) == 3:
-        sys.exit(0 if use_wow(sys.argv[2]) else f"World of Warcraft is not in {sys.argv[2]}.")
+        sys.exit(0 if (found := use_wow(sys.argv[2])) is True else found or f"World of Warcraft is not in {sys.argv[2]}.")
     elif sys.argv[1:] == ["restart"]:
         restart()
-    elif sys.argv[1:] == ["quit"] and WINDOWS:
-        sys.exit(0 if stop() else "A match is being recorded or saved.")
+    elif sys.argv[1:] in (["quit"], ["remove"]) and WINDOWS:
+        if not stop():
+            sys.exit("A match is being recorded or saved.")
+        # Also what only just starts and doesn't answer yet, and the search for alts, which runs on by itself.
+        system.end_others()
+        if sys.argv[1] == "remove":
+            system.close_window("Slide Replay")
+            shutil.rmtree(LOGS.parent / "Interface/AddOns/SlideReplay", ignore_errors=True)
+    elif sys.argv[1:] == ["busy"] and WINDOWS:
+        with suppress(OSError):
+            sys.exit(int(busy()))
     elif sys.argv[1:] == ["find"]:
         print(find_wow() or "")
     else:
