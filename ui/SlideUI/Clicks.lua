@@ -224,177 +224,339 @@ local function start()
     apply()
 end
 
-local WORDS = {BUTTON1 = "Left", BUTTON2 = "Right", BUTTON3 = "Middle", MOUSEWHEELUP = "Wheel up", MOUSEWHEELDOWN = "Wheel down"}
--- Shift and the like on a line of their own.
+local WORDS = {BUTTON1 = "Left click", BUTTON2 = "Right click", BUTTON3 = "Middle click", MOUSEWHEELUP = "Wheel up", MOUSEWHEELDOWN = "Wheel down"}
 local function said(key)
     local with, button = key:match("^(.*%-)(.+)$")
-    if not with then
-        with, button = "", key
+    local words = {}
+    for name in (with or ""):gmatch("%a+") do
+        words[#words + 1] = name:sub(1, 1) .. name:sub(2):lower()
     end
-    local names = {}
-    for name in with:gmatch("%a+") do
-        names[#names + 1] = name:sub(1, 1) .. name:sub(2):lower()
-    end
-    button = WORDS[button] or button:find("^BUTTON%d") and "Button " .. button:sub(7) or GetBindingText(button)
-    return (#names > 0 and table.concat(names, "+") .. "\n" or "") .. button
+    button = button or key
+    words[#words + 1] = WORDS[button] or button:find("^BUTTON%d") and "Button " .. button:sub(7) or GetBindingText(button)
+    return table.concat(words, " + ")
 end
 
 local function held()
     return (IsAltKeyDown() and "ALT-" or "") .. (IsControlKeyDown() and "CTRL-" or "") .. (IsShiftKeyDown() and "SHIFT-" or "")
 end
 
+-- Mouse buttons by their number, then the wheel, then keys, each with fewer of Shift, Ctrl and Alt first.
+local function rank(key)
+    local with, button = key:match("^(.*%-)(.+)$")
+    with, button = with or "", button or key
+    local number = button:match("^BUTTON(%d+)$")
+    return (number and ("1%02d"):format(number) or (button:find("^MOUSEWHEEL") and "2" or "3") .. button) .. (" %02d"):format(#with) .. with
+end
+
+-- Every click that does something: left and right always, whatever they do.
+local function clicksNow()
+    local all, list = mine(), {}
+    for key, what in pairs(all) do
+        if key ~= USUAL[TARGET] and key ~= USUAL[MENU] and nameOf(what) then
+            list[#list + 1] = {key = key, what = what}
+        end
+    end
+    table.sort(list, function(a, b) return rank(a.key) < rank(b.key) end)
+    for place, what in ipairs({TARGET, MENU}) do
+        table.insert(list, place, {key = USUAL[what], what = all[USUAL[what]] or what})
+    end
+    return list
+end
+
+local NAMES, SIGNS = {[TARGET] = "Target", [MENU] = "Menu"}, {[TARGET] = "enemies", [MENU] = "lists"}
+-- icon.draw(): a spell, "target", "menu", or a question mark for nothing yet.
+local function newIcon(parent, size)
+    local icon, signs = ns.flatIcon(parent, size), {}
+    icon:EnableMouse(false)
+    icon.cooldown:Hide()
+    for what, sign in pairs(SIGNS) do
+        signs[what] = ns.sign(icon, sign, size * 0.6)
+        signs[what]:SetPoint("CENTER")
+    end
+    signs.open = ns.openSign(icon, 16)
+    function icon.draw(what)
+        for one, sign in pairs(signs) do
+            sign:SetShown(one == (what or "open"))
+        end
+        if type(what) == "number" then
+            icon.art:SetTexture(C_Spell.GetSpellTexture(what))
+        else
+            icon.art:SetColorTexture(unpack(ns.COLORS.track))
+        end
+    end
+    return icon
+end
+
 local HOLDS = {SHIFT = true, CTRL = true, ALT = true, META = true}
-local ACROSS, HIGH, ICON = 7, 88, 46
+local HIGH, STEP, BOX = 30, 40, 156 -- the rows
+local ACROSS, TILE, PICK, PAD = 6, 84, 38, 10 -- the panel to choose from
 local function buildPage(on)
-    local kit, content, tiles = ns.kit, on.content, {}
+    local kit, content = ns.kit, on.content
     if isElsewhere() then
         kit.tell(on, "Clique is on and does this already, on the frames of Slide UI too.")
         return
     end
-    kit.owns(on, "clicks", apply)
-    local wide, top = content:GetWidth() / ACROSS, on.y + 8
-    local over
-    local function take(tile, key)
+    local whole, rows, tiles = content:GetWidth(), {}, {}
+    local waiting, picking = false, nil -- for the next press; the click whose panel is open
+    local from, to = math.huge, 0 -- where the row in question begins, and where all that belongs to it ends
+    local off = kit.tell(on, "Click casting is off. Switch it on in the list on the left.", true)
+    off:SetTextColor(unpack(ns.COLORS.text))
+
+    local function busy()
         if InCombatLockdown() then
             ns.tell("Not in combat", "Clicks can be changed after the fight.")
-        elseif not (USUAL[tile.what] and not key:find("BUTTON")) then -- the menu needs to know whose frame it was
-            put(tile.what, held() .. key)
-            apply()
-            kit.refresh()
+            return true
         end
     end
-    local function newTile(i)
-        local tile = CreateFrame("Button", nil, content)
-        tile:SetSize(wide - 8, HIGH - 8)
-        tile:SetPoint("TOPLEFT", 4 + (i - 1) % ACROSS * wide, -top - math.floor((i - 1) / ACROSS) * HIGH)
-        tile.icon = ns.flatIcon(tile, ICON)
-        tile.icon:SetPoint("TOP")
-        tile.icon:EnableMouse(false)
-        tile.icon.cooldown:Hide()
-        ns.hover(tile, tile.icon)
-        tile.words = ns.text(tile, 12)
-        tile.words:SetPoint("TOP", tile.icon, "BOTTOM", 0, -4)
-        tile.words:SetWidth(wide)
-        tile.words:SetWordWrap(true)
-        tile.signs = {}
-        tile.off = ns.closeSign(CreateFrame("Button", nil, tile), 14)
-        tile.off:SetSize(18, 18)
-        tile.off:SetPoint("CENTER", tile.icon, "TOPRIGHT", -1, -1)
-        tile.off:SetFrameLevel(tile.icon:GetFrameLevel() + 6)
-        local dark = ns.block(tile.off, "dark", "BACKGROUND")
-        dark:SetAllPoints()
-        tile.off:SetScript("OnClick", function()
-            if InCombatLockdown() then
-                ns.tell("Not in combat", "Clicks can be changed after the fight.")
-                return
-            end
-            put(tile.what, nil)
-            apply()
-            kit.refresh()
-        end)
-        local function leave()
-            if over == tile and not tile:IsMouseOver() then
-                over = nil
-                GameTooltip:Hide()
-                if not InCombatLockdown() then
-                    tile:EnableKeyboard(false)
-                end
-                tile.draw()
-            end
+    -- Draws everything, and scrolls until the row in question can be seen.
+    local function show()
+        kit.refresh()
+        local scroll = on.page
+        scroll.fitBar(scroll.content:GetHeight(), math.min(from, math.max(scroll:GetVerticalScroll(), to - scroll:GetHeight())))
+    end
+
+    -- Over the whole page while it waits, so it doesn't matter where on it the mouse is.
+    local catcher, pressed = CreateFrame("Frame", nil, on.page), nil
+    catcher:SetAllPoints()
+    catcher:SetFrameLevel(content:GetFrameLevel() + 40)
+    catcher:EnableMouse(true)
+    catcher:EnableMouseWheel(true)
+    catcher:EnableKeyboard(true)
+    catcher:Hide()
+    local function go(key, wait)
+        picking, waiting, pressed = key, wait or false, nil
+        catcher:SetShown(waiting)
+    end
+    local function take(key)
+        go(key)
+        show()
+    end
+    catcher:SetScript("OnMouseDown", function(_, button) pressed = held() .. (MOUSE[button] or button:upper()) end)
+    -- Only when let go, or the end of the click would hit what has come up under the mouse.
+    catcher:SetScript("OnMouseUp", function()
+        if pressed then
+            take(pressed)
         end
-        tile:SetScript("OnMouseDown", function(_, button)
-            take(tile, MOUSE[button] or button:upper())
-        end)
-        tile:EnableMouseWheel(true)
-        tile:SetScript("OnMouseWheel", function(_, way) take(tile, way > 0 and "MOUSEWHEELUP" or "MOUSEWHEELDOWN") end)
-        tile:SetScript("OnKeyDown", function(_, key)
-            if InCombatLockdown() then
+    end)
+    catcher:SetScript("OnMouseWheel", function(_, way) take(held() .. (way > 0 and "MOUSEWHEELUP" or "MOUSEWHEELDOWN")) end)
+    catcher:SetScript("OnKeyDown", function(_, key)
+        if InCombatLockdown() then
+            return
+        end
+        local stop = key == "ESCAPE"
+        local ours = stop or catcher:IsMouseOver() and key ~= "UNKNOWN" and key ~= "PRINTSCREEN" and not HOLDS[key:sub(2)]
+        catcher:SetPropagateKeyboardInput(not ours)
+        if ours then
+            take(not stop and held() .. key or nil)
+        end
+    end)
+    -- A fight takes the keys away from here at once.
+    catcher:RegisterEvent("PLAYER_REGEN_DISABLED")
+    catcher:SetScript("OnEvent", function()
+        if waiting then
+            take(nil)
+        end
+    end)
+    content:SetScript("OnHide", function() go(nil) end)
+    kit.owns(on, "clicks", function()
+        go(nil)
+        apply()
+    end)
+
+    local function newRow()
+        local row = CreateFrame("Button", nil, content)
+        row:SetSize(whole, HIGH)
+        row.box = ns.box(CreateFrame("Frame", nil, row), "raised")
+        row.box:SetSize(BOX, HIGH)
+        row.box:SetPoint("LEFT")
+        row.words = ns.text(row.box, 14)
+        row.words:SetPoint("LEFT", 12, 0)
+        ns.sign(row, "play", 14, "soft"):SetPoint("LEFT", row.box, "RIGHT", 14, 0)
+        row.icon = newIcon(row, HIGH)
+        row.icon:SetPoint("LEFT", row.box, "RIGHT", 42, 0)
+        row.name, row.hint = ns.text(row, 15), ns.text(row, 13, "soft")
+        row.hint:SetWordWrap(true)
+        for _, text in ipairs({row.name, row.hint}) do
+            text:SetPoint("LEFT", row.icon, "RIGHT", 14, 0)
+            text:SetPoint("RIGHT", -34, 0)
+            text:SetJustifyH("LEFT")
+        end
+        row:SetScript("OnClick", function() take(picking ~= row.key and row.key or nil) end)
+        local function light()
+            ns.tint(row.box.fill, ns.COLORS[row.lit and "deepblue" or "raised"])
+            ns.tint(row.box.edge, ns.COLORS[row.lit and "lightblue" or "edge"])
+        end
+        ns.answer(row, row.box.edge)
+        ns.hover(row, row.icon)
+        row:HookScript("OnLeave", light)
+
+        row.off = ns.closeSign(CreateFrame("Button", nil, row), 14)
+        row.off:SetSize(26, 26)
+        row.off:SetPoint("RIGHT")
+        ns.tint(row.off.sign, ns.COLORS.soft)
+        row.off:SetScript("OnClick", function()
+            if row.new then
+                go(nil)
+            elseif busy() then
                 return
+            else
+                mine()[row.key] = nil
+                go(picking ~= row.key and picking or nil)
+                apply()
             end
-            local ours = key ~= "ESCAPE" and key ~= "UNKNOWN" and key ~= "PRINTSCREEN" and not HOLDS[key:sub(2)]
-            tile:SetPropagateKeyboardInput(not ours)
-            if ours then
-                take(tile, key)
+            show()
+        end)
+        row.off:SetScript("OnEnter", function()
+            ns.tint(row.off.sign, ns.COLORS.text)
+            GameTooltip:SetOwner(row.off, "ANCHOR_TOP")
+            local usual = row.key == USUAL[TARGET] and TARGET or row.key == USUAL[MENU] and MENU
+            GameTooltip:SetText(row.new and "Cancel" or usual and "Back to " .. NAMES[usual] or "Remove", 1, 1, 1)
+            GameTooltip:Show()
+        end)
+        row.off:SetScript("OnLeave", function()
+            ns.tint(row.off.sign, ns.COLORS.soft)
+            GameTooltip:Hide()
+        end)
+        function row.draw(byName)
+            local what, wait = row.what, row.new and waiting
+            local name = NAMES[what] or what and nameOf(what)
+            local away = not NAMES[what] and name and not byName[name]
+            row.lit = row.new or row.key == picking
+            light()
+            row.words:SetText(wait and "Press it now ..." or said(row.key))
+            row.icon.draw(what)
+            row.icon:SetAlpha(away and 0.45 or 1)
+            row.name:SetText(away and name .. ", not learned" or name or "")
+            row.name:SetTextColor(unpack(ns.COLORS[away and "soft" or "text"]))
+            row.hint:SetText(wait and "A mouse button, the wheel or a key. Also with Shift, Ctrl or Alt." or row.new and "What should it do?" or "")
+            row.off:SetShown(row.new or mine()[row.key] ~= nil)
+            row.off:SetFrameLevel(row:GetFrameLevel() + (wait and 60 or 3)) -- cancels while everything else is the click itself
+        end
+        return row
+    end
+
+    local panel = ns.box(CreateFrame("Frame", nil, content), "dark")
+    panel:SetWidth(whole)
+    local none = ns.text(panel, 13, "soft")
+    none:SetPoint("TOPLEFT", 14, -14)
+    none:SetText("You have no spell for a teammate.")
+    local function newTile(i)
+        local tile, wide = CreateFrame("Button", nil, panel), (whole - 2 * PAD) / ACROSS
+        tile:SetSize(wide - 6, TILE - 6)
+        tile:SetPoint("TOPLEFT", PAD + 3 + (i - 1) % ACROSS * wide, -PAD - 3 - math.floor((i - 1) / ACROSS) * TILE)
+        tile.icon = newIcon(tile, PICK)
+        tile.icon:SetPoint("TOP", 0, -5)
+        ns.hover(tile, tile.icon)
+        tile.name = ns.text(tile, 12)
+        tile.name:SetPoint("TOP", tile.icon, "BOTTOM", 0, -4)
+        tile.name:SetWidth(wide - 8)
+        tile.name:SetWordWrap(true)
+        tile.name:SetMaxLines(2)
+        tile:SetScript("OnClick", function()
+            if not busy() then
+                put(tile.what, picking)
+                go(nil)
+                apply()
+                show()
             end
         end)
-        tile:EnableKeyboard(false)
         tile:HookScript("OnEnter", function()
-            over = tile
-            if not InCombatLockdown() then
-                tile:EnableKeyboard(true)
-                tile:SetPropagateKeyboardInput(true)
-            end
             GameTooltip:SetOwner(tile, "ANCHOR_TOP")
-            if USUAL[tile.what] then
-                GameTooltip:SetText(tile.what == TARGET and "Target" or "Menu", 1, 1, 1)
+            if NAMES[tile.what] then
+                GameTooltip:SetText(NAMES[tile.what], 1, 1, 1)
                 GameTooltip:AddLine(tile.what == TARGET and "Makes who you click your target." or "Opens the menu of who you click.", nil, nil, nil, true)
             else
                 GameTooltip:SetSpellByID(tile.what)
             end
+            local key = keyOf(tile.what)
+            if key and key ~= picking and mine()[key] then
+                GameTooltip:AddLine("Now on " .. said(key) .. ". Choosing it here moves it.", nil, nil, nil, true)
+            end
             GameTooltip:Show()
-            tile.draw()
         end)
-        tile:HookScript("OnLeave", leave)
-        ns.tint(tile.off.sign, ns.COLORS.soft)
-        tile.off:SetScript("OnEnter", function() ns.tint(tile.off.sign, ns.COLORS.text) end)
-        tile.off:SetScript("OnLeave", function()
-            ns.tint(tile.off.sign, ns.COLORS.soft)
-            leave()
-        end)
-        tile:SetScript("OnHide", function()
-            if over == tile then
-                over = nil
-                if not InCombatLockdown() then
-                    tile:EnableKeyboard(false)
-                end
-            end
-        end)
-        function tile.draw()
-            local what, key = tile.what, keyOf(tile.what)
-            for sign, texture in pairs(tile.signs) do
-                texture:SetShown(sign == what)
-            end
-            if USUAL[what] then
-                tile.icon.art:SetColorTexture(unpack(ns.COLORS.track))
-                if not tile.signs[what] then
-                    tile.signs[what] = ns.sign(tile.icon, what == TARGET and "enemies" or "lists", 26)
-                    tile.signs[what]:SetPoint("CENTER")
-                end
-            else
-                tile.icon.art:SetTexture(C_Spell.GetSpellTexture(what))
-            end
-            tile.icon:SetAlpha((key or over == tile) and 1 or 0.4)
-            tile.words:SetText(key and said(key) or over == tile and "Press" or "")
-            tile.words:SetTextColor(unpack(ns.COLORS[key and "text" or "soft"]))
-            tile.off:SetShown(over == tile and mine()[key or ""] ~= nil)
-        end
-        tiles[i] = tile
+        tile:HookScript("OnLeave", function() GameTooltip:Hide() end)
         return tile
     end
-    -- A fight takes the keys away from here at once.
-    local fight = CreateFrame("Frame", nil, content)
-    fight:RegisterEvent("PLAYER_REGEN_DISABLED")
-    fight:SetScript("OnEvent", function()
-        if over then
-            over:EnableKeyboard(false)
-        end
-    end)
-    kit.control(function()
-        local list = {TARGET, MENU}
-        tAppendAll(list, (spells()))
+    -- Everything the click can do. Without a mouse button the game doesn't know whose frame it was, so only spells. Returns the height.
+    local function drawPanel(now, castable)
+        local list = picking:find("BUTTON") and {TARGET, MENU} or {}
+        tAppendAll(list, castable)
         for i, what in ipairs(list) do
-            local tile = tiles[i] or newTile(i)
-            tile.what = what
-            tile.draw()
-            tile:Show()
+            tiles[i] = tiles[i] or newTile(i)
+            tiles[i].what = what
+            tiles[i].icon.draw(what)
+            tiles[i].name:SetText(NAMES[what] or nameOf(what))
+            ns.chosen(tiles[i], now ~= nil and nameOf(now) == nameOf(what))
+            tiles[i]:Show()
         end
         for i = #list + 1, #tiles do
             tiles[i]:Hide()
         end
-        content:SetHeight(top + math.ceil(#list / ACROSS) * HIGH)
+        none:SetShown(#list == 0)
+        panel:SetHeight(#list == 0 and 42 or 2 * PAD + math.ceil(#list / ACROSS) * TILE)
+        return panel:GetHeight()
+    end
+
+    local new = kit.button(content, "New click", 114, 32, function()
+        if not busy() then
+            go(nil, true)
+            show()
+        end
     end)
-    on.y = top + math.ceil((#spells() + 2) / ACROSS) * HIGH
+    ns.lit(new, true)
+    ns.sign(new, "add", 16):SetPoint("LEFT", 12, 0)
+    new.label:SetPoint("CENTER", 10, 0)
+    local note = ns.text(content, 13, "soft")
+    note:SetText("Works on your own frame, party and raid. Click a row to change what it does.")
+
+    kit.control(function()
+        local list, castable, byName = clicksNow(), spells()
+        local making = waiting or picking ~= nil
+        for _, one in ipairs(list) do
+            making = making and one.key ~= picking
+        end
+        if making then
+            list[#list + 1] = {key = picking}
+        end
+        local isOn, wide = ns.isOn("clicks"), BOX
+        local y = isOn and 8 or 38
+        off:SetShown(not isOn)
+        panel:Hide()
+        from, to = math.huge, 0
+        for i, one in ipairs(list) do
+            local row = rows[i] or newRow()
+            rows[i] = row
+            row.key, row.what, row.new = one.key, one.what, making and i == #list
+            row.draw(byName)
+            row:SetPoint("TOPLEFT", 0, -y)
+            row:Show()
+            wide = math.max(wide, row.words:GetStringWidth() + 24)
+            y = y + STEP
+            if row.lit then
+                from = y - STEP - 8
+                if not waiting then
+                    panel:SetPoint("TOPLEFT", 0, -y)
+                    panel:Show()
+                    y = y + drawPanel(one.what, castable) + STEP - HIGH
+                end
+                to = y
+            end
+        end
+        for i, row in ipairs(rows) do
+            row.box:SetWidth(wide)
+            if i > #list then
+                row:Hide()
+            end
+        end
+        new:SetShown(not making)
+        note:SetShown(not making)
+        if not making then
+            new:SetPoint("TOPLEFT", 0, -y - 8)
+            note:SetPoint("TOPLEFT", 0, -y - 54)
+            y = y + 74
+        end
+        content:SetHeight(y)
+    end)
 end
 
-ns.module({key = "clicks", name = "Click casting", default = false, start = start, page = buildPage,
-    text = "Cast by clicking the frames of your team. Point at a spell here and press a mouse button, the wheel or a key, also with Shift, Ctrl or Alt."})
+ns.module({key = "clicks", name = "Click casting", default = false, start = start, page = buildPage, text = "What a click on the frame of a teammate does."})

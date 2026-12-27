@@ -42,7 +42,7 @@ During a round the minimap, chat, tooltips and your own buffs step back. Each ha
 <summary><b>Small things in both games</b></summary>
 
 - **Mouse:** a ring around it in combat. Shake it, and a big one shows where it is.
-- **Click casting** (off by default): point at a spell, press a mouse button, the wheel or a key, and cast it by clicking the frames of your team. If you use Clique, that works too.
+- **Click casting** (off by default): press a mouse button, the wheel or a key, choose what it does, and cast by clicking the frames of your team. If you use Clique, that works too.
 - **Macro generator:** pick a spell and who it is for (target, mouseover, focus, cursor, you, in Retail also enemy and team 1 to 3), add extras such as stopcasting, falling back to your target or Shift for your focus, and drag the finished macro onto a bar. Everything is a picture, no macro language needed. The macro window of the game has a button that opens it.
 - **World map:** portals and where they go in Retail, dungeon entrances, ships and zeppelins in WoW Forever.
 - **Quest enemies:** a sword to kill, a bag to loot, an exclamation mark for anything else, on nameplates and in the tooltip, which also says how many you have.

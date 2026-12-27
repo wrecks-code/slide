@@ -11,6 +11,7 @@ if [ "$1" = shots ]; then
     SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/shots.lua" &
     SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/setup.lua" | grep '^FAIL' &
     SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/waiting.lua" | grep '^FAIL' &
+    SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/clicks.lua" | grep '^FAIL' &
     wait
     # Manrope from the addon, wherever this runs.
     printf '<fontconfig><include>/etc/fonts/fonts.conf</include><dir>%s</dir></fontconfig>' "$(readlink -f "$addon")" > "$out/fonts.conf"
@@ -80,6 +81,7 @@ for forever in 0 1; do
     for count in 10 15 40; do long battle$forever$count battle $game COUNT=$count CLASS=WARLOCK; done
 done
 long waiting waiting
+long clicks clicks
 long shots shots SHOTS="$drawn/"
 long healer healer CLASS=PRIEST FRESH=1
 long tabs tabs
