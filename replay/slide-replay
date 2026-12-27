@@ -1199,6 +1199,13 @@ def add_movement(record, zone, file=None, shift=0):
             if b and c and 8 <= math.dist(a, c) and math.dist(a, b) <= 42 and (math.dist(a, b) < 8 or not behind(walls, a, b)) and behind(walls, a, c):
                 players[i]["avoided"] = sorted([*players[i].get("avoided", []), [round(t + lasts, 1), spell, name, by, "pillar", spell, i]])
                 break
+    for e in record["events"] if walls else []:
+        # Who had a wall between them and the caster as long as a kick would have helped.
+        if e["type"] == "cc" and e.get("cast", 0) >= 0.5 and "by" in e:
+            times = [e["t"] - n / 4 for n in range(1, max(2, int((e["cast"] - 0.4) * 4) + 1))]
+            spots = [[(a, b) for t in times if (a := place(paths[i], t + shift)) and (b := place(paths[e["by"]], t + shift))] for i in range(len(players))]
+            if hidden := [i for i, both in enumerate(spots) if both and all(math.dist(a, b) >= 8 and behind(walls, a, b) for a, b in both)]:
+                e["hidden"] = hidden
     for window in record["windows"]:
         end = min([window["end"], *(e["t"] for e in record["events"] if e["type"] == "death" and e.get("on") == window["target"] and e["t"] >= window["t"])])
         by, times = {spell[0] for spell in window["spells"]}, [window["t"] + n / 2 for n in range(int((end - window["t"]) * 2))]
@@ -1748,7 +1755,7 @@ class Match:
                 held = covered([(max(start, e["t"]), min(stop, e["end"])) for e in self.events if e["type"] == "cc"
                                 and e.get("on") in healers and e["cat"] in HARD_CC and e["t"] < stop and e["end"] > start])
                 answers = [e for e in self.events if start <= e["t"] <= stop and e["type"] in ("def", "trinket")
-                           and (e.get("by") == target or e.get("on") == target)]
+                           and (e.get("by") == target or e.get("on") == target) and e.get("by") in defenders]
                 # Whoever they were on before and hardly touched once the burst was up. `add_movement` looks where that player was.
                 first = b["spells"][0][0]
                 was, then = [{i: sum(amount for at, by, _, amount, *_ in self.hits.get(guids[i], []) if a <= at <= z and by == guids[first]) for i in defenders}
@@ -2256,6 +2263,10 @@ class Recorder:
 
         if event in PLACED:
             unit, x, y, facing = (f[9], f[23], f[24], f[26]) if event == "SWING_DAMAGE" else (f[12], f[26], f[27], f[29])
+            # The first sign of whose pet this is may be a hit it takes.
+            if (master := f[10] if event == "SWING_DAMAGE" else f[13]) in match.players and unit not in match.players:
+                self.owners[unit] = master
+                source = source or self.player(f[1])
             if unit in match.players:
                 match.where[unit] = (t, float(x), float(y))
                 match.step(unit, t, float(x), float(y), float(facing))
@@ -2389,6 +2400,12 @@ class Recorder:
     def spell(self, when, event, f, source, across):
         match, spell, name = self.match, f[9], f[10].strip('"')
         by, target = self.owners.get(f[1], f[1]), f[5]
+        if event == "SPELL_AURA_APPLIED" and spell in CC and by not in match.players and target in match.players:
+            # A pet that did nothing before: the control is of whoever pressed it that moment.
+            t = when - match.gates
+            by = next((guid for guid, presses in match.presses.items() if any(pressed and name == own and 0 <= t - at < 0.5 for at, pressed, own, _ in presses[-3:])), by)
+            if by in match.players:
+                self.owners[f[1]] = by
         if event == "SPELL_INTERRUPT":
             if source and across:
                 source["kicks"] += 1
@@ -2450,8 +2467,18 @@ class Recorder:
         t = when - match.gates
         same = next((e for e in reversed(match.events[-30:]) if e.get("id") == spell and e.get("by") == match.order.index(by) and t - e["t"] < 2), None)
         if same:
+            if buff and "end" in same:
+                # Gone and back at once, as Obsidian Scales does: it goes on.
+                del same["end"]
+                match.open[key] = same
             if not buff:
                 same.pop("proc", None)
+            elif target == by:
+                # What someone pressed for themselves names whoever they had as a target.
+                same.pop("on", None)
+            elif name == "Blessing of Sacrifice" and target in match.players:
+                # This one leaves a mark on whoever cast it too, and that line comes first.
+                same["on"] = match.order.index(target)
             return
         match.close(key, when)
         entry = match.event(when, kind, name, by, target if target != by else None, id=spell)

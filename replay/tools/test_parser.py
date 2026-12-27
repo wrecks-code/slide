@@ -80,7 +80,7 @@ with tempfile.TemporaryDirectory() as folder:
     same("skirmish: players", [(p["name"], p["realm"], p["spec"], p["side"]) for p in players],
          [("Anna", "Nordhafen-EU", 63, "enemy"), ("Bruno", "Nordhafen-EU", 261, "enemy"), ("Carla", "Nordhafen-EU", 102, "ally"), ("Dario", "Nordhafen-EU", 253, "ally")])
     same("skirmish: damage and healing", [(p["damage"], p["healing"]) for p in players],
-         [(1566918, 123655), (1909264, 231216), (171701, 623211), (412116, 572380)])
+         [(1566918, 123655), (1909264, 231216), (171701, 623211), (475319, 572380)])
     same("skirmish: deaths", events(match, "death", "t", "on", "cc"), [(12.5, 2, ["Cheap Shot"]), (32.4, 3, [])])
     same("skirmish: crowd control", events(match, "cc", "t", "end", "name", "by", "on", "dr"), [
         (6.8, 9.9, "Kidney Shot", 1, 2, 0), (10.8, 12.5, "Cheap Shot", 1, 2, 1), (13.7, 15.0, "Cheap Shot", 1, 3, 0), (16.7, 18.5, "Cheap Shot", 1, 3, 1),
@@ -94,6 +94,26 @@ with tempfile.TemporaryDirectory() as folder:
     app.import_log(app.newest_log())
     again = app.read_json(app.match_file(match["id"]), {})
     same("read again: video, star and note stay", again, {**match, "video": "a.mp4", "gatesAt": 15, "tracks": ["Game"], "star": True, "note": "Hello"})
+
+    def early(text):
+        # Nothing of the pet but its stun, and a Blessing of Sacrifice from Carla to Dario.
+        lines = [line for line in text.splitlines(True) if "Pet-" not in line or "24394" in line]
+        carla, dario = ('Player-1-00000003,"Carla-Nordhafen-EU",0x512,0x80000000', 'Player-1-00000004,"Dario-Nordhafen-EU",0x511,0x80000000')
+        i = next(i for i, line in enumerate(lines) if "SPELL_CAST_SUCCESS" in line and "19577" in line)
+        when = lines[i][:lines[i].find("  ") + 2]
+        own, his = (f'{when}SPELL_AURA_APPLIED,{carla},{on},6940,"Blessing of Sacrifice",0x2,BUFF\n' for on in (carla, dario))
+        fields = lines[i].split(",")
+        blessing = [own, ",".join([fields[0], carla, dario, '6940,"Blessing of Sacrifice",0x2', *fields[12:]]), his]
+        # Obsidian Scales is taken off and put on again as it is pressed.
+        scales = ",".join([fields[0], dario, dario, '363916,"Obsidian Scales",0xc', *fields[12:]])
+        auras = [f'{when}SPELL_AURA_{what},{dario},{dario},363916,"Obsidian Scales",0xc,BUFF\n' for what in ("APPLIED", "REMOVED", "APPLIED")]
+        lines[i:i] = [*blessing, auras[0], scales, *auras[1:]]
+        return "".join(lines).replace("01/02/2026 12", "01/02/2026 10").replace("01/02/2026 11", "01/02/2026 09")
+    match, = read(app, "skirmish", early)
+    same("a pet nobody knows yet: its stun is of whoever pressed it", events(match, "cc", "t", "end", "name", "by", "on", "dr")[-1:], [(29.7, 32.7, "Intimidation", 3, 0, 0)])
+    same("a blessing on a mate is not on whoever cast it", [e for e in events(match, "def", "name", "by", "on") if e[0] == "Blessing of Sacrifice"], [("Blessing of Sacrifice", 2, 3)])
+
+    same("a buff that is gone and back at once goes on", [e["end"] > e["t"] + 2 for e in match["events"] if e["name"] == "Obsidian Scales"], [True])
 
     match, = read(app, "shuffle")
     first, second = match["rounds"]
@@ -168,7 +188,7 @@ with tempfile.TemporaryDirectory() as folder:
     app.import_log(app.newest_log())
     again = app.read_json(app.match_file(match["id"]), {})
     same("read again: scoreboard, video and note stay", again, {**known, "video": "b.mp4", "note": "Hello"})
-    same("arenas and battlegrounds apart", [len(list(app.matches())), [m["id"] for m in app.matches(battle=True)]], [4, [match["id"]]])
+    same("arenas and battlegrounds apart", [len(list(app.matches())), [m["id"] for m in app.matches(battle=True)]], [5, [match["id"]]])
 
     later = lambda hour: lambda text: text.replace("01/02/2026 20", f"01/02/2026 {hour + 1}").replace("01/02/2026 19", f"01/02/2026 {hour}")
     match, = read(app, "battleground", lambda text: later(20)("".join(line for line in text.splitlines(True) if "Preparation" not in line)))
@@ -247,6 +267,15 @@ with tempfile.TemporaryDirectory() as folder:
     same("voices: on for whoever recorded them so far", voices("2026-01-02_12-00-00.json"), (True, True))
     same("voices: a choice stays", [voices("2026-01-02_12-00-00.json", kept=json.dumps({"discord": on}))[0] for on in (True, False)], [True, False])
     same("voices: off when the choice was lost", voices("2026-01-02_12-00-00.json", kept='{"half a fi'), (False, False))
+
+    # Whoever stood behind a wall during a cast had no kick for it. Everybody stands still: one in the open, one behind the wall at x = 10, one unseen.
+    app.WALLS["test"], app.behind = True, lambda walls, a, b: (a[0] > 10) != (b[0] > 10)
+    paths = [[n for t in range(0, 301, 5) for n in (t, x * 10, 0, 0)] for x in (0, 5, 25)] + [[]]
+    app.write_json(app.DATA / "stand.json", {"players": paths})
+    cast = {"type": "cc", "t": 20, "end": 26, "cast": 1.5, "by": 0, "on": 1, "cat": "incapacitate", "name": "Polymorph"}
+    stood = {"id": "stand", "start": 0, "duration": 30, "windows": [], "events": [cast, {**cast, "cast": 0}], "players": [{"side": side, "spec": 253} for side in ("enemy", "ally", "ally", "ally")]}
+    app.add_movement(stood, "test", app.DATA / "stand.json")
+    same("who had a wall between them and a cast", [e.get("hidden") for e in stood["events"]], [[2], None])
 
     # The hint at a newer version.
     def hint(mine, newest):
