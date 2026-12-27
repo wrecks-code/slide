@@ -462,7 +462,7 @@ local function trinket()
 end
 local function isBurst(spell)
     local kit = ns.callSpells
-    return kit and kit.burst and kit.burst[spell] or ns.spells("burst")[spell]
+    return kit and kit.burst and kit.burst[spell] or ns.spells("burst")[spell] or (" " .. ns.BURSTS .. " "):find(" " .. spell .. " ", 1, true)
 end
 -- While Shift is held: a second one for the same button.
 local function shifted(who, spell)

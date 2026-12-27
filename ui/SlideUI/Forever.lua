@@ -249,6 +249,7 @@ end
 
 -- What macros can end: Ice Block, Divine Shield, Divine Protection, Blessing of Protection.
 ns.ENDS = "11958 642 1020 498 5573 1022 5599 10278"
+ns.BURSTS = "" -- its list has the buttons themselves
 
 -- As in Spells.lua, made by tools/aims.py.
 -- AIMS BEGIN
