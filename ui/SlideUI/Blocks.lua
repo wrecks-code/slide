@@ -685,22 +685,30 @@ function ns.immuneSign(icon, size)
     sign.cooldown:Hide()
     local dim = sign:CreateTexture(nil, "ARTWORK", nil, 1)
     dim:SetAllPoints(sign.art)
-    dim:SetColorTexture(0, 0, 0, 0.45)
+    dim:SetColorTexture(0, 0, 0)
     local shield = ns.boldSign(sign, "auras", size * 0.8)
-    shield:SetPoint("CENTER")
     local over = CreateFrame("Frame", nil, shield)
-    over:SetAllPoints(sign)
+    over:SetAllPoints()
     for i, color in ipairs({"dark", "text"}) do
         local line = over:CreateLine(nil, "OVERLAY", nil, i)
         line:SetColorTexture(unpack(ns.COLORS[color]))
         line:SetThickness(size * (i == 1 and 0.2 or 0.09))
-        line:SetStartPoint("BOTTOMLEFT", sign, size * 0.12, size * 0.12)
-        line:SetEndPoint("TOPRIGHT", sign, -size * 0.12, -size * 0.12)
+        line:SetStartPoint("BOTTOMLEFT", shield, size * 0.02, size * 0.02)
+        line:SetEndPoint("TOPRIGHT", shield, -size * 0.02, -size * 0.02)
     end
+    -- With a spell in a corner of it, so it can still be seen which one it was. Alone large in the middle.
+    local function place(corner)
+        shield:SetScale(corner and 0.72 or 1)
+        shield:ClearAllPoints()
+        shield:SetPoint(corner and "BOTTOMRIGHT" or "CENTER")
+        dim:SetAlpha(corner and 0.2 or 0.45)
+    end
+    place(false)
     local ends, held = 0, false
     function sign:Flash(texture)
         ends = GetTime() + SHOWN
         sign.art:SetTexture(texture)
+        place(true)
         sign:SetAlpha(1)
         sign:Show()
     end
@@ -711,6 +719,7 @@ function ns.immuneSign(icon, size)
         held = on
         if on then
             sign.art:SetTexture(nil)
+            place(false)
             sign:SetAlpha(1)
             sign:Show()
         else
@@ -974,6 +983,36 @@ function ns.powerAlpha(unit, kind)
         end
     end
     return UnitPowerPercent(unit, kind, false, restCurve)
+end
+
+-- 1 while somebody's trinket is gone, or while it is there, else 0. As long as the game hasn't told of one it is neither.
+-- It only tells of one it was asked for, and the frames that ask can be off.
+local askedAt = {}
+function ns.askTrinket(unit)
+    if type((C_PvP.GetArenaCrowdControlInfo(unit))) == "nil" and GetTime() - (askedAt[unit] or -5) >= 5 then
+        askedAt[unit] = GetTime()
+        C_PvP.RequestCrowdControlSpell(unit)
+    end
+end
+
+local trinketCurves = {}
+function ns.trinketAlpha(unit, gone)
+    ns.askTrinket(unit)
+    local duration = C_PvP.GetArenaCrowdControlDuration(unit)
+    if not duration or type((C_PvP.GetArenaCrowdControlInfo(unit))) == "nil" then
+        return 0
+    end
+    local curve = trinketCurves[gone]
+    if not curve then
+        curve = C_CurveUtil.CreateCurve()
+        curve:SetType(Enum.LuaCurveType.Linear)
+        local before, after = gone and 0 or 1, gone and 1 or 0
+        for _, point in ipairs({{0, before}, {0.05, before}, {0.06, after}, {1000, after}}) do
+            curve:AddPoint(point[1], point[2])
+        end
+        trinketCurves[gone] = curve
+    end
+    return duration:EvaluateRemainingDuration(curve)
 end
 
 -- Value may be secret.

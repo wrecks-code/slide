@@ -695,12 +695,15 @@ local function buildCalls(on)
     pictured(on, "kick", "A cast to interrupt", "An enemy casts something big and your interrupt is ready.", 118, firstKnown(kit.kick))
     pictured(on, "peel", "A team mate in danger", "Stop the attacker, or protect your team mate.", "health", firstKnown(kit.guard or kit.peel))
     pictured(on, "defend", "You are in danger", "You are low, or an enemy uses big cooldowns on you.", "guard", firstKnown(kit.defend))
+    pictured(on, "lastStand", "Stunned and in danger", "You are low, an enemy bursts on you and your trinket is ready.", 853, 336126)
     if kit.purge then
         pictured(on, "tranq", "A strong buff on an enemy", "One you can remove, and the enemy is in range.", 1022, firstKnown(kit.purge))
     end
     if kit.cleanse then
         pictured(on, "cleanse", "A team mate held by magic", "In range, and your dispel is ready.", 853, firstKnown(kit.cleanse))
     end
+    heading(on, "After you died")
+    pictured(on, "stillReady", "What you could still have pressed", "Your defensives that were ready while you could act.", "dots", firstKnown(kit.defend))
     heading(on, "Sound")
     choice(on, "trapSound", kit.trap and "After your stun: now the trap" or "Crowd control on the enemy healer", nil, SOUNDS, ns.play)
     choice(on, "kickSound", "Your target casts", "Only while your interrupt is ready.", SOUNDS, ns.play)
@@ -1704,7 +1707,7 @@ end
 
 ns.module({key = "queue", name = "PvP queues", label = "Time in the queue", text = "How long you have been waiting, below FPS and ping.", switches = {"queue"}, page = buildQueue})
 ns.module({key = "health", name = "Health", text = "A health bar near the middle of the screen, and a warning at low health.", switches = {"health", "lowWarning"}, page = buildHealth})
-ns.module({key = "calls", name = "Ability alerts", text = "Shows one icon with the ability you should press now.", switches = {"setup", "kick", "peel", "defend", "tranq", "cleanse"}, page = buildCalls,
+ns.module({key = "calls", name = "Ability alerts", text = "Shows one icon with the ability you should press now.", switches = {"setup", "kick", "peel", "defend", "tranq", "cleanse", "lastStand", "stillReady"}, page = buildCalls,
     wanted = function() return ns.callSpells ~= nil end})
 ns.module({key = "pet", name = "Pet", text = "Warns you when your pet is dead, missing or stunned.", switches = {"pet"}, start = function() ns.startPetHeld() end, page = buildPet,
     wanted = function() return ns.class == "HUNTER" or ns.class == "WARLOCK" or ns.class == "DEATHKNIGHT" end})

@@ -45,3 +45,12 @@ draw app 64 64 "$work/icon.png"
 wow "$work/icon.png" 64x64 icon
 rsvg-convert -h 64 "$brand/name-replay.svg" -o "$work/name.png"
 wow "$work/name.png" 512x64 name
+
+# Windows: the program, and its icon beside the clock, in the sizes Windows asks for.
+ico() { # picture, name, sizes
+    picture=$1 name=$2; shift 2
+    for size; do rsvg-convert -w "$size" -h "$size" "$picture" -o "$work/$size.png"; done
+    (cd "$work" && magick $(printf '%s.png ' "$@") all.ico) && mv "$work/all.ico" "windows/$name.ico"
+}
+ico "$brand/app.svg" icon 16 20 24 32 40 48 64 256
+ico app/recording.svg recording 16 20 24 32 40 48

@@ -59,6 +59,11 @@ ns.LISTS = {
         191634, -- Stormkeeper
         117679, -- Tree of Life
         322118, 325197, -- Yu'lon, Chi-Ji
+        1249658, 81256, -- Breath of Sindragosa, Dancing Rune Weapon
+        162264, -- Metamorphosis (Havoc), also the short one of Eye Beam
+        394095, -- Kingsbane: Deathmark itself lies on the enemy
+        1247908, -- Splinterstorm: Ray of Frost has no buff
+        204361, 204362, -- Bloodlust and Heroism of shamans in arenas
     }},
     {key = "hots", name = "Heals", text = "Your own heals, shown under the frames of your team.", spells = {
         774, 155777, 33763, 188550, 290754, 8936, 48438, 102351, 102352, 207386, -- druid: Rejuvenation and Germination, Lifebloom, Regrowth, Wild Growth, Cenarion Ward, Spring Blossoms
@@ -131,6 +136,8 @@ local PROC_SPELLS = {
 
 -- What keeps you from acting while it is on you, so macros can end it: Ice Block, Divine Shield, Turtle, Dispersion, Netherwalk, Protection.
 ns.ENDS = "45438 642 186265 47585 196555 1022"
+-- Buttons of a burst that are named neither in the list above nor in ClassCalls.lua, for the trinket in the macro generator.
+ns.BURSTS = "13750 31884 49028 50334 102558 106951 107574 114050 114051 121471 191427 216331 228260 360194 375087 384352 385627 389539 1249625"
 
 -- Whom a spell can be cast on, for the page that makes macros. Made by tools/aims.py. others: friends, but not you.
 -- AIMS BEGIN

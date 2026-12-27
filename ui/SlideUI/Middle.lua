@@ -417,10 +417,12 @@ local function startTop()
     eyes:SetPoint("RIGHT", panel)
     clock:SetPoint("RIGHT", eyes, "LEFT", -5, 0)
 
+    local settling -- the dampening isn't known yet, and what stands beside it waits for it: one after the other would jump
     local began, last, old -- last: the dampening just shown, old: that of the round before, until the game has a new one
     local function dampening()
         local now = readable(C_Commentator.GetDampeningPercent()) or 0
-        if old and began and now >= old and GetTime() - began < LATE then
+        settling = old and began and now >= old and GetTime() - began < LATE
+        if settling then
             return 0
         end
         old, last = nil, now
@@ -430,10 +432,18 @@ local function startTop()
     -- Plates of enemies far away stop below this line. The game measures it as a share of the screen.
     local function keepClear()
         local now = tonumber(C_CVar.GetCVar("nameplateTopInset") or "")
+        if select(2, IsInInstance()) == "arena" and not ns.wasTopInset then
+            -- Seen in recordings: some plates stand up here all the same. Kept for reading after the match, see SUITE.md.
+            ns.wasTopInset = C_CVar.GetCVar("nameplateTopInset") or "none"
+            SlideUIProfiles.topInset = {was = ns.wasTopInset}
+        end
         if InCombatLockdown() or not now or now < 0 or now >= 1 then
             return
         elseif select(2, IsInInstance()) == "arena" then
             ns.setCVar("match", "nameplateTopInset", CLEAR)
+            if SlideUIProfiles.topInset then
+                SlideUIProfiles.topInset.now = C_CVar.GetCVar("nameplateTopInset")
+            end
         else
             ns.restoreCVars("match", "nameplateTopInset")
         end
@@ -485,7 +495,7 @@ local function startTop()
         local sample = ns.isSample("shuffle")
         local fighting = select(2, IsInInstance()) == "arena" and readable(C_PvP.GetActiveMatchState()) == Enum.PvPMatchState.Engaged
         damp = sample and 20 or fighting and dampening() or 0
-        left = sample and 48 or fighting and began and math.max(began + EYES_AFTER - GetTime(), 0) or 0
+        left = sample and 48 or fighting and began and not settling and math.max(began + EYES_AFTER - GetTime(), 0) or 0
         score(sample)
         local less, soon, rounds = damp > 0, left > 0, words ~= nil
         local side = PART + (rounds and GAP or less and soon and GAP / 2 or 0)
@@ -1075,6 +1085,17 @@ local function startCombat()
     grow:SetSmoothing("OUT")
     moment:SetScript("OnFinished", function() note:Hide() end)
 
+    -- In arenas the end of a round has its own large words, and after them "Who heals?" stands in this place.
+    local function isTaken()
+        local state = select(2, IsInInstance()) == "arena" and readable(C_PvP.GetActiveMatchState())
+        return state and state ~= Enum.PvPMatchState.Engaged or ns.healerWindow and ns.healerWindow:IsShown()
+    end
+    note:SetScript("OnUpdate", function()
+        if not note.fighting and isTaken() then
+            moment:Stop()
+            note:Hide()
+        end
+    end)
     local function say(fighting)
         moment:Stop()
         ns.setSign(sign, fighting and "all_pvp" or "calmed")

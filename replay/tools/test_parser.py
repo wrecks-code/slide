@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Reads three short logs with invented names and compares what comes out: python3 tools/test_parser.py"""
+import ast
 import gzip
 import importlib.machinery
 import importlib.util
@@ -15,7 +16,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 # The clock of the logs, which say so with the 0 behind their milliseconds.
 os.environ["TZ"] = "UTC"
-time.tzset()
+if hasattr(time, "tzset"):  # Windows looks by itself
+    time.tzset()
 failed = False
 
 
@@ -39,7 +41,7 @@ def load(folder):
 def read(app, name, change=lambda text: text, **how):
     log = app.LOGS / "WoWCombatLog-010226_120000.txt"
     log.parent.mkdir(exist_ok=True)
-    log.write_text(change(gzip.decompress((HERE / f"data/{name}.txt.gz").read_bytes()).decode()))
+    log.write_text(change(gzip.decompress((HERE / f"data/{name}.txt.gz").read_bytes()).decode()), newline="")
     before = set(app.MATCHES.glob("*.json"))
     app.import_log(log, **how)
     return [json.loads(file.read_text()) for file in sorted(set(app.MATCHES.glob("*.json")) - before)]
@@ -65,7 +67,7 @@ def addon(app, name, listed="enabled", options=None):
     return app.addon_ready(), [file.stem for file in app.saved_by_addon()]
 
 
-with tempfile.TemporaryDirectory() as folder:
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=os.name == "nt") as folder:  # some logs are still open
     app = load(folder)
 
     for name in ("SlideReplay", "KillWindowCompanion"):
@@ -230,7 +232,7 @@ with tempfile.TemporaryDirectory() as folder:
     log = app.newest_log()
     text = gzip.decompress((HERE / "data/battleground.txt.gz").read_bytes()).decode()
     lines, arena = text.splitlines(True), gzip.decompress((HERE / "data/skirmish.txt.gz").read_bytes()).decode()
-    begins = lambda text: (log.write_text(text), log.read_text()[app.last_match(log):].splitlines()[:1])[1]
+    begins = lambda text: (log.write_bytes(text.encode()), log.read_bytes()[app.last_match(log):].decode().splitlines()[:1])[1]
     same("taken up again: a running battleground", begins(arena + "".join(lines[:300])), [lines[0].rstrip()])
     same("taken up again: with /reload in it", begins(arena + "".join(lines[:300]) + lines[0] + "".join(lines[300:400])), [lines[0].rstrip()])
     same("taken up again: after a battleground, at the last arena", begins(arena + text), [next(line for line in arena.splitlines() if "ARENA_MATCH_START" in line)])
@@ -239,12 +241,12 @@ with tempfile.TemporaryDirectory() as folder:
     same("taken up again: cut off after an arena", begins(arena + "1/2/2026 20:05:00.0000  ZONE_CHANGE,3"), begins(arena))
 
     # WoW crashed in the middle of a line. What was logged before and after it counts.
-    log.write_text(arena[:len(arena) // 2] + "\n" + arena[len(arena) // 2:] + "1/2/2026 20:05:00.0000  ZONE_CHANGE,")
+    log.write_text(arena[:len(arena) // 2] + "\n" + arena[len(arena) // 2:] + "1/2/2026 20:05:00.0000  ZONE_CHANGE,", newline="")
     for file in app.MATCHES.glob("*.json"):
         file.unlink()
     app.import_log(log)
     same("a line cut off: the match is stored", len(list(app.MATCHES.glob("*.json"))), 1)
-    log.write_text("".join(arena.splitlines(True)[:-1]) + "1/2/2026 20:05:00.0000  SPELL_DAMAGE,Player-1-0")
+    log.write_text("".join(arena.splitlines(True)[:-1]) + "1/2/2026 20:05:00.0000  SPELL_DAMAGE,Player-1-0", newline="")
     for file in app.MATCHES.glob("*.json"):
         file.unlink()
     app.import_log(log, close=True)
@@ -252,7 +254,7 @@ with tempfile.TemporaryDirectory() as folder:
 
     # A log that is longer than what is read at once.
     app.BLOCK = 1000
-    log.write_text(arena)
+    log.write_text(arena, newline="")
     follows = app.follow({"log": log.name, "at": 0})
     same("a long log is read in pieces, every line whole", list(iter(lambda: next(follows), None)), arena.split("\n")[:-1])
     app.CONNECTIONS = [str(log.parent / "tcp")]
@@ -310,6 +312,10 @@ with tempfile.TemporaryDirectory() as folder:
         match.players = {"Me": {"talents": talents, "ranks": ranks}}
         procs.append((match.proc_lasts("Me", "48108"), match.procs("Me", 99)[0][3]))
     same("procs that last longer by a talent", procs, [(15, [26]), (20, []), (30, []), (30, [])])
+
+    # A second one of the same name would quietly take the place of the first.
+    named = [node.name for node in ast.parse((HERE.parent / "slide-replay").read_text("utf-8")).body if isinstance(node, (ast.FunctionDef, ast.ClassDef))]
+    same("no function is written twice", [name for name in set(named) if named.count(name) > 1], [])
 
     # A kick that bounced off is told apart from one that hit nothing.
     match = app.Match("1505")
