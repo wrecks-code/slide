@@ -98,7 +98,7 @@ local function newReturn(view, HEIGHT)
             -- On a dark picture half dark looks like all dark, so what is left is lit up as well.
             local light = ns.block(shade, "text")
             light:SetBlendMode("ADD")
-            light:SetAlpha(0.22)
+            light:SetAlpha(0.3)
             light:SetAllPoints()
             local function cut()
                 local x, y = shade:GetWidth() / 2, shade:GetHeight() / 2
