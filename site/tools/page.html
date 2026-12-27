@@ -29,10 +29,10 @@
 <body>
 <header class="bar" id="top">
   <a class="bar__home" href="#top" aria-label="Slide, to the top"><svg viewBox="0 0 64 64" aria-hidden="true"><!-- sign --></svg>Slide</a>
-  <nav aria-label="Page">
-    <a href="#explore" data-near="explore yours get">Slide UI</a>
-    <a href="#replay" data-near="replay">Replay</a>
-    <a href="#companion" data-near="companion">Companion</a>
+  <nav aria-label="Pages">
+    <a href="#top" data-near="explore get replay">Slide UI</a>
+    <a href="replay/">Replay</a>
+    <a href="replay/#companion">Companion</a>
   </nav>
   <a class="bar__github" href="https://github.com/wrecks-code/slide">GitHub</a>
   <button class="bar__theme only-script" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2.2v15.6a7.8 7.8 0 0 1 0-15.6Z" fill-rule="evenodd"/></svg></button>
@@ -60,36 +60,6 @@
     </div>
   </section>
 
-  <section class="wrap signs">
-    <div class="signs__head">
-      <h2>Nothing is told by colour alone</h2>
-      <p>What matters in a fight also has a shape. You see it from the corner of your eye, on nameplates and on frames.</p>
-    </div>
-    <ul>
-      <li><img src="img/sign-dying.webp" width="760" height="280" loading="lazy" alt=""><p><b>Almost dead</b>A broken heart, below 20 percent health.</p></li>
-      <li><img src="img/sign-locked.webp" width="760" height="280" loading="lazy" alt=""><p><b>A cast you can't kick</b>Stripes over the whole bar and a lock on the icon.</p></li>
-      <li><img src="img/sign-immune.webp" width="760" height="280" loading="lazy" alt=""><p><b>Immune</b>Your spell with a crossed out shield, for a second.</p></li>
-      <li><img src="img/sign-target.webp" width="760" height="280" loading="lazy" alt=""><p><b>Your target</b>A white line around icon and bar. Your focus has four corners.</p></li>
-    </ul>
-  </section>
-
-  <section class="wrap parts" id="yours">
-    <h2>What is in it</h2>
-    <p class="parts__lead">Every part can be moved, resized and switched off on its own.</p>
-    <dl>
-      <div><dt>Frames</dt><dd>You, target, focus, party and arena enemies, with trinkets, crowd control and diminishing returns.</dd></div>
-      <div><dt>Nameplates</dt><dd>Your debuffs, the cast to kick, and the number your macros use. Totems and a Psyfiend are icons.</dd></div>
-      <div><dt>Alerts</dt><dd>One icon for what to press now, one at a time: crowd control on their healer, or a defensive when you are in danger.</dd></div>
-      <div><dt>Action bars</dt><dd>Three rows of twelve, two rows, blocks for a mouse with twelve buttons, or wherever you drag them.</dd></div>
-      <div><dt>Arena info</dt><dd>Rounds won and lost, dampening, Shadow Sight, and the numbers of each round once it is over.</dd></div>
-      <div><dt>Battlegrounds</dt><dd>Score, bases, flag carriers and both teams, up to 40 against 40.</dd></div>
-      <div><dt>Bags, bank, auction house</dt><dd>In the same look. Grey items are sold and your gear is repaired at every merchant.</dd></div>
-      <div><dt>Map, chat, tooltip, damage meter</dt><dd>They step back during a round and return after it.</dd></div>
-      <div><dt>Macros</dt><dd>Pick a spell and who it is for, then drag the finished macro onto a bar.</dd></div>
-      <div><dt>Only in WoW Forever</dt><dd>Threat, raid frames for 40, missing buffs and food before a fight, and what your trainer teaches next. An alpha: it has hardly been played yet.</dd></div>
-    </dl>
-  </section>
-
   <section class="get" id="get">
     <div class="wrap">
       <div class="get__text">
@@ -108,27 +78,17 @@
     </div>
   </section>
 
-  <span id="kill-window"></span>
+  <span id="kill-window"></span><span id="companion"></span>
   <section class="replay" id="replay">
     <div class="replay__text">
       <h2>Slide Replay</h2>
-      <p>Records every arena on your PC by itself, and shows afterwards what decided it: the trinket that came too late, the defensive you died with, the control into immunity. Each one jumps to its moment in the video.</p>
-      <p>Videos, matches and notes never leave your computer. For Retail on Linux.</p>
-      <p><a href="https://github.com/wrecks-code/slide/releases/latest/download/Slide-Replay-x86_64.AppImage">Download Slide Replay</a><br><a href="https://github.com/wrecks-code/slide/tree/main/replay#install">How it starts</a></p>
+      <p>Records every arena on your PC by itself and shows afterwards what decided it. Your phone can ring when a queue pops.</p>
+      <p><a href="replay/">See how it works</a></p>
     </div>
-    <picture>
-      <source media="(max-width: 760px)" srcset="img/replay-small.webp" width="550" height="1000">
-      <img src="img/replay.webp" width="1700" height="1063" loading="lazy" alt="Slide Replay with a Solo Shuffle: the arena from above, and beside it what to work on and what to keep doing">
-    </picture>
-  </section>
-
-  <section class="wrap companion" id="companion">
-    <!-- companion -->
-    <div>
-      <h2>Slide Companion</h2>
-      <p>Your phone rings when a queue pops and counts the seconds you have left to accept. It works on Android and iPhone, together with Slide Replay.</p>
-      <p><a href="https://github.com/wrecks-code/slide/tree/main/replay#slide-companion-on-your-phone">How to add a phone</a></p>
-    </div>
+    <a href="replay/" tabindex="-1" aria-hidden="true"><picture>
+      <source media="(max-width: 760px)" srcset="img/match-phone.webp" width="1100" height="790">
+      <img src="img/match.webp" width="2560" height="1440" loading="lazy" alt="">
+    </picture></a>
   </section>
 </main>
 

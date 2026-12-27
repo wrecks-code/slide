@@ -1,5 +1,5 @@
 #!/bin/sh
-# Puts the finished page into a folder, as it goes online: this page, the phone app as companion/, and the addon for those who tested it
+# Puts the finished page into a folder, as it goes online: both pages, the phone app as companion/, and the addon for those who tested it
 # under its old name. The other downloads are in the releases on GitHub; version and size of the addon are written into the page. Everything is taken as it was last committed.
 #   tools/pages.sh <new folder>
 # Needs git and zip. The addon is in ../ui and the phone app in ../replay/phone; SLIDE_UI and SLIDE_REPLAY name other folders for ui and replay.
@@ -30,7 +30,7 @@ take() {
     tar -xf "$work/part.tar" -C "$to"
 }
 
-take "$site" "$page" index.html style.css script.js img fonts
+take "$site" "$page" index.html replay style.css script.js img fonts
 take "$replay/phone" "$page/companion"
 
 take "$ui" "$package" SlideUI

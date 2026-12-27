@@ -4,11 +4,11 @@ What to paste there. The rules it follows: <https://support.curseforge.com/en/su
 
 - **Name:** Slide UI
 - **Picture:** `docs/curseforge.png` (400 x 400)
-- **Category:** PvP, also Unit Frames and Action Bars
+- **Category:** PvP > Arena, also Unit Frames and Action Bars
 - **Licence:** GPL-3.0
 - **Source:** <https://github.com/wrecks-code/slide/tree/main/ui>
 - **Issues:** <https://github.com/wrecks-code/slide/issues>
-- **File:** a tag such as `ui-v0.7.0` packs it on GitHub, and gives it to CurseForge once the repository has the secret `CURSEFORGE_TOKEN` and the variable `CURSEFORGE_PROJECT`, the number of the project. By hand: `tools/pack.sh <folder>`, for 12.1.7 and 1.60.1. What changed comes from `CHANGELOG.md`.
+- **File:** a tag such as `v0.7.0` packs it on GitHub, and gives it to CurseForge once the repository has the secret `CURSEFORGE_TOKEN` and the variable `CURSEFORGE_PROJECT`, the number of the project. By hand: `tools/pack.sh <folder>`, for 12.1.7 and 1.60.1. What changed comes from `CHANGELOG.md`.
 - **Gallery:** an arena, nameplates close up, the setup window (`docs/setup.webp`), the settings, WoW Forever
 
 ## Summary
@@ -18,6 +18,8 @@ One quiet interface for arenas and the open world: frames, nameplates, action ba
 ## Description
 
 **Slide UI replaces most of your interface with one addon.** Everything has the same look and the same settings window, and every part can be switched off on its own.
+
+It is made for arenas first and brings what you need in the open world too. It works in Retail and in WoW Forever, where the arena parts simply stay away.
 
 ### In arenas
 

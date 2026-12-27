@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slide Replay, records your World of Warcraft arenas and shows what decided them</title>
+<meta name="description" content="Records every World of Warcraft arena by itself and finds the mistakes: the trinket that came too late, the defensive you died with. Free and open source, for Linux.">
+<meta name="theme-color" content="#dadde2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1d21" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://wrecks-code.github.io/slide/replay/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Slide">
+<meta property="og:url" content="https://wrecks-code.github.io/slide/replay/">
+<meta property="og:title" content="Slide Replay for World of Warcraft">
+<meta property="og:description" content="Records every arena by itself and shows what decided it. Free and open source, for Linux.">
+<meta property="og:image" content="https://wrecks-code.github.io/slide/img/card-replay.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A recorded Solo Shuffle in Slide Replay, and in the corner its name">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/app.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/touch.png">
+<link rel="preload" href="../fonts/archivo-expanded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<script>if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.className = "moving"; try { document.documentElement.dataset.theme = localStorage.theme || "" } catch {}</script>
+<link rel="stylesheet" href="../style.css">
+<script src="../script.js" defer></script>
+</head>
+<body>
+<header class="bar" id="top">
+  <a class="bar__home" href="../" aria-label="Slide, to the first page"><svg viewBox="0 0 64 64" aria-hidden="true"><!-- sign --></svg>Slide</a>
+  <nav aria-label="Pages">
+    <a href="../">Slide UI</a>
+    <a href="#top" data-near="explore start">Replay</a>
+    <a href="#companion" data-near="companion">Companion</a>
+  </nav>
+  <a class="bar__github" href="https://github.com/wrecks-code/slide/tree/main/replay">GitHub</a>
+  <button class="bar__theme only-script" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2.2v15.6a7.8 7.8 0 0 1 0-15.6Z" fill-rule="evenodd"/></svg></button>
+</header>
+
+<main>
+  <section class="show show--app" id="explore" aria-label="Slide Replay">
+    <div class="head">
+      <h1>Records every arena and shows what decided&nbsp;it</h1>
+      <div>
+        <p>Slide Replay starts by itself when the queue pops. Afterwards it finds the trinket that came too late and the defensive you died with, and jumps to that moment in the video.</p>
+        <a class="button" href="https://github.com/wrecks-code/slide/releases/latest/download/Slide-Replay-x86_64.AppImage">Download Slide Replay</a>
+        <p class="head__file">Free and open source. A beta for Retail, on Linux. <a href="#start">How&nbsp;it&nbsp;starts</a></p>
+      </div>
+    </div>
+    <div class="screen">
+      <img class="screen__picture" src="../img/match.webp" width="2560" height="1440" alt="<!-- alt -->">
+      <video class="screen__video" muted loop playsinline preload="none" poster="../img/match-first.webp" width="1920" height="1080" aria-hidden="true"><source src="../img/match-phone.webm" type="video/webm" media="(max-width: 1099.98px)"><source src="../img/match-phone.mp4" type="video/mp4" media="(max-width: 1099.98px)"><source src="../img/match.webm" type="video/webm"><source src="../img/match.mp4" type="video/mp4"></video>
+      <div class="explore">
+        <div class="scene__dim"></div>
+<!-- scenes -->
+      </div>
+    </div>
+    <div class="show__foot only-script">
+      <p>Point at a part of the window to see what it does.</p>
+      <!-- switch -->
+    </div>
+  </section>
+
+  <section class="wrap start" id="start">
+    <div>
+      <h2>How it starts</h2>
+      <ol>
+        <li>Download <a href="https://github.com/wrecks-code/slide/releases/latest/download/Slide-Replay-x86_64.AppImage">one file</a>, make it executable and open it. It sets itself up and starts with your desktop from then on.</li>
+        <li>Restart WoW once, so it finds the small addon that belongs to it. With <a href="../">Slide UI</a> you don't need that one.</li>
+        <li>Play. When the match is over, it is on your second screen.</li>
+      </ol>
+      <p>It needs a 64-bit Linux with systemd and PipeWire. <a href="https://github.com/wrecks-code/slide/tree/main/replay#install">Every step on GitHub</a>.</p>
+    </div>
+    <div>
+      <h2>Good to know</h2>
+      <ul>
+        <li>2v2, 3v3, Solo Shuffle and Skirmish. Every round of a Shuffle is judged like a match of its own.</li>
+        <li>A mistake only counts if the combat log proves it. <a href="https://github.com/wrecks-code/slide/tree/main/replay#what-counts-as-a-mistake">All of them, and when they count</a>.</li>
+        <li>Videos, matches and notes stay on your computer. <a href="https://github.com/wrecks-code/slide/tree/main/replay#privacy">What it asks other sites for</a>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="wrap companion" id="companion">
+    <!-- companion -->
+    <div>
+      <h2>Slide Companion</h2>
+      <p>Your phone rings when a queue pops and counts the seconds you have left to accept. It works on Android and iPhone, together with Slide Replay.</p>
+      <p><a href="https://github.com/wrecks-code/slide/tree/main/replay#slide-companion-on-your-phone">How to add a phone</a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Made by wrecks-code. The player names in the pictures are made up.</p>
+  <p>World of Warcraft and its artwork belong to Blizzard Entertainment. This is a fan project and not connected with Blizzard.</p>
+</footer>
+</body>
+</html>

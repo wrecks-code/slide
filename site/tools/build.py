@@ -1,10 +1,11 @@
-"""Cuts the parts out of the pictures of all scenes and writes index.html. Run after changing SCENES or page.html.
+"""Writes both pages: index.html out of page.html, replay/index.html out of replay.html. Run after changing one of them, SCENES or APP.
 The version and size of the download are written in by pages.sh.
-A new scene is a 2560x1440 picture tools/<key>.png and an entry in SCENES; the buttons to switch come with the second one."""
+A new scene of the game is a 2560x1440 picture tools/<key>.png and an entry in SCENES, its parts are cut out here; the buttons to switch
+come with the second one. The scenes of the app and their parts are made by app.py, which also measures where each part stands (app.json)."""
+import json
 import re
 from html import escape
 from pathlib import Path
-from shutil import copyfile
 from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).parent.parent
@@ -52,59 +53,96 @@ SCENES = {
     "world": ("Open world", "Fighting a hawkstrider in the open world with Slide UI, while a Solo Shuffle queue runs in the corner", WORLD),
 }
 
+# The same for the app: key: (growth, (middle once grown), side of the text, name, text)
+APP = {
+    "match": ("Matches", "Slide Replay with a Solo Shuffle: the video and the arena from above, below them every player with their cooldowns, and beside it what to work on", {
+        "video": (2.3, (980, 640), "right", "The video", "Recording starts when the queue pops and is cut to the gates. In a Solo Shuffle every round has its own button."),
+        "map": (2.6, (1000, 700), "right", "The match from above", "Where everybody stood, how much health they had, and every button they pressed."),
+        "line": (1.9, (1280, 560), "below", "Rounds and moments", "The marks are trinkets, big cooldowns and deaths. Click one, and the video jumps there."),
+        "players": (1.9, (1280, 560), "below", "Everybody at this moment", "Health, crowd control, diminishing returns, and which cooldowns were ready. The grey ones show the seconds left."),
+        "review": (1.5, (1700, 740), "left", "What to work on", "Mistakes and good plays of the whole match, with the rounds they happened in. A click shows each one in the video."),
+        "list": (2.4, (800, 640), "right", "Your matches", "One section for each evening and each character, with the rating and MMR of every match."),
+    }),
+    "last": ("Last match", "The last match in Slide Replay: what to work on, what to keep doing, and every round with its deaths", {
+        "work": (2.2, (1000, 640), "right", "Work on", "What cost you most, sorted by how much it weighs, and the rounds it happened in."),
+        "keep": (2.2, (1000, 640), "right", "Keep doing", "What went well counts too: good kicks, traded cooldowns, a mate you saved."),
+        "among": (2.2, (1560, 640), "left", "Among the DPS", "Your damage and crowd control next to the other three, and a score for the whole match."),
+        "round": (1.7, (820, 720), "right", "Every round on its own", "What each death came from and who still had something up. Below it your mistakes and good plays in the order they happened."),
+    }),
+    "progress": ("Progress", "Progress in Slide Replay: rating and MMR over time, mistakes by session, and every session", {
+        "rating": (1, (1280, 438), "below", "Rating and MMR", "The line is your rating, the dashes are the MMR the game gives you."),
+        "mistakes": (1.4, (920, 720), "right", "Mistakes by session", "Which ones get rarer and which don't. One row is one kind of mistake, one bar is one evening."),
+        "sessions": (1.4, (1660, 760), "left", "Sessions", "Wins, losses and the change in rating of every evening."),
+    }),
+    "gear": ("Character", "The character in Slide Replay: gear with gems and enchants, stats and talents next to those of the best players", {
+        "stats": (2.1, (960, 640), "right", "Stats", "The white marks are the average of the best players of your spec. If yours are off, it says which stats to craft."),
+        "slots": (1.7, (820, 720), "right", "Gear", "Every item, gem and enchant is compared with what the best players of your spec wear. What they would change is named."),
+        "talents": (2, (900, 640), "right", "Talents", "The builds the best players use most, and what to change in yours to get there. One click copies a build for WoW."),
+    }),
+}
+
 
 def percent(value, whole):
     return f"{value / whole * 100:.3f}%"
 
 
-def part(picture, scene, key, box, growth, middle, side, name, text):
+def place(box):
+    left, top, right, bottom = box
+    return f"left:{percent(left, WIDTH)};top:{percent(top, HEIGHT)};width:{percent(right - left, WIDTH)};height:{percent(bottom - top, HEIGHT)}"
+
+
+def cut(picture, scene, key, box):
+    part = picture.crop(box)
+    part = part.resize((part.width * 2, part.height * 2), Image.LANCZOS)
+    part.filter(ImageFilter.UnsharpMask(1.4, 60, 2)).save(ROOT / f"img/{scene}-{key}.webp", quality=90, method=6)
+
+
+def part(up, scene, key, box, growth, middle, side, name, text):
     left, top, right, bottom = box
     x, y = middle
     width, height = right - left, bottom - top
-    file = f"img/{scene}-{key}.webp"
-    cut = picture.crop(box).resize((width * 2, height * 2), Image.LANCZOS)
-    cut.filter(ImageFilter.UnsharpMask(1.4, 60, 2)).save(ROOT / file, quality=90, method=6)
     grown = (x - width * growth / 2, y - height * growth / 2, x + width * growth / 2, y + height * growth / 2)
     assert grown[0] >= 0 and grown[1] >= 0 and grown[2] <= WIDTH and grown[3] <= HEIGHT, key
-    place = {
+    beside = {
         "right": f"left:{percent(grown[2] + 34, WIDTH)};top:{percent(grown[1], HEIGHT)}",
         "left": f"right:{percent(WIDTH - grown[0] + 34, WIDTH)};top:{percent(grown[1], HEIGHT)}",
         "below": f"left:{percent(grown[0], WIDTH)};top:{percent(grown[3] + 30, HEIGHT)}",
     }[side]
-    spot = f"left:{percent(left, WIDTH)};top:{percent(top, HEIGHT)};width:{percent(width, WIDTH)};height:{percent(height, HEIGHT)}"
+    spot = place(box)
     move = f"--grow:{growth};--x:{percent(x - (left + right) / 2, width)};--y:{percent(y - (top + bottom) / 2, height)}"
     return f"""          <li class="part">
             <button class="part__spot" style="{spot}" aria-describedby="{scene}-{key}"><span class="hidden">{escape(name)}</span></button>
-            <img class="part__lens" style="{spot};{move}" src="{file}" width="{width * 2}" height="{height * 2}" alt="">
-            <div class="part__text" style="{place}" id="{scene}-{key}"><h2>{escape(name)}</h2><p>{escape(text)}</p></div>
+            <img class="part__lens" style="{spot};{move}" src="{up}img/{scene}-{key}.webp" width="{width * 2}" height="{height * 2}" alt="">
+            <div class="part__text" style="{beside}" id="{scene}-{key}"><h2>{escape(name)}</h2><p>{escape(text)}</p></div>
           </li>"""
 
 
-def card(picture):
-    """What a link to the page shows in Discord and the like: the same as its first view, the arena, and the name in the corner that fades into the page."""
+def card(picture, sign, size, lines, file):
+    """What a link to a page shows in Discord and the like: its first view, and the name in the corner that fades into the page."""
     from subprocess import run
     from tempfile import TemporaryDirectory
     with TemporaryDirectory() as folder:
         folder = Path(folder)
-        picture.resize((1200, 675), Image.LANCZOS).crop((0, 0, 1200, 630)).save(folder / "arena.png")
-        name = (ROOT / "../brand/name-ui.svg").read_text()
+        picture.resize((1200, 675), Image.LANCZOS).crop((0, 0, 1200, 630)).save(folder / "view.png")
+        name = (ROOT / f"../brand/{sign}.svg").read_text()
         name = name[name.index("<svg"):].replace("<svg", '<svg x="40" y="398"', 1)
-        name = re.sub(r' width="[^"]*"| height="[^"]*"', "", name[:name.index(">")]).replace("<svg", '<svg width="283" height="78"', 1) + name[name.index(">"):]
+        name = re.sub(r' width="[^"]*"| height="[^"]*"', "", name[:name.index(">")]).replace("<svg", '<svg width="%d" height="%d"' % size, 1) + name[name.index(">"):]
+        text = "".join(f'<text x="46" y="{530 + 40 * at}">{line}</text>' for at, line in enumerate(lines))
         (folder / "card.svg").write_text(f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630">
 <defs><linearGradient id="up" x1="0" y1="1" x2="0" y2="0"><stop offset="0.6" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
 <linearGradient id="on"><stop offset="0.72" stop-color="#1c1d21"/><stop offset="1" stop-color="#1c1d21" stop-opacity="0"/></linearGradient>
 <mask id="fade"><rect y="300" width="560" height="330" fill="url(#up)"/></mask></defs>
-<image width="1200" height="630" xlink:href="arena.png"/><rect y="300" width="560" height="330" fill="url(#on)" mask="url(#fade)"/>{name}
-<g font-family="Manrope" fill="#e4e6eb" font-size="30" font-weight="600"><text x="46" y="530">An interface for World of</text><text x="46" y="570">Warcraft, built for arenas</text></g></svg>""")
+<image width="1200" height="630" xlink:href="view.png"/><rect y="300" width="560" height="330" fill="url(#on)" mask="url(#fade)"/>{name}
+<g font-family="Manrope" fill="#e4e6eb" font-size="30" font-weight="600">{text}</g></svg>""")
         run(["rsvg-convert", folder / "card.svg", "-o", folder / "card.png"], check=True)
-        Image.open(folder / "card.png").convert("RGB").save(ROOT / "img/card.jpg", quality=88)
+        Image.open(folder / "card.png").convert("RGB").save(ROOT / f"img/{file}.jpg", quality=88)
 
 
-def companion():
+def companion(up):
     """The phone alone, out of img/companion.webp, which ../replay/tools/phones.py draws with the rings around it."""
     phone = Image.open(ROOT / "img/companion.webp").crop((133, 0, 756, 1220))
     phone.save(ROOT / "img/phone.webp", quality=90, method=6)
-    return f'<img class="companion__phone" src="img/phone.webp" width="{phone.width}" height="{phone.height}" loading="lazy" alt="Slide Companion on a phone: Solo Shuffle popped, with the seconds left to accept">'
+    return f'<img class="companion__phone" src="{up}img/phone.webp" width="{phone.width}" height="{phone.height}" loading="lazy" alt="Slide Companion on a phone: Solo Shuffle popped, with the seconds left to accept">'
 
 
 def sign():
@@ -113,30 +151,35 @@ def sign():
     return f'<path d="{triangle}"/><path class="lane" d="{slide}"/>'
 
 
-scenes, buttons = [], []
-for number, (scene, (label, alt, parts)) in enumerate(SCENES.items()):
-    picture = Image.open(ROOT / f"tools/{scene}.png").convert("RGB")
-    items = "\n".join(part(picture, scene, key, *values) for key, values in parts.items())
-    if number:
-        picture.save(ROOT / f"img/{scene}.webp", quality=88, method=6)
-        items = f"""          <li class="scene__picture"><img src="img/{scene}.webp" width="{WIDTH}" height="{HEIGHT}" loading="lazy" alt="{escape(alt)}"></li>\n""" + items
-    scenes.append(f"""        <ul class="scene" id="scene-{scene}"{" hidden" if number else ""}>
-{items}
-        </ul>""")
-    buttons.append(f'<button type="button" aria-pressed="{"false" if number else "true"}" data-scene="scene-{scene}">{escape(label)}</button>')
+def write(page, to, scenes, up=""):
+    """scenes: key: (name on the button, what the picture shows, its parts with their boxes, tabs of the window that lead to another scene)"""
+    lists, buttons = [], []
+    for number, (scene, (label, alt, parts, tabs)) in enumerate(scenes.items()):
+        items = [part(up, scene, key, *values) for key, values in parts.items()]
+        if number:
+            items.insert(0, f"""          <li class="scene__picture"><img src="{up}img/{scene}.webp" width="{WIDTH}" height="{HEIGHT}" loading="lazy" alt="{escape(alt)}"></li>""")
+        items += [f"""          <li class="scene__tab" style="{place(box)}" data-scene="scene-{other}" aria-hidden="true"></li>""" for other, box in tabs.items() if other != scene]
+        lists.append(f"""        <ul class="scene" id="scene-{scene}"{" hidden" if number else ""}>\n""" + "\n".join(items) + "\n        </ul>")
+        buttons.append(f'<button type="button" aria-pressed="{"false" if number else "true"}" data-scene="scene-{scene}">{escape(label)}</button>')
+    text = (ROOT / "tools" / page).read_text()
+    for mark, value in {"scenes": "\n".join(lists), "switch": f'<div class="scenes" role="group" aria-label="Scene">{"".join(buttons)}</div>',
+                        "alt": escape(next(iter(scenes.values()))[1]), "companion": companion(up), "sign": sign()}.items():
+        text = text.replace(f"<!-- {mark} -->", value)
+    (ROOT / to).parent.mkdir(exist_ok=True)
+    (ROOT / to).write_text(text)
 
-arena = Image.open(ROOT / "tools/arena.png").convert("RGB")
-arena.save(ROOT / "img/arena.webp", quality=82, method=6)
-arena.resize((1600, 900), Image.LANCZOS).save(ROOT / "img/arena-small.webp", quality=82, method=6)
-card(arena)
-for name in ("dying", "locked", "immune", "target"):
-    copyfile(ROOT / f"../ui/docs/sign-{name}.webp", ROOT / f"img/sign-{name}.webp")
-Image.open(ROOT / "img/replay.webp").crop((1150, 59, 1700, 1059)).save(ROOT / "img/replay-small.webp", quality=88, method=6)
-page = (ROOT / "tools/page.html").read_text()
-for mark, text in {
-    "scenes": "\n".join(scenes),
-    "switch": f'<div class="scenes" role="group" aria-label="Scene">{"".join(buttons)}</div>' if len(buttons) > 1 else "",
-    "alt": escape(SCENES["arena"][1]), "companion": companion(), "sign": sign(),
-}.items():
-    page = page.replace(f"<!-- {mark} -->", text)
-(ROOT / "index.html").write_text(page)
+
+for scene, (label, alt, parts) in SCENES.items():
+    picture = Image.open(ROOT / f"tools/{scene}.png").convert("RGB")
+    for key, values in parts.items():
+        cut(picture, scene, key, values[0])
+    picture.save(ROOT / f"img/{scene}.webp", quality=82 if scene == "arena" else 88, method=6)
+    if scene == "arena":
+        picture.resize((1600, 900), Image.LANCZOS).save(ROOT / "img/arena-small.webp", quality=82, method=6)
+        card(picture, "name-ui", (283, 78), ("An interface for World of", "Warcraft, built for arenas"), "card")
+card(Image.open(ROOT / "img/match.webp").convert("RGB"), "name-replay", (376, 78), ("Records every arena and", "shows what decided it"), "card-replay")
+
+write("page.html", "index.html", {scene: (*values, {}) for scene, values in SCENES.items()})
+boxes = json.loads((ROOT / "tools/app.json").read_text())
+write("replay.html", "replay/index.html", {scene: (label, alt, {key: (boxes[scene][key], *values) for key, values in parts.items()}, {key[4:]: box for key, box in boxes[scene].items() if key.startswith("tab ")})
+    for scene, (label, alt, parts) in APP.items()}, "../")

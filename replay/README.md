@@ -6,6 +6,8 @@
 
 </div>
 
+[Website](https://wrecks-code.github.io/slide/replay/) · [Install](#install) · [What it shows](#what-it-shows) · [What counts as a mistake](#what-counts-as-a-mistake)
+
 ![A match from above: positions, cooldowns and health of everyone, and beside it what to work on](docs/match.webp)
 
 Queue, play, look at the second screen. Slide Replay starts recording when the queue pops, cuts the video to the gates and reads the rest from the combat log. 2v2, 3v3, Solo Shuffle and Skirmish, retail only.

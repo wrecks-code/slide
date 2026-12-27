@@ -78,11 +78,13 @@ Flat, dark, calm, much space; and then one thing painted by hand. That contrast 
 
 ### The website
 
+Two pages: the first one is Slide UI, `replay/` is Slide Replay with Slide Companion. Both open with the thing itself, running, whose parts can be pointed at, and stay short: what it is, how to get it, done. No lists of everything it can do.
+
 The page is dark or light as the system has it, and the button in the bar turns it over. Neither is pure black or white, so the dark game never stands out of the page like a hole: dark is `#1c1d21` with text `#e4e6eb`, light is `#dadde2` with text `#1c1d21`. All colours stand once at the top of `site/style.css`.
 
 - The game runs from edge to edge and is always on dark. No hard edges to it: its empty corner fades into the page and says there what this is, its lower edge fades too, and what is beside it is the game itself out of focus.
-- Pictures of windows have a fine rim, small corners and one soft shadow. On the dark page the bars of a fight lie on the page itself.
-- It shows the real thing: the running game, cut-outs of it, the window as it comes up. No made-up controls to play with, no drawings of features.
+- Pictures of windows have a fine rim, small corners and one soft shadow.
+- It shows the real thing: the running game, the running app with matches of nobody (`replay/tools/made_up.py`), cut-outs of them, the window as it comes up. No made-up controls to play with, no drawings of features.
 - No cards, no rows of three, no icon before every line, no small pictures as decoration. A list is a list.
 - Sentences say what it does. No slogans, no underlined word in a heading, one blue button on the whole page.
 - The big pull of the brush behind the window of the first login is the one painted thing.

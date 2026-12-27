@@ -49,9 +49,10 @@ const look = (on) => {
   if (moving && seen && !(looking && wide)) video.play().catch(() => {});
   else video.pause();
 };
-new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; look(looking); }, { threshold: 0.15 }).observe(screen);
-const label = document.querySelector(".label"); // lies on the screen, but isn't a part of the game
-const resting = (event) => event.pointerType === "mouse" && !label.contains(event.target) && (event.movementX || event.movementY) && performance.now() - scrolled > 300;
+new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; look(looking); }, { threshold: 0.15 }).observe(video);
+const label = document.querySelector(".label"); // lies on the game, but isn't a part of it
+const onLabel = (event) => !!label?.contains(event.target);
+const resting = (event) => event.pointerType === "mouse" && !onLabel(event) && (event.movementX || event.movementY) && performance.now() - scrolled > 300;
 screen.addEventListener("pointermove", (event) => {
   if (looking || !resting(event)) return;
   clearTimeout(dwell);
@@ -59,12 +60,18 @@ screen.addEventListener("pointermove", (event) => {
 });
 screen.addEventListener("pointerleave", () => { clearTimeout(dwell); dwell = setTimeout(look, 400, false); });
 screen.addEventListener("pointerenter", () => clearTimeout(dwell));
-screen.addEventListener("click", (event) => label.contains(event.target) || look(true));
-screen.addEventListener("focusin", (event) => label.contains(event.target) || look(true));
+screen.addEventListener("click", (event) => {
+  if (onLabel(event)) return;
+  const early = !looking; // a quick click still hits the clip
+  look(true);
+  if (early) document.elementFromPoint(event.clientX, event.clientY)?.closest(".scene__tab")?.click();
+});
+screen.addEventListener("focusin", (event) => onLabel(event) || look(true));
 screen.addEventListener("focusout", (event) => { if (!screen.contains(event.relatedTarget)) look(false); });
 
 // Looking around: a part opens after a moment and stays while the mouse is on it, on what grew out of it or on its text.
 const parts = all(".part");
+const first = document.querySelector(".scene").id;
 let shown = null, next = null, pinned = false, timer;
 function open(part, pin = false) {
   clearTimeout(timer);
@@ -98,9 +105,9 @@ parts.forEach((part) => {
 document.addEventListener("click", (event) => {
   const scene = event.target.closest("[data-scene]");
   if (scene) {
-    all("[data-scene]").forEach((one) => one.setAttribute("aria-pressed", one === scene));
+    all(".scenes [data-scene]").forEach((one) => one.setAttribute("aria-pressed", one.dataset.scene === scene.dataset.scene));
     all(".scene").forEach((one) => { one.hidden = one.id !== scene.dataset.scene; });
-    still = scene.dataset.scene !== "scene-arena"; // only the arena has a clip
+    still = scene.dataset.scene !== first; // only the first one has a clip
     look(false);
   }
   const part = event.target.closest(".part");
