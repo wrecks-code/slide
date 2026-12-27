@@ -147,7 +147,7 @@ p.working { margin: 4px 0 10px; }
 #list { overflow-y: auto; padding: 0 8px 20px; }
 .session { margin-bottom: 12px; padding: 0 6px 6px; border-radius: var(--r-m); background: var(--card); }
 .day { position: sticky; top: 0; z-index: 1; box-shadow: 0 -1px 0 var(--card); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 10px 8px 6px; border-radius: var(--r-m) var(--r-m) 0 0; background: var(--card); font-size: var(--t-s); }
-.day .sums { grid-area: 1 / 2 / span 2; display: grid; align-content: start; justify-items: end; white-space: nowrap; } .day .sums b { color: var(--text); font-weight: 700; }
+.day .sums { grid-area: 1 / 2 / span 2; display: grid; align-content: start; justify-items: end; white-space: nowrap; } .day [data-film-of] { margin: 2px -8px -4px 0; } .day .sums b { color: var(--text); font-weight: 700; }
 .day span { font-weight: 500; color: var(--soft); }
 .day.of { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 0 10px; align-items: center; --size: 32px; } .day.of .spec { grid-area: 1 / 1 / span 2; } .day.of .sums { grid-column: 3; align-content: center; } .day.of b.clip { font-size: var(--t-m); line-height: 1.3; } .day.of .when { white-space: nowrap; }
 .row { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; min-height: 44px; padding: 4px 8px; border-radius: var(--r-s); text-align: left; content-visibility: auto; contain-intrinsic-size: auto 44px; --size: 25px; }
@@ -751,6 +751,13 @@ td .score { padding: 2px 12px; border-radius: var(--r-pill); font-size: var(--t-
 .lesson-head { display: grid; grid-template-columns: minmax(0, 1fr) 104px 48px 48px 24px; gap: 14px; padding-bottom: 4px; }
 .lesson-head span:nth-child(n + 3), .lesson summary > :is(b, .soft) { text-align: right; }
 /* Practise: the video fills the window, and the question stands below its middle, clear of the health frames and the action bars. */
+#film { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; padding: 0; overflow: clip; background: var(--black); color: inherit; outline: 0; }
+#film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; visibility: hidden; } #film video.on { visibility: visible; }
+#film .bars { position: absolute; top: 14px; left: 16px; right: 80px; display: flex; gap: 6px; } #film .bars i { flex: 1; height: 5px; border-radius: var(--r-pill); background: var(--veil); overflow: hidden; } #film .bars b { display: block; height: 100%; width: 0; background: var(--text); }
+#film > .icon { position: absolute; top: 8px; right: 16px; background: var(--veil); }
+#film .line { position: absolute; left: 50%; top: 7%; translate: -50% 0; display: grid; justify-items: center; gap: 4px; width: max-content; max-width: calc(100% - 32px); padding: 12px 22px; border-radius: var(--r-m); background: var(--veil); }
+#film h2 { display: flex; align-items: center; gap: 10px; font-size: var(--t-xl); } #film h2 svg { width: 24px; height: 24px; fill: currentColor; flex: none; } #film h2 .spell { width: 34px; height: 34px; }
+#film.over .line { top: 40%; } #film.over video { opacity: 0.25; } #film .foot { display: flex; gap: 12px; margin-top: 12px; }
 #practice { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; padding: 0; overflow: clip; background: var(--black); color: inherit; outline: 0; }
 #practice video { display: block; width: 100%; height: 100%; object-fit: contain; }
 #practice .count, #practice > .icon { position: absolute; top: 16px; background: var(--veil); }
@@ -918,9 +925,11 @@ li:has(> .again-at) > .wrong { flex: 0 1 auto; width: auto; }
 <main id="gear" class="page" hidden></main>
 <div id="tip" hidden></div>
 <section id="practice" popover="manual" tabindex="-1" aria-label="Practise"></section>
+<section id="film" popover="manual" tabindex="-1" aria-label="The evening as a film"></section>
 
 <script src="/rules.js"></script>
 <script src="/practice.js"></script>
+<script src="/film.js"></script>
 <script>
 const CLASS = {DK:"#c41e3a",DH:"#a330c9",Druid:"#ff7c0a",Evoker:"#33937f",Hunter:"#aad372",Mage:"#3fc7eb",Monk:"#00ff98",Paladin:"#f48cba",Priest:"#ffffff",Rogue:"#fff468",Shaman:"#0070dd",Warlock:"#8788ee",Warrior:"#c69b6d"};
 const SHAPES = {
@@ -1080,7 +1089,7 @@ function renderList() {
   shown = groups.flat(); // so the arrow keys follow what is seen
   $("#list").innerHTML = shown.length ? groups.map(ms => {
     const gain = gainOf(ms), last = ms[0], first = ms.at(-1);
-    return `<section class="session"><h2 class="day ${several ? "of" : ""}" data-tip="${esc(`${several ? `${owner(first)}, ${spec(specOf(first))}\n` : ""}${ms.length} ${ms.length === 1 ? "match" : "matches"}${gain ? `, ${signed(gain)} rating` : ""}`)}">${several ? `${face(specOf(first)).replace(/ data-tip="[^"]*"/, "")}<b class="clip">${esc(owner(first))}</b>` : `<b>${dayName(first.start)}</b>`}<span class="when">${several ? `${dayShort(first.start)} ${time(first.start)}–${time(last.start + last.duration)}` : `${time(first.start)} to ${time(last.start + last.duration)}`}</span><span class="sums">${standing(ms).map(([name, w, l]) => `<span>${name} <b>${w}–${l}</b></span>`).join("")}</span></h2>` + ms.map(m => `
+    return `<section class="session"><h2 class="day ${several ? "of" : ""}" data-tip="${esc(`${several ? `${owner(first)}, ${spec(specOf(first))}\n` : ""}${ms.length} ${ms.length === 1 ? "match" : "matches"}${gain ? `, ${signed(gain)} rating` : ""}`)}">${several ? `${face(specOf(first)).replace(/ data-tip="[^"]*"/, "")}<b class="clip">${esc(owner(first))}</b>` : `<b>${dayName(first.start)}</b>`}<span class="when">${several ? `${dayShort(first.start)} ${time(first.start)}–${time(last.start + last.duration)}` : `${time(first.start)} to ${time(last.start + last.duration)}`}</span><span class="sums">${standing(ms).map(([name, w, l]) => `<span>${name} <b>${w}–${l}</b></span>`).join("")}${ms.some(m => m.video && !m.battle) && filmOf(ms).length ? `<button type="button" class="icon" data-film-of="${ms[0].id}" aria-label="This session as a film" data-tip="This session in 90 seconds">${svg(ICONS.play, 24)}</button>` : ""}</span></h2>` + ms.map(m => `
       <button type="button" class="row" data-id="${m.id}" data-tip="${esc(`${m.map}, ${clock(m.duration)}\n${time(m.start)}, ${m.kind}${rated(m.mine) ? `, rating ${rated(m.mine)}` : ""}${ended(m) ? `, ended after ${ended(m)}` : ""}${m.video ? "" : m.id === saving ? "\nVideo is being processed" : "\nNo video"}`)}">
         ${outcome(m)}<span class="versus">${m.battle ? `<span class="where"><span class="clip">${esc(m.map)}</span><span class="soft small clip">${esc(m.kind)}, ${clock(m.duration)}</span></span>` : m.enemies.length ? `${faces(m.us)}<span class="soft small">vs</span>${faces(m.enemies)}` : faces(m.players)}${ended(m) ? `<span class="soft small">${m.rounds.length}/6</span>` : ""}</span>
         <span class="change">${m.star ? svg(ICONS.star, 24) : ""}${m.change === undefined ? "" : `<b>${signed(m.change)}</b>`}${m.mmr?.[0] ? `<span class="soft">MMR ${m.mmr[0]}</span>` : ""}</span>
@@ -3031,6 +3040,7 @@ document.addEventListener("click", e => {
   if (b.dataset.open) openMatch(b.dataset.open, +b.dataset.at);
   if (b.dataset.vs) { state.tab = "matches"; state.set = ""; state.recap = ""; state.vs = b.dataset.vs; renderDetail.rest?.(); render(); }
   if (b.id === "versus") { state.vs = ""; render(); }
+  if (b.dataset.filmOf) showFilm(sittings(all.filter(m => !m.battle)).find(ms => ms.some(m => m.id === b.dataset.filmOf)));
   if ("practise" in b.dataset) practise(ownMoments(), shown, review(shown, shown[0].me).find(l => l.key === "ready").evenings);
   if (b.dataset.graded) { graded = b.dataset.graded; renderProgress(); }
   if ("lessons" in b.dataset) { $$(".lesson.extra").forEach(l => { l.hidden = false; }); b.remove(); }
