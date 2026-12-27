@@ -33,7 +33,7 @@ body { color: var(--ink); font: 500 18px/1.55 Manrope, system-ui, sans-serif; }
 h1, h2, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 ul { list-style: none; }
 img { display: block; max-width: 100%; height: auto; }
-h1, .get h2, .start h2, .replay h2, .companion h2 { font-family: var(--big); font-weight: 800; letter-spacing: -0.02em; line-height: 1.06; }
+h1, .get h2, .start h2, .add h2, .replay h2, .companion h2 { font-family: var(--big); font-weight: 800; letter-spacing: -0.02em; line-height: 1.06; }
 h2 { font-size: clamp(28px, 2.7vw, 42px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.12; text-wrap: balance; }
 p { text-wrap: pretty; }
 a { color: inherit; text-decoration: underline 1.5px var(--mark); text-underline-offset: 0.24em; }
@@ -73,17 +73,16 @@ html:not(.script) .only-script { display: none; }
 .bar__theme svg { translate: 0 calc(var(--name) * 0.18); } /* level with the words */
 html[data-theme="light"] .bar__theme svg { rotate: 180deg; }
 
-/* The game from edge to edge, always on dark. The one corner of the screen that is empty fades into the page and says there what this is. */
-.show { container-type: inline-size; color-scheme: dark; overflow: clip; background: var(--paper); color: var(--ink); }
-/* As large as fits below the bar. Where that leaves a strip on the left, the edge of the game goes on in it, out of focus. */
-.screen { --wide: min(100cqw, (100svh - var(--bar)) * 16 / 9); position: relative; isolation: isolate; width: var(--wide); margin-left: auto; aspect-ratio: 16 / 9; }
+/* What it is on the left, and beside it the running game, a window like every other. Both stand on the page, only the game is always dark. */
+.show { container-type: inline-size; }
+.screen { position: relative; isolation: isolate; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--round); overflow: clip; background: #0e0f13; box-shadow: var(--lift); color-scheme: dark; }
 .explore, .label { container-type: inline-size; }
 .screen__picture { width: 100%; }
 .screen__video { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 300ms; }
 .screen__video.over, html:not(.moving) .screen__video { opacity: 0; }
-.label h1 { font-size: clamp(27px, min(7.2cqi, 4.4svh), 58px); text-wrap: balance; }
-.label p { max-width: 46ch; margin-top: 18px; }
-.label .label__file { margin-top: 14px; color: var(--soft); font-size: 15px; line-height: 1.5; }
+.label h1 { font-size: clamp(27px, 8.6cqi, 58px); text-wrap: balance; }
+.label p { max-width: 46ch; margin-top: 18px; font-size: clamp(17px, 3.7cqi, 22px); }
+.label .label__file { margin-top: 14px; color: var(--soft); font-size: clamp(15px, 2.9cqi, 17px); line-height: 1.5; }
 .button { display: inline-block; margin-top: 24px; padding: 14px 26px 15px; border-radius: var(--round); background: var(--blue); box-shadow: inset 0 1px 0 #ffffff33, 0 10px 30px -10px #2f6bffb3; color: #fff; font-size: 19px; font-weight: 700; line-height: 1.3; text-decoration: none; transition: box-shadow 220ms, transform 220ms var(--ease); }
 .button:hover { box-shadow: inset 0 1px 0 #ffffff4d, 0 14px 44px -8px #2f6bffe6; transform: translateY(-1px); }
 .button:active { transform: translateY(1px); }
@@ -105,8 +104,8 @@ html[data-curseforge="out"] .when-out + .button:hover { background: light-dark(#
 .scene[hidden] { display: none; }
 
 /* The window of the app: beneath the words, as large as it fits below them, with a rim and a shadow like every window. */
-.show--app { --wide: clamp(min(980px, 100cqw - 2 * var(--side)), (100svh - var(--bar) - 290px) * 16 / 9, 100cqw - 2 * var(--side)); overflow: visible; color-scheme: inherit; }
-.show--app .screen { --wide: inherit; width: var(--wide); margin-inline: auto; border-radius: var(--round); overflow: clip; background: #0e0f13; box-shadow: var(--lift); color-scheme: dark; }
+.show--app { --wide: clamp(min(980px, 100cqw - 2 * var(--side)), (100svh - var(--bar) - 290px) * 16 / 9, 100cqw - 2 * var(--side)); }
+.show--app .screen { width: var(--wide); margin-inline: auto; }
 .head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 20px calc(var(--wide) * 0.05); width: var(--wide); margin-inline: auto; padding: clamp(20px, 3.4svh, 56px) 0 clamp(20px, 3svh, 44px); }
 .head h1 { font-size: clamp(27px, calc(var(--wide) * 0.032), 58px); text-wrap: balance; }
 .head p { max-width: 58ch; line-height: 1.5; }
@@ -115,52 +114,22 @@ html[data-curseforge="out"] .when-out + .button:hover { background: light-dark(#
 .show--app .show__foot { width: var(--wide); margin-inline: auto; padding-inline: 0; }
 
 @media (min-width: 1100px) {
-  .show--app .screen::before, .show--app .screen::after { content: none; }
-  .show--app .scene__dim, .show--app .scene__picture { background: #0e0f13; }
   .show--app .explore:has(.part--on) .scene__dim { opacity: 0.94; }
   .show--app .explore:has(.part--on) .scene__picture img { opacity: 0.06; }
   /* the tabs in the picture lead where they do in the app */
   .scene__tab { position: absolute; border-radius: 6px; cursor: pointer; pointer-events: auto; }
   .scene__tab:hover { background: #ffffff1a; }
   .explore:not(.on) .scene__tab, .explore:has(.part--on) .scene__tab { pointer-events: none; }
-  /* As wide as what is left beside the screen and a good third of the screen. */
-  .screen::before { content: ""; position: absolute; inset: 0 auto 0 calc(var(--wide) - 100cqw); z-index: -1; width: calc(100cqw - var(--wide) + 60px); background: url(img/arena-small.webp) left / 1200% 100%; filter: blur(22px) brightness(0.85); transform: scaleX(-1); transition: opacity 220ms; } /* only the outermost edge, or the frames would show in it */
-  .screen:has(.part--on)::before { opacity: 0.12; }
-  .screen:has(#scene-world:not([hidden]))::before { background-image: url(img/world.webp); }
-  .screen::after { content: ""; position: absolute; z-index: 3; inset: auto 0 0 calc(var(--wide) - 100cqw); height: 4.5%; background: linear-gradient(transparent, var(--paper)); pointer-events: none; }
-  .label::before { content: ""; position: absolute; inset: calc(var(--fade) * -1.2) 0 0; z-index: -1; background: var(--paper); mask: linear-gradient(to top, #000 calc(100% - var(--fade) * 1.4), #000a calc(100% - var(--fade) * 0.7), transparent), linear-gradient(to left, transparent, #000a calc(var(--fade) * 0.7), #000 calc(var(--fade) * 1.4)); mask-composite: intersect; }
-  .label { --fade: clamp(48px, 5vw, 96px); position: absolute; left: calc(var(--wide) - 100cqw); bottom: 0; z-index: 4; width: calc(100cqw - var(--wide) * 0.755); padding: clamp(12px, 1.4vw, 28px) clamp(20px, 2.4vw, 48px) 0 var(--side); transition: opacity 220ms, visibility 0s; }
-  .screen:has(.part--on) .label { opacity: 0; visibility: hidden; transition-delay: 0s, 220ms; }
+  .show--game { display: grid; grid-template-columns: minmax(clamp(330px, 25vw, 560px), 1fr) minmax(0, calc((100svh - var(--bar) - 84px) * 16 / 9)); column-gap: clamp(28px, 3vw, 72px); align-items: center; padding: 14px var(--side) 0; }
+  .show--game .show__foot { grid-column: 2; padding-inline: 0; }
   .explore { position: absolute; inset: 0; transition: opacity 300ms; }
-  @media (max-height: 760px) { /* the party frames stay in sight */
-    .label { padding-top: 18px; }
-    .label p { max-width: none; margin-top: 10px; font-size: 16px; line-height: 1.4; }
-    .button { margin-top: 14px; padding-block: 10px 11px; }
-    .label .label__file { margin-top: 8px; }
-  }
-  @media (max-aspect-ratio: 19/10) { /* hardly anything left beside the picture: smaller, so your own frame in the open world stays free above it */
-    .label { width: calc(100cqw - var(--wide) * 0.63); padding-top: 12px; }
-    .label::before { inset: calc(var(--fade) * -0.4) 0 0; }
-    .label h1 { font-size: clamp(25px, 1.9vw, 44px); }
-    .label p { margin-top: 10px; }
-    .label p:not(.label__file) { font-size: 17px; line-height: 1.4; }
-    .ways { margin-top: 14px; }
-    .ways .button { padding: 7px 18px 8px 15px; font-size: 18px; }
-    .label .label__file { margin-top: 8px; font-size: 14px; line-height: 1.4; }
-  }
-  @media (max-aspect-ratio: 19/10) and (max-width: 1400px) {
-    .label p:not(.label__file) { display: none; }
-    .ways { gap: 8px; }
-    .ways .button { gap: 9px; padding-inline: 11px 13px; font-size: 16px; }
-    .ways small { font-size: 12px; }
-  }
   .explore:not(.on) { opacity: 0; }
   .explore:not(.on), .explore:not(.on) .part__spot { pointer-events: none; }
-  .scene__dim { position: absolute; z-index: 1; inset: 0; background: var(--paper); opacity: 0; pointer-events: none; transition: opacity 220ms; }
+  .scene__dim { position: absolute; z-index: 1; inset: 0; background: #0e0f13; opacity: 0; pointer-events: none; transition: opacity 220ms; }
   .explore:has(.part--on) .scene__dim { opacity: 0.88; }
   .scene { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
   .scene__picture img { width: 100%; transition: opacity 220ms; }
-  .scene__picture { position: absolute; inset: 0; background: var(--paper); }
+  .scene__picture { position: absolute; inset: 0; background: #0e0f13; }
   .explore:has(.part--on) .scene__picture img { opacity: 0.12; }
   .part__spot { position: absolute; padding: 0; border: 0; background: none; cursor: zoom-in; pointer-events: auto; }
   .part__spot::before { content: ""; position: absolute; inset: -4px; border: 1px solid var(--white); opacity: 0.5; transition: opacity 220ms; }
@@ -181,7 +150,7 @@ html[data-curseforge="out"] .when-out + .button:hover { background: light-dark(#
   .label h1 { font-size: clamp(27px, 7.4vw, 48px); }
   .screen__video, html:not(.moving) .screen__video { position: static; display: block; height: auto; aspect-ratio: 16 / 9; opacity: 1; }
   .show { display: flex; flex-direction: column; }
-  .screen { display: contents; }
+  .screen { display: contents; color-scheme: inherit; } /* the texts of the parts stand on the page here */
   .show__foot { order: 1; justify-content: flex-start; padding-block: 16px 0; }
   .explore { order: 2; }
   .show__foot p, .scene__dim, .part__spot, .scene__picture, .scene__tab { display: none; }
@@ -222,6 +191,21 @@ html[data-curseforge="out"] .when-out + .button:hover { background: light-dark(#
 .start ul { display: grid; gap: 16px; margin-top: 26px; }
 .start li, .start p { max-width: 50ch; }
 .start p { margin-top: 22px; color: var(--soft); }
+.start:last-child { padding-bottom: var(--room); }
+
+/* What is finished and what isn't yet, right below the button. */
+.state { display: flex; flex-wrap: wrap; gap: 8px 22px; max-width: none !important; margin-top: 16px !important; font-size: 16px; font-weight: 600; line-height: 1.4; }
+.state b { display: inline-block; margin-right: 5px; padding: 1px 9px 2px; border: 1.5px solid var(--ink); border-radius: 6px; font-weight: 800; }
+
+.ring { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(32px, 6vw, 96px); align-items: center; padding-top: clamp(20px, 5svh, 64px); }
+.ring h1 { max-width: 13em; font-size: clamp(27px, 4vw, 58px); text-wrap: balance; }
+.ring p { max-width: 46ch; margin-top: 18px; }
+.ring .ring__file { margin-top: 14px; color: var(--soft); font-size: 15px; }
+.ring__phone { width: auto; max-height: clamp(420px, 100svh - var(--bar) - 120px, 720px); margin-inline: auto; }
+.add { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); gap: clamp(32px, 6vw, 96px); align-items: center; padding-top: var(--room); }
+.add li, .add p { max-width: 50ch; }
+.add p { margin-top: 26px; color: var(--soft); }
+.add__phones { display: grid; grid-template-columns: repeat(2, minmax(0, 250px)); gap: clamp(16px, 2.4vw, 36px); justify-content: center; }
 
 .companion { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 96px); align-items: center; padding-top: clamp(48px, 7vw, 120px); }
 .companion__phone { width: min(100%, 290px); aspect-ratio: 623 / 860; margin-inline: auto; object-fit: cover; object-position: top; }
@@ -240,13 +224,15 @@ footer { padding-block: 32px 44px; border-top: 1px solid var(--line); color: var
   .bar .bar__github { display: none; }
   .bar__theme { margin-left: auto; }
   .bar nav { gap: clamp(14px, 4.6vw, 24px); margin-left: 4px; }
-  .get .wrap, .start, .replay { grid-template-columns: minmax(0, 1fr); }
+  .get .wrap, .start, .replay, .ring, .add { grid-template-columns: minmax(0, 1fr); }
   .replay { padding-inline: var(--side); }
   .replay picture { width: min(100%, 420px); }
   .replay img { border-radius: var(--round); }
   .get__window { width: 86%; }
   .companion { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .companion__phone { order: 1; width: 200px; }
+  .ring__phone { max-height: 400px; }
+  .add__phones { grid-template-columns: repeat(2, minmax(0, 170px)); }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

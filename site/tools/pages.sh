@@ -1,5 +1,5 @@
 #!/bin/sh
-# Puts the finished page into a folder, as it goes online: both pages, the phone app as companion/, and the addon for those who tested it
+# Puts the finished page into a folder, as it goes online: the pages, the phone app as companion/, and the addon for those who tested it
 # under its old name, which only old links still lead to. The other downloads are in the releases on GitHub; version and size of the addon are
 # written into the page. Pages are taken as they were last committed, the addon as it was last released, so nobody gets what isn't out yet.
 #   tools/pages.sh <new folder>
@@ -32,7 +32,7 @@ take() {
     tar -xf "$work/part.tar" -C "$to"
 }
 
-take "$site" "$page" index.html replay style.css script.js img fonts
+take "$site" "$page" index.html replay phone style.css script.js explore.js img fonts
 take "$replay/phone" "$page/companion"
 
 at=$(git -C "$ui" tag --list "v*" --sort=-v:refname | head -n 1)

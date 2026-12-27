@@ -1,4 +1,4 @@
-"""Writes both pages: index.html out of page.html, replay/index.html out of replay.html. Run after changing one of them, SCENES or APP.
+"""Writes the pages: index.html out of page.html, replay/index.html out of replay.html, phone/index.html out of phone.html. Run after changing one of them, SCENES or APP.
 The version and size of the download are written in by pages.sh.
 A new scene of the game is a 2560x1440 picture tools/<key>.png and an entry in SCENES, its parts are cut out here; the buttons to switch
 come with the second one. The scenes of the app and their parts are made by app.py, which also measures where each part stands (app.json)."""
@@ -142,6 +142,8 @@ def companion(up):
     """The phone alone, out of img/companion.webp, which ../replay/tools/phones.py draws with the rings around it."""
     phone = Image.open(ROOT / "img/companion.webp").crop((133, 0, 756, 1220))
     phone.save(ROOT / "img/phone.webp", quality=90, method=6)
+    for key, left in {"pair": 6, "ready": 559}.items(): # the other two, out of the picture for GitHub
+        Image.open(ROOT / "../replay/docs/phone.webp").crop((left, 7, left + 496, 987)).save(ROOT / f"img/phone-{key}.webp", quality=90, method=6)
     return f'<img class="companion__phone" src="{up}img/phone.webp" width="{phone.width}" height="{phone.height}" loading="lazy" alt="Slide Companion on a phone: Solo Shuffle popped, with the seconds left to accept">'
 
 
@@ -177,7 +179,7 @@ def write(page, to, scenes, up=""):
         buttons.append(f'<button type="button" aria-pressed="{"false" if number else "true"}" data-scene="scene-{scene}">{escape(label)}</button>')
     text = (ROOT / "tools" / page).read_text()
     for mark, value in {"scenes": "\n".join(lists), "switch": f'<div class="scenes" role="group" aria-label="Scene">{"".join(buttons)}</div>',
-                        "alt": escape(next(iter(scenes.values()))[1]), "companion": companion(up), "name": name("name"),
+                        "alt": escape(next(iter(scenes.values()))[1]) if scenes else "", "companion": companion(up), "name": name("name"),
                         **{f"word-{key}": word(f"name-{key}") for key in ("ui", "replay", "companion")}}.items():
         text = text.replace(f"<!-- {mark} -->", value)
     (ROOT / to).parent.mkdir(exist_ok=True)
@@ -198,3 +200,4 @@ write("page.html", "index.html", {scene: (*values, {}) for scene, values in SCEN
 boxes = json.loads((ROOT / "tools/app.json").read_text())
 write("replay.html", "replay/index.html", {scene: (label, alt, {key: (boxes[scene][key], *values) for key, values in parts.items()}, {key[4:]: box for key, box in boxes[scene].items() if key.startswith("tab ")})
     for scene, (label, alt, parts) in APP.items()}, "../")
+write("phone.html", "phone/index.html", {}, "../")
