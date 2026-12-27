@@ -48,6 +48,13 @@ local function flatBuffs(frame)
                 button.DebuffBorder:SetAlpha(0)
             end
             button.Duration:SetFont(ns.FONT, 11, "OUTLINE")
+            -- The game rounds seconds down, so the last one is called 0 while the buff still works.
+            hooksecurefunc(button, "UpdateDuration", function(_, left)
+                left = ns.readable(left)
+                if left and left > 0 and left < 90 then
+                    button.Duration:SetFormattedText(SECOND_ONELETTER_ABBR, math.ceil(left))
+                end
+            end)
         end
     end
 end

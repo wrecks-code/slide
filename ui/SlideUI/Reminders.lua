@@ -20,6 +20,7 @@ local DEFAULTS = {
     kick = false, kickScale = 1, kickAlpha = 1,
     peel = false, peelScale = 1, peelAlpha = 1,
     defend = true,
+    opening = false, lastStand = false, stillReady = false,
     tranq = false, cleanse = false, -- the first two are the important ones, the rest is an offer
     auctionTips = true, auctionSell = true, auctionSpace = true, auctionCut = 0, auctionHours = 2,
     everydayLoot = true, everydayYes = true, everydayRelease = true, everydayTab = true, everydaySell = true, everydayRepair = true, othersQuests = true, othersDungeons = true, everydayErrors = true, everydayCorners = true, everydayTalk = true, everydayQuests = false, everydayFilms = false, everydayDelete = true, everydayCalm = false,

@@ -157,10 +157,14 @@ local function practicing()
     return ns.db.practice and select(2, IsInInstance()) ~= "arena"
 end
 
-local function findEnemies()
+local function findMine()
     for _, spell in ipairs(WATCHED) do
         usable[spell] = ns.known(spell)
     end
+end
+
+local function findEnemies()
+    findMine()
     if practicing() then
         wipe(enemies)
         enemies[1] = UnitExists("target") and readable(UnitCanAttack("player", "target"))
@@ -575,6 +579,83 @@ for place, i in ipairs(inOrder) do
     end
 end
 
+-- Held by crowd control while an enemy bursts on you and you are low: before any of these comes the trinket.
+local TRINKET, HELD_LOW = 336126, 60
+local free = layer(LAYER.defend)
+free.low = CreateFrame("Frame", nil, free)
+free.low:SetAllPoints()
+for enemy = 1, 3 do
+    local gate = CreateFrame("Frame", nil, free.low)
+    gate:SetSize(40, 40)
+    gate:SetPoint("CENTER", call.body, 0, 4)
+    gate.unit = "arena" .. enemy
+    gate.container = whileBuffed(gate, gate.unit, BURST, {maxDuration = 40}, TRINKET)
+    free[enemy] = gate
+end
+local function updateFree(sample)
+    local on = not sample and ns.db.lastStand and select(2, IsInInstance()) == "arena" and readable(HasFullControl()) == false
+    free:SetShown(on)
+    if on then
+        free:SetAlpha(ns.trinketAlpha("player", false))
+        free.low:SetAlpha(lowAlpha("player", HELD_LOW))
+    end
+    for _, gate in ipairs(free) do
+        local watch = on and UnitExists(gate.unit)
+        switch(gate.container, watch)
+        if watch then
+            showIfTargets(gate, gate.unit, "player")
+        end
+    end
+end
+
+-- What was still ready when you died, for as long as one needs to look, in the place where it was asked for. Only what you could
+-- have pressed: ready and with control over your character for a while in the last seconds.
+local LOOK_BACK, ENOUGH, STILL = 5, 1, 12 -- seconds
+local ticks, still = {}, layer(LAYER.defend + 5)
+still:Hide()
+still.icons = {}
+for i, defence in ipairs(kit.defend) do
+    still.icons[i] = spellIcon(still, 40, defence[1])
+end
+still.words = ns.text(still, 16, "text", "OUTLINE")
+still.words:SetPoint("TOP", still, "CENTER", 0, -24)
+still.words:SetText("Still ready")
+local function note()
+    local now, tick = GetTime(), {}
+    tick.at = now
+    if readable(HasFullControl()) ~= false and readable(UnitIsDeadOrGhost("player")) == false then
+        for i, defence in ipairs(kit.defend) do
+            tick[i] = ready(defence[1])
+        end
+    end
+    ticks[#ticks + 1] = tick
+    while ticks[1].at < now - LOOK_BACK do
+        table.remove(ticks, 1)
+    end
+end
+local function showStill(sample)
+    local found = {}
+    for i, icon in ipairs(still.icons) do
+        local count = 0
+        for _, tick in ipairs(ticks) do
+            count = count + (tick[i] and 1 or 0)
+        end
+        local info = C_Spell.GetSpellCooldown(kit.defend[i][1])
+        local is = sample or count * TICK >= ENOUGH and info and (not info.isActive or info.isOnGCD == true)
+        icon:SetShown(is and true or false)
+        if is then
+            found[#found + 1] = icon
+        end
+    end
+    for i, icon in ipairs(found) do
+        icon:SetPoint("CENTER", (i - (#found + 1) / 2) * 52, 4)
+    end
+    wipe(ticks)
+    still.till = GetTime() + STILL
+    still:SetShown(#found > 0)
+    return #found
+end
+
 local dimmed -- secret, for the glow that is being asked for right now
 local function dimLight(outer)
     outer:SetAlpha(dimmed)
@@ -818,7 +899,7 @@ end
 local function update(sample)
     wipe(isReady)
     ns.startLights()
-    call:SetShown(ns.db.setup or ns.db.defend or ns.db.tranq or ns.db.cleanse)
+    call:SetShown(ns.db.setup or ns.db.defend or ns.db.tranq or ns.db.cleanse or ns.db.lastStand or still:IsShown())
     updateSetup(sample)
     updateKick(sample)
     updatePeel(sample)
@@ -829,10 +910,11 @@ local function update(sample)
     if cleanse then
         updateCleanse(sample, mateOf)
     end
+    updateFree(sample)
     ns.endLights()
 end
 
-local KINDS = {"setup", "kick", "peel", "defend", "tranq", "cleanse"}
+local KINDS = {"setup", "kick", "peel", "defend", "tranq", "cleanse", "lastStand"}
 local function isAsked()
     for _, kind in ipairs(KINDS) do
         if ns.db[kind] then
@@ -851,6 +933,9 @@ driver:SetScript("OnUpdate", function(_, elapsed)
     end
     sinceTick = 0
     local asked = isAsked()
+    if still:IsShown() and GetTime() >= still.till then
+        still:Hide()
+    end
     if sinceFind >= (practicing() and 0.2 or 1) then
         sinceFind = 0
         if asked then
@@ -861,6 +946,13 @@ driver:SetScript("OnUpdate", function(_, elapsed)
     end
     if asked then
         update(false)
+    end
+    if ns.db.stillReady then
+        if not asked then
+            wipe(isReady)
+            findMine()
+        end
+        note()
     end
 end)
 
@@ -882,7 +974,7 @@ function ns.updateCalls()
         for _, frame in pairs({call, kick, peel}) do
             frame:Hide()
         end
-        for _, gates in ipairs({bursts, prizes}) do
+        for _, gates in ipairs({bursts, prizes, free}) do
             for _, gate in ipairs(gates) do
                 switch(gate.container, false)
             end
@@ -902,6 +994,7 @@ end
 
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
+events:RegisterEvent("PLAYER_DEAD")
 events:RegisterEvent("SPELL_UPDATE_COOLDOWN")
 events:RegisterUnitEvent("UNIT_SPELLCAST_SENT", "player")
 events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
@@ -913,6 +1006,10 @@ events:SetScript("OnEvent", function(_, event, first, second, spell, sentSpell)
         for _, id in ipairs(driver:IsShown() and WATCHED or kit.kick) do
             local info = C_Spell.GetSpellCooldown(id)
             onGlobal[id] = info and info.isOnGCD
+        end
+    elseif event == "PLAYER_DEAD" then
+        if ns.db.stillReady and driver:IsShown() and showStill() > 0 then
+            call:Show()
         end
     elseif CAST_STARTS[event] then
         targetCasts()
@@ -946,6 +1043,7 @@ events:SetScript("OnEvent", function(_, event, first, second, spell, sentSpell)
         trapUntil, burstUntil, guardedUntil = nil, nil, 0
         wipe(pressed)
         wipe(calm)
+        wipe(ticks)
         -- On login, after a reload and in arenas practice is over.
         if first or second or select(2, IsInInstance()) == "arena" then
             ns.db.practice = false

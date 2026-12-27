@@ -80,6 +80,56 @@ local function placeArrows(frame)
     end
 end
 
+local opponent -- says which of the three somebody is, see below
+
+-- The moment to kill, beside your target: it is low, its trinket is gone and something holds its healer. Then the same icon as for
+-- crowd control on your own healer, lit. All three are secret, so each is an alpha or a container inside the one before.
+local OPENING = 60 -- percent. In 108 rounds not used to choose it a target died in 25 % of such moments, by health alone in 6 %.
+local function newOpening(frame, size)
+    local opening = CreateFrame("Frame", nil, frame.target)
+    opening:SetSize(size, size)
+    opening:SetPoint("LEFT", frame.arrows[2], "RIGHT", 8, 0)
+    local gone = CreateFrame("Frame", nil, opening)
+    gone:SetAllPoints()
+    local row = ns.auras(gone, size, "RIGHT", {{filter = "HARMFUL|CROWD_CONTROL", count = 1, healer = true, lit = true}})
+    row:SetPoint("TOPLEFT")
+    row:SetSize(size, size)
+    local watched
+    function opening:Draw(unit)
+        local healer
+        local index = unit and frame.target:IsShown() and ns.db.opening and select(2, IsInInstance()) == "arena" and opponent(unit)
+        for _, enemy in ipairs(index and ns.enemies() or {}) do
+            if enemy.healer and enemy.unit ~= "arena" .. index then
+                healer = enemy.unit
+            end
+        end
+        if healer ~= watched then
+            watched = healer
+            row:Watch(healer)
+        end
+        if healer then
+            opening:SetAlpha(ns.lowAlpha(unit, OPENING))
+            gone:SetAlpha(ns.trinketAlpha("arena" .. index, true))
+        end
+    end
+    function opening:Sample(on)
+        if on and not opening.picture then
+            opening.picture = ns.flatIcon(opening, size)
+            opening.picture:SetPoint("CENTER")
+            opening.picture.art:SetTexture(C_Spell.GetSpellTexture(118))
+            opening.picture.count = ns.text(opening.picture, size * 0.45, "text", "OUTLINE")
+            opening.picture.count:SetPoint("CENTER")
+            opening.picture.count:SetText("4")
+            ns.sitHealer(opening.picture, opening.picture.cooldown)
+            ns.runningGlow(opening.picture)
+        end
+        if opening.picture then
+            opening.picture:SetShown(on)
+        end
+    end
+    return opening
+end
+
 local function newPlayer(sample)
     local width, aura, height, cast = ns.db.platesLong, ns.db.platesTop, ns.db.platesHigh, CAST
     local frame = newRoot(width, height)
@@ -131,6 +181,9 @@ local function newPlayer(sample)
             end
         end
         frame.arrows[i] = arrow
+    end
+    if not ns.forever then
+        frame.opening = newOpening(frame, height + 14)
     end
     local function placeQuest() -- and what follows it: behind the arrow
         frame.quest:SetPoint("LEFT", frame.target:IsShown() and frame.arrows[2] or bar, "RIGHT")
@@ -380,7 +433,7 @@ local function take(kind)
     return NEW[kind]()
 end
 
-local function opponent(unit)
+function opponent(unit)
     for i = 1, 3 do
         if UnitExists("arena" .. i) and ns.sameUnit(unit, "arena" .. i) then
             return i
@@ -428,8 +481,15 @@ local function isFriend(unit)
     return readable(C_FriendList.IsFriend(guid)) == true or account ~= nil and readable(account.isFriend) == true
 end
 
+-- Until the gates open everybody stands in one spot, right behind the countdown and "Who heals?".
+local function isWaiting()
+    local state = select(2, IsInInstance()) == "arena" and readable(C_PvP.GetActiveMatchState())
+    return state and state ~= Enum.PvPMatchState.Engaged or false
+end
+
 local function identifyMate(entry)
     local frame, unit = entry.frame, entry.unit
+    frame:SetShown(not isWaiting())
     if entry.friend == nil then
         entry.friend = isFriend(unit)
     end
@@ -677,6 +737,9 @@ local function remove(unit)
         frame.debuffs:Watch(nil)
         frame.dots:Set(nil)
         frame.immune:Hold(false)
+        if frame.opening then
+            frame.opening:Draw(nil)
+        end
         frame.immune:Hide()
     end
     frame:ClearAllPoints()
@@ -782,6 +845,9 @@ local function drawSamples()
         frame.quest:Sample(ns.forever and (i == 1 and "monster" or "item") or nil)
         frame.calm:SetShown(i == 2 and wantsCalm())
         placeArrows(frame)
+        if frame.opening then
+            frame.opening:Sample(i == 1 and ns.db.opening)
+        end
         frame.name:SetShown(ns.db.platesName)
         frame.target:SetShown(i == 1)
         frame.focus:SetAlpha(i == 2 and 1 or 0)
@@ -1033,6 +1099,9 @@ local function start()
         for _, entry in pairs(attached) do
             if entry.kind == "player" then
                 entry.frame.immune:Hold(ns.untouchable(entry.unit))
+                if entry.frame.opening then
+                    entry.frame.opening:Draw(entry.unit)
+                end
             end
         end
     end)
@@ -1104,6 +1173,9 @@ local function page(on)
     kit.slider(on, "platesMineSize", "Debuff size", 20, 50, 1, kit.pixels)
     kit.choice(on, "platesCalm", "Enemy is out of combat", "Shows the Sap icon beside enemy players you could sap.", {{"rogue", "As rogue"}, {"always", "Always"}, {"never", "Never"}})
     kit.toggle(on, "immune", "Show when an enemy is immune", "A crossed out shield on their icon, here and on frames.")
+    if not ns.forever then
+        kit.toggle(on, "opening", "Show when your target can die", "In arenas, beside your target: it is low, its trinket is gone and its healer can't act.")
+    end
     if ns.forever then
         kit.toggle(on, "threat", "Threat in groups", "Shows whether enemies attack you. Tanks see which ones they lost.")
         kit.choice(on, "threatRole", "Your role", "Auto detects it from role, stance and form.",

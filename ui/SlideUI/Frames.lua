@@ -95,8 +95,15 @@ local function newReturn(view, HEIGHT)
         dark:SetAlpha(0.8)
         dark:SetAllPoints()
         if name == "half" then -- the fourth corner drawn in to the middle leaves the upper left triangle
+            -- On a dark picture half dark looks like all dark, so what is left is lit up as well.
+            local light = ns.block(shade, "text")
+            light:SetBlendMode("ADD")
+            light:SetAlpha(0.3)
+            light:SetAllPoints()
             local function cut()
-                dark:SetVertexOffset(LOWER_RIGHT_VERTEX or 4, -shade:GetWidth() / 2, shade:GetHeight() / 2)
+                local x, y = shade:GetWidth() / 2, shade:GetHeight() / 2
+                dark:SetVertexOffset(LOWER_RIGHT_VERTEX or 4, -x, y)
+                light:SetVertexOffset(UPPER_LEFT_VERTEX or 1, x, -y)
             end
             shade:SetScript("OnSizeChanged", cut)
             cut()
