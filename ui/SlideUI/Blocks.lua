@@ -107,6 +107,27 @@ function ns.outline(frame, color, out)
     return line
 end
 
+-- The one of several that is chosen: a thick line around it, brighter, and a tick on a corner of its own. The line lies over the
+-- edge, so the mouse going over it takes nothing away.
+function ns.chosen(tile, on)
+    if not tile.ring then
+        tile.ring = ns.outline(tile, "blue", 1)
+        tile.ring:SetFrameLevel(tile:GetFrameLevel() + 10)
+        local wash = ns.block(tile.ring, "blue", "BACKGROUND")
+        wash:SetAllPoints()
+        wash:SetAlpha(0.16)
+        local corner = ns.block(tile.ring, "blue", "OVERLAY")
+        corner:SetPoint("TOPRIGHT")
+        corner:SetSize(21, 21)
+        local over = CreateFrame("Frame", nil, tile.ring)
+        over:SetAllPoints()
+        tile.tick = ns.sign(over, "check", 17, "text")
+        tile.tick:SetPoint("CENTER", corner)
+    end
+    tile.ring:SetShown(on)
+    tile.tick:SetShown(on)
+end
+
 -- Four corners around a frame: your focus. Another shape than the full line of the target, so both can be on one frame.
 function ns.corners(frame, out)
     local holder = CreateFrame("Frame", nil, frame)

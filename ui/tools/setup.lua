@@ -93,7 +93,7 @@ is("no question in a fight", ns.ask({}), nil)
 W.combat = false
 is("asks once", finds("Not now"), nil)
 on[me].Zygor, on["Player-1-C"].Zygor, on["Player-1-C"].SlideUI = nil, nil, nil
-SlideUI_Open() ns.openPage("profiles")
+SlideUI_Open() ns.openPage("about")
 W.combat = true click("Start") is("not in a fight", SlideUIWindow.shown and finds("Set up and play"), nil)
 W.combat = false click("Start") is("the settings make room", SlideUIWindow.shown, false)
 click("Choose which addons stay on")

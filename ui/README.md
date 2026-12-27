@@ -42,7 +42,7 @@ During a round the minimap, chat, tooltips and your own buffs step back. Each ha
 <summary><b>Small things in both games</b></summary>
 
 - **Mouse:** a ring around it in combat. Shake it, and a big one shows where it is.
-- **Macro generator:** pick a spell and who it is for (target, mouseover, focus, cursor, you, in Retail also enemy and team 1 to 3), tick extras such as stopcasting, falling back to your target or Shift for your focus, read the finished macro and drag it onto a bar. The macro window of the game has a button that opens it.
+- **Macro generator:** pick a spell and who it is for (target, mouseover, focus, cursor, you, in Retail also enemy and team 1 to 3), add extras such as stopcasting, falling back to your target or Shift for your focus, and drag the finished macro onto a bar. Everything is a picture, no macro language needed. The macro window of the game has a button that opens it.
 - **World map:** portals and where they go in Retail, dungeon entrances, ships and zeppelins in WoW Forever.
 - **Quest enemies:** a sword to kill, a bag to loot, an exclamation mark for anything else, on nameplates and in the tooltip, which also says how many you have.
 - **Your DoTs:** what they still take from an enemy is dark on its health bar, with a skull once that kills it. Only against creatures unless you want it in PvP, and only with English spell texts.
@@ -81,7 +81,7 @@ WoW Forever is an alpha: it has hardly been played there yet. Retail is a beta, 
 
 In the same window you can keep addons, except those that do the same as Slide UI. `/slide setup` asks again. If nothing happens, tick Slide UI in the addon list of the character screen.
 
-**Just trying it out?** Your other addons are only switched off, their settings stay as they are. **Turn off Slide UI** in the settings under Profiles brings them back, with the layout, the action bars and the game settings you had. Press it before you delete Slide UI.
+**Just trying it out?** Your other addons are only switched off, their settings stay as they are. **Turn off Slide UI** in the settings brings them back, with the layout, the action bars and the game settings you had. Press it before you delete Slide UI.
 
 <br clear="right">
 

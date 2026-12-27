@@ -574,8 +574,6 @@ local function buildStage()
             end)
             tile.label:ClearAllPoints()
             tile.label:SetPoint("BOTTOM", 0, 8)
-            tile.tick = ns.sign(tile, "check", 16, "lightblue")
-            tile.tick:SetPoint("RIGHT", tile.label, "LEFT", -4, 0)
             tile.place = CreateFrame("Frame", nil, tile)
             tile.place:SetSize(SCENE_WIDE, SCENE_HIGH)
             tile.place:SetPoint("TOP", 0, -8)
@@ -611,9 +609,8 @@ local function buildStage()
                     tile:SetPoint("TOPLEFT", (place - 1) * wide, -28)
                     tile.label:SetText(one[1])
                     tile.label:SetTextColor(unpack(ns.COLORS[on and "text" or "soft"]))
-                    tile.tick:SetShown(on)
                     tile.place:SetAlpha(on and 1 or 0.6)
-                    ns.tint(tile.edge, ns.COLORS[on and "blue" or "edge"])
+                    ns.chosen(tile, on)
                 end
             end
             row.say()
@@ -1327,7 +1324,7 @@ local function choices()
 end
 
 local EVERYWHERE = "For all my characters"
-local BACK = "Not for you? One click under Profiles in the settings brings everything back."
+local BACK = "Can be reset at any time in the settings under About."
 -- The setup needs a free place in edit mode for its layout. Without one it says that first, and comes back by itself once
 -- edit mode is closed and there is one.
 local waiting

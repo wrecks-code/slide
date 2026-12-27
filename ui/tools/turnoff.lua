@@ -149,7 +149,7 @@ end
 if STEP == 1 then
     login()
     is("asked", finds("Pick the parts myself") ~= nil, true)
-    is("the way back is told", text("brings everything back"), true)
+    is("the way back is told", text("Can be reset at any time"), true)
     click("Set up and play")
     is("reload", reloads, 1)
     is("Slide UI's layout", activeName(), "Slide UI")
@@ -174,7 +174,7 @@ elseif STEP == 6 then
     is("and its own", #differs(world.own[A], world.before.own[A], "") > 1, true)
     place("arena") place(nil)
     SlideUI_Open()
-    ns.openPage("profiles")
+    ns.openPage("about")
     W.combat = true click("Turn off") is("not in a fight", SlideUIStage and SlideUIStage.shown or false, false)
     W.combat = false click("Turn off")
     is("asked first", finds("Turn off Slide UI?") ~= nil and SlideUIProfiles.leaving == nil, true)

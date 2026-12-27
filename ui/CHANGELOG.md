@@ -2,6 +2,9 @@
 
 ## Next version
 
+- **The macro generator** is a kit of pictures: you choose who a spell is for on small frames as in an arena, your team on the left and enemies on the right. What the spell can't reach is faint. Extras are small pictures too, and the macro language is gone from the page. If you want the text of the macro, there is a button to copy it.
+- **What is chosen** stands out more, in the first window and in the settings: a thick blue line, a tick on its corner. Before, the line went away once the mouse had been there.
+- **Turn off Slide UI** and **Run the setup again** are on the page About now, no longer under Profiles.
 - **Your interrupt shows beside an enemy's cast bar** when you can use it right now: it is ready, the enemy is in range and the cast can be interrupted. On nameplates and on the frames of enemies, your target and your focus.
 - **The broken heart** on enemies who are almost dead is gone. Their health bar and its number say it already.
 - **Enemies nobody can attack**, such as a burrowed shaman, get a struck out shield on their icon for as long as it lasts, on nameplates and frames. A nameplate that comes up in that time no longer looks like one of your team.

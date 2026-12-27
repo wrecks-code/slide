@@ -52,7 +52,7 @@ It sells your grey items, repairs your gear and shows how long your queues take,
 
 ### Your old setup is safe
 
-Your other addons are only switched off, with all their settings. If Slide UI isn't for you, press **Turn off Slide UI** in the settings under Profiles, and your addons, your layout and your action bars come back. Do that before you delete it.
+Your other addons are only switched off, with all their settings. If Slide UI isn't for you, press **Turn off Slide UI** in the settings, and your addons, your layout and your action bars come back. Do that before you delete it.
 
 ### Good to know
 

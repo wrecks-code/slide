@@ -442,12 +442,8 @@ local function pictures(on, key, name, hint, options, small, picked)
                 end
             end)
         end
-        local tick = ns.sign(tile, "check", 16, "lightblue")
-        tick:SetPoint("TOPRIGHT", -4, -4)
         controls[#controls + 1] = function()
-            local lit = ns.saved[key] == option[1]
-            tick:SetShown(lit)
-            ns.tint(tile.edge, ns.COLORS[lit and "blue" or "edge"])
+            ns.chosen(tile, ns.saved[key] == option[1])
             if again then
                 again()
             end
@@ -990,6 +986,22 @@ end
 local function buildAbout(on)
     local version = C_AddOns.GetAddOnMetadata("SlideUI", "Version")
     button(row(on, "Slide UI " .. version, "Made by wrecks-code."), "GitHub", 68, 26, function() ns.copyText("https://github.com/wrecks-code", 80) end):SetPoint("RIGHT")
+    button(row(on, "Run the setup again", "The questions from your first login. Nothing changes until you agree."), "Start", 68, 26, function()
+        if IsInInstance() or InCombatLockdown() then
+            ns.tell("The setup can't start now", "Not in combat, arenas, battlegrounds or dungeons.")
+            return
+        end
+        window:Hide()
+        ns.setUp(true)
+    end):SetPoint("RIGHT", 0, 0)
+    button(row(on, "Turn off Slide UI", "Brings back everything as it was before. Do this before you delete the addon.", 100), "Turn off", 78, 26, function()
+        if IsInInstance() or InCombatLockdown() then
+            ns.tell("Not possible right now", "Not in combat, arenas, battlegrounds or dungeons.")
+            return
+        end
+        window:Hide()
+        ns.askTurnOff()
+    end):SetPoint("RIGHT", 0, 0)
 end
 
 local function buildProfiles(on)
@@ -1009,22 +1021,6 @@ local function buildProfiles(on)
     if not ns.forever then
         switch(row(on, "One per specialization", "Remembers a profile for each specialization and switches with you."), ns.perSpec, ns.setPerSpec)
     end
-    button(row(on, "Run the setup again", "The questions from your first login. Nothing changes until you agree."), "Start", 68, 26, function()
-        if IsInInstance() or InCombatLockdown() then
-            ns.tell("The setup can't start now", "Not in combat, arenas, battlegrounds or dungeons.")
-            return
-        end
-        window:Hide()
-        ns.setUp(true)
-    end):SetPoint("RIGHT", 0, 0)
-    button(row(on, "Turn off Slide UI", "Brings back everything as it was before. Do this before you delete the addon.", 100), "Turn off", 78, 26, function()
-        if IsInInstance() or InCombatLockdown() then
-            ns.tell("Not possible right now", "Not in combat, arenas, battlegrounds or dungeons.")
-            return
-        end
-        window:Hide()
-        ns.askTurnOff()
-    end):SetPoint("RIGHT", 0, 0)
     local rows, START, LINE, sure = {}, on.y + 10, 40, nil
     controls[#controls + 1] = function()
         local names = ns.profileNames()
@@ -1712,12 +1708,12 @@ ns.module({key = "procs", name = "Procs", text = "Shows an icon when a spell of 
 ns.module({key = "arena", name = "Clean arenas", text = "Takes away what distracts you while you are in an arena.", page = buildArena,
     switches = {"hideMap", "hideChat", "hideMeter", "quietTooltip", "petNames", "muteDialog", "hideBuffs", "hideOwnFrame", "hideTargetAuras"}})
 -- For the pages of modules that live in files of their own.
-ns.kit = {pictures = pictures, order = order, changed = changed, refresh = refresh, tell = tell, tiles = tiles, inArenas = inArenas, control = function(control) controls[#controls + 1] = control end, spells = spells, owns = owns, switch = switch, heading = heading, row = row, button = button, toggle = toggle, dial = dial, slider = slider, choice = choice, percent = percent, pixels = kitPixels, sounds = SOUNDS}
+ns.kit = {pictures = pictures, order = order, changed = changed, refresh = refresh, tell = tell, tiles = tiles, inArenas = inArenas, control = function(control) controls[#controls + 1] = control end, spells = spells, owns = owns, switch = switch, heading = heading, row = row, button = button, iconed = iconed, toggle = toggle, dial = dial, slider = slider, choice = choice, percent = percent, pixels = kitPixels, sounds = SOUNDS}
 
 local CARDS = {
     look = {name = "Look", text = "Font, bar style, colours and how see-through the panels are.", page = buildLook},
     calm = {name = "Fading", text = "Makes the interface fainter while nothing happens.", page = buildCalm},
-    about = {name = "About", text = "The version, and what went wrong.", page = buildAbout},
+    about = {name = "About", text = "The version, the way in and out, and what went wrong.", page = buildAbout},
     profiles = {name = "Profiles", text = "Save, switch, share and import versions of your settings.", page = buildProfiles},
     app = {name = "Slide Replay app", sign = "replay", text = "What the addon does for the app Slide Replay on your PC."},
     share = {name = "Export and import", text = "Copy your settings as text to share them, or paste someone else's.", page = buildShare},
@@ -1800,7 +1796,7 @@ function ns.fillPage(key)
 end
 
 -- What pages were called before, or what else people look for, so the search still finds them.
-local ONCE = {cursor = "mouse pointer find lost circle", profiles = "restart setup welcome first login reset uninstall remove disable turn off", calls = "calls weakauras hints notifications rotation press fewer more", blocks = "blocks", control = "cc and cooldowns middle of the screen stunned crowd control on me healer", guard = "middle of the screen", running = "cc and cooldowns middle of the screen your cooldowns", match = "match info middle of the screen", score = "battleground predict", foes = "battleground enemy list", enemies = "enemy frames", party = "player vs. player", raid = "battleground team", errors = "bugs lua", macros = "fading and macros", owned = "who has it alts", calm = "dimming resting city fade out of combat", bars = "fade fading bars", denied = "not ready yet cooldown", everyday = "buffs and loot auto accept",
+local ONCE = {cursor = "mouse pointer find lost circle", about = "restart setup welcome first login reset uninstall remove disable turn off", calls = "calls weakauras hints notifications rotation press fewer more", blocks = "blocks", control = "cc and cooldowns middle of the screen stunned crowd control on me healer", guard = "middle of the screen", running = "cc and cooldowns middle of the screen your cooldowns", match = "match info middle of the screen", score = "battleground predict", foes = "battleground enemy list", enemies = "enemy frames", party = "player vs. player", raid = "battleground team", errors = "bugs lua", macros = "fading and macros", owned = "who has it alts", calm = "dimming resting city fade out of combat", bars = "fade fading bars", denied = "not ready yet cooldown", everyday = "buffs and loot auto accept",
     sorting = "frame order tab framesort healer tank first middle last", arena = "arena hide", queue = "queue", fps = "time clock ping queue", gear = "gear check", others = ns.forever and "zygor bigwigs guide arrow boss timers" or "zygor guide arrow", windows = "move scale resize game windows drag", look = "colour color blind colorblind deuteranopia protanopia tritanopia", app = "recording phone"}
 
 local before -- what the last reset of a page took away

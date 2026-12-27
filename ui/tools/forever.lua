@@ -1093,7 +1093,7 @@ do
         ns.refreshSettings()
         local list = {}
         for _, o in ipairs(allobjs) do
-            if visible(o) and o.label and o.tick then list[#list + 1] = o.label.text end
+            if visible(o) and o.tick and (o.who or o.label) and (o.alpha or 1) == 1 then list[#list + 1] = o.who and o.who.name or o.label.text end
         end
         return table.concat(list, ", ")
     end

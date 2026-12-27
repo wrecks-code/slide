@@ -401,18 +401,19 @@ local function targetPlayers()
 end
 
 -- The macro generator: a spell, whom it is for, extras, and the finished macro to pull out. Sign and number are those the macro
--- has on the bar later. {name, unit, sign, how the sentence below names it, code: how a macro says it}.
+-- has on the bar later. {name, unit, sign, how the sentence below names it, place: column and line on the page}.
 local WHO = {
-    {name = "Target", mark = "enemies", said = "your target", code = "/cast"},
-    {name = "Mouseover", unit = "mouseover", code = "@mouseover", sign = "mouseover", said = "who is under your mouse"},
-    {name = "Focus", unit = "focus", code = "@focus", sign = "focus", said = "your focus"},
-    {name = "Cursor", unit = "cursor", code = "@cursor", sign = "cursor", bare = true, said = "the ground at your mouse"},
-    {name = "You", unit = "player", code = "@player", sign = "player", bare = true, said = "yourself"},
+    {name = "Target", mark = "enemies", said = "your target", place = {2, 1}},
+    {name = "Mouseover", unit = "mouseover", sign = "mouseover", said = "who is under your mouse", place = {2, 2}},
+    {name = "Focus", unit = "focus", sign = "focus", said = "your focus", place = {2, 3}},
+    {name = "Cursor", unit = "cursor", sign = "cursor", bare = true, said = "the ground at your mouse", place = {2, 2}},
+    {name = "You", unit = "player", sign = "player", bare = true, said = "yourself", place = {1, 1}},
 }
 if not ns.forever then -- the numbers follow your healer in arenas
     for _, one in ipairs({{"E", "Enemy", "enemy "}, {"T", "Team", "team mate "}}) do
         for i = 1, 3 do
-            WHO[#WHO + 1] = {name = one[2] .. " " .. i, unit = "none", sign = one[1] == "T" and "team" or nil, side = one[1], number = i, said = one[3] .. i, code = "#Slide " .. one[1] .. i}
+            WHO[#WHO + 1] = {name = one[2] .. " " .. i, unit = "none", sign = one[1] == "T" and "team" or nil, side = one[1], number = i, said = one[3] .. i,
+                place = {one[1] == "T" and 1 or 3, i}}
         end
     end
 end
@@ -446,13 +447,13 @@ local function fits(who, spell)
     return (" " .. FITS[aimOf(spell)] .. " "):find(" " .. (who.side or who.name) .. " ", 1, true) ~= nil
 end
 
--- Your trinket with a use, but never the one that frees you.
+-- Your trinket with a use, but never the one that frees you. Its name and its slot.
 local function trinket()
     for slot = INVSLOT_TRINKET1, ns.forever and 0 or INVSLOT_TRINKET2 do
         local item = GetInventoryItemID("player", slot)
         local use = item and select(2, C_Item.GetItemSpell(item))
         if use and use ~= 336126 then
-            return (C_Item.GetItemInfo(item))
+            return (C_Item.GetItemInfo(item)), slot
         end
     end
 end
@@ -469,18 +470,17 @@ local function shifted(who, spell)
     return who.name ~= "You" and (" " .. FITS[aim] .. " "):find(" You ", 1, true) and "player"
 end
 
--- {key, name, what it does, for which macros, how a macro says it}
+-- {key, name, what it does, for which macros, how it is drawn: what comes first, a sign, what follows}
 local EXTRAS = {
-    {"target", "Fall back to target", "If nobody is there, the spell goes to your target.", function(who) return who.unit and not who.bare end, "[]"},
+    {"target", "Fall back to target", "If nobody is there, the spell goes to your target.", function(who) return who.unit and not who.bare end, {"who", "play", "enemies"}},
     {"stop", "Stop casting first", "Breaks off what you are casting, so the spell comes at once.",
-        function(_, spell) return C_Spell.GetSpellInfo(spell).castTime == 0 end, "/stopcasting"}, -- one with a cast time would only stop itself
+        function(_, spell) return C_Spell.GetSpellInfo(spell).castTime == 0 end, {"cast", "play", "spell"}}, -- one with a cast time would only stop itself
     {"shift", function(who, spell) return shifted(who, spell) == "focus" and "Shift: your focus" or "Shift: yourself" end,
-        "A second one on the same button, for while you hold Shift.", shifted,
-        function(who, spell) return "mod:shift,@" .. shifted(who, spell) end},
+        "A second one on the same button, for while you hold Shift.", shifted, {"key", "play", "shifted"}},
     {"off", "Press again to end it", "A second press takes the effect off you, so you can act again.",
-        function(who, spell) return (aimOf(spell) == "none" or who.name == "You") and (" " .. ns.ENDS .. " "):find(" " .. spell .. " ", 1, true) end, "/cancelaura"},
+        function(who, spell) return (aimOf(spell) == "none" or who.name == "You") and (" " .. ns.ENDS .. " "):find(" " .. spell .. " ", 1, true) end, {"spell", "play", "ended"}},
     {"trinket", "Use your trinket too", "The trinket goes off with the spell. Never the one that frees you.",
-        function(_, spell) return isBurst(spell) and trinket() end, function() return "/use " .. trinket() end},
+        function(_, spell) return isBurst(spell) and trinket() end, {"spell", "add", "trinket"}},
 }
 -- picks: spell, wish: the one of WHO that was clicked, who: the one it is, picks[key of an extra] = true.
 local function has(picks, key)
@@ -634,17 +634,133 @@ local function newMark(icon)
     end
 end
 
-local ICONS, WHO_HIGH, HEALER_HIGH, EXTRA_HIGH, DONE_HIGH, CODE = 16, 40, 54, 40, 88, 15 -- spells in a row, heights
+local ICONS, FRAME, BETWEEN, EXTRA_HIGH, DONE_HIGH = 16, 32, 7, 76, 88 -- spells in a row, then heights
+-- Made-up players for the small frames: a healer and two who aren't.
+local PLAYERS = {E = {{"PRIEST", 257}, {"PALADIN", 70}, {"DRUID", 102}}, T = {{"SHAMAN", 264}, {"DEATHKNIGHT", 251}, {"MAGE", 64}}}
+
+-- One to click for each of WHO, drawn like the frames in an arena: the team with its icons towards the middle, enemies mirrored.
+local function newWho(content, who, wide, click)
+    local tile = CreateFrame("Button", nil, content)
+    tile:SetSize(wide, FRAME)
+    tile:SetScript("OnClick", click)
+    tile.who = who
+    local own = who.place[1] == 1 and not ns.forever
+    local icon, bar = ns.flatIcon(tile, FRAME), ns.bar(tile, wide - FRAME - 4, FRAME, own and "party" or "enemies")
+    icon:SetPoint(own and "RIGHT" or "LEFT")
+    icon:EnableMouse(false)
+    icon.cooldown:Hide()
+    bar:SetPoint(own and "LEFT" or "RIGHT")
+    bar.fill:SetValue(1)
+    ns.hover(tile, bar)
+    ns.hover(tile, icon)
+    local over = CreateFrame("Frame", nil, bar)
+    over:SetAllPoints()
+    over:SetFrameLevel(bar.fill:GetFrameLevel() + 2)
+    local healer, label = ns.healerSign(over, 20), ns.text(over, 14, "text", "OUTLINE")
+    healer:SetPoint("LEFT", 8, 0)
+    local number = ns.text(over, 18, "text", "OUTLINE")
+    number:SetText(who.number or "")
+    -- What can change with the settings: who heals, and which spec you are.
+    function tile.draw(lit)
+        ns.chosen(tile, lit)
+        number:SetPoint("RIGHT", lit and not own and -28 or -9, 0) -- beside the tick
+        local heals = who.side == "E" and who.number == ns.saved.enemyHealer or who.side == "T" and ns.teamWords()[who.number] == "Your healer"
+        healer:SetShown(heals)
+        label:SetPoint("LEFT", heals and 33 or 10, 0)
+        label:SetText(heals and "Healer" or who.side == "E" and "Enemy" or who.side == "T" and "Mate" or who.name)
+        if who.side then
+            local place = heals and 1 or 2
+            for i = 1, heals and 0 or who.number - 1 do -- the second of those who don't heal
+                local other = who.side == "E" and i == ns.saved.enemyHealer or who.side == "T" and ns.teamWords()[i] ~= ""
+                place = place + (other and 0 or 1)
+            end
+            local player = PLAYERS[who.side][math.min(place, 3)]
+            ns.sampleIcon(icon.art, unpack(player))
+            bar.fill:SetStatusBarColor(ns.classShade(player[1]))
+        elseif who.name == "You" then
+            ns.specIcon(icon, "player")
+            bar.fill:SetStatusBarColor(ns.classShade(ns.class))
+        else
+            bar.fill:SetStatusBarColor(0.27, 0.29, 0.34)
+        end
+    end
+    if who.place[1] == 2 then
+        icon.art:SetColorTexture(unpack(ns.COLORS.track))
+        ns.whoSign(over, who, 22):SetPoint("CENTER", icon)
+    end
+    return tile
+end
+
+-- The sign the macro has on the bar later. The target has none there, so it is a target here.
+function ns.whoSign(parent, who, size)
+    if not who.sign then
+        return ns.sign(parent, who.mark, size)
+    end
+    local sign = parent:CreateTexture(nil, "ARTWORK")
+    sign:SetTexture("Interface\\AddOns\\SlideUI\\sign_" .. who.sign)
+    sign:SetSize(size, size)
+    return sign
+end
+
+-- One end of the small picture on an extra. draw(picks) sets what depends on the spell and on whom it is for.
+local PART = 30
+local function newPart(scene, kind)
+    local part = ns.flatIcon(scene, PART)
+    part:EnableMouse(false)
+    part.cooldown:Hide()
+    part.art:SetColorTexture(unpack(ns.COLORS.track))
+    if kind == "enemies" then
+        ns.sign(part, "enemies", 20):SetPoint("CENTER")
+    elseif kind == "key" then
+        part:SetWidth(46)
+        local word = ns.text(part, 13)
+        word:SetPoint("CENTER")
+        word:SetText("Shift")
+    elseif kind == "cast" then -- a cast that is broken off half way
+        part:SetWidth(64)
+        local cast = ns.block(part, "gold", "OVERLAY")
+        cast:SetPoint("TOPLEFT", 2, -2)
+        cast:SetPoint("BOTTOMRIGHT", part, "BOTTOMLEFT", 32, 2)
+        ns.sign(part, "close", 22):SetPoint("CENTER", part, "LEFT", 48, 0)
+    end
+    local signs, number, cross = {}, ns.text(part, 18), kind == "ended" and ns.sign(part, "close", 24)
+    number:SetPoint("CENTER")
+    if cross then
+        cross:SetPoint("CENTER")
+    end
+    function part.draw(picks)
+        if kind == "spell" or kind == "ended" then
+            part.art:SetTexture(C_Spell.GetSpellTexture(picks.spell))
+            part.art:SetAlpha(cross and 0.35 or 1)
+        elseif kind == "trinket" then
+            part.art:SetTexture(GetInventoryItemTexture("player", select(2, trinket()) or INVSLOT_TRINKET1))
+        elseif kind == "who" or kind == "shifted" then
+            local who = picks.who
+            if kind == "shifted" then
+                who = WHO[shifted(who, picks.spell) == "focus" and 3 or 5]
+            end
+            for _, sign in pairs(signs) do
+                sign:Hide()
+            end
+            number:SetText(who.number or "")
+            if not who.number then
+                signs[who] = signs[who] or ns.whoSign(part, who, 20)
+                signs[who]:SetPoint("CENTER")
+                signs[who]:Show()
+            end
+        end
+    end
+    return part
+end
+
 function ns.macroPage(on)
     local kit, content = ns.kit, on.content
     local whole = content:GetWidth()
     local picks, spells, people, extras = {target = true}, {}, {}, {}
-    local help = kit.button(content, "Syntax", 72, 28, function() ns.openPage("macrohelp") end)
-    help:SetPoint("TOPRIGHT", 0, -on.y - 13)
     kit.heading(on, "1. Pick a spell")
     local top, step = on.y + 4, whole / ICONS
-    local rows = math.max(3, math.ceil(#castable() / ICONS))
-    for i = 1, rows * ICONS do
+    local rows = math.max(2, math.ceil(#castable() / ICONS))
+    for i = 1, (rows + 1) * ICONS do -- one more, another specialization may have more of them
         local spell = CreateFrame("Button", nil, content)
         spell:SetSize(step - 6, step - 6)
         spell:SetPoint("TOPLEFT", 3 + (i - 1) % ICONS * step, -top - math.floor((i - 1) / ICONS) * step)
@@ -670,49 +786,46 @@ function ns.macroPage(on)
     local first, second = ns.text(content, 19, "text"), ns.text(content, 19, "text")
     first:SetText("2. Who is it for?")
 
+    -- A small screen as in an arena: your team left, enemies right. Whom the spell can't reach is faint, as in a fight.
+    local screen, lines = ns.box(CreateFrame("Frame", nil, content), "panel"), ns.forever and 2 or 3
+    local columns, inside = ns.forever and 2 or 3, whole - 2 * 14 + 16
+    screen:SetSize(whole, 2 * 12 + lines * (FRAME + BETWEEN) - BETWEEN)
     for i, who in ipairs(WHO) do
-        local tile = kit.button(content, who.name, 100, WHO_HIGH, function()
+        local tile = newWho(screen, who, inside / columns - 16, function()
             picks.wish = who
             kit.refresh()
         end)
-        tile.label:ClearAllPoints()
-        tile.more, tile.code = ns.text(tile, 11, "text"), ns.text(tile, 11, "soft")
-        tile.more:SetPoint("TOPLEFT", 32, -22)
-        tile.code:SetPoint("BOTTOMLEFT", 32, 7)
-        tile.code:SetText(who.code)
-        if who.number then
-            local number = ns.text(tile, 19, "text")
-            number:SetPoint("CENTER", tile, "LEFT", 17, 0)
-            number:SetText(who.number)
-        elseif who.sign then
-            local sign = tile:CreateTexture(nil, "ARTWORK")
-            sign:SetTexture("Interface\\AddOns\\SlideUI\\sign_" .. who.sign)
-            sign:SetSize(20, 20)
-            sign:SetPoint("CENTER", tile, "LEFT", 17, 0)
-        else
-            ns.sign(tile, who.mark, 18):SetPoint("CENTER", tile, "LEFT", 17, 0)
+        local column, line = unpack(who.place)
+        if ns.forever then -- no numbers there, so four in two lines: target, mouse, focus, you
+            column, line = (column == 1 or line == 2) and 2 or 1, (column == 1 or line == 3) and 2 or 1
         end
-        tile.tick = ns.sign(tile, "check", 14, "lightblue")
-        tile.tick:SetPoint("TOPRIGHT", -3, -3)
+        tile:SetPoint("TOPLEFT", 14 + (column - 1) * inside / columns, -12 - (line - 1) * (FRAME + BETWEEN))
         people[i] = tile
     end
-    local third = (whole + 8) / 3
     for i, extra in ipairs(EXTRAS) do
-        local tile = kit.button(content, "", third - 8, EXTRA_HIGH, function()
+        local tile = kit.button(content, "", 100, EXTRA_HIGH, function()
             picks[extra[1]] = not picks[extra[1]] or nil
             kit.refresh()
         end)
         tile.label:ClearAllPoints()
-        tile.label:SetPoint("TOPLEFT", 34, -6)
-        tile.code = ns.text(tile, 11, "soft")
-        tile.code:SetPoint("BOTTOMLEFT", 34, 7)
-        tile.code:SetWidth(third - 8 - 40)
-        tile.code:SetJustifyH("LEFT")
-        local box = ns.box(CreateFrame("Frame", nil, tile), "track")
-        box:SetSize(16, 16)
-        box:SetPoint("LEFT", 10, 0)
-        tile.tick = ns.sign(box, "check", 16, "lightblue")
-        tile.tick:SetPoint("CENTER")
+        tile.label:SetPoint("BOTTOM", 0, 9)
+        local scene, parts = CreateFrame("Frame", nil, tile), {}
+        parts[1], parts[2] = newPart(scene, extra[5][1]), newPart(scene, extra[5][3])
+        local sign = ns.sign(scene, extra[5][2], 16, "soft")
+        scene:SetSize(parts[1]:GetWidth() + 28 + parts[2]:GetWidth(), PART)
+        scene:SetPoint("TOP", 0, -10)
+        parts[1]:SetPoint("LEFT")
+        parts[2]:SetPoint("RIGHT")
+        sign:SetPoint("CENTER", parts[1], "RIGHT", 14, 0)
+        function tile.draw()
+            local lit = picks[extra[1]] == true
+            tile.label:SetText(type(extra[2]) == "string" and extra[2] or extra[2](picks.who, picks.spell))
+            tile.label:SetTextColor(unpack(ns.COLORS[lit and "text" or "soft"]))
+            scene:SetAlpha(lit and 1 or 0.6)
+            parts[1].draw(picks)
+            parts[2].draw(picks)
+            ns.chosen(tile, lit)
+        end
         tile:HookScript("OnEnter", function()
             GameTooltip:SetOwner(tile, "ANCHOR_TOP")
             GameTooltip:SetText(extra[3], 1, 1, 1, 1, true)
@@ -730,7 +843,7 @@ function ns.macroPage(on)
     done:EnableMouse(true)
     local take = CreateFrame("Button", nil, done)
     ns.shine(take, 68, 68)
-    take:SetPoint("TOPLEFT", 20, -10)
+    take:SetPoint("LEFT", 20, 0)
     local icon = ns.flatIcon(take.front, 60)
     icon:SetPoint("CENTER")
     icon:EnableMouse(false)
@@ -740,42 +853,14 @@ function ns.macroPage(on)
     take:SetScript("OnDragStart", function() takeMacro(picks) end)
     take:SetScript("OnClick", function() takeMacro(picks) end)
     local title, words = ns.text(done, 17, "text"), ns.text(done, 13, "soft")
-    title:SetPoint("TOPLEFT", 106, -10)
-    words:SetPoint("TOPLEFT", 106, -32)
-    words:SetWidth(whole - 118)
+    words:SetWidth(whole - 106 - 84)
     words:SetJustifyH("LEFT")
     words:SetWordWrap(true)
-    -- The macro itself, word for word as it goes into the game.
-    local code = ns.box(CreateFrame("Frame", nil, done), "track")
-    code:SetPoint("TOPLEFT", words, "BOTTOMLEFT", 0, -7)
-    code.lines = {}
-    local copy = kit.button(done, "Copy", 58, 24, function() ns.copyText(bodyOf(picks), 120) end)
-    copy:SetPoint("TOPRIGHT", -12, -8)
-    local filled = ns.text(done, 11, "soft")
-    filled:SetPoint("TOPLEFT", code, "BOTTOMLEFT", 0, -5)
-    filled:SetText("Slide UI puts the right player in place of @none, anew in every arena.")
-    local function writeCode(body)
-        local high, count = 0, 0
-        for line in (body or ""):gmatch("[^\n]+") do
-            count = count + 1
-            local text = code.lines[count] or ns.text(code, 12)
-            code.lines[count] = text
-            text:SetWidth(whole - 118 - 20)
-            text:SetJustifyH("LEFT")
-            text:SetWordWrap(true)
-            text:SetText(line)
-            text:SetTextColor(unpack(ns.COLORS[line:find("^#Slide") and "lightblue" or "text"]))
-            text:SetPoint("TOPLEFT", 10, -6 - high)
-            high = high + math.max(CODE, text:GetStringHeight() + 3)
-        end
-        for i, text in ipairs(code.lines) do
-            text:SetShown(i <= count)
-        end
-        code:SetSize(whole - 118, high + 10)
-        code:SetShown(count > 0)
-        copy:SetShown(count > 0)
-        return count > 0 and high + 10 or 0
-    end
+    -- For those who write their own: the words of the macro, and what they mean. Out of the way of everybody else.
+    local help = kit.iconed(kit.button(done, "", 30, 26, function() ns.openPage("macrohelp") end), "about", "Write your own macros")
+    help:SetPoint("RIGHT", -14, 0)
+    local copy = kit.iconed(kit.button(done, "", 30, 26, function() ns.copyText(bodyOf(picks), 120) end), "lists", "Copy as text")
+    copy:SetPoint("RIGHT", help, "LEFT", -6, 0)
     local changes = CreateFrame("Frame", nil, done) -- a macro deleted in the game's window makes room
     changes:RegisterEvent("UPDATE_MACROS")
     changes:SetScript("OnEvent", function()
@@ -797,14 +882,12 @@ function ns.macroPage(on)
                 spell.icon.art:SetTexture(C_Spell.GetSpellTexture(list[i]))
             end
         end
-        for _, part in ipairs({done, first, second}) do
+        for _, part in ipairs({done, first, second, screen}) do
             part:SetShown(picks.spell ~= nil)
         end
         if not picks.spell then
-            for _, group in ipairs({people, extras}) do
-                for _, tile in ipairs(group) do
-                    tile:Hide()
-                end
+            for _, tile in ipairs(extras) do
+                tile:Hide()
             end
             return
         end
@@ -813,74 +896,65 @@ function ns.macroPage(on)
             picks.who = fits(who, picks.spell) and who or picks.who
         end
 
-        local y = top + math.max(3, math.ceil(#list / ICONS)) * step + 6
-        local mates, shown, place, side = ns.teamWords(), 0, 0, nil
-        for _, who in ipairs(WHO) do
-            shown = shown + (fits(who, picks.spell) and 1 or 0)
-        end
-        first:SetShown(shown > 0)
-        first:SetPoint("TOPLEFT", 0, -y - 12)
-        y = y + (shown > 0 and 42 or 0)
-        local function moreOf(who)
-            return who.side == "T" and mates[who.number] or who.side == "E" and who.number == ns.saved.enemyHealer and "Enemy healer" or ""
-        end
-        local high = WHO_HIGH
+        local y, any = top + math.max(2, math.ceil(#list / ICONS)) * step + 6, false
         for i, tile in ipairs(people) do
-            local who = WHO[i]
-            local lit = who == picks.who
-            tile:SetShown(fits(who, picks.spell))
-            if tile:IsShown() then
-                if who.side ~= side then -- enemies and mates in a line of their own each
-                    y, place, side, high = y + (place > 0 and high + 8 or 0), 0, who.side, WHO_HIGH
-                    for _, one in ipairs(WHO) do
-                        high = one.side == side and fits(one, picks.spell) and moreOf(one) ~= "" and HEALER_HIGH or high
+            local who, fit = WHO[i], fits(WHO[i], picks.spell)
+            any = any or fit
+            -- Two share a place: the ground instead of the mouse, you instead of your number.
+            local ground, you = fits(WHO[4], picks.spell), who.side == "T" and ns.teamWords()[who.number] == "You"
+            tile:SetShown(not (you or who == WHO[2] and ground or who == WHO[4] and not ground))
+            if who.name == "You" then
+                for number, word in ipairs(ns.forever and {} or ns.teamWords()) do
+                    if word == "You" then
+                        tile:SetPoint("TOPLEFT", 14, -12 - (number - 1) * (FRAME + BETWEEN))
                     end
                 end
-                local wide = (whole + 8) / 4
-                tile:SetSize(wide - 8, high)
-                tile:SetPoint("TOPLEFT", place * wide, -y)
-                place = place + 1
-                tile.more:SetText(moreOf(who))
-                tile.label:SetPoint("TOPLEFT", 32, -6)
-                tile.code:SetPoint("BOTTOMLEFT", 32, moreOf(who) == "" and high - 33 or 7)
-                tile.tick:SetShown(lit)
-                ns.tint(tile.edge, ns.COLORS[lit and "blue" or "edge"])
             end
+            tile:SetEnabled(fit)
+            tile:EnableMouse(fit)
+            tile:SetAlpha(fit and 1 or 0.25)
+            tile.draw(who == picks.who)
         end
-        y = y + (shown > 0 and high + 8 or 0)
+        first:SetShown(any)
+        first:SetPoint("TOPLEFT", 0, -y - 12)
+        screen:SetShown(any)
+        screen:SetPoint("TOPLEFT", 0, -y - 42)
+        y = y + (any and 42 + screen:GetHeight() + 8 or 0)
 
-        place = 0
+        local shown, place = {}, 0
         for i, tile in ipairs(extras) do
-            local extra = EXTRAS[i]
-            tile:SetShown(extra[4](picks.who, picks.spell) and true or false)
-            if tile:IsShown() then
-                tile.label:SetText(type(extra[2]) == "string" and extra[2] or extra[2](picks.who, picks.spell))
-                tile.label:SetTextColor(unpack(ns.COLORS[picks[extra[1]] and "text" or "soft"]))
-                tile.code:SetText(type(extra[5]) == "string" and extra[5] or extra[5](picks.who, picks.spell))
-                tile.tick:SetShown(picks[extra[1]] == true)
-                tile:SetPoint("TOPLEFT", place % 3 * third, -y - (shown > 0 and 38 or 42) - math.floor(place / 3) * (EXTRA_HIGH + 8))
-                place = place + 1
-            end
+            tile:SetShown(EXTRAS[i][4](picks.who, picks.spell) and true or false)
+            shown[#shown + 1] = tile:IsShown() and tile or nil
+        end
+        local inRow = #shown == 4 and 4 or 3
+        local wide = (whole + 8) / inRow
+        for _, tile in ipairs(shown) do
+            tile:SetWidth(wide - 8)
+            tile:SetPoint("TOPLEFT", place % inRow * wide, -y - 42 - math.floor(place / inRow) * (EXTRA_HIGH + 8))
+            tile.draw()
+            place = place + 1
         end
         second:SetShown(place > 0)
-        second:SetText(shown > 0 and "3. Extras" or "2. Extras")
-        second:SetPoint("TOPLEFT", 0, -y - (shown > 0 and 8 or 12))
-        y = y + (place > 0 and 38 + math.ceil(place / 3) * (EXTRA_HIGH + 8) or 0)
+        second:SetText(any and "3. Extras" or "2. Extras")
+        second:SetPoint("TOPLEFT", 0, -y - 12)
+        y = y + (place > 0 and 42 + math.ceil(place / inRow) * (EXTRA_HIGH + 8) or 0)
 
         icon.art:SetTexture(C_Spell.GetSpellTexture(picks.spell))
         mark(picks.who)
         local body = bodyOf(picks)
         local room = body and (findMacro(body) and "there" or roomFor() or "none")
-        title:SetText(room == "none" and "No room for another macro" or body and "Your macro: drag it onto a bar" or "Drag it onto a bar")
+        title:SetText(room == "none" and "No room for another macro" or "Drag it onto a bar")
         words:SetText(room == "none" and "You have all the macros the game allows. Type /macro, delete one you no longer use, and this one can be dragged out."
             or sentenceOf(picks) .. (room == "account" and " This character has no room left, so it goes to your general macros." or ""))
+        local high = 24 + words:GetStringHeight() -- both together in the middle
+        title:SetPoint("TOPLEFT", done, "LEFT", 106, high / 2)
+        words:SetPoint("TOPLEFT", done, "LEFT", 106, high / 2 - 24)
         take:SetAlpha(room == "none" and 0.35 or 1)
-        local bottom = 32 + words:GetStringHeight() + 7 + writeCode(body)
-        filled:SetShown(body ~= nil and picks.who.number ~= nil)
-        done:SetHeight(math.max(DONE_HIGH, bottom + (filled:IsShown() and 26 or 10)))
+        copy:SetShown(body ~= nil)
+        done:SetHeight(math.max(DONE_HIGH, high + 24))
         content:SetHeight(y + done:GetHeight() + 12)
     end)
-    on.y = top + rows * step + 6 + 42 + 2 * (WHO_HIGH + 8) + 38 + 2 * (EXTRA_HIGH + 8) + 2 * DONE_HIGH + 12
+    on.y = top + rows * step + 6 + 42 + screen:GetHeight() + 8 + 42 + EXTRA_HIGH + 8 + DONE_HIGH + 12
 end
 
 -- In the game's own macro window, where most look first: in the gap between its buttons at the bottom.
