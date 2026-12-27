@@ -10,6 +10,7 @@
 - **Diminishing returns:** the half that is left is lit up now, so half and immune can be told apart on dark icons too.
 - **Immune:** the shield is small and in the corner, so you can see which spell it was.
 - **Dampening and Shadow Sight** come up together at the start of a round. Before, the first one moved when the second came.
+- **Procs** no longer jump: when one comes or goes, the others glide to their new place, and the flash of a new one no longer hides which spell it is.
 - **Your buffs** no longer say 0 in their last second.
 - **Heals on your team:** Chi Cocoon and Lifebloom show again on the frames, and Tranquility counts as a big defensive. Spells the game no longer has are gone from the lists.
 - **WoW Forever:** more crowd control and slows are known, among them Frost Trap, Aftermath, Improved Kick, Improved Shield Bash and Earthbound.
