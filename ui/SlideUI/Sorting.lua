@@ -113,7 +113,7 @@ local function newWindow(changed)
     window:SetPoint("TOPLEFT")
     window:SetPoint("TOPRIGHT")
     ns.appear(window)
-    ns.healerPlace = anchor.body
+    ns.healerPlace, ns.healerWindow = anchor.body, window
     local title = ns.text(window, 20, "text", "OUTLINE")
     title:SetPoint("CENTER", window, "TOP", 13, -28)
     title:SetText("Who heals?")

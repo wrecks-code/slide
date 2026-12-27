@@ -31,9 +31,12 @@ end
 ns.topLine = topLine
 
 -- Until the gates open or a pull: the time over a line that runs out, then the last ten seconds in large numbers. In the waiting
--- room who is ready stands below it, in the same element. The game's own runs on unseen, for its sounds, and is there again
--- whenever it keeps the time to itself.
+-- room who is ready stands below it, in the same element. For the gates the number slides into the middle of the screen at the end:
+-- first what stands below it fades, then it moves. While "Who heals?" is open, which is in its way, it stays at the top. The game's
+-- own runs on unseen, for its sounds, and is there again whenever it keeps the time to itself.
 local LONG = 160
+local SLIDE, MOVE = 5, 0.45 -- seconds: when it slides, and how long that takes
+local MIDDLE, LARGE = 72, 1.6 -- above your character, and how much larger it is there
 local waiting -- the element, once it is there
 local function startCountdown()
     local anchor = newAnchor("countdown", "Countdown", 0, 339, 200, 92)
@@ -57,16 +60,51 @@ local function startCountdown()
     big:SetPoint("CENTER", bar, 0, 2)
     local number = ns.text(big, 40, "text", "OUTLINE") -- a third larger as it comes, still clear of what is above and below
     number:SetPoint("CENTER")
+    local kinds = Enum.StartTimerType
     local running = {} -- [type] = {ends, total}
     local driver = CreateFrame("Frame")
+    local way, before, since = 0, 0, nil -- from the top, 0, to the middle, 1; the frame before; when the way became free
+
+    local function place(now, left, gates)
+        local asked = ns.healerWindow and ns.healerWindow:IsShown()
+        local free = gates and left > 0 and left <= SLIDE + ns.FADE and not asked
+        since = free and (since or now) or nil
+        if free or left > SLIDE + ns.FADE then
+            for _, one in ipairs(anchor.below or {}) do
+                ns.glide(one, free and 0 or 1)
+            end
+        end
+        local step = math.min(now - before, 0.1) / MOVE
+        before = now
+        if left <= 0 or left > SLIDE + ns.FADE then
+            way = 0
+        elseif since and now - since >= ns.FADE then
+            way = math.min(way + step, 1)
+        elseif not free then
+            way = math.max(way - step, 0)
+        end
+        local eased = way * way * (3 - 2 * way)
+        big:SetScale((1 + (LARGE - 1) * eased) * (1 + 0.3 * math.max(0, 1 - (math.ceil(left) - left) / 0.15)))
+        big:ClearAllPoints()
+        if way == 0 then
+            big:SetPoint("CENTER", bar, 0, 2)
+        else
+            local scale = bar:GetEffectiveScale() / UIParent:GetEffectiveScale()
+            local x, y = bar:GetCenter()
+            local middle, height = UIParent:GetCenter()
+            x, y = (x * scale - middle) * (1 - eased), (y * scale - height) * (1 - eased) + MIDDLE * eased
+            scale = scale * big:GetScale()
+            big:SetPoint("CENTER", UIParent, "CENTER", x / scale, y / scale)
+        end
+    end
 
     local function update()
-        local now, ends, total = GetTime(), nil, nil
+        local now, ends, total, gates = GetTime(), nil, nil, false
         for kind, timer in pairs(running) do
             if timer.ends <= now then
                 running[kind] = nil
             elseif not ends or timer.ends < ends then
-                ends, total = timer.ends, timer.total
+                ends, total, gates = timer.ends, timer.total, kind == kinds.PvPBeginTimer
             end
         end
         driver:SetShown(ends ~= nil)
@@ -82,12 +120,11 @@ local function startCountdown()
             clock:SetFormattedText("%d:%02d", seconds / 60, seconds % 60)
         elseif left > 0 then
             number:SetText(seconds)
-            big:SetScale(1 + 0.3 * math.max(0, 1 - (seconds - left) / 0.15))
         end
+        place(now, left, gates)
     end
     driver:SetScript("OnUpdate", update)
 
-    local kinds = Enum.StartTimerType
     local function begin(kind, left, total)
         kind, left, total = readable(kind), readable(left), readable(total)
         local known = kind and left and total
@@ -496,6 +533,7 @@ local function startReady()
     end
     local lever = ns.text(waiting.body, 16, "gold", "OUTLINE")
     lever:SetPoint("BOTTOM")
+    waiting.below = {row, lever}
     local pulled, clicked, last = false, 0, nil
 
     local function update()
@@ -513,6 +551,10 @@ local function startReady()
                 pulled = count > last
             end
             last = count
+        end
+        if not count then -- the next time it is there from the start
+            ns.glide(row, 1)
+            ns.glide(lever, 1)
         end
         row:SetShown(count ~= nil)
         row:SetWidth(word:GetStringWidth() + 8 + (total or 0) * TICK)
