@@ -208,6 +208,15 @@ local TABLES = {
     end,
 }
 
+local function isAllowed(key, value)
+    for _, option in ipairs(ns.allowed[key]) do
+        if option[1] == value then
+            return true
+        end
+    end
+    return false
+end
+
 -- Text from somebody else: only settings we know, of the right kind and within what the sliders allow.
 function ns.readProfile(text)
     text = text:gsub("%s", "")
@@ -235,9 +244,11 @@ function ns.readProfile(text)
             out[key] = type(value) == "table" and TABLES[key](value) or nil
         elseif known ~= nil and type(value) == type(known) or known == nil and (key:find("^fade%u") and type(value) == "number"
                 or key:find("^game%u") and (type(value) == "number" or type(value) == "boolean")) then
-            local range = ns.ranges[key] or key:find("^fade%u") and {0, 1}
-            if range and type(value) == "number" then
-                value = value == value and math.min(math.max(value, range[1]), range[2]) or nil
+            local range = ns.ranges[key] or known == nil and key:find("^fade%u") and {0, 1}
+            if range then
+                value = type(value) == "number" and value == value and math.min(math.max(value, range[1]), range[2]) or nil
+            elseif known == nil and type(value) == "number" or ns.allowed[key] and not isAllowed(key, value) then
+                value = nil
             end
             out[key] = value
         end

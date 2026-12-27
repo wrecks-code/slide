@@ -17,6 +17,7 @@ check gpu-screen-recorder gpu-screen-recorder
 check ffmpeg ffmpeg
 check pgrep procps-ng
 check python3 python
+check systemctl systemd
 check deep-filter deepfilternet-cli "keyboard and noise stay in the sound of your microphone"
 check notify-send libnotify "no message when something goes wrong"
 check gio glib2 "videos can't be moved to the trash"
@@ -100,7 +101,7 @@ addons=${wow:-/nowhere}/Interface/AddOns
 moving=$former
 [ -L "$HOME/.local/bin/kill-window" ] || [ -d "$addons/KillWindowCompanion" ] && moving=1
 if [ "$moving" ]; then
-    if pgrep -f 'WoW\.exe' > /dev/null; then
+    if pgrep -f '[Ww]o[Ww]\.exe' > /dev/null; then
         echo "Close WoW first: Kill Window becomes Slide Replay, and WoW would write the old settings of the addon back. Nothing was changed."
         exit 1
     fi

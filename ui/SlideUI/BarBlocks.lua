@@ -273,6 +273,7 @@ local function oneBar(on)
     end
     for _, name in ipairs(NAMES) do
         kit.owns(on, "block" .. name)
+        ns.allowed["block" .. name] = {{0}, {1}, {2}, {3}, {4}}
     end
     kit.owns(on, "petBarFight")
     kit.owns(on, "petBarFade")

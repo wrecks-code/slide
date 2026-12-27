@@ -44,8 +44,8 @@ end
 local function levelOf(unit, guid)
     if readable(UnitIsUnit(unit, "player")) then
         local _, level = GetAverageItemLevel()
-        local _, name = C_SpecializationInfo.GetSpecializationInfo(C_SpecializationInfo.GetSpecialization())
-        return {level = level, spec = not ns.forever and name or nil}
+        local index = not ns.forever and C_SpecializationInfo.GetSpecialization()
+        return {level = level, spec = index and select(2, C_SpecializationInfo.GetSpecializationInfo(index)) or nil}
     end
     local info = known[guid]
     return info and GetTime() - info.at < KEEP and info or nil

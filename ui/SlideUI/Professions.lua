@@ -107,7 +107,7 @@ local function material()
                 if disenchant and (class == Enum.ItemClass.Weapon or class == Enum.ItemClass.Armor) and not WORN[place] and not (sets[bag] and sets[bag][slot])
                         and (item.quality == Enum.ItemQuality.Uncommon or item.quality == Enum.ItemQuality.Rare and ns.saved.apartRare) then
                     spell = disenchant
-                elseif pick and item.quality > Enum.ItemQuality.Poor and class ~= Enum.ItemClass.Weapon and class ~= Enum.ItemClass.Armor and isLocked(bag, slot) then
+                elseif pick and item.quality and item.quality > Enum.ItemQuality.Poor and class ~= Enum.ItemClass.Weapon and class ~= Enum.ItemClass.Armor and isLocked(bag, slot) then
                     spell = pick
                 end
                 if spell and not through[guid] then

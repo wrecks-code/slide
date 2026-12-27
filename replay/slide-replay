@@ -80,6 +80,9 @@ PREFIXES = ["~/.wine", "~/Games/*", "~/.local/share/Steam/steamapps/compatdata/*
             "~/.var/app/com.usebottles.bottles/data/bottles/bottles/*", "~/Games/Heroic/Prefixes/*", "~/Games/Heroic/Prefixes/default/*", "~/Faugus/*",
             "~/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/compatdata/*/pfx"]
 
+# The file is called Wow.exe, but Battle.net starts it as WoW.exe.
+PROGRAM = r"[Ww]o[Ww]\.exe"
+
 
 def find_wow():
     """The game's _retail_ folder: the one install.sh wrote down, or else the last used one in the usual places."""
@@ -93,7 +96,7 @@ def find_wow():
 
 def running_wow():
     """The folder of the retail game that runs right now, None if none does."""
-    found = subprocess.run(["pgrep", "-f", r"WoW\.exe"], capture_output=True, text=True).stdout.split()
+    found = subprocess.run(["pgrep", "-f", PROGRAM], capture_output=True, text=True).stdout.split()
     for process in found:
         with suppress(OSError):
             folder = Path(os.readlink(f"/proc/{process}/cwd"))
@@ -355,6 +358,9 @@ def last_match(path):
             begins = log.find(b"  ARENA_MATCH_START,", log.rfind(b"  ARENA_MATCH_END,", 0, over) + 1)
         # A battleground runs for as long as nobody went elsewhere. The same place comes again after /reload.
         zone, at = None, log.rfind(b"  ZONE_CHANGE,")
+        # The last line may be cut off, as WoW writes in blocks.
+        if at >= 0 and b"\n" not in log[at:at + 200]:
+            at = log.rfind(b"  ZONE_CHANGE,", 0, at)
         while at >= 0 and (here := int(log[at + 14:at + 24].partition(b",")[0])) in BATTLEGROUNDS and zone in (None, here):
             zone, begins, at = here, at, log.rfind(b"  ZONE_CHANGE,", 0, at)
         return size if begins < 0 else log.rfind(b"\n", 0, begins) + 1
@@ -372,6 +378,10 @@ def resume():
                    for file in sorted(missed, key=lambda file: file.stat().st_mtime)]
 
 
+# A raid evening is more than fits into memory at once.
+BLOCK = 1 << 24
+
+
 def follow(place):
     """Yields log lines as they are written, and None whenever there is nothing new. `place` always says how far it is."""
     path = LOGS / place["log"] if place else None
@@ -380,7 +390,7 @@ def follow(place):
         handle.seek(place["at"])
     pending = b""
     while True:
-        chunk = handle.read() if handle else b""
+        chunk = handle.read(BLOCK) if handle else b""
         if chunk:
             *lines, pending = (pending + chunk).split(b"\n")
             for line in lines:
@@ -395,14 +405,18 @@ def follow(place):
             path, handle, pending = latest, latest.open("rb"), b""
 
 
+# The second one is missing where IPv6 is switched off.
+CONNECTIONS = ["/proc/net/tcp", "/proc/net/tcp6"]
+
+
 def game_servers():
     """WoW's connections to game servers (port 3724), as the kernel lists them."""
-    rows = [line.split() for file in ("/proc/net/tcp", "/proc/net/tcp6") for line in Path(file).read_text().splitlines()[1:]]
+    rows = [line.split() for file in map(Path, CONNECTIONS) if file.exists() for line in file.read_text().splitlines()[1:]]
     return {(row[1], row[2]) for row in rows if row[2].endswith(":0E8C") and row[3] == "01"}
 
 
 def wow_running():
-    return subprocess.run(["pgrep", "-f", r"WoW\.exe"], stdout=subprocess.DEVNULL).returncode == 0
+    return subprocess.run(["pgrep", "-f", PROGRAM], stdout=subprocess.DEVNULL).returncode == 0
 
 
 def addon_ready():
@@ -805,8 +819,14 @@ def desktop_asks():
     return "WAYLAND_DISPLAY" in os.environ and not (helper and "security.capability" in os.listxattr(helper))
 
 
+def free_space():
+    """Free bytes where the videos go. Whoever deletes that folder gets a new one."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    return shutil.disk_usage(OUT).free
+
+
 def disk_full():
-    return shutil.disk_usage(OUT).free < 20e9
+    return free_space() < 20e9
 
 
 def no_picture():
@@ -923,7 +943,7 @@ class Recording:
             # Its end is only certain once you have left, long after it.
             seconds = min(seconds, match["start"] + match["duration"] + TAIL - self.start - cut)
         name = " ".join(filter(None, [
-            f"{datetime.fromtimestamp(match['start']):%Y-%m-%d_%H-%M}", match["kind"], match["map"], match["result"]]))
+            f"{datetime.fromtimestamp(match['start']):%Y-%m-%d_%H-%M}", match["kind"], match["map"].replace(":", ""), match["result"]]))  # no : on the disks of Windows
         with tempfile.TemporaryDirectory(dir=RECORDINGS) as folder:
             draft = Path(folder, "video.mp4")
             try:
@@ -1189,6 +1209,13 @@ def add_movement(record, zone, file=None, shift=0):
             if b and c and 8 <= math.dist(a, c) and math.dist(a, b) <= 42 and (math.dist(a, b) < 8 or not behind(walls, a, b)) and behind(walls, a, c):
                 players[i]["avoided"] = sorted([*players[i].get("avoided", []), [round(t + lasts, 1), spell, name, by, "pillar", spell, i]])
                 break
+    for e in record["events"] if walls else []:
+        # Who had a wall between them and the caster as long as a kick would have helped.
+        if e["type"] == "cc" and e.get("cast", 0) >= 0.5 and "by" in e:
+            times = [e["t"] - n / 4 for n in range(1, max(2, int((e["cast"] - 0.4) * 4) + 1))]
+            spots = [[(a, b) for t in times if (a := place(paths[i], t + shift)) and (b := place(paths[e["by"]], t + shift))] for i in range(len(players))]
+            if hidden := [i for i, both in enumerate(spots) if both and all(math.dist(a, b) >= 8 and behind(walls, a, b) for a, b in both)]:
+                e["hidden"] = hidden
     for window in record["windows"]:
         end = min([window["end"], *(e["t"] for e in record["events"] if e["type"] == "death" and e.get("on") == window["target"] and e["t"] >= window["t"])])
         by, times = {spell[0] for spell in window["spells"]}, [window["t"] + n / 2 for n in range(int((end - window["t"]) * 2))]
@@ -1755,7 +1782,7 @@ class Match:
                 held = covered([(max(start, e["t"]), min(stop, e["end"])) for e in self.events if e["type"] == "cc"
                                 and e.get("on") in healers and e["cat"] in HARD_CC and e["t"] < stop and e["end"] > start])
                 answers = [e for e in self.events if start <= e["t"] <= stop and e["type"] in ("def", "trinket")
-                           and (e.get("by") == target or e.get("on") == target)]
+                           and (e.get("by") == target or e.get("on") == target) and e.get("by") in defenders]
                 # Whoever they were on before and hardly touched once the burst was up. `add_movement` looks where that player was.
                 first = b["spells"][0][0]
                 was, then = [{i: sum(amount for at, by, _, amount, *_ in self.hits.get(guids[i], []) if a <= at <= z and by == guids[first]) for i in defenders}
@@ -2264,6 +2291,10 @@ class Recorder:
 
         if event in PLACED:
             unit, x, y, facing = (f[9], f[23], f[24], f[26]) if event == "SWING_DAMAGE" else (f[12], f[26], f[27], f[29])
+            # The first sign of whose pet this is may be a hit it takes.
+            if (master := f[10] if event == "SWING_DAMAGE" else f[13]) in match.players and unit not in match.players:
+                self.owners[unit] = master
+                source = source or self.player(f[1])
             if unit in match.players:
                 match.where[unit] = (t, float(x), float(y))
                 match.step(unit, t, float(x), float(y), float(facing))
@@ -2397,6 +2428,12 @@ class Recorder:
     def spell(self, when, event, f, source, across):
         match, spell, name = self.match, f[9], f[10].strip('"')
         by, target = self.owners.get(f[1], f[1]), f[5]
+        if event == "SPELL_AURA_APPLIED" and spell in CC and by not in match.players and target in match.players:
+            # A pet that did nothing before: the control is of whoever pressed it that moment.
+            t = when - match.gates
+            by = next((guid for guid, presses in match.presses.items() if any(pressed and name == own and 0 <= t - at < 0.5 for at, pressed, own, _ in presses[-3:])), by)
+            if by in match.players:
+                self.owners[f[1]] = by
         if event == "SPELL_INTERRUPT":
             if source and across:
                 source["kicks"] += 1
@@ -2460,8 +2497,18 @@ class Recorder:
         t = when - match.gates
         same = next((e for e in reversed(match.events[-30:]) if e.get("id") == spell and e.get("by") == match.order.index(by) and t - e["t"] < 2), None)
         if same:
+            if buff and "end" in same:
+                # Gone and back at once, as Obsidian Scales does: it goes on.
+                del same["end"]
+                match.open[key] = same
             if not buff:
                 same.pop("proc", None)
+            elif target == by:
+                # What someone pressed for themselves names whoever they had as a target.
+                same.pop("on", None)
+            elif name == "Blessing of Sacrifice" and target in match.players:
+                # This one leaves a mark on whoever cast it too, and that line comes first.
+                same["on"] = match.order.index(target)
             return
         match.close(key, when)
         entry = match.event(when, kind, name, by, target if target != by else None, id=spell)
@@ -2499,9 +2546,17 @@ def spell_ids():
     return ids - {None}
 
 
+def whole(answer):
+    """What a site sends. A connection that breaks in the middle is no OSError by itself."""
+    try:
+        return answer.read()
+    except HTTPException as error:
+        raise ConnectionError(f"the answer is not complete: {error!r}") from error
+
+
 def fetch(url):
     with urlopen(Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=20) as answer:
-        return answer.read()
+        return whole(answer)
 
 
 def refused(what):
@@ -2572,7 +2627,7 @@ def comp_facts():
     """Who dies when a comp loses, counted by wowarenalogs.com. One file for all, asked for once a week."""
     def make():
         with urlopen(Request("https://data.wowarenalogs.com/data/comp-stats.v3.json", headers={"User-Agent": "Mozilla/5.0"}), timeout=20) as answer:
-            counted, comps = answer.headers["Last-Modified"], json.loads(answer.read())
+            counted, comps = answer.headers["Last-Modified"], json.loads(whole(answer))
         fallen = {bracket: {comp: found["lose"]["killTargetSpec"] for comp, found in comps[bracket].items()
                             if sum((found.get("lose") or {}).get("killTargetSpec", {}).values()) >= 20} for bracket in ("2v2", "3v3")}
         return {"fallen": fallen, "counted": counted}
@@ -2788,7 +2843,7 @@ def insist(address, **request):
     for attempt in range(4):
         try:
             with urlopen(Request(address, **request), timeout=6) as answer:
-                return answer.read().decode()
+                return whole(answer).decode()
         except HTTPError:
             raise
         except OSError:
@@ -3541,16 +3596,24 @@ def icons_for(match_id):
 
 def import_log(path, at=0, end=float("inf"), close=False):
     """Stores the matches between two places of a log. With `close` also one that has no end there, because WoW was closed."""
-    recorder = Recorder()
+    recorder, fault = Recorder(), None
     with path.open("rb") as handle:
         handle.seek(at)
         for raw in handle:
             if at >= end:
                 break
             at += len(raw)
-            recorder.line(raw.decode("utf-8", "replace"))
+            try:
+                recorder.line(raw.decode("utf-8", "replace"))
+            except Exception as error:
+                # Where WoW crashed a line ends in the middle. The matches before and after it are fine.
+                if str(error) != fault:
+                    fault = str(error)
+                    print(f"{path.name}: {type(error).__name__}: {error}", file=sys.stderr, flush=True)
     if close and recorder.match:
         recorder.finish()
+    if recorder.broken:
+        raise ValueError(f"a match in {path.name} could not be read")
 
 
 def import_all():
@@ -3743,6 +3806,8 @@ class Browser(BaseHTTPRequestHandler):
             self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        # No other website may show the app inside its own page and catch clicks on it.
+        self.send_header("Content-Security-Policy", "frame-ancestors 'self'")
         self.end_headers()
         self.wfile.write(body)
 
@@ -3843,7 +3908,7 @@ class Browser(BaseHTTPRequestHandler):
             shelf = Path(chosen["shelves"][-1]) if chosen["shelves"] else None
             self.reply(200, json.dumps({
                 **chosen, "microphones": microphones(), "chats": voice_chats(), "areas": CHOICES["area"], "videos": len(videos), "bytes": sum(videos.values()),
-                "sizes": {**moved, **videos}, "free": shutil.disk_usage(OUT).free, "moved": list(moved),
+                "sizes": {**moved, **videos}, "free": free_space(), "moved": list(moved),
                 "shelf": str(shelf or ""), "shelfFree": shutil.disk_usage(shelf).free if shelf and shelf.is_dir() else None}).encode())
         elif path == "/api/phones":
             self.reply(200, json.dumps({"code": Pairing.now and Pairing.now.code, "phones": [{key: phone[key] for key in ("id", "name", "on")} for phone in phones()]}).encode())
@@ -3888,10 +3953,11 @@ class Browser(BaseHTTPRequestHandler):
                 left -= len(chunk)
 
     def do_POST(self):
+        if not self.local() or self.headers.get("X-Arena") != "1":
+            self.close_connection = True  # what it wanted to send isn't read
+            return self.reply(403)
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         action, _, match_id = self.path.removeprefix("/api/").partition("/")
-        if not self.local() or self.headers.get("X-Arena") != "1":
-            return self.reply(403)
         if action == "settings":
             write_json(SETTINGS, settings(json.loads(body)))
             TIDY.set()
@@ -3973,7 +4039,9 @@ def show(page=""):
     """Brings the app's window to the front, or opens one. With a page it is always a window of its own."""
     window = next((c for c in hypr("clients") if WEB_CLASS in c["class"]), None) if HYPRLAND and not page else None
     if window:
-        subprocess.run(["hyprctl", "dispatch", f'hl.dsp.focus({{ window = "address:{window["address"]}" }})'], stdout=subprocess.DEVNULL)
+        # The second one is for a Hyprland whose settings aren't written in Lua.
+        if printed("hyprctl", "dispatch", f'hl.dsp.focus({{ window = "address:{window["address"]}" }})').strip() != "ok":
+            printed("hyprctl", "dispatch", "focuswindow", f"address:{window['address']}")
     else:
         address, browser = f"http://127.0.0.1:{PORT}/slide-replay{page}", next(filter(None, map(shutil.which, BROWSERS)), None)
         # Started apart from this service, or restarting the service would close the window.
@@ -4090,7 +4158,7 @@ class Release:
     def look(cls):
         cls.mine = cls.own()
         with urlopen(Request("https://api.github.com/repos/wrecks-code/slide/releases/latest", headers={"User-Agent": "slide-replay"}), timeout=20) as answer:
-            cls.newest = json.load(answer)["tag_name"].removeprefix("v")
+            cls.newest = json.loads(whole(answer))["tag_name"].removeprefix("v")
 
     @classmethod
     def newer(cls):

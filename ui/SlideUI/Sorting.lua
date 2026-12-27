@@ -4,6 +4,7 @@
 local _, ns = ...
 local readable = ns.readable
 local ICON, QUESTION_MARK = 56, "INV_Misc_QuestionMark"
+local LONGEST = 255 -- letters of a macro: the game would cut off the rest for good
 local specs, asked = {}, nil -- [name of a mate] = spec
 
 local function matchState()
@@ -56,7 +57,7 @@ function ns.markedMacro(body)
     local mark = "#Slide " .. table.concat(words, " ") .. "\n"
     local first = body:match("^#showtooltip[^\n]*\n") or ""
     local new = first .. mark .. body:sub(#first + 1)
-    return #new <= 255 and new or nil
+    return #new <= LONGEST and new or nil
 end
 
 -- Without us nobody writes the names any more: numbers stand for whom the game calls that, and the mark of markedMacro goes.
@@ -97,7 +98,7 @@ function ns.plainMacros()
         local index = i <= account and i or Constants.MacroConsts.MAX_ACCOUNT_MACROS + i - account
         local _, _, body = GetMacroInfo(index)
         local new = body and ns.plainMacro(body)
-        if new and new ~= body then
+        if new and new ~= body and strlenutf8(new) <= LONGEST then
             EditMacro(index, nil, nil, new)
         end
     end
@@ -132,7 +133,7 @@ local function writeMacros()
         body = body and ns.markedMacro(body) or body
         -- Outside arenas numbers mean nobody, so a macro that knows another way, [], takes the target. Mates too.
         local new = body and ns.sortedMacro(body, enemies, not arena and body:find("[]", 1, true) and {} or team)
-        if new and new ~= body then
+        if new and new ~= body and strlenutf8(new) <= LONGEST then
             EditMacro(index, nil, nil, new)
         end
     end
@@ -568,6 +569,15 @@ local function roomFor()
     return character < Constants.MacroConsts.MAX_CHARACTER_MACROS and "character" or account < Constants.MacroConsts.MAX_ACCOUNT_MACROS and "account" or nil
 end
 
+-- A macro's name has room for 16 bytes, and none may end within a letter.
+local function shortName(name)
+    local last = 16
+    while #name > last and name:byte(last + 1) >= 128 and name:byte(last + 1) < 192 do
+        last = last - 1
+    end
+    return name:sub(1, last)
+end
+
 -- On the mouse, ready for a bar.
 local function takeMacro(picks)
     local body, number = bodyOf(picks), picks.who.number
@@ -584,7 +594,7 @@ local function takeMacro(picks)
             ns.tell("No room for another macro", "Type /macro and delete one you no longer use.")
             return
         end
-        CreateMacro(number and tostring(number) or C_Spell.GetSpellName(picks.spell):sub(1, 16), QUESTION_MARK, body, room == "character")
+        CreateMacro(number and tostring(number) or shortName(C_Spell.GetSpellName(picks.spell)), QUESTION_MARK, body, room == "character")
         if number and not ns.isOn("sorting") then
             ns.setOn("sorting", true)
             ns.tell("Targeting is on now", "It keeps the numbers right. Reload the interface once.")

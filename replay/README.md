@@ -175,28 +175,28 @@ Slide Replay judges only what the combat log proves. The first six weigh double 
 | Trinket too late | A burst was already running and the trinket came 2.5 seconds or more after the control |
 | No defensive in time | One was ready during a burst, there were 2 seconds to press it, and health fell to 35% or less |
 | Out of your healer's sight | You died or fell to 35% health or less, and were out of your healer's sight for 3 of the 6 seconds before, with the healer free |
-| CC up, healer off DR | Their healer could be controlled at full length and yours was ready, but you waited: 8 seconds or more with a trap, 12 with anything else |
+| CC up, healer off DR | Their healer could be controlled at full length and yours was ready, but you waited: 8 seconds or more with a trap, 12 with anything else. Not while they are below 60% health or you are below 50% |
 | Defensive too late | It came at 35% health or less, after 3 seconds free to press it |
-| Trinket wasted | It saved less than a second, or nobody was in danger |
-| CC not stopped | A kick or stun was ready, in range and free to press. Not while Precognition protects the caster. Line of sight is not in the log |
-| CC chain dropped | The control on their healer ran out during a burst, and someone free had another one ready that the healer was not immune to by DR |
+| Trinket wasted | It saved less than a second, or nobody was in danger. Not if a kick of yours landed right after it |
+| CC not stopped | A kick or stun was ready, in range and free to press. Not while Precognition or something else protects the caster, and not from behind a pillar, worked out from positions and the map |
+| CC chain dropped | The control on their healer ran out during a burst, and someone free, in range and above 40% health had another one ready, with the healer off DR |
 | CC not dispelled | A healer left magic control on a mate, with the dispel ready and 2 seconds free. Line of sight is no excuse |
 | Healer ate avoidable CC | A cast of a second or more hit a healer with Fade, Grounding Totem, Nullifying Shroud, Holy Ward or Shadowmeld ready, and a mate was below 75% health |
 | Mate left in CC | A damage dealer had Remove Curse for a Hex, or Blessing of Sanctuary for a healer's stun or fear, ready and 2.5 seconds free |
 | CC hit nobody | Crowd control around the player, like Psychic Scream or Shockwave, caught no one |
-| Own CC broken | Damage pressed after a control of your own team ended it with 1.5 seconds or more left |
+| Own CC broken | Damage pressed half a second or more after a control of your own team began ended it with 1.5 seconds or more left. Procs and automatic shots don't count |
 | Defensives overlapped | A second big one above 70% health while the first still ran, or trinket and defensive for one cooldown |
-| Defensive for nothing | Everyone was above 70% and no burst came within 5 seconds |
+| Defensive for nothing | Everyone was above 70% and no burst came within 5 seconds, or one for others went on yourself while a mate was at 40% health or less |
 | Burst into defensive | A cooldown of a minute or more was pressed while the target had a big defensive running for at least 3 more seconds |
-| Trap missed | It caught nobody |
-| Big cooldown held back | 15 seconds ready while free to press it, or no first use within 30 seconds |
-| Nothing pressed | 8 seconds or more without a spell, with an enemy in range. Only for you |
-| Kick hit no cast | The kick interrupted nothing. A Silence that landed did its job |
+| Trap missed | It caught nobody, or someone walked into it more than 3 seconds later. Not if what stopped it came less than half a second before the throw |
+| Big cooldown held back | 15 seconds ready while free to press it, or no first use within 30 seconds after the teams met |
+| Nothing pressed | 8 seconds or more without a spell, with an enemy in range who is not immune. Only for you |
+| Kick hit no cast | The kick interrupted nothing. A Silence that landed did its job, and so did a kick into Penance, which the log leaves out. Not if a mate was a moment faster |
 | CC overlapped | The control already running half a second before the press had 1.5 seconds or more left |
 | CC into DR | The target was on diminishing returns half a second before the press |
 | CC into immunity | The target was immune half a second before the press, or a totem took it. For control that waits on the ground, like Binding Shot, only what was there as it was thrown counts. The reason is always named: the spell that was up, whose control used up the DR, or the control they were already in. If the log has none, it says so |
 | Hit into immunity | Two or more hits into an immunity, Evasion or Die by the Sword that had been up for 1.5 seconds, or one spell into Spell Reflection |
-| CC held back | An instant control stayed ready for 60 seconds free to press it |
+| CC held back | An instant control stayed ready for 60 seconds free to press it, counted from when the teams met |
 
 Each press gets one verdict: several mistakes in one are the weightiest of them, and a slip that worked out is a good play. Nothing counts after your own death. Whether a spell was ready goes by the cooldown players really have with their talents, learned from your matches.
 

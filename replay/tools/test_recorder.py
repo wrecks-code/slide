@@ -55,7 +55,8 @@ exec {shutil.which("ffmpeg")} "$@"
 """,
     "ffprobe": f'#!/bin/sh\nwhile [ -e "$PLACE/ffprobe" ]; do sleep 0.1; done\nexec {shutil.which("ffprobe")} "$@"\n',
     "deep-filter": '#!/bin/sh\nmkdir -p "$3" && cp "$4" "$3"\n',
-    "pgrep": '#!/bin/sh\n[ -e "$PLACE/wow" ]\n',
+    # The pattern has to fit the name of the file and the one Battle.net starts it with.
+    "pgrep": '#!/bin/sh\n[ -e "$PLACE/wow" ] && for name in Wow.exe WoW.exe; do case "$name" in ${2%%\\\\*}*) ;; *) exit 1;; esac; done\n',
     "notify-send": '#!/bin/sh\necho "$6" >> "$PLACE/alerts"\n',
     **{name: "#!/bin/sh\nexit 1\n" for name in ("hyprctl", "pactl", "busctl", "systemd-run")},
     "gio": '#!/bin/sh\necho "$2" >> "$PLACE/trash"\n',
@@ -351,6 +352,8 @@ def wow_is_not_found(place):
     place.start(LOGS=str(place.root / "nowhere/Logs"))
     place.check("the app says so", "World of Warcraft was not found" in (place.status()["problem"] or ""))
     place.check("and the page works", [place.ask(path)[0] for path in ("/", "/api/matches", "/api/settings")], [200] * 3)
+    shutil.rmtree(place.root / "videos")
+    place.check("also when the folder for videos was deleted", [place.ask("/api/settings")[0], bool(place.status())], [200, True])
     time.sleep(2)
 
 
@@ -544,6 +547,12 @@ def requests(place):
     place.ask(path)
     place.check("is asked for once", [asked - before, len([line for line in place.lines("asked") if "character" in line]) - asked], [1, 0])
     place.check("the old address leads to the page", [place.ask("/kill-window")[0], place.ask("/slide-replay")[0]], [301, 200])
+    connection = http.client.HTTPConnection("127.0.0.1", place.port, timeout=10)
+    connection.request("GET", "/")
+    place.check("other websites can't show it inside their own page", connection.getresponse().headers["Content-Security-Policy"], "frame-ancestors 'self'")
+    connection = http.client.HTTPConnection("127.0.0.1", place.port, timeout=10)
+    connection.request("POST", "/api/settings", "{}", {"Host": "example.com", "Content-Length": "1000000000"})
+    place.check("nor make it wait for what they send", connection.getresponse().status, 403)
     place.check("other websites get nothing", [place.ask("/api/matches", Host="example.com")[0], place.ask(f"/api/edit/{stored['id']}", {}, X_Arena="0")[0]], [403, 403])
     for wanted in (f"/video/{stored['video'].replace(' ', '%20')}", "/api/matches"):
         with socket.create_connection(("127.0.0.1", place.port)) as browser:

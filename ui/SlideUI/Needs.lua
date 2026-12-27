@@ -303,7 +303,7 @@ local function addBags(list)
             if item then
                 price, class = select(11, C_Item.GetItemInfo(item.itemID))
             end
-            if price and price > 0 and item.quality <= 1 and class ~= Enum.ItemClass.Questitem and class ~= Enum.ItemClass.Consumable then
+            if price and price > 0 and item.quality and item.quality <= 1 and class ~= Enum.ItemClass.Questitem and class ~= Enum.ItemClass.Consumable then
                 local value = price * item.stackCount
                 if not worth or value < worth then
                     worth, found = value, item

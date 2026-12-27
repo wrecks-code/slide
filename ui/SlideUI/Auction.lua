@@ -891,7 +891,7 @@ local function opened()
     if not AuctionHouseFrame or not AuctionHouseFrame:IsShown() then
         return
     end
-    if ns.db.auctionSell and not panel then
+    if ns.db.auctionSell and not panel and not InCombatLockdown() then -- made in a fight it would keep every key to itself
         build()
         addTab()
     end

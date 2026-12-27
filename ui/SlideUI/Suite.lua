@@ -689,6 +689,7 @@ local function buildStage()
     -- How many go off, as it stands right now.
     function stage.count()
         if not stage.asks.list then
+            stage.off:Hide()
             return
         end
         local off = 0

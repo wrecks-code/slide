@@ -46,9 +46,20 @@ local function plain(text)
 end
 
 -- The game's sentences in the language of the game. what: "" matches them, "(.-)" also hands out what is filled in.
+-- Second: which of them stands where, as other languages turn them round (%2$s before %1$s).
 local function sentence(name, what)
-    local text = _G[name]
-    return type(text) == "string" and "^" .. plain(text):gsub("%%%%[%d%%%$]*[sd]", what) or nil
+    local text, order, count = _G[name], {}, 0
+    if type(text) ~= "string" then
+        return nil
+    end
+    for number in text:gmatch("%%(%d?)%$?[%d%.]*[sd]") do
+        count = count + 1
+        order[tonumber(number) or count] = count
+    end
+    return "^" .. plain(text):gsub("%%%%[%d%%%$]*[sd]", what), order
+end
+local function inOrder(short, order)
+    return (short:gsub("%%(%d)", function(number) return "%" .. (order[tonumber(number)] or number) end))
 end
 
 -- "You receive loot: x" is "+ x", "Reputation with x increased by 5." is "x +5", "x whispers: hi" is "x: hi".
@@ -69,15 +80,15 @@ local function readSentences()
         gains[#gains + 1] = type(_G[name]) == "string" and _G[name]:match("^([^%%]+)%%s") or nil
     end
     for name, sign in pairs({FACTION_STANDING_INCREASED = "+", FACTION_STANDING_INCREASED_ACCOUNT_WIDE = "+", FACTION_STANDING_DECREASED = "-"}) do
-        local pattern = sentence(name, "(.-)")
+        local pattern, order = sentence(name, "(.-)")
         if pattern then
-            standings[#standings + 1] = {pattern:gsub("%(%.%-%)(%%%.)$", "(%%d+)%1"), "%1 " .. sign .. "%2"}
+            standings[#standings + 1] = {order[2] == 1 and pattern or pattern:gsub("%(%.%-%)(%%%.)$", "(%%d+)%1"), inOrder("%1 " .. sign .. "%2", order)}
         end
     end
     for _, short in ipairs(SHORTER) do
-        local pattern = sentence(short[1], "(.-)")
+        local pattern, order = sentence(short[1], "(.-)")
         if pattern then
-            standings[#standings + 1] = {pattern .. "$", short[2]}
+            standings[#standings + 1] = {pattern .. "$", inOrder(short[2], order)}
         end
     end
     for _, name in ipairs({"CHAT_SAY_GET", "CHAT_YELL_GET", "CHAT_WHISPER_GET", "CHAT_BN_WHISPER_GET"}) do
@@ -243,7 +254,7 @@ local function sweep()
         if not window.log and ns.db.chatReminders then
             frame:RemoveMessagesByPredicate(function(message)
                 local text = readable(message)
-                return type(text) == "string" and (text:find(voice, 1, true) or isOneOf(text, {"ONLINE_SAFETY_NOTICE", "GUILD_MOTD_TEMPLATE"})) and true or false
+                return type(text) == "string" and (voice and text:find(voice, 1, true) or isOneOf(text, {"ONLINE_SAFETY_NOTICE", "GUILD_MOTD_TEMPLATE"})) and true or false
             end)
         end
     end
