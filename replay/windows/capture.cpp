@@ -31,6 +31,7 @@
 #include <winrt/Windows.Security.Authorization.AppCapabilityAccess.h>
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <cstdio>
 #include <deque>
@@ -492,6 +493,10 @@ class GraphicsCamera : public Camera {
     winrt::Windows::Graphics::SizeInt32 size{};
     static constexpr auto FORM = winrt::Windows::Graphics::DirectX::DirectXPixelFormat::B8G8R8A8UIntNormalized;
 
+    static bool has(const wchar_t* property) {
+        return winrt::Windows::Foundation::Metadata::ApiInformation::IsPropertyPresent(L"Windows.Graphics.Capture.GraphicsCaptureSession", property);
+    }
+
 public:
     GraphicsCamera(ID3D11Device* card, HWND window, HMONITOR screen) : window(window), screen(screen) {
         com_ptr<IDXGIDevice> dxgi;
@@ -508,6 +513,8 @@ public:
         session = pool.CreateCaptureSession(item);
         if (borderless()) session.IsBorderRequired(false);
         else fprintf(stderr, "slide-capture: with a yellow border\n");
+        // Since Windows 11 24H2 there is a time that has to pass between two pictures. Half of one at 120 a second, so none is left out.
+        if (has(L"MinUpdateInterval")) session.MinUpdateInterval(std::chrono::microseconds(4000));
         session.StartCapture();
     }
 
@@ -519,7 +526,7 @@ public:
     // unless its settings say no (Privacy, Screenshot borders).
     static bool borderless() {
         static const bool allowed = [] {
-            if (!winrt::Windows::Foundation::Metadata::ApiInformation::IsPropertyPresent(L"Windows.Graphics.Capture.GraphicsCaptureSession", L"IsBorderRequired")) return false;
+            if (!has(L"IsBorderRequired")) return false;
             try {
                 auto answer = GraphicsCaptureAccess::RequestAccessAsync(GraphicsCaptureAccessKind::Borderless).get();
                 return answer == winrt::Windows::Security::Authorization::AppCapabilityAccess::AppCapabilityAccessStatus::Allowed;
