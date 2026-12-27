@@ -62,7 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: ${{ matrix.system }}
-      options: --user 1001 # as somebody ordinary: the recorder doesn't run as root
+      options: --user 1001 --shm-size=4g # as somebody ordinary: the recorder doesn't run as root. The memory is the other disk videos move to
     strategy:
       fail-fast: false
       matrix:

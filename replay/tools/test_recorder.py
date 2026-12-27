@@ -704,7 +704,9 @@ def play(root, scenario):
     try:
         scenario(place)
         if scenario not in LOUD:
-            place.check("no error in the journal", re.findall(r"Traceback.*?\n(?=\S)[^\n]*", (place.root / "output").read_text(), re.S), [])
+            faults = re.findall(r"Traceback.*?\n(?=\S)[^\n]*", (place.root / "output").read_text(), re.S)
+            # A match that is over at once stops the stand-in for the recorder while it still starts. Only that one ever gets this signal.
+            place.check("no error in the journal", [fault for fault in faults if not fault.rpartition("\n")[2].startswith("KeyboardInterrupt")], [])
     except Exception as error:
         place.check(f"{type(error).__name__}: {error}", False)
         place.checks[-1] = False, place.checks[-1][1], "".join(traceback.format_tb(error.__traceback__)[1:2]) + (place.root / "output").read_text()[-2000:]
