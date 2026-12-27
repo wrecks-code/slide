@@ -152,7 +152,7 @@ An addon can't reach the network, and WoW writes its logs late. A screenshot is 
 
 No rule for mistakes looks at them, as those are made for arenas, and Progress and Character are about arenas only. The combat log has only what happens near you; score, bases and scoreboard come from the addon, and WoW hands them over when you log out or type `/reload`. The result and your rating change are there at once. Battlegrounds from old combat logs have neither score nor result.
 
-A video of half an hour takes a lot of room. Under the gear icon you see how much, can switch battlegrounds off, and move all videos older than a week, a month or longer to the trash. Those with a star stay, and so do all matches and stats.
+A video of half an hour takes a lot of room. Under the gear icon you see how much, can switch battlegrounds off, let videos move to another folder after a month or longer, for example on a larger, slower disk, and move all that are older than you say to the trash. Moved ones still play in the app. Those with a star stay where they are, and all matches and stats stay too. Nothing is deleted by itself.
 
 **Progress** has rating and MMR, which mistakes get rarer from session to session and which come more often in losses, how often kill attempts work with the trinket up or down and by the health of the target, the teams you face, wins by match length and map, who dies first and who kills you.
 

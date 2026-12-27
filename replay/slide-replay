@@ -166,6 +166,7 @@ CHOICES = {
     "area": ["window", "screen"] if HYPRLAND else ["screen"], "fps": [60, 30, 120], "quality": [10000, 6000, 15000, 25000],
     "height": [0, 1080, 720], "lead": [10, 30, 60],
     "popShuffle": [True, False], "popArena": [False, True], "popOther": [False, True],
+    "away": [0, 30, 90, 180, 365],  # after how many days a video moves to the other folder
 }
 # What the addon says popped, by the number in its marker.
 POPS = {1: ("popShuffle", "Solo Shuffle"), 2: ("popArena", "Arena"), 3: ("popOther", "Battleground")}
@@ -436,7 +437,8 @@ def settings(change=None):
     saved = read_json(SETTINGS, {})
     saved.update(change or {})
     return {**{key: saved[key] if saved.get(key) in offer else offer[0] for key, offer in CHOICES.items()},
-            "mic": str(saved.get("mic") or DEFAULT_MIC), "chat": str(saved.get("chat") or "")}
+            "mic": str(saved.get("mic") or DEFAULT_MIC), "chat": str(saved.get("chat") or ""),
+            "shelves": [str(folder) for folder in saved.get("shelves") or []]}  # every other folder there ever was, today's last
 
 
 def b64(data):
@@ -3533,8 +3535,111 @@ MAPS = json.loads((APP / "maps/index.json").read_text())
 TYPES = {".js": "text/javascript; charset=utf-8", ".sight": "application/octet-stream", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".json": "application/json", ".woff2": "font/woff2"}
 
 
+def film(name):
+    """Where a video lies: with the new ones, or in a folder old ones were moved to."""
+    return next((folder / name for folder in map(Path, (OUT, *settings()["shelves"])) if (folder / name).is_file()), OUT / name)
+
+
+def films(folder):
+    with suppress(OSError):
+        return {file.name: file.stat().st_size for file in Path(folder).glob("*.mp4")}
+    return {}
+
+
+def pick_folder():
+    """Asks with the desktop's own window for the folder old videos go to. None if it was closed."""
+    from gi.repository import Gio, GLib
+    context = GLib.MainContext.new()
+    context.push_thread_default()
+    try:
+        bus, loop, chosen = Gio.bus_get_sync(Gio.BusType.SESSION), GLib.MainLoop.new(context, False), []
+        token = f"slide{time.time_ns()}"
+        request = f"/org/freedesktop/portal/desktop/request/{bus.get_unique_name()[1:].replace('.', '_')}/{token}"
+
+        def answered(_bus, _sender, _path, _interface, _signal, answer):
+            chosen.extend(answer.unpack()[1].get("uris", []))
+            loop.quit()
+        heard = bus.signal_subscribe("org.freedesktop.portal.Desktop", "org.freedesktop.portal.Request", "Response", request, None, Gio.DBusSignalFlags.NONE, answered)
+        bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop", "org.freedesktop.portal.FileChooser", "OpenFile", GLib.Variant(
+            "(ssa{sv})", ("", "Folder for old videos", {"handle_token": GLib.Variant("s", token), "directory": GLib.Variant("b", True)})), None, Gio.DBusCallFlags.NONE, -1, None)
+        loop.run()
+        bus.signal_unsubscribe(heard)
+    finally:
+        context.pop_thread_default()
+    folder = Path(unquote(urlsplit(chosen[0]).path)) if chosen else None
+    # On a disk itself they get a folder of their own. When the disk is off, that one is gone too, and nothing lands beside it by mistake.
+    return folder / "Slide Replay" if folder and folder.is_mount() else folder
+
+
+def use_shelf(folder):
+    if folder.resolve() == OUT.resolve():
+        return "That is where the new videos are."
+    try:
+        folder.mkdir(exist_ok=True)
+        with tempfile.TemporaryFile(dir=folder):
+            pass
+    except OSError:
+        return "Nothing can be saved in that folder."
+    write_json(SETTINGS, settings({"shelves": [*(shelf for shelf in settings()["shelves"] if shelf != str(folder)), str(folder)]}))
+    return ""
+
+
+def move_film(file, folder, stop):
+    """Moves a video. The old one only goes once the new one is written out. Another disk can take minutes, so it gives up when a match begins."""
+    if file.stat().st_dev == folder.stat().st_dev:
+        file.replace(folder / file.name)
+        return True
+    part = folder / f"{file.name}.part"
+    try:
+        with file.open("rb") as source, part.open("wb") as target:
+            while chunk := source.read(1 << 22):
+                if stop():
+                    return False
+                target.write(chunk)
+            target.flush()
+            os.fsync(target.fileno())
+        if part.stat().st_size != file.stat().st_size:
+            raise OSError(f"{part} is not whole")
+        part.replace(folder / file.name)
+    finally:
+        part.unlink(missing_ok=True)
+    file.unlink()
+    return True
+
+
+def put_away(stop):
+    """Moves the videos that are old enough to the other folder, but none with a star. Files that belong to no match are left alone."""
+    chosen = settings()
+    folder = Path(chosen["shelves"][-1]) if chosen["shelves"] else None
+    if not chosen["away"] or not folder or not folder.is_dir():
+        return
+    before = f"{datetime.fromtimestamp(time.time() - chosen['away'] * 86400):%Y-%m-%d_%H-%M}"
+    for file in sorted(OUT.glob("*.mp4")):
+        if stop():
+            return
+        if not re.match(r"\d{4}(-\d\d){2}_\d\d-\d\d ", file.name) or file.name[:16] >= before:
+            continue
+        match = next((match for found in MATCHES.glob(f"{file.name[:16]}-*.json") if (match := read_json(found, {})).get("video") == file.name), None)
+        if not match or match.get("star"):
+            continue
+        if shutil.disk_usage(folder).free < file.stat().st_size + 1e9 or not move_film(file, folder, stop):
+            return
+
+
+TIDY = threading.Event()
+
+
+def keep_tidy(recorder):
+    TIDY.wait(300)
+    while True:
+        TIDY.clear()
+        with suppress(OSError):
+            put_away(lambda: bool(recorder.capture or recorder.early or recorder.test or recorder.saving))
+        TIDY.wait(3600)
+
+
 def drop_video(match_id, video):
-    subprocess.run(["gio", "trash", str(OUT / video)], check=True)
+    subprocess.run(["gio", "trash", str(film(video))], check=True)
     return change_match(match_id, lambda stored: stored.update(video=None))
 
 
@@ -3543,7 +3648,7 @@ def clear(ids):
     gone = 0
     for match_id in ids:
         match = read_json(match_file(match_id), {}) if re.fullmatch(r"[\d_-]+", match_id) else {}
-        if match.get("video") and not match.get("star") and (OUT / match["video"]).exists():
+        if match.get("video") and not match.get("star") and film(match["video"]).exists():
             drop_video(match_id, match["video"])
             gone += 1
     return gone
@@ -3703,15 +3808,20 @@ class Browser(BaseHTTPRequestHandler):
             else:
                 self.reply(404)
         elif path == "/api/settings":
-            videos = {p.name: p.stat().st_size for p in OUT.glob("*.mp4")}
-            self.reply(200, json.dumps({**settings(), "microphones": microphones(), "chats": voice_chats(), "areas": CHOICES["area"], "videos": len(videos), "bytes": sum(videos.values()), "sizes": videos, "free": shutil.disk_usage(OUT).free}).encode())
+            chosen, videos = settings(), films(OUT)
+            moved = {name: size for folder in chosen["shelves"] for name, size in films(folder).items()}
+            shelf = Path(chosen["shelves"][-1]) if chosen["shelves"] else None
+            self.reply(200, json.dumps({
+                **chosen, "microphones": microphones(), "chats": voice_chats(), "areas": CHOICES["area"], "videos": len(videos), "bytes": sum(videos.values()),
+                "sizes": {**moved, **videos}, "free": shutil.disk_usage(OUT).free, "moved": list(moved),
+                "shelf": str(shelf or ""), "shelfFree": shutil.disk_usage(shelf).free if shelf and shelf.is_dir() else None}).encode())
         elif path == "/api/phones":
             self.reply(200, json.dumps({"code": Pairing.now and Pairing.now.code, "phones": [{key: phone[key] for key in ("id", "name", "on")} for phone in phones()]}).encode())
         elif path.startswith("/audio/"):
             _, _, track, name = path.split("/", 3)
-            self.audio(OUT / Path(name).name, int(track))
+            self.audio(film(Path(name).name), int(track))
         elif path.startswith("/video/"):
-            self.video(OUT / Path(path).name)
+            self.video(film(Path(path).name))
         else:
             self.reply(404)
 
@@ -3754,7 +3864,13 @@ class Browser(BaseHTTPRequestHandler):
             return self.reply(403)
         if action == "settings":
             write_json(SETTINGS, settings(json.loads(body)))
+            TIDY.set()
             return self.reply(200, json.dumps(settings()).encode())
+        if action == "shelf":
+            folder = pick_folder()
+            problem = use_shelf(folder) if folder else ""
+            TIDY.set()
+            return self.reply(200, json.dumps({"problem": problem}).encode())
         if action == "pair" and match_id:
             now, done = Pairing.now, True
             if match_id == "text":
@@ -3815,7 +3931,7 @@ class Browser(BaseHTTPRequestHandler):
             match = change_match(match_id, lambda stored: stored.update(star=bool(change.get("star", stored["star"])), note=str(change.get("note", stored["note"]))[:2000]))
         elif action == "show" and match["video"]:
             subprocess.run(["busctl", "--user", "call", "org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
-                            "org.freedesktop.FileManager1", "ShowItems", "ass", "1", (OUT / match["video"]).as_uri(), ""], check=True, stdout=subprocess.DEVNULL)
+                            "org.freedesktop.FileManager1", "ShowItems", "ass", "1", film(match["video"]).as_uri(), ""], check=True, stdout=subprocess.DEVNULL)
         elif action == "trash" and match["video"]:
             match = drop_video(match_id, match["video"])
         else:
@@ -4004,6 +4120,7 @@ def main():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     threading.Thread(target=tray, args=(recorder,), daemon=True).start()
     threading.Thread(target=watch_queue, args=(recorder,), daemon=True).start()
+    threading.Thread(target=keep_tidy, args=(recorder,), daemon=True).start()
     if "SLIDE_REPLAY_LOGS" not in os.environ:
         threading.Thread(target=look_for_wow, daemon=True).start()
     place, missed = resume()

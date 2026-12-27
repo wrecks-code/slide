@@ -561,6 +561,43 @@ def requests(place):
     place.check("the trash was asked", place.lines("trash"), [str(place.root / "videos" / stored["video"])])
 
 
+def old_videos(place):
+    place.recorder()
+    place.start()
+    place.begins()
+    place.ends()
+    stored = place.video()
+    videos, disk = place.root / "videos", place.root / "disk"
+    for year, change in ((2020, {}), (2021, {"star": True}), (2022, {})):
+        name = f"{year}-01-01_12-00 {stored['video'][17:]}"
+        shutil.copy(videos / stored["video"], videos / name)
+        (place.root / f"data/matches/{year}-01-01_12-00-00.json").write_text(json.dumps({**stored, "id": f"{year}-01-01_12-00-00", "video": name, **change}))
+    (videos / "2019-01-01_12-00 mine.mp4").touch()
+    (videos / "holiday.mp4").touch()
+    years = lambda folder: sorted(file.name[:4] for file in folder.glob("*.mp4"))
+    everything = years(videos)
+    place.settings(discord=False, shelves=[str(disk)])
+    choose = lambda days: place.ask("/api/settings", {"away": days})
+    settings = lambda: json.loads(place.ask("/api/settings")[1])
+    choose(30)
+    time.sleep(1)
+    place.check("nothing moves while the disk is off", [years(videos), settings()["shelfFree"]], [everything, None])
+    other = Path(tempfile.mkdtemp(dir="/dev/shm")) # another disk, so they are copied
+    disk.symlink_to(other)
+    choose(0)
+    time.sleep(1)
+    place.check("nor without being asked to", years(videos), everything)
+    choose(30)
+    place.until("they moved", lambda: years(disk) == ["2020", "2022"])
+    place.check("new ones, starred ones and other files stay", years(videos), sorted({*everything} - {"2020", "2022"}))
+    place.check("the page knows of them", [[name[:4] for name in sorted(settings()["moved"])], len(settings()["sizes"])], [["2020", "2022"], 6])
+    moved = next(disk.glob("2020*")).name
+    place.check("whole, with nothing left beside them", [(disk / moved).read_bytes() == (videos / stored["video"]).read_bytes(), len(list(disk.iterdir()))], [True, 2])
+    place.check("they still play", [place.ask(f"/{kind}/{moved.replace(' ', '%20')}")[0] for kind in ("video", "audio/0")], [200, 200])
+    place.check("and can be deleted", [json.loads(place.ask("/api/clear", {"ids": ["2020-01-01_12-00-00"]})[1])["gone"], place.lines("trash")], [1, [str(disk / moved)]])
+    shutil.rmtree(other)
+
+
 # Popped with 38 seconds to accept, and won as Blitz with +21.
 POPPED, WON = (1, 0, 0, 1, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0), (1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, *(int(bit) for bit in f"{21:012b}"))
 
@@ -656,7 +693,7 @@ def ends_right_after_a_restart(place):
 
 
 SCENARIOS = [a_match, the_next_match_while_saving, the_recorder_dies, the_recorder_hangs, the_recorder_is_missing, another_desktop, a_desktop_that_asks, wow_is_somewhere_else, wow_is_not_found, the_filters_fail, the_video_fails, killed_while_saving,
-             restarted_during_a_match, started_during_a_match, matches_nobody_was_there_for, wow_closes, part_of_a_match_fails, damaged_files, a_queue_pop, a_test_recording, requests,
+             restarted_during_a_match, started_during_a_match, matches_nobody_was_there_for, wow_closes, part_of_a_match_fails, damaged_files, a_queue_pop, a_test_recording, requests, old_videos,
              a_battleground, battlegrounds_switched_off, restarted_during_a_battleground, ends_right_after_a_restart]
 # Where a traceback in the journal is right.
 LOUD = {the_recorder_is_missing, the_video_fails, part_of_a_match_fails}

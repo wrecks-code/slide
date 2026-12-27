@@ -1,4 +1,4 @@
-"""The menu of the icon in the bar, on a bus of its own: what it says, and that Quit ends the app as systemd would."""
+"""The menu of the icon in the bar, on a bus of its own: what it says, and that Quit ends the app as systemd would. And the desktop's window for a folder."""
 import importlib.machinery, importlib.util, os, shutil, signal, sys, threading, time
 from pathlib import Path
 from types import SimpleNamespace
@@ -61,6 +61,25 @@ check("the window, and the settings in it", shown, ["", "#options=1"])
 recorder.match, recorder.capture = SimpleNamespace(zone=1505), True
 time.sleep(3.5)
 check("while a match is recorded it says so", [label for label in entries() if "ecord" in label], ["Recording Nagrand", "Quit and end this recording"])
+
+# A desktop whose window for a folder answers at once with the next of these.
+ANSWERS = [["file:///dev/shm"], ["file:///tmp/old%20videos"], []]
+PORTAL = """<node><interface name="org.freedesktop.portal.FileChooser"><method name="OpenFile">
+<arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="o" direction="out"/></method></interface></node>"""
+
+
+def asked_for_folder(_bus, sender, _path, _interface, _name, args, invocation):
+    request = f"/org/freedesktop/portal/desktop/request/{sender[1:].replace('.', '_')}/{args.unpack()[2]['handle_token']}"
+    invocation.return_value(GLib.Variant("(o)", (request,)))
+    uris = ANSWERS.pop(0)
+    desktop.emit_signal(None, request, "org.freedesktop.portal.Request", "Response", GLib.Variant("(ua{sv})", (0 if uris else 1, {"uris": GLib.Variant("as", uris)} if uris else {})))
+
+
+desktop = Gio.DBusConnection.new_for_address_sync(os.environ["DBUS_SESSION_BUS_ADDRESS"], Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION, None, None)
+desktop.register_object("/org/freedesktop/portal/desktop", Gio.DBusNodeInfo.new_for_xml(PORTAL).interfaces[0], asked_for_folder, None, None)
+Gio.bus_own_name_on_connection(desktop, "org.freedesktop.portal.Desktop", Gio.BusNameOwnerFlags.NONE, None, None)
+time.sleep(0.3)
+check("a folder for old videos: one of its own on a disk, else the chosen one, none when closed", [str(app.pick_folder()) for _ in range(3)], ["/dev/shm/Slide Replay", "/tmp/old videos", "None"])
 click("Quit and end this recording")
 check("Quit ends it as systemd would", ended, [True])
 sys.exit(failed > 0)
