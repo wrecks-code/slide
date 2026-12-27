@@ -5,6 +5,7 @@ import gzip
 import http.client
 import importlib.machinery
 import importlib.util
+import itertools
 import json
 import os
 import re
@@ -82,6 +83,15 @@ def serve():
     app.main()
 
 
+# Each number only once, and below those the system gives to connections: a free one from there was sometimes taken again before the app had it.
+PORTS = itertools.count(20000 + os.getpid() % 10000)
+
+
+def is_free(port):
+    with socket.socket() as one:
+        return one.connect_ex(("127.0.0.1", port)) != 0
+
+
 class Place:
     """The folders of a scenario, the app in them, and what was checked."""
     def __init__(self, root, name):
@@ -96,9 +106,7 @@ class Place:
         self.log = self.root / "Logs/WoWCombatLog-010226_120000.txt"
         self.log.touch()
         self.output = (self.root / "output").open("w")
-        with socket.socket() as free:
-            free.bind(("127.0.0.1", 0))
-            self.port = free.getsockname()[1]
+        self.port = next(port for port in PORTS if is_free(port))
         self.gates = int(time.time()) - 60
 
     def check(self, name, found, wanted=True):
