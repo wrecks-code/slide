@@ -17,7 +17,7 @@ One quiet interface for arenas and the open world: frames, nameplates, action ba
 
 ## Description
 
-**Slide UI replaces most of your interface with one addon.** Everything has the same look and the same settings window, and every part can be switched off on its own.
+**One addon, one click, and you can play.** Slide UI replaces most of your interface, so there is no pile of addons to collect, set up and keep up to date. Everything has the same look and one settings window. You can change all of it, but you don't have to.
 
 It is made for arenas first and brings what you need in the open world too. It works in Retail and in WoW Forever, where the arena parts simply stay away.
 
@@ -43,7 +43,11 @@ Nothing is told by colour alone. What matters also has a shape or a sign: a whit
 
 ### Start
 
-Log in, and one window asks. One click sets up bars, frames and settings and switches off the addons that would show things twice. You can keep the ones you like. `/slide test off` brings all of them back, `/slide` opens the settings.
+Log in, and one window asks how you like your bars and how many alerts you want. Something is always chosen already, so one click is enough: it sets up bars, frames and settings and switches off the addons that would show things twice. You can keep the ones you like. `/slide` opens the settings.
+
+### Try it without losing anything
+
+The addons it replaces are only switched off, their settings stay as they are. `/slide test off` brings them back, with the layout, the action bars and the game settings you had. Type it before you remove Slide UI.
 
 ### Good to know
 

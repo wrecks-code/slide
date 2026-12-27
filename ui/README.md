@@ -12,7 +12,7 @@ Retail 12.1.7 · WoW Forever 1.60.1 · free · [GPL-3.0](SlideUI/LICENSE)
 
 </div>
 
-One addon instead of a pile of them: one look, one settings window, and every part can be switched off on its own. In fights it shows as little as possible, and only what helps right now.
+One addon instead of a pile of them, and one click sets it up: one look, one settings window, and every part can be switched off on its own. In fights it shows as little as possible, and only what helps right now.
 
 ## Clear without colours
 
@@ -79,7 +79,9 @@ WoW Forever is an alpha: it has hardly been played there yet. Retail is a beta, 
 2. Move the folder `SlideUI` into `World of Warcraft/_retail_/Interface/AddOns`. For WoW Forever it is `_forever_` in place of `_retail_`.
 3. Start WoW and log in. One window asks, one click sets everything up and switches your other addons off.
 
-In the same window you can keep addons, except those that do the same as Slide UI. `/slide test off` brings all of them back, `/slide setup` asks again. If nothing happens, tick Slide UI in the addon list of the character screen.
+In the same window you can keep addons, except those that do the same as Slide UI. `/slide setup` asks again. If nothing happens, tick Slide UI in the addon list of the character screen.
+
+**Just trying it out?** The addons it replaces are only switched off, their settings stay as they are. `/slide test off` brings them back, with the layout, the action bars and the game settings you had. Type it before you remove Slide UI.
 
 <br clear="right">
 
