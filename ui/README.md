@@ -81,7 +81,7 @@ WoW Forever is an alpha: it has hardly been played there yet. Retail is a beta, 
 
 In the same window you can keep addons, except those that do the same as Slide UI. `/slide setup` asks again. If nothing happens, tick Slide UI in the addon list of the character screen.
 
-**Just trying it out?** The addons it replaces are only switched off, their settings stay as they are. `/slide test off` brings them back, with the layout, the action bars and the game settings you had. Type it before you remove Slide UI.
+**Just trying it out?** Your other addons are only switched off, their settings stay as they are. `/slide test off` brings them back, with the layout, the action bars and the game settings you had. Type it before you remove Slide UI.
 
 <br clear="right">
 
