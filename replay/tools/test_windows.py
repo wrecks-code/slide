@@ -135,11 +135,11 @@ def loud(samples, tone):
 
 
 def begins(values, level, apart):
-    """Where values go above a level, after being below for a while."""
+    """Where values go above a level, after being below for a while. What is up from the first one on began before."""
     found, before = [], -apart
     for i, value in enumerate(values):
         if abs(value) > level:
-            if i - before >= apart:
+            if i and i - before >= apart:
                 found.append(i)
             before = i
     return found
