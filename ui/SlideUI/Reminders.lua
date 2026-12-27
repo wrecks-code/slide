@@ -113,7 +113,7 @@ local MARGIN = 20 -- what stays free at the edges of the screen; at the bottom i
 
 local function isSwitchedOff(key)
     local module = ns.moduleOf[key]
-    if key == "setup" and (db.defend or db.tranq or db.cleanse) then
+    if key == "setup" and (db.defend or db.tranq or db.cleanse or db.lastStand or db.stillReady) then
         return not ns.inUse(module) -- these come up in the same place
     end
     return module ~= nil and not ns.inUse(module) or db[key == "low" and "lowWarning" or key] == false
@@ -773,7 +773,7 @@ end
 local curves = {}
 function ns.lowAlpha(unit, percent, from, soft)
     from, soft = (from or 0) / 100, (soft or 0) / 100
-    local name = percent + from + soft * 1000
+    local name = percent + from + soft * 100000 -- one number for all three
     local curve = curves[name]
     if not curve then
         curve = C_CurveUtil.CreateCurve()

@@ -986,8 +986,18 @@ function ns.powerAlpha(unit, kind)
 end
 
 -- 1 while somebody's trinket is gone, or while it is there, else 0. As long as the game hasn't told of one it is neither.
+-- It only tells of one it was asked for, and the frames that ask can be off.
+local askedAt = {}
+function ns.askTrinket(unit)
+    if type((C_PvP.GetArenaCrowdControlInfo(unit))) == "nil" and GetTime() - (askedAt[unit] or -5) >= 5 then
+        askedAt[unit] = GetTime()
+        C_PvP.RequestCrowdControlSpell(unit)
+    end
+end
+
 local trinketCurves = {}
 function ns.trinketAlpha(unit, gone)
+    ns.askTrinket(unit)
     local duration = C_PvP.GetArenaCrowdControlDuration(unit)
     if not duration or type((C_PvP.GetArenaCrowdControlInfo(unit))) == "nil" then
         return 0
