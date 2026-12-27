@@ -49,6 +49,7 @@ A white triangle, and in front of it a blue slide painted with one pull of the b
 | `icon.svg` | Icon in the tray, dock, start menu, on the desktop and in a browser tab: the sign alone, nothing behind it. A thin dark rim keeps it visible on light |
 | `app.svg`, `app-full.svg` | Icon on phones, which want a back: with corners and without (for systems that cut it themselves) |
 | `name….svg` | Sign with the name, painted with the same brush: "Slide" calm and white, the second word blue and running out. Each also `-on-light` |
+| `name-ui-button.svg` | On a button that isn't ours, such as the red ones in the game's menu: larger words, and the dark rim |
 | `stroke.svg` | The stroke alone |
 | `sign-watercolour.svg` | A picture for a poster or a page header, never the logo |
 

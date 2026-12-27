@@ -2328,12 +2328,7 @@ end
 local function menuButton()
     local button = CreateFrame("Button", nil, GameMenuFrame, "MainMenuFrameButtonTemplate")
     ns.menuButton = button
-    button:SetText(ns.NAME)
-    -- Beside the words, which stand in the middle like all the others.
-    local sign = button:CreateTexture(nil, "OVERLAY")
-    sign:SetTexture(ns.ICON)
-    sign:SetSize(18, 18)
-    sign:SetPoint("RIGHT", button, "CENTER", -button:GetTextWidth() / 2 - 6, 0)
+    ns.brandButton(button)
     button:SetScript("OnClick", function()
         PlaySound(SOUNDKIT.IG_MAINMENU_OPTION)
         if not InCombatLockdown() then

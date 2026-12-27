@@ -436,7 +436,7 @@ function svg(path,K)
     local c=o.c or {1,1,1}; local col=("rgb(%d,%d,%d)"):format(c[1]*255,c[2]*255,c[3]*255); local cl=clip(o); local g=""
     if cl then local cx,cy,cw,ch=rect(cl); local id="c"..o.id; out[#out+1]=('<clipPath id="%s"><rect x="%.1f" y="%.1f" width="%.1f" height="%.1f"/></clipPath>'):format(id,cx*K,(UH-cy-ch)*K,cw*K,ch*K); g=' clip-path="url(#'..id..')"' end
     local X,Y,WW,H=x*K,(UH-y-h)*K,w*K,h*K; local a=alpha(o)
-    local own=type(o.file)=="string" and o.file:match("SlideUI\\([%w_]+)$") own=own and ({icon=1,name=1,name_small=1,stroke=1})[own] and own
+    local own=type(o.file)=="string" and o.file:match("SlideUI\\([%w_]+)$") own=own and ({icon=1,name=1,name_small=1,name_button=1,stroke=1})[own] and own
     if own then local t=o.coords or {0,1,0,1} local iw,ih=WW/(t[2]-t[1]),H/(t[4]-t[3]) W.masks=(W.masks or 0)+1
       local art=('<svg x="%.1f" y="%.1f" width="%.1f" height="%.1f" overflow="hidden"><image x="%.1f" y="%.1f" width="%.1f" height="%.1f" preserveAspectRatio="none" xlink:href="%s.png"/></svg>'):format(X,Y,WW,H,-t[1]*iw,-t[3]*ih,iw,ih,own)
       out[#out+1]=own~="stroke" and ('<g%s opacity="%.2f">%s</g>'):format(g,a,art) or ('<g%s opacity="%.2f"><mask id="m%d" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="%.1f" y="%.1f" width="%.1f" height="%.1f">%s</mask><rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" mask="url(#m%d)"/></g>'):format(g,a,W.masks,X,Y,WW,H,art,X,Y,WW,H,col,W.masks)

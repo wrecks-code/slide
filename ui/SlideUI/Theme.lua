@@ -410,6 +410,15 @@ function ns.brandName(parent, high)
     return frame
 end
 
+-- The painted name in the middle of one of the game's own buttons, as high as the words on the others.
+function ns.brandButton(button)
+    local art = button:CreateTexture(nil, "OVERLAY")
+    art:SetTexture(FOLDER .. "name_button")
+    art:SetTexCoord(0, 1, 0, 55 / 64)
+    art:SetSize(107, 23)
+    art:SetPoint("CENTER")
+end
+
 -- One pull of the brush, once in a window and never on what is on the screen in a fight. stroke.pull(part): only so far, 0 to 1.
 function ns.stroke(parent, wide, high)
     local stroke = parent:CreateTexture(nil, "BACKGROUND", nil, 3)

@@ -229,6 +229,13 @@ for ending, white in (("", WHITE), ("-on-light", INK)):
             out += f'<path d="{second}" fill="{BLUE}"/>'
         save(f"name{'-' + name.lower() if name else ''}{ending}.svg", (0, 0, round(x + 1), 70 if "p" in name else 68), sign(white) + out, f"Slide {name}".strip())
 
+# On a button of somebody else's, such as the red ones in the game's menu: the words nearly as high as the sign, and the thin dark rim.
+x, first = word("Slide", 54, 37.2, 31, False)
+x, second = word("UI", x + 5.5, 37.2, 4, True)
+words = [(first, WHITE), (second, BLUE)]
+save("name-ui-button.svg", (0, 0, round(x + 2), 48), "".join(f'<path d="{d}" fill="{PAPER}" stroke="{PAPER}" stroke-width="3" stroke-linejoin="round"/>' for d, _ in words)
+    + f'<g transform="translate(25 24) scale(.74) translate(-32 -34)">{RIM}{sign()}</g>' + "".join(f'<path d="{d}" fill="{color}"/>' for d, color in words), "Slide UI")
+
 
 # The typeface of the headings: the calm brush of the word "Slide". A line is as high as 38 of the units the letters are drawn in.
 def typeface():
