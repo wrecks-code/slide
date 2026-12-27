@@ -280,6 +280,34 @@ do
     is("fresh: answered, so never again", login(), false)
     fight(true) fight(false)
     is("fresh: nor after a fight", finds("Pick the parts myself"), nil)
+    -- Set up, then asked for again by hand and closed: that is no answer, so nothing is forgotten.
+    fresh("Player-1-R")
+    login() click("Set up and play") SlideUIStage:Hide()
+    SlideUIProfiles.ready = nil
+    is("set up: quiet at the next login", login() or SlideUIStage.shown, false)
+    local note = SlideUIProfiles.setUp["Player-1-R"]
+    ns.setUp(true)
+    is("by hand: asked again", SlideUIStage.shown, true)
+    SlideUIStage.scripts.OnKeyDown(SlideUIStage, "ESCAPE")
+    is("by hand and closed: still set up", SlideUIProfiles.setUp["Player-1-R"] == note and note.yes, true)
+    ns.setUp()
+    is("and quiet at the next login", SlideUIStage.shown, false)
+    ns.setUp(true) click("Not now")
+    is("Not now neither", SlideUIProfiles.setUp["Player-1-R"] == note and not note.no, true)
+    SlideUIProfiles.setUp["Player-1-R"] = {asked = {}, looks = {}}
+    ns.setUp()
+    is("a note lost before comes back", SlideUIStage.shown == false and SlideUIProfiles.setUp["Player-1-R"].yes, true)
+    -- Seen for the first time, but the layout is there already and an addon that stays is on: Not now counts all the same.
+    character("Player-1-Q")
+    SlideUIProfiles.barsBefore["Player-1-Q"] = nil
+    ns.setUp()
+    if SlideUIStage.shown then
+        click("Not now")
+        ns.setUp()
+        is("Not now is an answer for good", SlideUIStage.shown, false)
+    else
+        is("Not now is an answer for good: asked at all", false, true)
+    end
     fresh("Player-1-T")
     login()
     if not ns.forever then

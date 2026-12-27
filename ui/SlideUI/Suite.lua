@@ -1383,15 +1383,21 @@ function ns.setUp(again)
         C_AddOns.SaveAddOns()
     end
     local before = again and (all.setUp or {})[me]
-    if again then
-        (all.setUp or {})[me] = nil
-    end
     if again and not (ns.isOn("units") and ns.isOn("actionbars")) or not ns.saved.welcomed and next(ns.saved.modules) == nil then
         ns.welcome(SlideUI_Open, again) -- just installed
         return
     end
-    local mine, slot = setUpOf(me), ns.lookSlot()
+    -- Asked for by hand it starts anew, but only an answer counts: closed again, everything stays as it was.
+    local mine, slot = again and {asked = {}, looks = {}} or setUpOf(me), ns.lookSlot()
     local whole = ns.isOn("units") and ns.isOn("actionbars")
+    -- Up to 0.7.0 closing it lost the note that this character is set up, and it was asked at every login. Its bars from before are
+    -- only noted by a yes (fitCharacter).
+    if whole and not again and not (mine.yes or mine.no) and (all.barsBefore or {})[me] and ns.hasLook() then
+        mine.yes, mine.fit, mine.icons = true, true, true
+        for _, one in ipairs(clashes({})) do
+            mine.asked[one] = true
+        end
+    end
     ns.renameLayout()
     if whole then
         ns.nameLayout()
@@ -1432,6 +1438,10 @@ function ns.setUp(again)
         choices = again and choices() or nil,
         note = BACK,
         action = {"Set up and play", function(everywhere)
+            if again then
+                all.setUp = all.setUp or {}
+                all.setUp[me] = mine
+            end
             local off, kept = chosen(names)
             for _, one in ipairs(settled and list or {}) do
                 mine.asked[one] = true
@@ -1442,10 +1452,13 @@ function ns.setUp(again)
             all.ready = true
         end, reload = true},
         other = {"Not now", function()
+            if again then
+                return
+            end
             for _, one in ipairs(list) do
                 mine.asked[one] = C_AddOns.GetAddOnEnableState(one, me) > 0 or nil
             end
-            mine.no = look or mine.no
+            mine.no = look or fresh or mine.no
         end},
     }, again)
 end
@@ -1461,6 +1474,9 @@ function ns.welcome(choose, again)
         note = BACK,
         action = {"Set up and play", function(everywhere)
             ns.saved.welcomed = true
+            if again then
+                (SlideUIProfiles.setUp or {})[UnitGUID("player")] = nil
+            end
             ns.everything(true, everywhere, names)
         end, reload = true},
         other = {"Pick the parts myself", function()

@@ -4,11 +4,13 @@
 
 - **The line with the rounds** has an icon for the dampening too, and its two sides mirror each other: the icons outside, the numbers inside, with a clear gap to the rounds in the middle.
 - **The countdown to an arena** slides into the middle of the screen for the last five seconds and is larger there. What stands in its way fades first; while "Who heals?" is still open it stays at the top. As the gates open, crossed swords flash up in its place.
+- **Their healer is found without a click** where the game lets us know: in Solo Shuffle whoever healed in a round before is known from then on, and an enemy is the healer if nobody else can be. As long as nobody is sure, "Who heals?" asks as before, and your click always counts more.
 - **"Who heals?"** always shows where your mouse is: the ring stays, and the name below gets brighter and larger with the icon.
 - **The damage of the last round** in Solo Shuffle also has numbers when several players have the same class, such as three priests. Only if two could really be either of them, there is a question mark. Names stand without the realm.
 - **Last Solo Shuffle round:** the list follows when you choose another kind from its title, such as healing, interrupts or deaths. What a warlock's demon interrupts counts for the warlock and no longer has lines of its own.
 - **Buffs** no longer blink all the time in fights. Only long ones such as food or a flask still do, shortly before they end.
-- **Time and FPS at the top left:** point at them and you see your ratings with the rank and its sign, your conquest with what you can still earn, and your honor. Ratings and currencies can be switched off one by one.
+- **Time and FPS at the top left:** point at them and the line goes on with your ratings behind the sign of the rank, your conquest with what you can still earn, and your honor. Ratings and currencies can be switched off one by one.
+- **The first window** no longer comes back at every login if you opened the setup by hand and closed it again, or answered "Not now".
 - **The first window** waits while you are typing in the chat. Before, the chat could report an error then.
 - **Queue ready:** no frame stays around the Enter button any more. It was left over from the press before.
 - **The window after Enter** shows who is still missing by its tiles alone, without a line of text below them.

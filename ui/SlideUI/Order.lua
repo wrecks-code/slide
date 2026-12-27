@@ -1,6 +1,6 @@
 -- Which enemy is number 1, 2 and 3, and the own team's order: the same everywhere, on plates, frames and in macros. The
--- healer is number 1 unless set otherwise. The game hides who heals, so it is marked by a click before the gates open: in the window of
--- Sorting.lua, or in FrameSort as long as that runs. In combat the order stays, because buttons can't change their unit then.
+-- healer is number 1 unless set otherwise. The game hides who heals, so Sorting.lua works it out where it can (markSure) and asks for a click before the gates
+-- open. FrameSort does it as long as that runs. In combat the order stays, because buttons can't change their unit then.
 local _, ns = ...
 local order = {}
 

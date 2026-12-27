@@ -1289,51 +1289,142 @@ local function clockTime()
     return ("%02d:%02d"):format(hour, minute), DAYS[C_DateAndTime.GetCurrentCalendarTime().weekday]
 end
 
--- Point at the line: your ratings with the game's own signs of the ranks, then conquest and honor. What isn't there has no row.
-local RATED = {{7, "Solo Shuffle"}, {9, "Blitz"}, {1, "Arena 2v2"}, {2, "Arena 3v3"}} -- the game's numbers for them
-local function tellPvp(owner)
-    local text, soft = ns.COLORS.text, ns.COLORS.soft
-    local quiet = CreateColor(unpack(soft))
-    local function row(sign, name, value)
-        GameTooltip:AddDoubleLine(sign .. "  " .. name, value, soft[1], soft[2], soft[3], text[1], text[2], text[3])
-    end
-    local low = select(2, ns.rectOf(owner)) < UIParent:GetHeight() / 2
-    GameTooltip:SetOwner(owner, "ANCHOR_NONE")
-    GameTooltip:SetPoint(low and "BOTTOMLEFT" or "TOPLEFT", owner, low and "TOPLEFT" or "BOTTOMLEFT", -4, low and 8 or -8)
-    GameTooltip:SetText("PvP", 1, 1, 1)
-    if ns.db.fpsRatings then
-        local rated = false
-        for _, bracket in ipairs(RATED) do
-            local now, _, _, _, _, _, _, _, _, tier = GetPersonalRatedInfo(bracket[1])
-            now, tier = readable(now) or 0, readable(tier)
-            local info = now > 0 and tier and C_PvP.GetPvpTierInfo(tier)
-            if now > 0 then
-                local rank = info and PVPUtil.GetTierName(info.pvpTierEnum)
-                row(info and ("|T%d:24:24|t"):format(info.tierIconID) or "", bracket[2], (rank and quiet:WrapTextInColorCode(rank) .. "   " or "") .. now)
-                rated = true
-            end
-        end
-        if not rated then
-            GameTooltip:AddLine("No rated games yet this season", unpack(soft))
+-- Point at the line and it goes on: your ratings with the game's own signs of the ranks, then conquest and honor, in the same letters.
+-- What isn't there is left out.
+local RATED = {{7, "shuffle"}, {9, "blitz"}, {1, "2v2"}, {2, "3v3"}} -- the game's numbers for them
+local COINS = {"CONQUEST_CURRENCY_ID", "HONOR_CURRENCY_ID", CONQUEST_CURRENCY_ID = "conquest", HONOR_CURRENCY_ID = "honor"}
+local function pvpNumbers()
+    local list = {}
+    for _, bracket in ipairs(ns.db.fpsRatings and RATED or {}) do
+        local now, _, _, _, _, _, _, _, _, tier = GetPersonalRatedInfo(bracket[1])
+        now, tier = readable(now) or 0, readable(tier)
+        if now > 0 then
+            local info = tier and C_PvP.GetPvpTierInfo(tier)
+            list[#list + 1] = {info and info.tierIconID, now, bracket[2]}
         end
     end
-    if ns.db.fpsRatings and ns.db.fpsCoins then
-        GameTooltip:AddLine(" ")
-    end
-    for _, id in ipairs(ns.db.fpsCoins and {Constants.CurrencyConsts.CONQUEST_CURRENCY_ID, Constants.CurrencyConsts.HONOR_CURRENCY_ID} or {}) do
-        local info = C_CurrencyInfo.GetCurrencyInfo(id)
+    for _, key in ipairs(ns.db.fpsCoins and COINS or {}) do
+        local info = C_CurrencyInfo.GetCurrencyInfo(Constants.CurrencyConsts[key])
         if info then
             -- Honor has a limit of what you can hold, conquest one of what you can earn so far.
-            local most, earned = info.maxQuantity, info.useTotalEarnedForMaxQty
-            row(("|T%d:24:24:0:0:64:64:5:59:5:59|t"):format(info.iconFileID), info.name,
-                BreakUpLargeNumbers(info.quantity) .. (most > 0 and not earned and quiet:WrapTextInColorCode(" / " .. BreakUpLargeNumbers(most)) or ""))
-            if most > 0 and earned then
-                local left = most - info.totalEarned
-                GameTooltip:AddDoubleLine(" ", left > 0 and BreakUpLargeNumbers(left) .. " left to earn" or "All earned for now", soft[1], soft[2], soft[3], soft[1], soft[2], soft[3])
+            local most, word = info.maxQuantity, COINS[key]
+            local left = most - (info.useTotalEarnedForMaxQty and info.totalEarned or info.quantity)
+            if most > 0 and info.useTotalEarnedForMaxQty and left > 0 then
+                word = word .. ", " .. BreakUpLargeNumbers(left) .. " to earn"
+            elseif most > 0 and not info.useTotalEarnedForMaxQty and left <= 0 then
+                word = word .. ", full"
             end
+            list[#list + 1] = {info.iconFileID, BreakUpLargeNumbers(info.quantity), word, true}
         end
     end
-    GameTooltip:Show()
+    return list
+end
+
+-- They slide in one after the other behind the last word of the line, or in front of the line where it stands at the right. What
+-- would reach the rounds in the middle of the top goes below: the currencies in a line of their own.
+local SIGN, SLIDES, AFTER, MIDDLE = 18, 0.2, 0.04, 180
+local function newMore(body, last, gap, high)
+    local more, parts, way, on = CreateFrame("Frame", nil, body), {}, 0, false
+    more:SetSize(1, high)
+    more:Hide()
+    local function part(i)
+        local one = parts[i]
+        if not one then
+            one = CreateFrame("Frame", nil, more)
+            one:SetHeight(high)
+            one.sign = one:CreateTexture(nil, "ARTWORK")
+            one.sign:SetSize(SIGN, SIGN)
+            one.sign:SetPoint("LEFT")
+            one.number = ns.text(one, 16, "text", "OUTLINE")
+            one.word = ns.text(one, 12, "soft", "OUTLINE")
+            one.word:SetPoint("BOTTOMLEFT", one.number, "BOTTOMRIGHT", 4, 1)
+            parts[i] = one
+        end
+        return one
+    end
+    local function place()
+        for i, one in ipairs(parts) do
+            local done = 1 - (1 - math.min(math.max((way - (i - 1) * AFTER) / SLIDES, 0), 1)) ^ 3
+            one:SetAlpha(done)
+            one:SetPoint("LEFT", more, "LEFT", one.x - 12 * (1 - done), one.y)
+        end
+    end
+    function more.fill()
+        local list = pvpNumbers()
+        local scale, middle = body:GetEffectiveScale() / UIParent:GetEffectiveScale(), UIParent:GetWidth() / 2
+        local left, _, width = ns.rectOf(body)
+        local right = left + width
+        local front = left + width / 2 > middle
+        local room = math.abs((front and left or right) - middle) - (IsInInstance() and MIDDLE or 0)
+        room = room > 0 and room / scale or (front and left or UIParent:GetWidth() - right) / scale
+        local all, lines = 0, {{width = 0}}
+        for i, what in ipairs(list) do
+            local one = part(i)
+            one.sign:SetShown(what[1] ~= nil)
+            one.sign:SetTexture(what[1])
+            if what[4] then -- the frame drawn around the icons of currencies
+                one.sign:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            else
+                one.sign:SetTexCoord(0, 1, 0, 1)
+            end
+            one.number:ClearAllPoints()
+            one.number:SetPoint("LEFT", what[1] and SIGN + 5 or 0, 0)
+            one.number:SetText(what[2])
+            one.word:SetText(what[3])
+            one.long, one.coin = (what[1] and SIGN + 5 or 0) + one.number:GetStringWidth() + 4 + one.word:GetStringWidth(), what[4]
+            one:SetWidth(one.long)
+            one:Show()
+            all = all + one.long + (i > 1 and gap or 0)
+        end
+        for i = #list + 1, #parts do
+            parts[i]:Hide()
+        end
+        local wide = 1
+        for i = 1, #list do
+            local one, line = parts[i], lines[#lines]
+            if #line > 0 and (line.width + gap + one.long > room or all > room and one.coin and not line[#line].coin) then
+                line = {width = 0}
+                lines[#lines + 1] = line
+            end
+            one.x, one.y = line.width + (#line > 0 and gap or 0), -(#lines - 1) * (high + 6)
+            line[#line + 1], line.width = one, one.x + one.long
+            wide = math.max(wide, line.width)
+        end
+        for _, line in ipairs(front and lines or {}) do
+            for _, one in ipairs(line) do
+                one.x = one.x + wide - line.width
+            end
+        end
+        more:SetWidth(wide)
+        more:SetHitRectInsets(0, 0, 0, -(#lines - 1) * (high + 6))
+        more:ClearAllPoints()
+        if front then
+            more:SetPoint("RIGHT", body, "LEFT", -gap, 0)
+        else
+            local from, _, long = ns.rectOf(last)
+            more:SetPoint("LEFT", body, "LEFT", (from + long - left) / scale + gap, 0)
+        end
+        place()
+    end
+    more:SetScript("OnUpdate", function(_, passed)
+        local whole = SLIDES + AFTER * #parts
+        local goal = on and whole or 0
+        if way ~= goal then
+            way = on and math.min(way + passed, whole) or math.max(way - passed * 2, 0)
+            place()
+        elseif not on then
+            more:Hide()
+        end
+    end)
+    function more.turn(now)
+        if now then
+            on = true
+            more.fill()
+            more:Show()
+        end
+        on = now
+    end
+    return more
 end
 
 -- Read once a second, on after every login unlike the game's own. Each part hangs on the end of the one before, so the gaps
@@ -1361,7 +1452,7 @@ local function startFrames()
         end, number, unit
     end
     local frames, first, unit = value("fps")
-    local ping, second = value("ms")
+    local ping, second, last = value("ms")
     second:SetPoint("BOTTOMLEFT", unit, "BOTTOMRIGHT", gap, -1)
     local update
     local clock = CreateFrame("Button", nil, anchor.body)
@@ -1372,33 +1463,39 @@ local function startFrames()
     clock.day = ns.text(clock, 12, "soft", "OUTLINE")
     clock.day:SetPoint("BOTTOMLEFT", clock.text, "BOTTOMRIGHT", 4, 1)
     clock:SetScript("OnClick", ToggleTimeManager)
+    local more
     if not ns.forever then -- has neither ratings nor these currencies
-        local owner = anchor.body
-        local function tell()
-            if ns.db.fpsRatings then
+        more = newMore(anchor.body, last, gap, height)
+        local pointed = false
+        function more.look()
+            more.turn(pointed or ns.isSample("fps"))
+        end
+        local function point()
+            if ns.db.fpsRatings and not pointed then
                 RequestRatedInfo() -- the answer comes a moment later
             end
-            if ns.db.fpsRatings or ns.db.fpsCoins then
-                tellPvp(owner)
-            end
+            pointed = true
+            more.look()
         end
-        local function hush()
-            if GameTooltip:IsOwned(owner) then
-                GameTooltip:Hide()
-            end
+        -- Over the numbers themselves they stay, so nothing goes away while you look at it.
+        local function leave()
+            pointed = measured:IsMouseOver() or clock:IsShown() and clock:IsMouseOver() or more:IsShown() and more:IsMouseOver()
+            more.look()
         end
-        measured:EnableMouseMotion(true)
-        measured:SetMouseClickEnabled(false) -- a click still reaches the world
-        for _, part in ipairs({measured, clock}) do
-            part:SetScript("OnEnter", tell)
-            part:SetScript("OnLeave", hush)
+        for _, part in ipairs({measured, more}) do
+            part:EnableMouseMotion(true)
+            part:SetMouseClickEnabled(false) -- a click still reaches the world
+        end
+        for _, part in ipairs({measured, clock, more}) do
+            part:SetScript("OnEnter", point)
+            part:SetScript("OnLeave", leave)
         end
         local news = CreateFrame("Frame")
         news:RegisterEvent("PVP_RATED_STATS_UPDATE")
         news:RegisterEvent("CURRENCY_DISPLAY_UPDATE")
         news:SetScript("OnEvent", function()
-            if GameTooltip:IsOwned(owner) then
-                tellPvp(owner)
+            if more:IsShown() then
+                more.fill()
             end
         end)
     end
@@ -1416,6 +1513,9 @@ local function startFrames()
             first:SetPoint("BOTTOMLEFT", clock.day, "BOTTOMRIGHT", gap, -1)
         else
             first:SetPoint("LEFT")
+        end
+        if more then
+            more.look()
         end
     end
     C_Timer.NewTicker(1, update)

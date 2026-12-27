@@ -266,6 +266,117 @@ local function askSpecs()
     end
 end
 
+-- Who heals without a click. The game shows the specs of enemies but keeps them from every addon. What it does tell: the roles of
+-- your mates, the classes on the scoreboard, and the names of all once the gates are open. In Solo Shuffle the same six play
+-- every round and two of them heal, so whoever healed once is known from then on, also by your click.
+local HEALS = {PRIEST = true, PALADIN = true, DRUID = true, SHAMAN = true, MONK = true, EVOKER = true}
+local HEALER = 4 -- the role as the scoreboard has it
+local heals, clicked, found, board = {}, {}, nil, nil -- [name] = whether, from the game and from you
+local function learn(room)
+    local told = {names = 0, classes = 0, roles = 0}
+    for _, unit in ipairs({"player", "party1", "party2"}) do
+        local name, role = UnitExists(unit) and ns.fullName(unit), readable(UnitGroupRolesAssigned(unit))
+        if name and role and role ~= "NONE" then
+            heals[name] = role == "HEALER"
+        end
+    end
+    if room and not (board and GetTime() - board < 5) then
+        board = GetTime()
+        RequestBattlefieldScoreData()
+    end
+    for i = 1, GetNumBattlefieldScores() do
+        local info = C_PvP.GetScoreInfo(i)
+        local name = info and readable(info.name)
+        local class, role = name and readable(info.classToken), name and readable(info.roleAssigned)
+        told.classes, told.roles = told.classes + (class and 1 or 0), told.roles + (role and 1 or 0)
+        if role == HEALER then
+            heals[name] = true
+        elseif class and not HEALS[class] then
+            heals[name] = false
+        end
+    end
+    return told
+end
+
+-- The one who heals for sure, or nil. In the waiting room only if all are there and nobody is left from the round before, who
+-- would be in your team by now.
+local function sureHealer(room, told)
+    local shuffle, count, mates, two = C_PvP.IsSoloShuffle(), GetNumArenaOpponentSpecs(), {}, 0
+    for _, unit in ipairs({"player", "party1", "party2"}) do
+        mates[UnitExists(unit) and ns.fullName(unit) or ""] = true
+    end
+    for _, does in pairs(heals) do
+        two = two + (does and 1 or 0)
+    end
+    local sure, left, open = nil, nil, 0
+    for i = 1, count do
+        local unit = "arena" .. i
+        local name = ns.fullName(unit)
+        if name and mates[name] or room and not name then
+            return nil
+        end
+        told.names = told.names + (name and 1 or 0)
+        local does = name and heals[name]
+        if name and does == nil then
+            does = clicked[name] or nil
+            if not does and shuffle and two >= 2 then
+                does = false
+            end
+        elseif not name then
+            does = nil
+        end
+        if does then
+            sure = unit
+        elseif does == nil then
+            left, open = unit, open + 1
+        end
+    end
+    return sure or shuffle and count == 3 and open == 1 and left or nil
+end
+
+-- True if somebody else is marked now. A click of yours always counts more.
+local function markSure(window)
+    local state, states = matchState(), Enum.PvPMatchState
+    if not state then
+        wipe(heals)
+        wipe(clicked)
+        found = nil
+        return false
+    end
+    local room = state == states.StartUp
+    if not room and state ~= states.Engaged then
+        return false
+    end
+    local told = learn(room)
+    local sure = sureHealer(room, told)
+    -- What the game told there, to see whether the question is needed at all.
+    local notes = SlideUIProfiles.healerNotes or {}
+    SlideUIProfiles.healerNotes = notes
+    local note = notes[room and "room" or "open"] or {}
+    notes[room and "room" or "open"] = note
+    for key, value in pairs(told) do
+        note[key] = math.max(note[key] or 0, value)
+    end
+    if ns.markedHealer and ns.markedHealer ~= found then
+        local name = not room and ns.fullName(ns.markedHealer)
+        if name and not clicked[name] then
+            clicked[name] = true
+            local word = not sure and "alone" or sure == ns.markedHealer and "same" or "other"
+            note[word] = (note[word] or 0) + 1
+        end
+        return false
+    end
+    if sure == found then
+        return false
+    end
+    note.found = (note.found or 0) + (sure and 1 or 0)
+    found, ns.markedHealer = sure, sure
+    if room then
+        window.closed = sure ~= nil or nil
+    end
+    return true
+end
+
 -- In arenas and battlegrounds your key for the nearest enemy skips pets and totems.
 local NEAREST, NEAREST_PLAYER = "TARGETNEARESTENEMY", "TARGETNEARESTENEMYPLAYER"
 local function targetPlayers()
@@ -906,13 +1017,17 @@ local function start()
             end
             return
         elseif event == "PLAYER_ENTERING_WORLD" or event == "PVP_MATCH_STATE_CHANGED" and (state == states.PostRound or state == states.Complete) then
-            ns.markedHealer, window.closed = nil, nil
+            ns.markedHealer, window.closed, found = nil, nil, nil
         end
         changed()
     end)
     local stood
     C_Timer.NewTicker(1, function()
         askSpecs()
+        if markSure(window) then
+            changed()
+            ns.updateFrames()
+        end
         -- Between the rounds of a shuffle the team changes, and the roles may come without an event.
         if not InCombatLockdown() then
             local names = {}
