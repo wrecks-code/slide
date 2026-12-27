@@ -8,6 +8,7 @@ Tested on 27 December 2026. The engine is there with its tests, but the app does
 | Can it be told afterwards when a burst had a real chance? | Yes. On evenings never looked at before, bursts rated low ended in a kill 3% of the time, bursts rated high 40% |
 | Does the engine know more than the health of the target? | Probably a little, not proven |
 | Does it know better *whom* to go for? | No. "The lowest who doesn't heal" is as good |
+| Do the windows find more kills than "a damage dealer at 32% health or less"? | No. They are right as often and find fewer |
 | Are kill windows missed? | Hardly ever: 4 in 108 rounds |
 
 ## Data
@@ -63,6 +64,7 @@ The lead over health alone is 0.033, with 95 of 100 redraws between -0.011 and 0
 A window is open while the chance is 25% or more (usual: 9%) and somebody on the team could go.
 
 - Held back: 355 windows, 1.6 for each team and round. The target died within 20 seconds in 80 of 324 used ones and in 3 of 31 others.
+- **A plain rule finds as much.** Counting only what was learned without these evenings, the target died in or within 10 seconds of 78 of 346 windows (23%), and 75 of 107 deaths had one. "A damage dealer at 32% health or less", lit for the same time in all, was right 93 of 423 times (22%) and had 91 of the deaths. The 32% were picked on the same rounds. So what a window adds is the reason, not the moment.
 - That is **no proof that going is what killed**: the others are few, and teams may have had reasons not to go.
 - Of the 180 windows of the own team 4 were missed: a burst ready for 4 seconds or more, nobody went, and the target lived. Too few for a list of mistakes.
 - About half of all bursts are rated below 5% and nearly never kill. That is **no mistake by itself**: they also force the defensives that open the next window, which was not measured.
