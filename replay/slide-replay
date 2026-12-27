@@ -4323,7 +4323,13 @@ class Release:
     def look(cls):
         cls.mine = cls.own()
         with urlopen(Request("https://api.github.com/repos/wrecks-code/slide/releases/latest", headers={"User-Agent": "slide-replay"}), timeout=20) as answer:
-            cls.newest = json.loads(whole(answer))["tag_name"].removeprefix("v")
+            cls.newest = cls.offered(json.loads(whole(answer)))
+
+    @staticmethod
+    def offered(release):
+        """Its version, if there is a download in it for this system."""
+        name = "Slide-Replay-Setup.exe" if WINDOWS else "Slide-Replay-x86_64.AppImage"
+        return release["tag_name"].removeprefix("v") if any(file["name"] == name for file in release["assets"]) else None
 
     @classmethod
     def newer(cls):

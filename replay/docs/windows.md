@@ -1,11 +1,11 @@
-<!-- Draft of an installation page. Not linked from anywhere yet. -->
+<!-- Draft of an installation page for later. Not linked from anywhere: the installer isn't offered yet. -->
 # Slide Replay on Windows
 
 Records your arenas and battlegrounds by itself and shows what decided them. Free, and everything stays on your computer.
 
 **You need** 64-bit Windows 11, or Windows 10 from version 2004 on, and World of Warcraft (Retail).
 
-**This is a first test version.** It has not run on many computers yet. If something doesn't work, [tell us](https://github.com/wrecks-code/slide/issues).
+**In preparation, there is no download yet.** Once there is one, this is how it goes. If something doesn't work then, [tell us](https://github.com/wrecks-code/slide/issues).
 
 ## Install
 
@@ -23,7 +23,9 @@ Now queue. The match shows up by itself a moment after it is over.
 
 - It starts with Windows. The icon is beside the clock, maybe behind the small arrow there.
 - Only the game is recorded. Discord and your voice are off until you switch them on under the gear icon. Tell the others if you do.
-- On Windows 11 only the WoW window is recorded, on Windows 10 the whole screen WoW is on.
+- On Windows 11 only the WoW window is recorded, on Windows 10 the whole screen WoW is on, because Windows 10 draws a yellow border around every window that is recorded.
+- NVIDIA, AMD and Intel cards make the video themselves. Without one that can, the processor does it and the picture gets a little coarser.
+- The command for a terminal is `"%LOCALAPPDATA%\Programs\Slide Replay\slide-replay.cmd"`.
 - Videos are never deleted by themselves. They are in `Videos\WoW Arena`.
 
 ## Update and remove

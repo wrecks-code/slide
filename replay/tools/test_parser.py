@@ -341,6 +341,9 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=os.name == "nt") as folde
         app.Release.mine, app.Release.newest = mine, newest
         return app.Release.newer()
     same("a newer version", [hint("0.7.1", "0.7.2"), hint("0.9.0", "0.10.0"), hint("0.7.1", "0.7.1"), hint("0.8.0", "0.7.1"), hint("", "0.7.1"), hint("0.7.1", None)], ["0.7.2", "0.10.0", None, None, None, None])
+    mine, other = ("Slide-Replay-Setup.exe", "Slide-Replay-x86_64.AppImage")[::1 if app.WINDOWS else -1]
+    release = lambda *names: app.Release.offered({"tag_name": "v0.8.0", "assets": [{"name": name} for name in names]})
+    same("a version for this system", [release("SlideUI.zip", mine), release("SlideUI.zip", other), release()], ["0.8.0", None, None])
 
     # A page of the best players, as the site has it since 27 December 2026.
     user = lambda *names: "".join(f'<li><a class="rare" href="/character/eu/there/{n}/pvp"><span>1</span></a></li>' for n in names)

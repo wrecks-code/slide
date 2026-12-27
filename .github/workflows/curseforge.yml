@@ -1,0 +1,36 @@
+# Gives the addon of a release to CurseForge: the zip people download on GitHub, and what is new in Slide UI from its text. Only ever
+# started by hand. Needs the secret CURSEFORGE_TOKEN and the variable CURSEFORGE_PROJECT, the number of the project.
+name: CurseForge
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: A released version, such as 0.8.0
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    name: Slide UI to CurseForge
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Look at the number
+        run: '[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Write the version as 0.8.0."; exit 1; }'
+      - uses: actions/checkout@v7
+        with: {ref: "refs/tags/v${{ inputs.version }}"}
+      - name: Take the addon and its news from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ui/tools/released.sh "$VERSION" packed
+      - name: Upload
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_PROJECT: ${{ vars.CURSEFORGE_PROJECT }}
+        run: |
+          [ -n "$CURSEFORGE_TOKEN" ] && [ -n "$CURSEFORGE_PROJECT" ] || { echo "There is no token or no project."; exit 1; }
+          ui/tools/curseforge.sh "packed/SlideUI-$VERSION.zip" packed/notes.md

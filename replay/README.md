@@ -2,7 +2,7 @@
 
 <picture><source media="(prefers-color-scheme: light)" srcset="../brand/name-replay-on-light.svg"><img src="../brand/name-replay.svg" width="420" alt="Slide Replay"></picture>
 
-**Records every World of Warcraft arena match and battleground by itself and shows what decided it. For Linux, and as a first test version for Windows.**
+**Records every World of Warcraft arena match and battleground by itself and shows what decided it. For Linux; Windows is in preparation.**
 
 </div>
 
@@ -81,24 +81,7 @@ To update, run `git pull` and `./install.sh` again.
 
 ### Windows
 
-**[Download Slide Replay for Windows](https://github.com/wrecks-code/slide/releases/latest/download/Slide-Replay-Setup.exe)**, one file with everything in it. It needs a 64-bit Windows 11, or Windows 10 from version 2004 on.
-
-**This is a first test version.** So far it only ran on the Windows computers of GitHub and in a Windows 11 inside a virtual machine, which have neither a graphics card nor WoW. If you try it, [tell us](https://github.com/wrecks-code/slide/issues) what works and what doesn't, and which graphics card you have.
-
-1. Download and open the file. **You will be warned once**, because the publisher is unknown. That is true: a signature that Windows trusts costs money every year, and Slide has none. The file is built [in public](../.github/workflows/release.yml) from the code you see here. If you trust it:
-   - Edge warns when it has the file: point at it in the list of downloads, click the three dots and **Keep**, then the small arrow beside Delete and **Keep anyway**.
-   - With other browsers Windows warns when you open it: click **More info**, then **Run anyway**. It takes a few seconds until something shows, one double click is enough.
-   - If **Smart App Control** says that it blocked the file, Slide Replay can't run on that computer. Some new ones have it on, and it lets no unknown program without a signature through. It can only be switched off as a whole, and we don't recommend that just for this.
-2. Click **Install**. It sets itself up for you alone, without administrator rights, starts with Windows from then on, and opens its window. The download can be deleted afterwards.
-3. If it doesn't know where WoW is, start the game once or type in the folder.
-4. Restart WoW once, so it finds the addon **Slide Replay**.
-5. Under the gear icon, choose frame rate and quality and make a test recording while WoW runs. Only the game is recorded until you switch Discord and your voice on there.
-
-Later you find Slide Replay in the start menu and as an icon beside the clock, maybe behind the small arrow there.
-
-On Windows 11 it records only the WoW window, also when something lies in front of it. On Windows 10 it is the whole screen WoW is on, because Windows 10 draws a yellow border around every window that is recorded. The voices are those of Discord, or of another program you choose. NVIDIA, AMD and Intel cards make the video themselves; without one that can, the processor does it and the picture gets a little coarser.
-
-To update, download the newer file and open it. To remove it, use the list of apps in the settings of Windows; its addon in WoW goes too. Your matches and videos stay either way.
+In preparation, there is no download yet. The installer is built and tested with every version, but it has not run on a real PC with a graphics card and WoW so far.
 
 <details>
 <summary><b>Record only the WoW window</b></summary>
@@ -255,25 +238,23 @@ Videos, matches and notes stay on your computer, and the app answers on `127.0.0
 
 ## Good to know
 
-On Windows the command is `"%LOCALAPPDATA%\Programs\Slide Replay\slide-replay.cmd"`.
-
 | Command | What it does |
 |---|---|
 | `slide-replay import` | Rebuilds all stats from the old combat logs; videos, stars and notes stay |
 | `slide-replay icons` | Fetches missing spell icons |
 | `slide-replay builds` | Writes what the best players of your classes wear and choose into WoW, for Slide UI. Happens by itself while the app runs |
 
-| Linux | Windows | Content |
-|---|---|---|
-| `~/Videos/WoW Arena` | `Videos\WoW Arena` | Videos of arenas and battlegrounds. They are never deleted automatically |
-| `~/.local/share/slide-replay` | `%LOCALAPPDATA%\slide-replay` | Matches, notes, settings and everything fetched. The file `wow` in it says where WoW is |
+| Folder | Content |
+|---|---|
+| `~/Videos/WoW Arena` | Videos of arenas and battlegrounds. They are never deleted automatically |
+| `~/.local/share/slide-replay` | Matches, notes, settings and everything fetched. The file `wow` in it says where WoW is |
 
 - Your own rating change comes right after the match, through a marked screenshot that is deleted at once. WoW saves those of the others on logout or `/reload`.
 - A restart of the service during a match costs a part of its video, not the match.
 
 ## Something wrong, or missing?
 
-[Tell it here](https://github.com/wrecks-code/slide/issues), in English or German. It helps most if you say what you did and add what `journalctl --user -u slide-replay -n 50` prints, on Windows the end of the file `%LOCALAPPDATA%\slide-replay\log.txt`. Everything there is public, so cover the names of other players.
+[Tell it here](https://github.com/wrecks-code/slide/issues), in English or German. It helps most if you say what you did and add what `journalctl --user -u slide-replay -n 50` prints. Everything there is public, so cover the names of other players.
 
 ## Working on it
 

@@ -126,7 +126,8 @@ Profiles can be kept per character or per specialization and shared as text, und
 |---|---|
 | `tools/test.sh` | Checks the addon outside WoW (needs `luajit`) |
 | `tools/test.sh shots <folder>` | Draws settings and previews as pictures (also needs `rsvg-convert`) |
-| `tools/pack.sh <folder>` | Packs the addon as a zip. A tag such as `ui-v0.7.0` does it on GitHub and makes a release |
+| `tools/pack.sh <folder>` | Packs the addon as a zip. A tag such as `v0.8.0` does it on GitHub and makes a release |
+| `tools/released.sh`, `tools/curseforge.sh` | Take the addon of a release and give it to CurseForge. The workflow "CurseForge" does both, only when started by hand |
 | `tools/docs.sh` | Draws the picture for CurseForge anew. The one of the first login comes from `site/tools/setup.py` |
 | `tools/spells.py` | After a patch: which class spells are new, gone or changed. `wowxptr` behind it asks the test realm. |
 | `tools/mapdata.py` | After a patch with new zones: writes the map data anew: portals for Retail, dungeon entrances and stops of ships for WoW Forever |

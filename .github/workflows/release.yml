@@ -1,6 +1,6 @@
-# A tag v0.7.0 becomes a release with each part as a download of its own: the addon as a zip, Slide Replay as an AppImage and as an
-# installer for Windows. Started by hand or by a pull request it only builds and tests. CurseForge gets the addon too as soon as the secret CURSEFORGE_TOKEN and the variable
-# CURSEFORGE_PROJECT (the number of the project) are set.
+# A tag v0.7.0 becomes a release with each part as a download of its own: the addon as a zip and Slide Replay as an AppImage. Started by
+# hand or by a pull request it only builds and tests. The installer for Windows is built and tried too, but not offered yet: it never ran
+# on a real PC with a graphics card and WoW. CurseForge gets the addon by hand, see curseforge.yml.
 name: Release
 
 on:
@@ -173,14 +173,16 @@ jobs:
   release:
     name: Release
     if: github.ref_type == 'tag'
-    needs: [ui, checks, try, install, windows-install]
+    needs: [ui, checks, try, install]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        with: {path: packed, merge-multiple: true, pattern: "[!s]*"}
+        with: {name: ui, path: packed}
+      - uses: actions/download-artifact@v8
+        with: {name: replay, path: packed}
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -188,9 +190,4 @@ jobs:
           version=${GITHUB_REF_NAME#v}
           cp "packed/SlideUI-$version.zip" SlideUI.zip
           { cat .github/release.md; echo; cat packed/notes.md; awk -v head="## $version" '$0 == head { on = 1; print "\n## What is new in Slide Replay"; next } /^## / { on = 0 } on' replay/CHANGELOG.md; } > notes.md
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Slide $version (beta)" --notes-file notes.md SlideUI.zip packed/Slide-Replay-x86_64.AppImage packed/Slide-Replay-Setup.exe
-      - name: CurseForge
-        env:
-          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
-          CURSEFORGE_PROJECT: ${{ vars.CURSEFORGE_PROJECT }}
-        run: ui/tools/curseforge.sh packed/SlideUI-*.zip packed/notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Slide $version (beta)" --notes-file notes.md SlideUI.zip packed/Slide-Replay-x86_64.AppImage
