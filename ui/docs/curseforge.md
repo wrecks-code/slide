@@ -13,7 +13,7 @@ What to paste there. The rules it follows: <https://support.curseforge.com/en/su
 
 ## Summary
 
-One quiet interface for arenas and the open world: frames, nameplates, action bars, bags and map in one look.
+Your whole interface in one addon, set up with one click: frames, nameplates, action bars, bags and map. Made for arenas, and works in the open world and WoW Forever too.
 
 ## Description
 
