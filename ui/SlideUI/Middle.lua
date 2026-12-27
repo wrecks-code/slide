@@ -240,7 +240,7 @@ end
 local COUNTED = 1 -- seconds after the end of a round until its win is counted
 local LATE = 3 -- seconds the game may take to set the dampening back
 local CLEAR = "0.15"
-local HIGH, FIELD, STEP, ROUNDS, WING = 30, 18, 23, 152, 72
+local HIGH, FIELD, STEP, ROUNDS, PART, GAP = 30, 18, 23, 152, 55, 36 -- PART: an icon and its number, GAP: from there to the rounds
 
 -- Which of the rounds were won, in their order. After a reload it is read back, and what nobody saw counts as won first.
 function ns.shuffleResults(list, over, wins)
@@ -318,7 +318,7 @@ local function newField(parent, number)
 end
 
 local function startTop()
-    local anchor = newAnchor("shuffle", "Round score", 0, 450, ROUNDS + 2 * WING, HIGH) -- on the line of the FPS
+    local anchor = newAnchor("shuffle", "Round score", 0, 450, ROUNDS + 2 * (PART + GAP), HIGH) -- on the line of the FPS
     anchor:SetFrameStrata("MEDIUM") -- nameplates run through here
     -- A click opens the scoreboard, as the eye at the minimap does.
     local panel = CreateFrame("Button", nil, anchor.body)
@@ -338,11 +338,11 @@ local function startTop()
         return icon, ns.text(panel, 16, "text", "OUTLINE")
     end
     local weak, percent = newPart(DAMPENING)
-    percent:SetPoint("RIGHT", panel, "LEFT", WING - 12, 0)
-    weak:SetPoint("RIGHT", percent, "LEFT", -5, 0)
+    weak:SetPoint("LEFT", panel)
+    percent:SetPoint("LEFT", weak, "RIGHT", 5, 0)
     local eyes, clock = newPart(EYES)
-    eyes:SetPoint("LEFT", panel, "RIGHT", 11 - WING, 0) -- beside a number, which is narrower than the sign on the other side
-    clock:SetPoint("LEFT", eyes, "RIGHT", 5, 0)
+    eyes:SetPoint("RIGHT", panel)
+    clock:SetPoint("RIGHT", eyes, "LEFT", -5, 0)
 
     local began, last, old -- last: the dampening just shown, old: that of the round before, until the game has a new one
     local function dampening()
@@ -415,7 +415,8 @@ local function startTop()
         left = sample and 48 or fighting and began and math.max(began + EYES_AFTER - GetTime(), 0) or 0
         score(sample)
         local less, soon, rounds = damp > 0, left > 0, words ~= nil
-        local before, after = less and WING or 0, soon and WING or 0
+        local side = PART + (rounds and GAP or less and soon and GAP / 2 or 0)
+        local before, after = less and side or 0, soon and side or 0
         panel:SetShown(less or soon or rounds)
         panel:EnableMouse(not sample and not ns.isUnlocked())
         panel:SetWidth(math.max(before + after + (rounds and ROUNDS or 0), 1))

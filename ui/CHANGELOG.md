@@ -2,7 +2,7 @@
 
 ## Next version
 
-- **The line with the rounds** has an icon in front of the dampening, as the time until Shadow Sight has one. Both stand equally far from the rounds, which stay in the middle.
+- **The line with the rounds** has an icon for the dampening too, and its two sides mirror each other: the icons outside, the numbers inside, with a clear gap to the rounds in the middle.
 
 ## 0.7.0
 
