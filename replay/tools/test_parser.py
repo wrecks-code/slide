@@ -316,4 +316,24 @@ with tempfile.TemporaryDirectory() as folder:
         app.Release.mine, app.Release.newest = mine, newest
         return app.Release.newer()
     same("a newer version", [hint("0.7.1", "0.7.2"), hint("0.9.0", "0.10.0"), hint("0.7.1", "0.7.1"), hint("0.8.0", "0.7.1"), hint("", "0.7.1"), hint("0.7.1", None)], ["0.7.2", "0.10.0", None, None, None, None])
+
+    # A page of the best players, as the site has it since 27 December 2026.
+    user = lambda *names: "".join(f'<li><a class="rare" href="/character/eu/there/{n}/pvp"><span>1</span></a></li>' for n in names)
+    cell = lambda count, name, *others: f"""<li class="vi-poppable"><div class="vi-box talent-cell"> <img alt="{name}" src="x.jpg">
+        {'<div class="talent-cell-select-left">&lt;</div> <div class="talent-cell-select-right">&gt;</div>' if others else ""} {f"<p>{count}</p>" if count else ""}</div>
+        <div><h4><img alt=""> {name}</h4>{user("a")}{"".join(f"<h4>{other}</h4>{user(*who)}" for other, who in others)}</div></li>"""
+    card = lambda name, count, more="": f"""<li><div class="text-ellipsis normal-text">{name}</div><ul><li><svg></svg> {count} </li>{more}</ul><h4>{name}</h4><dl>{user("a", "b")}</dl></li>"""
+    page = f"""<h2>Index</h2><ul><li>Talents</li></ul><h1>Hunter</h1><a>40 Beast Mastery Hunters</a> <div>From 2400 to 3100</div><a> <img> 30 Pack Leaders </a><a> 10 Dark Rangers </a>
+        <h2>Stats</h2><h3>Secondary Stats</h3><dl><dd>+6%</dd> <dd class="comment">+191</dd> <dt class="comment">Haste</dt></dl>
+        <h2>Talents</h2><h3> <img> Hunter</h3>{cell(40, "Posthaste")}{cell(25, "Hunter&#39;s Trap", ("Other Trap", "abcde"))}{cell(38, "Bow", ("Gun", "ab"))}<h3>Mastery</h3>{"".join(cell(40 - i, f"Talent {i}") for i in range(20))}{cell(0, "Nobody&#39;s")}
+        <h3>Pack Leader</h3>{cell(28, "Howl", ("Roar", "ab"))}<h3><svg></svg> PvP </h3>{cell(9, "Scatter Shot")}
+        <h2>Gear</h2><h3>Head</h3>{card("Viper&#39;s Fangs", 32, "<li>Set</li>")}{card("Plain Helm", 8)}<h3>Neck</h3>{card("Amulet", 40)}
+        <h2>Embellishments</h2><li><div class="text-ellipsis normal-text">Lining</div><ul><li><svg></svg> 51 </li></ul><h3>Lining</h3></li>
+        <h2>Enchantments</h2><h3>Head</h3>{card("Enchant Helm", 30)}<h2>Gems</h2><h3>Prismatic</h3>{card("Ruby", 120)}<h2>Races</h2><h3>Orc</h3>"""
+    best = app.read_best(page, ["Hunter", "Mastery"], {"Pack Leader", "Dark Ranger"}, lambda name: {"Viper's Fangs": 7}.get(name, 0))
+    same("best players: rating, trees and stats", [best[key] for key in ("rating", "players", "trees", "stats")], [[2400, 3100], 40, {"Pack Leader": 30, "Dark Ranger": 10}, {"Haste": 191}])
+    same("best players: talents, both halves of a choice", [best["class"], best["hero"], best["pvp"], best["spec"]["Nobody's"]],
+         [{"Posthaste": 40, "Hunter's Trap": 25, "Other Trap": 15, "Bow": 38, "Gun": 2}, {"Howl": 28, "Roar": 2}, {"Scatter Shot": 9}, 0])
+    same("best players: gear, enchants and gems", [best[key] for key in ("gear", "enchants", "gems", "embellishments")],
+         [{"Head": [(7, "Viper's Fangs", 32), (0, "Plain Helm", 8)], "Neck": [(0, "Amulet", 40)]}, {"Head": [(0, "Enchant Helm", 30)]}, {"Prismatic": [(0, "Ruby", 120)]}, {"Lining": 51}])
 sys.exit(failed)

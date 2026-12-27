@@ -7,6 +7,7 @@
 - **Reasons that are right:** a kick that hit nothing because they stopped the cast is called a fake more often, and a kick into Penance counts as a kick.
 - **New: Practise** (page Progress). Ten moments from your own videos, each stopped where you were under pressure and free to act: press a defensive, or hold it? Then it shows what happened. It needs a few videos of deaths and of moments you lived through.
 - **Cooldowns go by talents:** how long yours and everybody else's really are, from talents, PvP talents and set. What a fight shortens says "at most".
+- **The comparison with the best players** works again. murlok.io has a new site since 27 December, and Slide Replay could not read it any more.
 - **All 40 specs are recognised** by their talents.
 - **It starts** on systems without IPv6, and after a log that ends in the middle of a line because WoW crashed.
 - **Safer:** other websites can't show the app inside their page or make it read what they send.

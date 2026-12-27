@@ -2673,50 +2673,83 @@ def spec_facts():
     return {"usual": cached(DATA / "specs.json", 3 * 24, make) or {}}
 
 
+CLASSES = "deathknight|demonhunter|druid|evoker|hunter|mage|monk|paladin|priest|rogue|shaman|warlock|warrior"
+
+
+def item_numbers():
+    """The number of an item, gem or enchant by its name. The pieces of a season are called the same for several classes:
+    those have one for each class, told apart by their picture."""
+    def make():
+        data, numbers = "https://www.raidbots.com/static/data/live/", {}
+        for item in sorted((i for i in json.loads(fetch(data + "equippable-items.json")) if i.get("name")), key=lambda i: (-(i.get("expansion") or 0), i["id"])):
+            kind = re.search(rf"_raid({CLASSES})", item.get("icon") or "")
+            numbers.setdefault(item["name"], {}).setdefault(kind[1] if kind else "", item["id"])
+        for e in sorted((e for e in json.loads(fetch(data + "enchantments.json")) if e.get("itemId") and e.get("itemName")), key=lambda e: -e["itemId"]):
+            numbers.setdefault(e["itemName"], {}).setdefault("", e["itemId"])
+        return numbers
+    return cached(DATA / "numbers.json", 7 * 24, make) or {}
+
+
+def read_best(page, names, trees, number):
+    """What a page of murlok.io says about a spec. number: gives the number of an item by its name, 0 without one."""
+    text = lambda piece: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", piece))).strip()
+
+    def parts(piece, level):
+        """The headings of a level and what stands below each, up to the next of the same or a higher one."""
+        found = [(m.start(), m.end(), int(m[1]), text(m[2])) for m in re.finditer(r"<h([1-3])[^>]*>(.*?)</h\1>", piece, re.S)]
+        ends = lambda i: next((start for start, _, other, _ in found[i + 1:] if other <= level), len(piece))
+        return [(title, piece[end:ends(i)]) for i, (_, end, of, title) in enumerate(found) if of == level]
+
+    # The first list of the page has the same words in it, without anything below them.
+    chapters = {title: piece for title, piece in parts(page, 2) if "<h3" in piece}
+    cards = lambda piece: [(html.unescape(m[1]).strip(), int(m[2])) for m in re.finditer(
+        r'<div class="text-ellipsis[^"]*">([^<]+)</div>(?:(?!text-ellipsis).)*?</svg>\s*(\d+)\s*</li>', piece, re.S)]
+    found = {"class": {}, "spec": {}, "hero": {}, "pvp": {}}
+    low, high = re.search(r"From (\d+) to (\d+)", text(page)).groups()
+    found["rating"] = [int(low), int(high)]
+    found["trees"] = {name: int(n[1]) for name in trees if (n := re.search(rf">\s*(\d+)\s+{re.escape(name)}s?\s*<", page))}
+    for title, piece in parts("<h2>" + chapters["Talents"], 3):
+        part = {names[0]: "class", names[1]: "spec", "PvP": "pvp"}.get(title) or ("hero" if title in trees else None)
+        for cell in re.split(r'<li class="vi-poppable"', piece)[1:] if part else []:
+            taken = re.search(r'<img alt="([^"]+)"[^>]*>(?:\s*<div class="talent-cell-select-\w+">[^<]*</div>)*\s*(?:<p>(\d+)</p>)?', cell)
+            if not taken:
+                continue
+            name, count = html.unescape(taken[1]), int(taken[2] or 0)
+            found[part][name] = max(count, found[part].get(name, 0))
+            # The other half of a choice has no count of its own, only its first five players.
+            for other in re.split(r"<h4", cell)[2:]:
+                name, listed = text("<h4" + other[:other.index("</h4>")]), len(set(re.findall(r'href="/character/([^"]+)"', other)))
+                rest = max(0, (found["trees"].get(title, 0) if part == "hero" else sum(found["trees"].values())) - count)
+                found[part].setdefault(name, listed if listed < 5 else max(5, min(rest, count)))
+    for key, chapter in (("gear", "Gear"), ("enchants", "Enchantments"), ("gems", "Gems")):
+        found[key] = {title: [(number(name), name, n) for name, n in cards(piece)[:8]] for title, piece in parts("<h2>" + chapters[chapter], 3)}
+    found["embellishments"] = dict(cards(chapters.get("Embellishments", "")))
+    found["stats"] = {name: int(value) for value, name in re.findall(r'<dd class="comment">\+(\d+)</dd>\s*<dt class="comment">([A-Za-z ]+)</dt>', chapters["Stats"])}
+    found["players"] = max(found["spec"].values())
+    if len(found["spec"]) < 20 or not found["gear"].get("Head") or not found["stats"]:
+        raise ValueError("the page looks different now")
+    return found
+
+
 def best_players(spec, bracket):
     """What the best-rated players of a spec run, counted by murlok.io."""
     names = talents()["specs"].get(str(spec))
     if not names or bracket not in BRACKETS:
         return None
     where = "/".join(name.lower().replace(" ", "-") for name in names) + "/" + BRACKETS[bracket]
+    file = DATA / "top" / f"{spec}-{BRACKETS[bracket]}-gear.json"
 
     def make():
-        page = fetch(f"https://murlok.io/{where}").decode("utf-8", "replace")
-        text = lambda piece: html.unescape(re.sub(r"<[^>]+>", "", piece)).strip()
-        heads = [(m.start(), m[1], text(m[2])) for m in re.finditer(r"<h([23])[^>]*>(.*?)</h\1>", page, re.S)]
-        part = lambda i: page[heads[i][0]:heads[i + 1][0] if i + 1 < len(heads) else len(page)]
-        found = {"url": f"https://murlok.io/{where}", "class": {}, "spec": {}, "hero": {}, "pvp": {}, "gear": {}, "enchants": {}, "gems": {}, "embellishments": {}}
-        section = None
-        for i, (_, level, title) in enumerate(heads):
-            if title.startswith("Best-in-Slot Gear"):
-                section = "gear"
-            elif title in ("Enchantments", "Gems", "Embellishments"):
-                section = {"Enchantments": "enchants"}.get(title, title.lower())
-            elif title.startswith("Most Played"):
-                section = None
-            talent = {f"{names[0]} Talents": "class", f"{names[1]} Talents": "spec", "PvP Talents": "pvp"}.get(title)
-            talent = talent or ("hero" if title.endswith("Hero Talents") else None)
-            counts = re.findall(r'<img alt="([^"]+)"[^>]*>\s*<div class="guide-talent-count">(\d+)</div>', part(i))
-            if talent and counts:
-                found[talent].update({html.unescape(name): max(int(n), found[talent].get(html.unescape(name), 0)) for name, n in counts})
-            if section == "embellishments" and level == "3":
-                found[section][title] = int((re.findall(r"</svg>\s*(\d+)\s*</li>", part(i)) or [0])[0])
-            if section in ("gear", "enchants", "gems") and level == "3":
-                rows = [(int(m[1]), text(m[2]), int(re.findall(r"</svg>\s*(\d+)\s*</li>", m[3])[-1])) for m in
-                        re.finditer(r'wowhead\.com/item=(\d+)".*?<h4[^>]*>(.*?)</h4>(.*?)</a>', part(i), re.S)
-                        if re.findall(r"</svg>\s*(\d+)\s*</li>", m[3])]
-                found[section][title] = rows[:8]
-        plain = text(page[:page.index("Stat Priority</h2")] if "Stat Priority</h2" in page else page)
-        low, high = re.search(r"From (\d+) to (\d+) Rating", plain).groups()
-        found["rating"] = [int(low), int(high)]
-        trees = {name for name, _, kind, of in talents()["entries"].values() if kind == "subTree" and spec in of}
-        found["trees"] = {name: int(n[1]) for name in trees if (n := re.search(rf"(\d+)\s+{re.escape(name)}", plain))}
-        found["stats"] = {name: int(value) for name, value in re.findall(r"<span>\d+% ([A-Za-z ]+)</span>\s*<span class=\"h3\">\+(\d+)", page)}
-        found["players"] = max(found["spec"].values())
-        if len(found["spec"]) < 20:
-            raise ValueError("the page looks different now")
-        return found
-    return cached(DATA / "top" / f"{spec}-{BRACKETS[bracket]}-gear.json", 24, make)
+        numbers, kind = item_numbers(), names[0].lower().replace(" ", "")
+        trees = {name for name, _, part, of in talents()["entries"].values() if part == "subTree" and spec in of}
+        found = read_best(fetch(f"https://murlok.io/{where}").decode("utf-8", "replace"), names, trees,
+                          lambda name: (of := numbers.get(name, {})).get(kind) or of.get("") or next(iter(of.values()), 0))
+        # A list that is only filling up again says less than the one from last week.
+        before = read_json(file, None)
+        if before and time.time() - file.stat().st_mtime < 14 * 24 * 3600 and found["rating"][0] < before["rating"][0] - 300:
+            raise ValueError("far weaker players than before, the old list stays")
+        return {"url": f"https://murlok.io/{where}", **found}
+    return cached(file, 24, make)
 
 
 def lua(value):
