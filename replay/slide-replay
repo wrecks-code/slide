@@ -348,6 +348,9 @@ def last_match(path):
         while at >= 0 and (here := int(log[at + 14:at + 24].partition(b",")[0])) in BATTLEGROUNDS and zone in (None, here):
             zone, begins, at = here, at, log.rfind(b"  ZONE_CHANGE,", 0, at)
         return size if begins < 0 else log.rfind(b"\n", 0, begins) + 1
+        # The last line may be cut off, as WoW writes in blocks.
+        if at >= 0 and b"\n" not in log[at:at + 200]:
+            at = log.rfind(b"  ZONE_CHANGE,", 0, at)
 
 
 def resume():
@@ -365,12 +368,16 @@ def resume():
 def follow(place):
     """Yields log lines as they are written, and None whenever there is nothing new. `place` always says how far it is."""
     path = LOGS / place["log"] if place else None
+# A raid evening is more than fits into memory at once.
+BLOCK = 1 << 24
+
+
     handle = path.open("rb") if path else None
     if handle:
         handle.seek(place["at"])
     pending = b""
     while True:
-        chunk = handle.read() if handle else b""
+        chunk = handle.read(BLOCK) if handle else b""
         if chunk:
             *lines, pending = (pending + chunk).split(b"\n")
             for line in lines:
@@ -387,7 +394,11 @@ def follow(place):
 
 def game_servers():
     """WoW's connections to game servers (port 3724), as the kernel lists them."""
-    rows = [line.split() for file in ("/proc/net/tcp", "/proc/net/tcp6") for line in Path(file).read_text().splitlines()[1:]]
+    rows = [line.split() for file in map(Path, CONNECTIONS) if file.exists() for line in file.read_text().splitlines()[1:]]
+# The second one is missing where IPv6 is switched off.
+CONNECTIONS = ["/proc/net/tcp", "/proc/net/tcp6"]
+
+
     return {(row[1], row[2]) for row in rows if row[2].endswith(":0E8C") and row[3] == "01"}
 
 
@@ -3511,14 +3522,20 @@ def icons_for(match_id):
 
 def import_log(path, at=0, end=float("inf"), close=False):
     """Stores the matches between two places of a log. With `close` also one that has no end there, because WoW was closed."""
-    recorder = Recorder()
+    recorder, fault = Recorder(), None
     with path.open("rb") as handle:
         handle.seek(at)
         for raw in handle:
             if at >= end:
                 break
             at += len(raw)
-            recorder.line(raw.decode("utf-8", "replace"))
+            try:
+                recorder.line(raw.decode("utf-8", "replace"))
+            except Exception as error:
+                # Where WoW crashed a line ends in the middle. The matches before and after it are fine.
+                if str(error) != fault:
+                    fault = str(error)
+                    print(f"{path.name}: {type(error).__name__}: {error}", file=sys.stderr, flush=True)
     if close and recorder.match:
         recorder.finish()
 
@@ -3538,6 +3555,8 @@ TYPES = {".js": "text/javascript; charset=utf-8", ".sight": "application/octet-s
 def film(name):
     """Where a video lies: with the new ones, or in a folder old ones were moved to."""
     return next((folder / name for folder in map(Path, (OUT, *settings()["shelves"])) if (folder / name).is_file()), OUT / name)
+    if recorder.broken:
+        raise ValueError(f"a match in {path.name} could not be read")
 
 
 def films(folder):

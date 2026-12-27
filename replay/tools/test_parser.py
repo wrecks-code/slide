@@ -192,6 +192,36 @@ with tempfile.TemporaryDirectory() as folder:
     same("taken up again: with /reload in it", begins(arena + "".join(lines[:300]) + lines[0] + "".join(lines[300:400])), [lines[0].rstrip()])
     same("taken up again: after a battleground, at the last arena", begins(arena + text), [next(line for line in arena.splitlines() if "ARENA_MATCH_START" in line)])
     same("taken up again: only a battleground that is over", begins(text), [])
+    same("taken up again: with a last line that is cut off", begins(arena + "".join(lines[:300]) + "1/2/2026 20:05:00.0000  ZONE_CHANGE,"), [lines[0].rstrip()])
+    same("taken up again: cut off after an arena", begins(arena + "1/2/2026 20:05:00.0000  ZONE_CHANGE,3"), begins(arena))
+
+    # WoW crashed in the middle of a line. What was logged before and after it counts.
+    log.write_text(arena[:len(arena) // 2] + "\n" + arena[len(arena) // 2:] + "1/2/2026 20:05:00.0000  ZONE_CHANGE,")
+    for file in app.MATCHES.glob("*.json"):
+        file.unlink()
+    app.import_log(log)
+    same("a line cut off: the match is stored", len(list(app.MATCHES.glob("*.json"))), 1)
+    log.write_text("".join(arena.splitlines(True)[:-1]) + "1/2/2026 20:05:00.0000  SPELL_DAMAGE,Player-1-0")
+    for file in app.MATCHES.glob("*.json"):
+        file.unlink()
+    app.import_log(log, close=True)
+    same("a last line cut off: the match without an end is stored", len(list(app.MATCHES.glob("*.json"))), 1)
+
+    # A log that is longer than what is read at once.
+    app.BLOCK = 1000
+    log.write_text(arena)
+    follows = app.follow({"log": log.name, "at": 0})
+    same("a long log is read in pieces, every line whole", list(iter(lambda: next(follows), None)), arena.split("\n")[:-1])
+    app.CONNECTIONS = [str(log.parent / "tcp")]
+    same("a system without IPv6 has connections too", app.game_servers(), set())
+
+    class Broken:
+        def read(self):
+            raise app.HTTPException("cut off")
+    try:
+        app.whole(Broken())
+    except OSError:
+        same("a site that breaks off counts as not there", True, True)
     # The hours from UTC stand right behind the three digits of the milliseconds.
     noon = datetime(2026, 1, 2, 12).timestamp()
     for what, line, hours in (("New York", "1/2/2026 07:00:00.034-5", 0), ("New York in summer, an hour ahead", "1/2/2026 08:00:00.034-4", 0), ("Berlin", "1/2/2026 13:00:00.0341", 0), ("India", "1/2/2026 17:30:00.0345.5", 0),
