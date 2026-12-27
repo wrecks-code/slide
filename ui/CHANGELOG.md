@@ -2,7 +2,7 @@
 
 ## Next version
 
-- **New: click casting**, off until you switch it on (settings, Frames). Cast by clicking the frames of your team: point at a spell and press the mouse button, the wheel or the key you want for it, also with Shift, Ctrl or Alt. Kept for each specialization. It works on the frames of Slide UI and on the game's own party and raid frames.
+- **New: click casting**, off until you switch it on (settings, Frames). Cast by clicking the frames of your team. The page lists what each click does; for another one press New click, then the mouse button, the wheel or the key you want, also with Shift, Ctrl or Alt, and choose the spell. Kept for each specialization. It works on the frames of Slide UI and on the game's own party and raid frames.
 - **Clique and the game's own Click Casting** work on the frames of Slide UI now, with every mouse button. If you have Clique, the first window leaves it on, and ours stays out of its way.
 - **The macro generator** is a kit of pictures: you choose who a spell is for on small frames as in an arena, your team on the left and enemies on the right. What the spell can't reach is faint. Extras are small pictures too, and the macro language is gone from the page. If you want the text of the macro, there is a button to copy it.
 - **Quality of life** has five new switches: Skip dialogs (where there is only one answer, on), Easy delete (the word is typed in for you, on), Skip cinematics, Auto quests (takes and hands in, the reward stays your choice) and No screen glow. Hold Shift to see a dialog or a film after all.
