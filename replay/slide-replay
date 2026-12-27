@@ -809,8 +809,14 @@ def desktop_asks():
     return "WAYLAND_DISPLAY" in os.environ and not (helper and "security.capability" in os.listxattr(helper))
 
 
+def free_space():
+    """Free bytes where the videos go. Whoever deletes that folder gets a new one."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    return shutil.disk_usage(OUT).free
+
+
 def disk_full():
-    return shutil.disk_usage(OUT).free < 20e9
+    return free_space() < 20e9
 
 
 def no_picture():
@@ -3743,6 +3749,8 @@ class Browser(BaseHTTPRequestHandler):
         return self.headers.get("Host") in (f"127.0.0.1:{PORT}", f"localhost:{PORT}")
 
     def do_GET(self):
+        # No other website may show the app inside its own page and catch clicks on it.
+        self.send_header("Content-Security-Policy", "frame-ancestors 'self'")
         path = unquote(self.path.partition("?")[0])
         if not self.local():
             self.reply(403)
@@ -3835,7 +3843,7 @@ class Browser(BaseHTTPRequestHandler):
             shelf = Path(chosen["shelves"][-1]) if chosen["shelves"] else None
             self.reply(200, json.dumps({
                 **chosen, "microphones": microphones(), "chats": voice_chats(), "areas": CHOICES["area"], "videos": len(videos), "bytes": sum(videos.values()),
-                "sizes": {**moved, **videos}, "free": shutil.disk_usage(OUT).free, "moved": list(moved),
+                "sizes": {**moved, **videos}, "free": free_space(), "moved": list(moved),
                 "shelf": str(shelf or ""), "shelfFree": shutil.disk_usage(shelf).free if shelf and shelf.is_dir() else None}).encode())
         elif path == "/api/phones":
             self.reply(200, json.dumps({"code": Pairing.now and Pairing.now.code, "phones": [{key: phone[key] for key in ("id", "name", "on")} for phone in phones()]}).encode())
@@ -3880,8 +3888,6 @@ class Browser(BaseHTTPRequestHandler):
                 left -= len(chunk)
 
     def do_POST(self):
-        body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-        action, _, match_id = self.path.removeprefix("/api/").partition("/")
         if not self.local() or self.headers.get("X-Arena") != "1":
             return self.reply(403)
         if action == "settings":
@@ -3891,7 +3897,10 @@ class Browser(BaseHTTPRequestHandler):
         if action == "shelf":
             folder = pick_folder()
             problem = use_shelf(folder) if folder else ""
+            self.close_connection = True  # what it wanted to send isn't read
             TIDY.set()
+        body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        action, _, match_id = self.path.removeprefix("/api/").partition("/")
             return self.reply(200, json.dumps({"problem": problem}).encode())
         if action == "pair" and match_id:
             now, done = Pairing.now, True
