@@ -335,14 +335,14 @@ function ns.scenes.bars(shape)
         local scene, groups = newScene(parent), {}
         if shape == "mouse" then
             groups = {newKeys(scene, 4, 2, -30, 7 + 2 * KEYS), newKeys(scene, 4, 2, -30, 7), newKeys(scene, 3, 4, 2, 7), newKeys(scene, 3, 4, 32, 7)}
-        elseif shape == "classic" then
+        elseif shape == "modern" then
             groups = {newKeys(scene, 11, 1, -8, 7), newKeys(scene, 11, 1, -8, 7 + KEYS), newKeys(scene, 1, CLASSIC_LONG, 50, 7)}
         else
             for i = 1, shape == "two" and 2 or 3 do
                 groups[i] = newKeys(scene, 12, 1, 0, 7 + (i - 1) * KEYS)
             end
         end
-        local pointer = shape == "classic" and ns.sign(scene, "sorting", 15, "text")
+        local pointer = shape == "modern" and ns.sign(scene, "sorting", 15, "text")
         function scene.play(time)
             time = time and time % 3.4
             for i, keys in ipairs(groups) do
@@ -1194,10 +1194,10 @@ local function barsFor(toggles, before)
     local shape = ns.barShape() or SlideUIProfiles.bars or "three"
     toggles[1] = true
     if shape ~= "own" then
-        toggles[2] = shape ~= "two" and shape ~= "classic"
+        toggles[2] = shape ~= "two" and shape ~= "modern"
     end
     for i, name in pairs(SIDES) do
-        toggles[i] = shape == "mouse" or shape == "classic" and i == 3 or toggles[i] and (before[i] or not ns.barBare(name)) or false
+        toggles[i] = shape == "mouse" or shape == "modern" and i == 3 or toggles[i] and (before[i] or not ns.barBare(name)) or false
     end
     return toggles
 end
@@ -1224,8 +1224,8 @@ end
 
 local function arrived()
     local toggles, shape = {GetActionBarToggles()}, ns.barShape()
-    return ns.hasLook() and toggles[1] and (toggles[2] or shape == "two" or shape == "classic" or shape == "own")
-        and (shape ~= "classic" or toggles[3]) and (shape ~= "mouse" or toggles[3] and toggles[4])
+    return ns.hasLook() and toggles[1] and (toggles[2] or shape == "two" or shape == "modern" or shape == "own")
+        and (shape ~= "modern" or toggles[3]) and (shape ~= "mouse" or toggles[3] and toggles[4])
 end
 
 -- Returns whether they were other ones.
@@ -1274,7 +1274,7 @@ local function newOption(kind, value, label, words)
     return {label, words, ns.scenes[kind](value), value = value}
 end
 local BAR_SHAPES = {
-    newOption("bars", "classic", "Classic", "Two rows, and one at the right edge that appears under the mouse."),
+    newOption("bars", "modern", "Modern", "Two rows, and one at the right edge that appears under the mouse."),
     newOption("bars", "three", "Three rows", "Twelve buttons in each row."),
     newOption("bars", "two", "Two rows", "Twelve buttons in each row."),
     newOption("bars", "mouse", "12-button mouse", "For a mouse with twelve buttons on its side."),
@@ -1296,7 +1296,7 @@ end
 -- What is chosen before you choose: what most know. Three rows if you have something on the third bar, as nothing may be gone.
 local function firstBars()
     local _, third = GetActionBarToggles()
-    return SlideUIProfiles.bars or third and not ns.barBare("MultiBarBottomRight") and "three" or "classic"
+    return SlideUIProfiles.bars or third and not ns.barBare("MultiBarBottomRight") and "three" or "modern"
 end
 
 -- What most players want in their own way, everything else is on its page.

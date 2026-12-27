@@ -607,7 +607,7 @@ local SYSTEMS = {
 
 -- How the bars stand, chosen in the setup. "mouse" is what SYSTEMS says: two bars for the keyboard as one block, then one of
 -- three by four for each finger of a mouse with twelve buttons. "three" and "two" are plain rows of twelve on the same line above
--- the edge; further bars, if somebody has them on, stand left and right of the rows and are as high as they are. "classic" is two
+-- the edge; further bars, if somebody has them on, stand left and right of the rows and are as high as they are. "modern" is two
 -- rows and the fourth bar upright at the right edge of the screen, out of sight until the mouse is there.
 local LOW, LINE = 48.6, 37.8
 local function inRows(count)
@@ -625,8 +625,8 @@ local function inRows(count)
         {25, 0, top, ""},
     }
 end
-local SHAPES = {two = inRows(2), three = inRows(3), classic = inRows(2), mouse = {}}
-SHAPES.classic[4] = {0, 4, {"RIGHT", "UIParent", "RIGHT", -4, 0}, "0=1 1=1 2=12 3=3 4=2 5=0 9=1"}
+local SHAPES = {two = inRows(2), three = inRows(3), modern = inRows(2), mouse = {}}
+SHAPES.modern[4] = {0, 4, {"RIGHT", "UIParent", "RIGHT", -4, 0}, "0=1 1=1 2=12 3=3 4=2 5=0 9=1"}
 for _, one in ipairs(SHAPES.two) do
     for _, ours in ipairs(SYSTEMS) do
         if ours[1] == one[1] and ours[2] == one[2] then
@@ -656,7 +656,7 @@ local function putOurs(layout, only, from)
     end
 end
 
--- What stands at the right edge makes room for the bar of "classic": the quests in the layout, unless somebody has moved them, and
+-- What stands at the right edge makes room for the bar of "modern": the quests in the layout, unless somebody has moved them, and
 -- our own things there by themselves (ns.edgeTaken).
 local BESIDE, QUESTS = 28, -277.4
 function ns.edgeTaken()
@@ -744,7 +744,7 @@ function ns.nameLayout()
     end
 end
 
--- What the layout holds right now: "two", "three", "classic", "mouse", or "own" for what somebody made of it. nil without our layout.
+-- What the layout holds right now: "two", "three", "modern", "mouse", or "own" for what somebody made of it. nil without our layout.
 function ns.barShape()
     local info, ours = layouts()
     if not ours then
@@ -763,7 +763,7 @@ function ns.barShape()
     if moved or lines ~= 1 or buttons ~= 12 then
         return "own"
     elseif values["4:0"] == 1 then
-        return values["4:1"] == 1 and "classic" or "own"
+        return values["4:1"] == 1 and "modern" or "own"
     end
     return values["4:1"] == 2 and "two" or values["4:1"] == 3 and "three" or "own"
 end
@@ -777,7 +777,7 @@ function ns.setBarShape(shape)
     if again then
         SlideUIProfiles.edge = again.edge
     elseif shape ~= "own" then
-        SlideUIProfiles.edge = shape == "classic" or nil
+        SlideUIProfiles.edge = shape == "modern" or nil
     end
     if ours then
         local layout, mine = info.layouts[ours], {}
