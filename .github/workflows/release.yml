@@ -114,7 +114,7 @@ jobs:
         run: |
           version=${GITHUB_REF_NAME#v}
           cp "packed/SlideUI-$version.zip" SlideUI.zip
-          { cat .github/release.md; echo; cat packed/notes.md; } > notes.md
+          { cat .github/release.md; echo; cat packed/notes.md; awk -v head="## $version" '$0 == head { on = 1; print "\n## What is new in Slide Replay"; next } /^## / { on = 0 } on' replay/CHANGELOG.md; } > notes.md
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "Slide $version (beta)" --notes-file notes.md SlideUI.zip packed/Slide-Replay-x86_64.AppImage
       - name: CurseForge
         env:

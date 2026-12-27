@@ -280,7 +280,8 @@ STAGGER = "115069"
 ALWAYS = {"ZONE_CHANGE", "ARENA_MATCH_START", "SPELL_SUMMON"}
 DAMAGE = {"SPELL_DAMAGE": 31, "SPELL_PERIODIC_DAMAGE": 31, "RANGE_DAMAGE": 31, "SWING_DAMAGE": 28}
 HEALING = {"SPELL_HEAL", "SPELL_PERIODIC_HEAL"}
-TRAP_THROW, TRAP_HIT = "187650", "3355"
+# With a talent of Marksmanship and Survival the trap that catches someone has a number of its own.
+TRAP_THROW, TRAP_HIT = "187650", {"3355", "203337"}
 DAMPENING = "110310"
 PLACED = {"SPELL_CAST_SUCCESS", *DAMAGE, *HEALING}
 IN_MATCH = {"COMBATANT_INFO", "ARENA_MATCH_END", "SPELL_AURA_APPLIED", "SPELL_ABSORBED",
@@ -1596,8 +1597,12 @@ class Match:
             if kick["type"] != "miss" or "on" not in kick:
                 continue
             t, presses = kick["t"], self.presses.get(self.order[kick["on"]], [])
+            # Precognition comes only from a kick that found no cast: what goes off afterwards was another try.
+            guarded = any(g[2] == "Precognition" and -0.1 <= g[0] - t <= 0.4 for g in self.guards.get(self.order[kick["on"]], []))
             started = next(((at, name) for at, spell, name, _ in reversed(presses) if spell is None and t - 2.5 <= at <= t), None)
-            if not started or any(spell and name == started[1] and started[0] - 0.1 <= at <= started[0] + 5 for at, spell, name, _ in presses):
+            # What goes off after they began the same spell once more was the second try.
+            again = started and next((at for at, spell, name, _ in presses if spell is None and name == started[1] and at > started[0] + 0.1), float("inf"))
+            if not started or any(spell and name == started[1] and started[0] - 0.1 <= at <= min(started[0] + 5, again, t if guarded else float("inf")) for at, spell, name, _ in presses):
                 continue
             if not any(e["type"] in ("cc", "kick", "death") and e.get("on") == kick["on"] and started[0] - 0.2 <= e["t"] <= t for e in self.events):
                 kick["fake"] = started[1]
@@ -1608,9 +1613,9 @@ class Match:
         found = []
         for t, following in zip(thrown, thrown[1:] + [float("inf")]):
             stop = min(following, t + 62)
-            caught = next((e for e in self.events if e["type"] == "cc" and e["id"] == TRAP_HIT and e.get("by") == index
+            caught = next((e for e in self.events if e["type"] == "cc" and e["id"] in TRAP_HIT and e.get("by") == index
                            and t - 0.2 <= e["t"] < stop), None)
-            stopped = next(((why, name, self.refused(target, spell, at) if target in self.players else None) for at, by, why, name, spell, _, target in self.resisted if spell == TRAP_HIT and by == guid and t - 0.2 <= at < stop), None)
+            stopped = next(((why, name, self.refused(target, spell, at) if target in self.players else None) for at, by, why, name, spell, _, target in self.resisted if spell in TRAP_HIT and by == guid and t - 0.2 <= at < stop), None)
             if caught or stopped or self.length - t > 3:
                 found.append([round(t, 1), round(max(0, caught["t"] - t), 1) if caught else None, *(stopped or (None, None, None))])
         return found
@@ -1619,7 +1624,7 @@ class Match:
         """What someone pressed for nothing: crowd control that caught nobody, and hits on someone who took none of it."""
         control, hits = [], []
         for t, by, why, name, spell, spell_name, target in self.resisted:
-            if by != guid or spell == TRAP_HIT or why == "ABSORB": # a shield took the damage of it, no more
+            if by != guid or spell in TRAP_HIT or why == "ABSORB": # a shield took the damage of it, no more
                 continue
             on = self.order.index(target) if target in self.players else None
             if on is not None and self.teams[target] == self.teams[guid]:
@@ -1634,7 +1639,10 @@ class Match:
                 if up is not None and any(cast and name == spell_name and up + 0.5 <= at <= t + 0.3 and t - at <= 2.5 for at, cast, name, _ in self.presses.get(guid, [])):
                     hits.append([round(t, 1), spell, spell_name, on, why])
             elif on is not None and why in ("IMMUNE", "DODGE", "PARRY") and not any(h[1] == spell and t - h[0] < 0.7 for h in hits):
-                if any(cast and name == spell_name and -0.3 <= t - at <= 1.5 for at, cast, name, _ in self.presses.get(guid, [])):
+                pressed = next((at for at, cast, name, _ in reversed(self.presses.get(guid, [])) if cast and name == spell_name and -0.3 <= t - at <= 1.5), None)
+                # Aimed at somebody else it only came along.
+                aimed = {whom for at, who, whom in self.aims if who == guid and pressed is not None and abs(at - pressed) < 0.01}
+                if pressed is not None and (not aimed or target in aimed):
                     hits.append([round(t, 1), spell, spell_name, on, why])
         return control, hits
 

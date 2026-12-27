@@ -22,7 +22,7 @@ body:
     attributes:
       label: Version of Slide Replay
       description: It stands under the gear icon, at the very end.
-      placeholder: 0.7.2
+      placeholder: 0.8.0
   - type: textarea
     id: what
     attributes:

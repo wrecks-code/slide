@@ -17,7 +17,7 @@ body:
     attributes:
       label: Version of Slide UI
       description: Type /slide in the game. It is at the bottom left of the window.
-      placeholder: 0.7.2
+      placeholder: 0.8.0
     validations:
       required: true
   - type: textarea
