@@ -236,6 +236,8 @@ CC, COOLDOWNS, KICKS = SPELLS["cc"], SPELLS["cds"], SPELLS["kicks"]
 SPECS = json.loads((APP / "specs.json").read_text())
 # Buffs that make one button better: name, that button, seconds they last. Learned from the logs.
 PROCS = json.loads((APP / "procs.json").read_text())
+# What talents change about cooldowns and lengths. Made by tools/cooldowns.py, which says what is in it.
+TALENTED = json.loads((APP / "cooldowns.json").read_text())
 HARD_CC = {"stun", "incapacitate", "disorient"}
 # What lets crowd control do nothing, as the logs show it. Buffs that only happen to make immune, like a big heal, are left out.
 AVOIDING = {"Phase Shift", "Nullifying Shroud", "Psychic Shroud", "Precognition", "Spell Reflection", "Cloak of Shadows", "Evasion", "Die by the Sword",
@@ -1732,6 +1734,16 @@ class Match:
                     found.append([round(t, 1), round(lasts, 1), i, spell, name, sorted(at)])
         return found
 
+    def proc_lasts(self, guid, spell):
+        """How long a proc of this player lasts: some talents make it longer."""
+        player, lasts = self.players[guid], PROCS[spell][2]
+        for entry, rank in zip(player["talents"], player["ranks"]):
+            for kind, value, *spells in TALENTED["talents"].get(str(entry), []):
+                if int(spell) in spells and kind in ("l", "l%"):
+                    value = value[min(rank or 1, len(value)) - 1] if isinstance(value, list) else value
+                    lasts = lasts + value if kind == "l" else lasts * (1 + value / 100)
+        return lasts
+
     def procs(self, guid, until):
         """Per proc: its id, how often it came, how often a new one replaced an unused one, and when one ran out."""
         found, since = {}, {}
@@ -1741,7 +1753,7 @@ class Match:
             entry = found.setdefault(spell, [spell, 0, 0, []])
             if event == "SPELL_AURA_REMOVED":
                 start = since.pop(spell, None)
-                if start is not None and t - start >= PROCS[spell][2] - 0.4 and not any(
+                if start is not None and t - start >= self.proc_lasts(guid, spell) - 0.4 and not any(
                         cast and -0.25 <= at - t <= 0.12 for at, cast, _, _ in self.presses.get(guid, [])):
                     entry[3].append(round(t, 1))
                 continue
@@ -3841,7 +3853,7 @@ class Browser(BaseHTTPRequestHandler):
                 "release": Release.mine, "newer": Release.newer(),
                 "version": f"{len(changed)}-{max(changed, default=0)}",
             }).encode())
-        elif re.fullmatch(r"/(?:icon|name|sign|stroke)\.svg|/(?:manrope|slide-brush)\.woff2|/maps/\d+\.(?:webp|sight)|/spells\.json|/procs\.json|/rules\.js|/ranks/\d\.jpg|/talents/\w+-\w+\.webp|/art/\d+\.jpg|/crests/[\w-]+\.webp|/icons/(?:i?\d+|race_[a-z]+_[a-z]+|spec_\d+)\.jpg", path):
+        elif re.fullmatch(r"/(?:icon|name|sign|stroke)\.svg|/(?:manrope|slide-brush)\.woff2|/maps/\d+\.(?:webp|sight)|/spells\.json|/cooldowns\.json|/procs\.json|/rules\.js|/ranks/\d\.jpg|/talents/\w+-\w+\.webp|/art/\d+\.jpg|/crests/[\w-]+\.webp|/icons/(?:i?\d+|race_[a-z]+_[a-z]+|spec_\d+)\.jpg", path):
             file = (DATA if path.startswith(("/icons/", "/art/", "/crests/")) else APP) / path[1:]
             if path.startswith("/art/") and not file.exists():
                 talent_tree(int(file.stem))

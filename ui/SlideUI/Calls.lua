@@ -542,11 +542,18 @@ for _, last in ipairs({true, false}) do
 end
 local guards, guardedUntil = {}, 0 -- one protection at a time: while your own runs, no other is called for. Heals still are.
 local GUARD_SECONDS = 8 -- if the game's text doesn't say
+local function says(spell) -- how long it lasts, with what your talents add
+    return tonumber((readable(C_Spell.GetSpellDescription(spell)) or ""):match("for ([%d%.]+) sec"))
+end
 local function guard(spell)
     if guards[spell] then
-        local seconds = tonumber((readable(C_Spell.GetSpellDescription(spell)) or ""):match("for ([%d%.]+) sec"))
-        guardedUntil = GetTime() + (seconds or GUARD_SECONDS)
+        guardedUntil = GetTime() + (says(spell) or GUARD_SECONDS)
     end
+end
+local TALENTS_ADD = 10 -- a text that says more than this on top means something else
+local function burstLasts(spell)
+    local usual, said = kit.burst[spell], says(spell) or 0
+    return said > usual and said <= usual + TALENTS_ADD and said or usual
 end
 for place, i in ipairs(inOrder) do
     local defence = kit.defend[i]
@@ -928,7 +935,7 @@ events:SetScript("OnEvent", function(_, event, first, second, spell, sentSpell)
         if spell == TRAP then
             trapUntil = nil
         elseif spell and kit.burst and kit.burst[spell] then
-            burstUntil = GetTime() + kit.burst[spell]
+            burstUntil = GetTime() + burstLasts(spell)
         elseif kit.trap and spell == INTIMIDATION and driver:IsShown() and isHealer(stunTarget) and trapReady then
             trapUntil = GetTime() + STUN_SECONDS
             if ns.db.setup then

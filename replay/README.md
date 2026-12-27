@@ -256,6 +256,7 @@ To try changes without touching your data, set `SLIDE_REPLAY_LOGS`, `SLIDE_REPLA
 |---|---|
 | `tools/appimage.sh` | Packs the AppImage out of the packages of Arch Linux, in [the workflow](../.github/workflows/release.yml) that a tag `v*` starts. `tools/test_appimage.sh` tries every program in it on other systems |
 | `app/spells.json` | Crowd control, cooldowns and kicks. After a patch, `tools/spells.py` makes the cooldowns and kicks anew from the game's own tables on [wago.tools](https://wago.tools) and says what changed |
+| `app/cooldowns.json` | What each talent, PvP talent, spec and set bonus does to cooldowns, charges and lengths, so that the rules go by what a player really had. Made by `tools/cooldowns.py`; with `--check` it compares the file with your own arenas |
 | `app/specs.json` | Which spell belongs to which spec, as the combat log of a battleground doesn't name them. Made by `tools/specs.py` |
 | `app/maps` | The arenas from above, drawn out of the installed game by `tools/arenas.py` |
 | `phone` | Slide Companion, plain files that the website serves. The address of the mailbox stands in `phone/pairing.js` and in `slide-replay`, and both have to name the same one |

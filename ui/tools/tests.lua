@@ -59,7 +59,7 @@ is("no question mark behind it",ActionButton5.icon.alpha,0); is("grey macro",Act
 is("no healer marked: no call",seen(19577),""); is("no number, no button",lights(),""); W.healer="arena2"; run(); is("healer is number 1",seen(19577)..seen(187650),"1*"); is("button lights",lights(),"2")
 W.range.arena2=false; run(); is("out of range: silent",seen(19577)..lights(),""); W.range.arena2=nil
 tick(6) cd(19577,"gcd"); run(); is("gcd is no cooldown",seen(19577),"1*"); cd(19577,"cd"); run(); is("stun down",seen(19577),"")
-cfire("UNIT_SPELLCAST_SUCCEEDED","player","g",19574); run(); is("sting in burst",seen(356719),"1*"); tick(16); run(); is("no sting later",seen(356719),""); cd(19577,nil)
+cfire("UNIT_SPELLCAST_SUCCEEDED","player","g",19574); run(); is("sting in burst",seen(356719),"1*"); tick(16); run(); is("no sting later",seen(356719),""); do local said=C_Spell.GetSpellDescription C_Spell.GetSpellDescription=function() return "Damage increased by 25% for 20 sec." end cfire("UNIT_SPELLCAST_SUCCEEDED","player","g",19574) tick(16) run() is("a talent makes the burst longer",seen(356719),"1*") tick(5) run() is("and then it ends",seen(356719),"") C_Spell.GetSpellDescription=said end cd(19577,nil)
 cd(187650,"cd"); run(); is("trap down",seen(19577),""); cd(187650,nil); W.dead=true; run(); is("no pet no stun",seen(19577),""); W.dead=false
 local dr=CreateFrame("Frame",nil,UIParent); dr.Icon=dr:CreateTexture(); dr.Icon:SetTexture("dricon"); dr.DRTextFrame={DRText={GetAlpha=function() return 1 end},DRTextImmune={GetAlpha=function() return 0 end}}
 sArenaEnemyFrame2={drFrames={dr}}; run(); is("dr: no call",seen(19577)..lights(),""); dr:Hide(); run(); is("clean again",seen(19577),"1*")

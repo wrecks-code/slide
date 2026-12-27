@@ -300,6 +300,17 @@ with tempfile.TemporaryDirectory() as folder:
     app.add_movement(stood, "test", app.DATA / "stand.json")
     same("who had a wall between them and a cast", [e.get("hidden") for e in stood["events"]], [[2], None])
 
+    # A talent makes a proc last longer, then it ran out later. By rank, and only for whoever has it.
+    app.TALENTED = {"talents": {"1": [["l", [5, 15], 48108]], "2": [["l%", 100, 48108]]}}
+    app.PROCS = {"48108": ["Hot Streak!", ["Pyroblast"], 15]}
+    match = object.__new__(app.Match)
+    match.buffs, match.presses = {"Me": [(10, "SPELL_AURA_APPLIED", "48108"), (26, "SPELL_AURA_REMOVED", "48108")]}, {}
+    procs = []
+    for talents, ranks in (([], []), ([1], [1]), ([1], [2]), ([2], [1])):
+        match.players = {"Me": {"talents": talents, "ranks": ranks}}
+        procs.append((match.proc_lasts("Me", "48108"), match.procs("Me", 99)[0][3]))
+    same("procs that last longer by a talent", procs, [(15, [26]), (20, []), (30, []), (30, [])])
+
     # The hint at a newer version.
     def hint(mine, newest):
         app.Release.mine, app.Release.newest = mine, newest

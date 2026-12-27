@@ -8,10 +8,10 @@ const json = file => JSON.parse(readFileSync(file, "utf8"));
 const NAMES = "score mistakes praised weightiest partsOf attempts plain review learn LESSONS PLAYS PLAY_NAMES SHORT".split(" ");
 
 /* `rules.of(matches)` prepares matches as the page does. The names above are there right away, `run` gets at everything else. */
-export function load({source = readFileSync(new URL("rules.js", APP), "utf8"), facts = {}} = {}) {
+export function load({source = readFileSync(new URL("rules.js", APP), "utf8"), facts = {}, talented = json(new URL("cooldowns.json", APP))} = {}) {
   const context = vm.createContext({}), run = code => vm.runInContext(code, context), spells = json(new URL("spells.json", APP));
   run(source);
-  run("(cds, kicks, known) => { cooldowns = cds; kickWait = kicks; Object.assign(facts, known); }")(spells.cds, spells.kicks, facts);
+  run("(cds, kicks, known, changes) => { cooldowns = cds; kickWait = kicks; Object.assign(facts, known); talented = changes; }")(spells.cds, spells.kicks, facts, talented);
   return {...run(`({${NAMES}})`), run, of: run("matches => { all = prepare(matches); learn(); return all; }")};
 }
 

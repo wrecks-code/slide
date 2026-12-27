@@ -1118,7 +1118,7 @@ function rotation(m, p) {
 
 /* The last ten seconds of one death: health, what hit hardest, what was running and every key moment in order. */
 /* Seconds each button was ready but not pressed, without the time in crowd control. Counts the full cooldown
-   without haste, talents or extra charges, so the true number is never smaller. Long cooldowns and buttons that
+   without haste or extra charges, so the true number is never smaller. Long cooldowns and buttons that
    only work at times are left out: holding those can be right. */
 const SOMETIMES = new Set(["Kill Shot", "Black Arrow", "Execute", "Hammer of Wrath", "Condemn", "Touch of Death"]);
 const satReady = new WeakMap();
@@ -1130,7 +1130,7 @@ function waits(m, p) {
   const caught = (a, b) => { let n = 0, from = a; for (const e of held) { const l = Math.max(from, e.t), r = Math.min(b, e.end); if (r > l) { n += r - l; from = r; } } return n; };
   const deals = new Set(p.deals.map(String)), found = [];
   for (const [id, casts] of Map.groupBy(p.casts.filter(c => deals.has(String(c[1])) && c[0] <= until), c => String(c[1]))) {
-    const [wait, charges] = facts.names["cd/" + id] || [0, 1], name = m.spells[id] || id;
+    const [usual, charges] = facts.names["cd/" + id] || [0, 1], wait = byTalents(p, id)?.[1] ?? usual, name = m.spells[id] || id;
     if (wait < 3 || wait > 45 || casts.length < 3 || cooldowns[id]?.[0] === "def" || SOMETIMES.has(name)) continue;
     let total = 0, longest = [0, 0];
     casts.forEach(([t], i) => { const from = t + wait, to = casts[i + 1]?.[0] ?? until, n = to > from ? to - from - caught(from, to) : 0; if (n > 0.5) { total += n; if (n > longest[0]) longest = [n, from]; } });
@@ -1144,7 +1144,7 @@ function waits(m, p) {
 /* Procs that ran out unused. One that ran out while the player was controlled is nobody's mistake. */
 function lapsed(m, p) {
   const me = m.players.indexOf(p), held = m.events.filter(e => e.type === "cc" && e.on === me && (HARD.has(e.cat) || e.cat === "silence"));
-  const one = (p.procs || []).filter(([id]) => procs[id]).map(([id, came, renewed, ran]) => { const [name, buttons, lasts] = procs[id];
+  const one = (p.procs || []).filter(([id]) => procs[id]).map(([id, came, renewed, ran]) => { const [name, buttons, usual] = procs[id], [add, by] = longer(p, id), lasts = usual * by + add;
     return {id, name, buttons, lasts, came, renewed, ran: ran.filter(t => sum(held, e => Math.max(0, Math.min(t, e.end) - Math.max(t - lasts, e.t))) < lasts / 3)}; });
   /* Some procs come in several versions with their own id. */
   return [...Map.groupBy(one, x => x.name).values()].map(xs => ({...xs[0], came: sum(xs, x => x.came), renewed: sum(xs, x => x.renewed), ran: xs.flatMap(x => x.ran).sort((a, b) => a - b)}));
@@ -1843,7 +1843,7 @@ function renderDetail(m) {
       const icon = held && (held.type === "kick" ? held.kick : held.id);
       $(".held", el).innerHTML = held ? `${pic(icon, held.name)}<b>${left}</b>` : "";
       $(".less", el).innerHTML = less.map(e => `<span data-tip="${esc(`The next ${e.cat} ${e.dr ? "does nothing" : "lasts half as long"}, until 20 s after ${e.name}`)}">${pic(e.id, e.name).replace(/ data-game="[^"]*"/, "")}<b>${e.dr ? "0" : "½"}</b></span>`).join("");
-      f.buttons.forEach((b, i) => { const [wait, live] = states[i]; b.className = wait ? live ? "down live" : "down" : "ready"; b.lastChild.textContent = wait && !live ? wait > 99 ? Math.round(wait / 60) + "m" : wait : ""; b.setAttribute("aria-label", `${has[i].name}, ${wait ? `ready in ${wait} s` : "ready"}`); });
+      f.buttons.forEach((b, i) => { const [wait, live] = states[i]; b.className = wait ? live ? "down live" : "down" : "ready"; b.lastChild.textContent = wait && !live ? (has[i].latest ? "≤" : "") + (wait > 99 ? Math.round(wait / 60) + "m" : wait) : ""; b.setAttribute("aria-label", `${has[i].name}, ${wait ? `ready in ${has[i].latest ? "at most " : ""}${wait} s` : "ready"}`); });
     }
   }
 
@@ -1862,7 +1862,7 @@ function renderDetail(m) {
       const back = known ? comes(p, known.id) : comes(p, id), death = !part.battle && part.events.find(e => e.type === "death" && e.on === p.index), last = Math.min(part.duration, (death || {}).t ?? Infinity), down = back[1] ? known?.down || downs(uses, back) : [];
       let at = 0; const ready = []; if (back[1]) { for (const [a, b] of down) { if (a - at > 0.5) ready.push([at, a]); at = Math.max(at, b); } if (last - at > 0.5) ready.push([at, last]); }
       const box = (a, b) => `left:${where(Math.max(a + start, from))}%;width:${where(Math.min(b + start, to)) - where(Math.max(a + start, from))}%`, room = (a, b) => (where(b + start) - where(a + start)) / 100 * pixels, waited = Math.round(sum(ready, ([a, b]) => b - a));
-      const bars = ready.map(([a, b]) => { const n = Math.round(b - a), stuck = n - Math.round(free(part, p, a, b)), text = `Ready for ${n} s${stuck > 0 ? `, ${stuck} s of it in crowd control` : ""}`; return `<span class="lay" style="${box(a, b)}" data-tip="${esc(text)}">${room(a, b) > 74 ? `Ready ${n} s` : room(a, b) > 34 ? `${n} s` : ""}</span>`; }).join("") + down.map(([a, b]) => [a, Math.min(b, last)]).filter(([a, b]) => b > a).map(([a, b]) => `<span class="lay down" style="${box(a, b)}" data-tip="On cooldown, ${Math.round(b - a)} s"></span>`).join("");
+      const bars = ready.map(([a, b]) => { const n = Math.round(b - a), stuck = n - Math.round(free(part, p, a, b)), text = `Ready for ${n} s${stuck > 0 ? `, ${stuck} s of it in crowd control` : ""}`; return `<span class="lay" style="${box(a, b)}" data-tip="${esc(text)}">${room(a, b) > 74 ? `Ready ${n} s` : room(a, b) > 34 ? `${n} s` : ""}</span>`; }).join("") + down.map(([a, b]) => [a, Math.min(b, last)]).filter(([a, b]) => b > a).map(([a, b]) => `<span class="lay down" style="${box(a, b)}" data-tip="On cooldown, ${comesSooner(p, id) && !uses.some(t => Math.abs(t - b) < 0.1) ? "at most " : ""}${Math.round(b - a)} s"></span>`).join("");
       return `<div class="lane-name sought" data-tip="${esc(`${p.name}\n${spec(p.spec)}`)}">${face(p.spec).replace(/ data-tip="[^"]*"/, "")}<span><span class="clip">${esc(p.guid === m.me ? "You" : p.name)}</span><span class="small soft clip">${uses.length} ×${back[1] ? `, up ${waited} s` : ""}</span></span></div><div class="lane sought">${bars}${uses.map(t => `<button type="button" tabindex="-1" class="chip once ${tone(p)}" style="left:${where(t + start)}%;top:9px;width:20px" data-t="${t + start - 2}" data-tip="${esc(`${sought} at ${clock(t)}`)}" aria-label="${esc(`${sought} at ${clock(t)}`)}">${pic(id, sought).replace(/ data-game="[^"]*"/, "")}</button>`).join("")}</div>`;
     });
     const shut = `<div class="lane-name shut"><button type="button" class="pill" data-seek="${esc(sought)}" data-tip="Close">${esc(sought)}${svg(ICONS.close, 24)}</button></div>`;
@@ -2072,13 +2072,13 @@ const compKey = players => order(players).map(p => p.spec).join("-");
 /* What a player has against you or for a mate, each with the times it was not ready: trinket, defensives, kick, crowd control, burst. Only what they were seen using that session. */
 function kit(m, p) {
   const who = p.guid + p.spec + session(m.start), list = [], pressed = unique((p.casts || []).map(c => String(c[1])));
-  const add = (kind, id, name, uses) => { const back = comes(p, id); if (name && back[1] && icons.has(String(id)) && !list.some(x => x.name === name)) list.push({kind, id: String(id), name, wait: back[1], uses: uses || usesOf(m, p, name), down: []}); };
+  const add = (kind, id, name, uses) => { const back = comes(p, id); if (name && back[1] && icons.has(String(id)) && !list.some(x => x.name === name)) list.push({kind, id: String(id), name, wait: back[1], latest: comesSooner(p, id), uses: uses || usesOf(m, p, name), down: []}); };
   const most = (kind, ids, n) => ids.map(([id, name]) => [id, name, baseWait(id)]).sort((a, b) => b[2] - a[2]).filter(([, name], i, l) => l.findIndex(x => x[1] === name) === i).slice(0, n).forEach(([id, name]) => add(kind, id, name));
   if (trinketUsers.has(p.guid)) add("trinket", "336126", "Trinket", m.events.filter(e => e.type === "trinket" && e.by === p.index && isTrinket(e.id)).map(e => e.t));
-  most("def", [...pressed.filter(id => cooldowns[id]?.[0] === "def").map(id => [id, m.spells[id]]), ...habits.get(who) || []].filter(([id, name]) => baseWait(id) >= 30 && !NO_SAVE.has(name)), 4);
+  most("def", [...pressed.filter(id => cooldowns[id]?.[0] === "def").map(id => [id, m.spells[id]]), ...[...habits.get(who) || []].filter(([id]) => !lacks(p, id))].filter(([id, name]) => baseWait(id) >= 30 && !NO_SAVE.has(name)), 4);
   const kick = kickOf.get(p.guid + p.spec); if (kick) add("kick", kick, kickNames.get(kick) || m.spells[kick]);
   most("cc", [...new Map([...followers.get(who) || [], ...stopsOf.get(who) || []])].filter(([, x]) => x.wait >= 15 && HARD.has(ccKinds.get(x.name) || x.cat || "stun")).map(([name, x]) => [x.id, name]), 3);
-  most("off", unique([...pressed, ...bigOnes.get(p.guid + p.spec) || []]).filter(id => cooldowns[id]?.[0] === "off" && baseWait(id) >= 45).map(id => [id, m.spells[id] || bigNames.get(id)]), 3);
+  most("off", unique([...pressed, ...(bigOnes.get(p.guid + p.spec) || []).filter(id => !lacks(p, id))]).filter(id => cooldowns[id]?.[0] === "off" && baseWait(id) >= 45).map(id => [id, m.spells[id] || bigNames.get(id)]), 3);
   for (const x of list) x.down = downs(x.uses, comes(p, x.id));
   return list;
 }
@@ -3061,8 +3061,8 @@ async function refresh() {
     if (status.version !== version || status.saving !== saving) {
       const typing = document.activeElement?.name === "note", playing = renderDetail.busy?.();
       if (!typing && !playing) {
-        const get = url => fetch(url).then(r => r.json()), [spells, pictures, buffs, names, got] = await Promise.all([get("/spells.json"), get("/api/icons"), get("/procs.json"), get("/api/names").catch(() => facts), get(`/api/matches${stamp ? `?since=${encodeURIComponent(stamp)}` : ""}`)]);
-        cooldowns = spells.cds; kickWait = spells.kicks; icons = new Set(pictures); procs = buffs; facts = names;
+        const get = url => fetch(url).then(r => r.json()), [spells, talents, pictures, buffs, names, got] = await Promise.all([get("/spells.json"), get("/cooldowns.json"), get("/api/icons"), get("/procs.json"), get("/api/names").catch(() => facts), get(`/api/matches${stamp ? `?since=${encodeURIComponent(stamp)}` : ""}`)]);
+        cooldowns = spells.cds; kickWait = spells.kicks; talented = talents; icons = new Set(pictures); procs = buffs; facts = names;
         const changed = keep(got); if (changed) learnOwners(); version = status.version; saving = status.saving;
         /* The first visit shows the character played last, so two characters' stats don't mix. */
         if (!localStorage.seen && all.length) { localStorage.seen = "1"; state.who = owner(all[0]); }

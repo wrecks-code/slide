@@ -54,6 +54,8 @@ const unique = list => [...new Set(list)];
 
 let all = [], battles = [], cooldowns = {};
 let kickWait = {}, kickOf = new Map();
+/* What talents do to cooldowns and lengths, from app/cooldowns.json: tools/cooldowns.py makes that file and says what is in it. */
+let talented = {wait: {}, spec: {}, talents: {}, pvp: {}, sets: [], needs: {}, sooner: {}, unsure: {}};
 let trinketUsers = new Set(), habits = new Map();
 
 function seat(m) {
@@ -94,7 +96,7 @@ function prepare(matches) {
     /* Every round of a Solo Shuffle is a small match with teams of its own; `from` is when it began in the whole one. */
     m.rounds = (m.rounds || []).map((r, i) => seat({...r, id: `${m.id}#${i + 1}`, n: i + 1, whole: m, from: r.start - m.start, me: m.me, kind: m.kind, map: m.map, zone: m.zone, mmr: m.mmr, spells: m.spells, note: "",
       players: r.players.map((p, j) => ({...m.players[j], ...p}))}));
-    [m, ...m.rounds].forEach(x => { markLanded(x); markPenance(x); });
+    [m, ...m.rounds].forEach(x => { markLanded(x); markPenance(x); markLonger(x); });
     m.enemyComp = comp(m.enemies.length ? m.enemies : m.players.filter(p => p !== m.mine));
     m.haystack = [m.map, m.kind, m.note, ...m.players.flatMap(p => [p.name, p.realm, spec(p.spec)])].join(" ").toLowerCase();
     /* The addon's scoreboard has what a match changed. Until it is saved, the next match's rating tells. */
@@ -146,7 +148,7 @@ function leftover(m, death) {
   const p = m.players[death.on], mine = m.events.filter(e => e.by === death.on && e.t < death.t);
   const used = mine.filter(e => e.type === "trinket").at(-1);
   const trinket = trinketUsers.has(p.guid) ? (!used || death.t - used.t >= trinketWait(p.spec) ? "ready" : "used") : null;
-  const defensives = [...walls(m, p)].filter(([id, name]) => cooldowns[id]?.[1] >= 45 && !NO_SAVE.has(name) && isUp(m, p, id, name, death.t) && !forbidden(m, death.on, name, death.t)).map(([, name]) => name);
+  const defensives = [...walls(m, p)].filter(([id, name]) => cooldowns[id]?.[1] >= 45 && !NO_SAVE.has(name) && name !== "Blessing of Sacrifice" && isUp(m, p, id, name, death.t) && !forbidden(m, death.on, name, death.t)).map(([, name]) => name);
   return {trinket, defensives};
 }
 
@@ -344,7 +346,13 @@ function free(m, p, a, b) {
 }
 /* How long a crowd control lasts when nothing ends it early, learned from all matches: the first one and the shortened ones apart. */
 let lasting = new Map();
-const wouldLast = e => lasting.get(e.name + (e.dr || 0)) ?? (lasting.get(e.name + 0) || e.end - e.t) / (e.dr ? 2 : 1);
+const wouldLast = e => { const [add, by] = e.longer || [0, 1], usual = lasting.get(e.name + 0);
+  return lasting.get(lengthKey(e)) ?? (e.longer ? undefined : lasting.get(e.name + (e.dr || 0))) ?? (usual ? usual * by + add : e.end - e.t) / (e.dr ? 2 : 1); };
+const lengthKey = e => e.name + (e.dr || 0) + (e.longer ? "/" + e.longer : "");
+/* Talents of whoever cast it make a control longer or shorter. Such ones are measured apart. */
+function markLonger(m) {
+  for (const e of m.events) if (e.type === "cc" && e.by !== undefined) { const [add, by] = longer(m.players[e.by], e.id); if (add || by !== 1) e.longer = [add, by]; }
+}
 /* The crowd control a trinket ended, with the seconds it still had. */
 const broken = (m, use) => hardOn(m, m.players[use.by]).filter(e => e.t < use.t && Math.abs(e.end - use.t) <= 0.4).map(e => ({e, left: Math.max(0, wouldLast(e) - (use.t - e.t))})).sort((a, b) => b.left - a.left)[0];
 /* Nobody is bursting and the whole team stays above 70% health. */
@@ -364,12 +372,12 @@ const isWall = (id, name, least = 60) => cooldowns[id]?.[0] === "def" && cooldow
 const isTrinket = id => ["336126", "59752"].includes(String(id));
 const level = (p, t) => { const s = Object.keys(p.hp || {}).map(Number).filter(x => x <= t); return s.length ? p.hp[Math.max(...s)] : 100; };
 const healerHeld = (m, side, t) => m.events.some(e => e.type === "cc" && SOLID(e) && m.players[e.on]?.side === side && HEALERS.has(m.players[e.on].spec) && e.t <= t + 1.5 && e.end >= t + 0.5);
-const price = (m, by, id) => comes(m.players[by], id)[1];
+const price = (m, by, id) => usually(m.players[by], id)[1];
 /* Both sides of a burst: the big cooldowns in it and the walls and trinkets it cost, with what they are worth in seconds. */
 function trade(m, w) {
   const once = list => list.filter((x, i) => list.findIndex(y => y[0] === x[0] && y[1] === x[1]) === i);
   const spent = once(w.spells.filter(s => cooldowns[s[2]]?.[1] >= 60)), paid = once(w.answers.filter(a => isTrinket(a[2]) || isWall(a[2], a[1])));
-  return {spent, paid, cost: sum(spent, s => price(m, s[0], s[2])), worth: sum(paid, a => isTrinket(a[2]) ? trinketWait(m.players[a[0]].spec) : cooldowns[a[2]][1])};
+  return {spent, paid, cost: sum(spent, s => price(m, s[0], s[2])), worth: sum(paid, a => price(m, a[0], a[2]))};
 }
 /* Not immune, but most hits of one school miss. */
 /* The control of the same kind that a player's DR came from, 20 seconds back at most. The silence of Unstable Affliction gives none. */
@@ -397,35 +405,62 @@ const GROUP = new Set(["Tranquility", "Incarnation: Tree of Life", "Nature's Swi
 const saves = (m, w) => m.events.filter(e => (e.type === "def" || e.type === "trinket") && e.t <= w.end && Math.max(e.end ?? e.t, e.t + (GROUP.has(e.name) ? 3 : 0)) >= w.t
   && (e.by === undefined || m.players[e.by]?.side === m.players[w.target].side) && (e.on === w.target || (e.on === undefined && (e.by === w.target || (GROUP.has(e.name) && m.players[e.by]?.side === m.players[w.target].side)))));
 /* What a healer can press against control on its way: seconds until it is back, and the PvP talent it needs. Without one it counts once it was pressed in that match. */
-const ANSWERS = {"Fade": [25, "408557"], "Grounding Totem": [25, "204336"], "Shadowmeld": [120]};
+const ANSWERS = {"Fade": [25, "408557", "586"], "Grounding Totem": [25, "204336", "204336"], "Shadowmeld": [120]};
 /* Damage dealers who can take control off a mate: which, and seconds until it is back. */
 const FEARS = new Set(["Fear", "Psychic Scream", "Howl of Terror", "Intimidating Shout", "Mortal Coil"]), curse = e => e.name === "Hex";
 const HELPS = {"Remove Curse": [8, curse], "Remove Corruption": [8, curse], "Cleanse Spirit": [8, curse], "Blessing of Sanctuary": [60, e => e.cat === "stun" || FEARS.has(e.name)]};
 let helpers = new Map();
 /* Crowd control around the player or in front of them, which needs nobody as a target. */
 const AROUND = new Set(["Psychic Scream", "Howl of Terror", "Intimidating Shout", "Leg Sweep", "Chaos Nova", "Dragon's Breath", "Shockwave", "Blinding Light", "Blinding Sleet", "Incapacitating Roar", "Capacitor Totem", "Song of Chi-Ji"]);
-/* How soon a spell comes back, as [charges, seconds]. Talents shorten cooldowns and add charges, so it is learned from what players did: nobody
-   presses sooner than possible. What someone showed themselves counts first, then their spec if nearly everyone there is faster than the table. */
+/* Everything the talents, PvP talents, set and spec of a player change, by spell. Null if the log didn't say what they had. */
+const changed = new WeakMap();
+function changesOf(p) {
+  if (!p.talents?.length) return null;
+  if (changed.has(p.talents)) return changed.get(p.talents);
+  const found = new Map(), worn = new Set((p.gear || []).map(([id]) => id)), add = (rows, rank = 1) => { for (const [kind, value, ...spells] of rows || []) for (const id of spells) {
+    if (!found.has(id)) found.set(id, []); found.get(id).push([kind, Array.isArray(value) ? value[Math.min(rank || 1, value.length) - 1] : value]); } };
+  add(talented.spec[p.spec]); p.talents.forEach((entry, i) => add(talented.talents[entry], p.ranks?.[i])); for (const id of p.pvp || []) add(talented.pvp[id]);
+  for (const [items, pieces, spec, rows] of talented.sets) if ((!spec || spec === p.spec) && items.filter(id => worn.has(id)).length >= pieces) add(rows);
+  changed.set(p.talents, found); return found;
+}
+const longer = (p, id) => (changesOf(p)?.get(+id) || []).reduce(([add, by], [kind, value]) => kind === "l" ? [add + value, by] : kind === "l%" ? [add, by * (1 + value / 100)] : [add, by], [0, 1]);
+const hasOne = (p, by) => by === 1 || !!by && (by[0].some(entry => p.talents?.includes(entry)) || by[1].some(id => p.pvp?.some(x => +x === id)));
+/* A button or proc that takes a talent this player didn't have in that match. */
+const lacks = (p, id) => !!p.talents?.length && !!talented.needs[id] && !hasOne(p, talented.needs[id]);
+/* What someone does in a fight brings it back sooner: how much nobody can say. Whatever is worked out for it is the latest it can be. */
+const comesSooner = (p, id) => hasOne(p, talented.sooner[id]);
+/* How soon a spell comes back, as [charges, seconds]: without talents, as this player's talents have it, and as it was seen. Nobody presses sooner than
+   possible, so what someone showed themselves has the last word, then their spec if nearly everyone there with such talents is faster. */
 let returns = new Map(), ccWait = new Map();
 const baseWait = (id, spec) => SPEC_WAITS[spec + "/" + id] || cooldowns[id]?.[1] || kickWait[id] || facts.names["cd/" + id]?.[0] || ccWait.get(String(id)) || 0;
-const comes = (p, id) => isTrinket(id) ? [1, trinketWait(p.spec)] : returns.get(p.guid + p.spec + "/" + id) || returns.get(p.spec + "/" + id) || [1, baseWait(id, p.spec)];
+function byTalents(p, id) {
+  const base = talented.wait[id], mine = base && changesOf(p); if (!mine) return null;
+  let [wait, charges = 1] = [base].flat(), share = 1;
+  for (const [kind, value] of mine.get(+id) || []) { if (kind === "s") wait += value; if (kind === "n") charges += value; if (kind === "%") share *= 1 + value / 100; }
+  return [Math.max(1, charges), Math.round(wait * share * 10) / 10];
+}
+const expected = (p, id) => byTalents(p, id) || [1, baseWait(id, p.spec)];
+const usually = (p, id) => { if (isTrinket(id)) return [1, trinketWait(p.spec)]; const x = expected(p, id), key = `${p.spec}/${id}/${x}`; return returns.get(p.guid + key) || returns.get(key) || x; };
+/* When it is back for certain. What a fight brings back sooner than the talents say was only sooner in those fights. */
+const comes = (p, id) => comesSooner(p, id) ? expected(p, id) : usually(p, id);
 function learnReturns() {
   const spans = new Map(), long = new Map(), early = xs => ascending(xs)[Math.floor(xs.length / 5)];
   for (const m of all.flatMap(partsOf)) for (const p of m.players) for (const [id, times] of presses(p)) {
     if (times.length < 2) continue;
-    if (!long.has(id)) long.set(id, baseWait(id) >= 15);
+    if (!long.has(id)) long.set(id, (talented.wait[id] ? [talented.wait[id]].flat()[0] : baseWait(id)) >= 15);
     if (!long.get(id)) continue;
-    const ts = times.filter((t, i, l) => !i || t - l[i - 1] > 2);
-    for (const key of [p.spec + "/" + id, p.guid + p.spec + "/" + id]) {
-      const got = spans.get(key) || {one: [], two: [], who: new Map(), base: baseWait(id, p.spec)}; spans.set(key, got);
-      ts.forEach((t, i) => { if (i) { got.one.push(t - ts[i - 1]); got.who.set(p.guid, Math.min(got.who.get(p.guid) ?? Infinity, t - ts[i - 1])); } if (i > 1) got.two.push(t - ts[i - 2]); });
+    const ts = times.filter((t, i, l) => !i || t - l[i - 1] > 2), known = byTalents(p, id), x = expected(p, id), [n, base] = x, key = `${p.spec}/${id}/${x}`;
+    for (const [at, alone] of [[key, false], [p.guid + key, true]]) {
+      const got = spans.get(at) || {one: [], two: [], who: new Map(), id, alone, known, n, base}; spans.set(at, got);
+      ts.forEach((t, i) => { if (i >= n) { got.one.push(t - ts[i - n]); got.who.set(p.guid, Math.min(got.who.get(p.guid) ?? Infinity, t - ts[i - n])); } if (i > 1) got.two.push(t - ts[i - 2]); });
     }
   }
-  returns = new Map([...spans].flatMap(([key, {one, two, who, base}]) => { const alone = /\D/.test(key.split("/")[0]);
-    if (one.length < (alone ? 5 : 8) || !alone && [...who.values()].filter(n => n < base * 0.95).length < who.size * 0.8) return [];
-    const a = early(one), b = two.length >= 6 ? Math.min(base, early(two)) : base; return [[key, a < b * 0.45 ? [2, b] : [1, Math.min(base, a)]]]; })
+  returns = new Map([...spans].flatMap(([key, {one, two, who, id, alone, known, n, base}]) => {
+    if (one.length < (alone ? 5 : 8) || !alone && [...who.values()].filter(gap => gap < base * 0.95).length < who.size * 0.8) return [];
+    /* Without the talents, two presses close together are how a second charge shows. */
+    const a = early(one), b = !known && two.length >= 6 ? Math.min(base, early(two)) : base, [charges, wait] = !known && a < b * 0.45 ? [2, b] : [n, Math.min(base, a)];
     /* Defensives that come back sooner the more happens differ from fight to fight: never count on less than half the table. */
-    .map(([key, [n, wait]]) => { const [kind, base] = cooldowns[key.split("/")[1]] || []; return [key, [n, kind === "def" ? Math.max(wait, base / 2) : wait]]; }));
+    return [[key, [charges, cooldowns[id]?.[0] === "def" ? Math.max(wait, base / 2) : wait]]]; }));
 }
 /* The times a spell was on cooldown with no charge left. Pressed sooner than expected means it was back sooner. */
 function downs(uses, [charges, wait]) {
@@ -449,7 +484,9 @@ const SHARED = {"Blessing of Protection": "Blessing of Spellwarding", "Blessing 
 const FORBIDS = new Set(["Blessing of Protection", "Blessing of Spellwarding", "Lay on Hands", "Divine Shield"]);
 const forbidden = (m, on, name, t) => name !== "Divine Shield" && FORBIDS.has(name) && m.events.some(e => e.type === "def" && FORBIDS.has(e.name) && (e.on ?? e.by) === on && e.t < t && t - e.t < 30);
 /* Whether a player had a spell ready at a time. Every rule and the live frames go by this. */
-const isUp = (m, p, id, name, t) => !downs([name, SHARED[name]].flatMap(n => n ? usesOf(m, p, n) : []).filter(x => x < t).sort((a, b) => a - b), comes(p, id)).some(([, back]) => back > t);
+const isUp = (m, p, id, name, t) => { const uses = [name, SHARED[name]].flatMap(n => n ? usesOf(m, p, n) : []).sort((a, b) => a - b);
+  /* Not without its talent, and not if something else may have used it up. */
+  return !(lacks(p, id) && !uses.length) && !hasOne(p, talented.unsure[id]) && !downs(uses.filter(x => x < t), comes(p, id)).some(([, back]) => back > t); };
 /* When a control was pressed or its cast was through, and what could be seen by then: only what had been there for half a second. */
 const SEEN = 0.5, pressOf = (m, p, name, t) => pressedAt(m, p, name).filter(x => x <= t + 0.1 && t - x < 12).at(-1) ?? t;
 /* These wait on the ground, and whoever walks in is not always the one they were for. */
@@ -502,7 +539,8 @@ function sudden(m, [t, , why, name, reason]) {
 /* The stops a player was seen using in that session, with the cast's id and cooldown. */
 let stopsOf = new Map(), kickNames = new Map(), pvpTalents = new Set();
 /* PvP talents change between matches of a session: a spell of one that isn't picked can't be held back. */
-const toolsOf = (map, m, p) => [...map.get(p.guid + p.spec + session(m.start)) || []].filter(([, {id}]) => !p.pvp?.length || !pvpTalents.has(String(id)) || p.pvp.map(String).includes(String(id)));
+const toolsOf = (map, m, p) => [...map.get(p.guid + p.spec + session(m.start)) || []].filter(([name, {id}]) => (!p.pvp?.length || !pvpTalents.has(String(id)) || p.pvp.map(String).includes(String(id))) && !(lacks(p, id) && !pressedAt(m, p, name).length))
+  .map(([name, x]) => [name, x.wait && byTalents(p, x.id) ? {...x, wait: comes(p, x.id)[1]} : x]);
 /* Stops one player had ready for a whole enemy cast, in range, free to act, and not about to use for a setup. */
 function stops(m, p, e) {
   const from = e.t - e.cast, far = e.dists?.[p.index], caster = m.players[e.by];
@@ -554,7 +592,7 @@ const LESSONS = [
     find: (m, p) => { const all = usedBy(m, p, "trinket").map(use => ({use, b: broken(m, use)})).filter(x => x.b && x.b.left >= 1);
       return [all.length, all.flatMap(({use, b}) => waited(m, p, use, b.e) >= LATE && !calm(m, p, use.t) ? [{t: use.t, id: b.e.id, text: `${b.e.name} only after ${secs(use.t - b.e.t)}`}] : [])]; }},
   {key: "open", name: "CC not stopped", short: x => x.text, of: "control casts",
-    find: (m, p) => { const id = kickOf.get(p.guid + p.spec), wait = baseWait(id, p.spec) || Infinity, far = SPEC_RANGE[p.spec + "/" + id] || KICK_RANGE[id], busy = e => m.events.some(c => (c.type === "cc" && c.on === p.index && c !== e && SOLID(c) || c.type === "def" && c.by === p.index && NO_HANDS.has(c.name)) && c.t < e.t && c.end > e.t - e.cast + 0.4);
+    find: (m, p) => { const id = kickOf.get(p.guid + p.spec), wait = id && comes(p, id)[1] || Infinity, far = SPEC_RANGE[p.spec + "/" + id] || KICK_RANGE[id], busy = e => m.events.some(c => (c.type === "cc" && c.on === p.index && c !== e && SOLID(c) || c.type === "def" && c.by === p.index && NO_HANDS.has(c.name)) && c.t < e.t && c.end > e.t - e.cast + 0.4);
       const died = m.events.find(d => d.type === "death" && d.on === p.index)?.t ?? Infinity, casts = m.events.filter(e => e.type === "cc" && e.t < died && across(m, p, e) && e.cast >= 0.5 && HARD.has(e.cat) && !NOT_KICKABLE.has(e.name) && !shielded(m, e)), names = new Set(casts.map(e => e.name).concat([...controlCasts]));
       const kicks = m.events.filter(e => (e.type === "kick" || e.type === "miss") && e.by === p.index), stopped = kicks.filter(e => e.type === "kick" && names.has(e.name));
       const kick = e => id && (e.dists?.[p.index] ?? 99) <= far + 3 && !steadfast(m, e) && !kicks.some(k => k.t <= e.t && e.t - e.cast - k.t < wait) ? [kickNames.get(id) || "a kick"] : [];
@@ -573,7 +611,7 @@ const LESSONS = [
       const hurt = e => m.players.filter(q => q !== p && q.side === p.side).map(q => [Math.min(level(q, e.t), ...Object.entries(q.hp || {}).filter(([s]) => s > e.t && s <= e.t + 1).map(x => x[1])), q]).filter(([hp]) => hp > 0).sort((a, b) => a[0] - b[0])[0];
       const all = m.events.filter(e => e.type === "cc" && e.on === p.index && across(m, p, e) && HARD.has(e.cat) && e.cast >= 1 && !e.dr && e.end - e.t >= 3).map(e => ({e, low: hurt(e)})).filter(x => x.low?.[0] < 75);
       return [all.length, all.flatMap(({e, low}) => { if (hardOn(m, p).some(c => c !== e && c.t < e.t && c.end > e.t - 1)) return [];
-        const had = Object.entries(ANSWERS).filter(([name, [wait, talent]]) => { const at = pressedAt(m, p, name); return (talent ? p.pvp?.map(String).includes(talent) : at.length) && !at.some(t => t > e.t - e.cast - wait && t <= e.t + 0.2); }).map(x => x[0]);
+        const had = Object.entries(ANSWERS).filter(([name, [usual, talent, id]]) => { const at = pressedAt(m, p, name), wait = id && byTalents(p, id) ? comes(p, id)[1] : usual; return (talent ? p.pvp?.map(String).includes(talent) : at.length) && !at.some(t => t > e.t - e.cast - wait && t <= e.t + 0.2); }).map(x => x[0]);
         return had.length ? [{t: e.t - e.cast, id: e.id, text: `Ate ${e.name} with ${listed(had.slice(0, 2))} up, ${possessive(m, low[1])} at ${low[0]}%`}] : []; })]; }},
   {key: "help", name: "Mate left in CC", short: x => x.text, of: "CC on mates you could end",
     find: (m, p) => { const mine = HEALERS.has(p.spec) ? null : helpers.get(p.guid + p.spec + session(m.start)); if (!mine) return [0, []];
@@ -618,7 +656,7 @@ const LESSONS = [
         const [hp, q] = m.players.filter(q => q !== p && q.side === p.side && !m.events.some(d => d.type === "death" && d.on === q.index && d.t <= e.t)).map(q => [level(q, e.t), q]).sort((a, b) => a[0] - b[0])[0] || [];
         return hp <= 40 ? [{t: e.t, id: e.id, text: `${e.name} not on ${possessive(m, q)} at ${hp}%`}] : []; });
       return [own.length, selfish.concat(own.filter(e => !IMMUNE.has(e.name) && calm(m, p, e.t) && !(m.windows || []).some(w => w.side !== p.side && w.t >= e.t && w.t - e.t < 5)).map(e => {
-        const d = m.events.find(d => d.type === "death" && d.on === (e.on ?? e.by) && d.t > e.t && d.t - e.t < comes(p, e.id)[1]);
+        const [charges, wait] = comes(p, e.id), d = charges === 1 && !comesSooner(p, e.id) && m.events.find(d => d.type === "death" && d.on === (e.on ?? e.by) && d.t > e.t && d.t - e.t < wait);
         return {t: e.t, id: e.id, text: `Wasted ${e.name}, nobody low${d ? `, dead ${Math.round(d.t - e.t)} s later` : ""}`}; }))]; }},
   /* Pressed although the target already had a big one running that takes hits off for a while. */
   {key: "wall", name: "Burst into defensive", short: x => x.text, of: "big cooldowns in a burst",
@@ -643,6 +681,7 @@ const LESSONS = [
       const death = m.events.find(e => e.type === "death" && e.on === p.index), until = death ? death.t : m.duration, ids = new Set([...(bigOnes.get(p.guid + p.spec) || []), ...p.casts.map(c => String(c[1])).filter(isBig)]);
       let ready = 0; const late = [], met = contact(m);
       for (const id of ids) { const name = m.spells[id] || bigNames.get(id), uses = p.casts.filter(c => String(c[1]) === id && c[0] <= until).map(c => c[0]), wait = comes(p, id)[1];
+        if (!uses.length && lacks(p, id)) continue;
         if (!uses.length) { if (until > met && free(m, p, met, until) >= 45) { ready++; late.push({t: Math.max(0, until - 15), id, text: `Never pressed ${name}`}); } continue; }
         ready += uses.length;
         if (uses[0] > met && free(m, p, met, uses[0]) >= 30) late.push({t: uses[0], id, text: `Held first ${name} until ${clock(uses[0])}`});
@@ -840,7 +879,7 @@ function learn() {
   ccWait = new Map([...followers.values()].flatMap(kinds => [...kinds.values()].map(x => [String(x.id), x.wait])));
   learnReturns();
   measure();
-  const first = Map.groupBy(seen.flatMap(x => x.ended), e => e.name + (e.dr || 0));
+  const first = Map.groupBy(seen.flatMap(x => x.ended), lengthKey);
   lasting = new Map([...first].filter(([, es]) => es.length >= 5).map(([key, es]) => { const l = ascending(es.map(e => e.end - e.t)); return [key, l[Math.floor(l.length * 0.9)]]; }));
   controlCasts = new Set(seen.flatMap(x => x.hard.filter(e => e.cast >= 0.5 && !NOT_KICKABLE.has(e.name)).map(e => e.name)));
   const played = rounds.filter(m => m.enemies.length).flatMap(m => m.players.filter(p => p.casts).map(p => ({m, p, big: [...presses(p).keys()].filter(isBig)})));

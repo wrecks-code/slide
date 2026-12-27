@@ -23,8 +23,9 @@ const hp = pairs => Object.fromEntries(pairs), burst = (t, end, low, more = {}) 
 
 const known = {names: {}}; for (const [id, wait] of [[ID.Intimidation, 60], [ID["Scatter Shot"], 30], [ID["Binding Shot"], 45], [ID[`Hammer of Justice`], 45], [ID["Psychic Scream"], 45]]) known.names[`cd/${id}`] = [wait];
 /* What the player gets told, looked up in the last of the matches. The others are there to learn from. */
-function judge(...matches) {
-  const rules = load({facts: known}), all = rules.of(matches.map(m => structuredClone(m))), m = all.find(m => m.id === matches.at(-1).id);
+function judge(...matches) { return judged({}, ...matches); }
+function judged(more, ...matches) {
+  const rules = load({facts: known, ...more}), all = rules.of(matches.map(m => structuredClone(m))), m = all.find(m => m.id === matches.at(-1).id);
   return (index = 0, round = 0) => { const r = round ? m.rounds[round - 1] : m, {bad, good} = rules.run("verdict")(r, r.players[index]);
     return {bad: bad.map(x => ({key: x.key, t: x.t, text: x.short(x), also: x.also || []})), good: good.map(x => ({key: rules.PLAY_NAMES[x.sort], t: x.t, text: x.text})), rules, m: r}; };
 }
@@ -51,6 +52,27 @@ rule("ready", "stunned from start to end there was nothing to press", fell(135),
   /* With the talent it comes back after a minute, which the matches before show. Another hunter in them has no such talent. */
   const quick = Array.from({length: 4}, () => match({duration: 200, events: [10, 71, 132, 193].map(t => def(t, t + 2, 0, "Exhilaration")), 0: {casts: [10, 71, 132, 193].map(t => [t, "Exhilaration"])}, extra: [["Other", "enemy", BM]], 4: {casts: [[10, "Exhilaration"], [135, "Exhilaration"]]}}));
   check("ready: goes by the cooldown the player really has", judge(...quick, fell(80))().bad.some(x => x.key === "ready"), judge(...quick, fell(80))().bad);
+}
+{
+  /* What talents do, with a file made up for it: 1 takes up to a minute off Exhilaration, 2 brings it back sooner by what one does, 3 is Turtle, 4 a second Exhilaration, 5 may use it up. */
+  const talented = {wait: {109304: 120, 186265: 180, 19577: 60}, spec: {}, talents: {1: [["s", [-30, -60], 109304]], 4: [["n", 1, 109304]], 6: [["%", -50, 109304], ["s", -20, 109304]], 7: [["l", 2, 19577], ["l%", 50, 118]]},
+    pvp: {77: [["s", 60, 109304]]}, sets: [[[11, 12, 13], 2, BM, [["s", -60, 109304]]]], needs: {186265: [[3], []]}, sooner: {109304: [[2], []]}, unsure: {109304: [[5], []]}};
+  const with_ = (at, talents, ranks = talents.map(() => 1), more = {}, press = [10]) => match({events: [...press.map(t => def(t, t + 2, 0, "Exhilaration")), death(at, 0)], 0: {casts: press.map(t => [t, "Exhilaration"]), talents, ranks, ...more}, duration: at + 1});
+  const up = (...ms) => judged({talented}, ...ms)().bad.some(x => x.key === "ready" && /Exhilaration/.test(x.text));
+  check("talents: back sooner after a single press", up(with_(80, [1], [2])) && !up(with_(80, [9])), [up(with_(80, [1], [2])), up(with_(80, [9]))]);
+  check("talents: the rank counts", !up(with_(80, [1], [1])) && up(with_(110, [1], [1])));
+  check("talents: percent after seconds", up(with_(62, [6])) && !up(with_(55, [6])));
+  check("talents: a PvP talent and two pieces of a set count too", !up(with_(135, [9], [1], {pvp: ["77"]})) && up(with_(80, [9], [1], {gear: [[11], [12]]})) && !up(with_(80, [9], [1], {gear: [[11]]})));
+  check("talents: with a second charge one press leaves one", up(with_(20, [4])) && !up(with_(40, [4], [1], {}, [10, 20])));
+  check("talents: never blamed for what may be used up already", !up(with_(200, [5])));
+  /* The matches before show it back after a minute: that counts for the same talents, but not where only the fight did it. */
+  const before = talents => Array.from({length: 4}, () => ({...with_(200, talents, [1], {}, [10, 71, 132, 193]), events: []}));
+  check("talents: what was seen has the last word", up(...before([9]), with_(80, [9])) && !up(...before([9]), with_(80, [1], [1])));
+  check("talents: what a fight brings back sooner is no promise for the next one", !up(...before([2]), with_(80, [2])) && up(...before([2]), with_(131, [2])));
+  const past = Array.from({length: 6}, () => match({events: [def(30, 38, 0, "Aspect of the Turtle")], 0: {casts: [[30, "Aspect of the Turtle"]]}})), turtle = talents => judged({talented}, ...past, match({events: [death(70, 0)], duration: 71, 0: {talents, ranks: [1]}}))().bad.some(x => /Turtle/.test(x.text));
+  check("talents: nobody had what they did not pick", turtle([3]) && !turtle([9]));
+  const {rules, m} = judged({talented}, match({events: [cc(10, 15, 0, 2, "Intimidation"), cc(30, 36, 0, 2, "Polymorph"), cc(50, 55, 1, 2, "Intimidation")], 0: {talents: [7], ranks: [1]}}))(), last = rules.run("wouldLast");
+  check("talents: a longer control is measured apart", JSON.stringify(m.events.map(e => e.longer)) === "[[2,1],[0,1.5],null]" && last(m.events[0]) === 5, m.events);
 }
 {
   /* Turtle in every match but this one. Never pressed is one mistake if it would have saved a life, and none if nobody needed it. */
