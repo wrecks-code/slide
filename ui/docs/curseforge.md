@@ -9,8 +9,8 @@ What to paste there. The rules it follows: <https://support.curseforge.com/en/su
 - **Licence:** GPL-3.0
 - **Source:** <https://github.com/wrecks-code/slide/tree/main/ui>
 - **Issues:** <https://github.com/wrecks-code/slide/issues>
-- **File:** a tag such as `v0.7.0` packs it on GitHub, and gives it to CurseForge once the repository has the secret `CURSEFORGE_TOKEN`. The variable `CURSEFORGE_PROJECT` is set. By hand: `tools/pack.sh <folder>`, for 12.1.7 and 1.60.1. What changed comes from `CHANGELOG.md`.
-- **Gallery:** an arena, nameplates close up, the setup window (`docs/setup.webp`), the settings, WoW Forever
+- **File:** a tag such as `v0.7.1` packs it on GitHub, and gives it to CurseForge once the repository has the secret `CURSEFORGE_TOKEN`. The variable `CURSEFORGE_PROJECT` is set. By hand: `tools/pack.sh <folder>`, for 12.1.7 and 1.60.1. What changed comes from `CHANGELOG.md`.
+- **Gallery:** `docs/gallery/`, in the order of the numbers, the first one featured. Made by `site/tools/gallery.py`, with made-up names over the real ones
 
 ## Summary
 

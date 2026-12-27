@@ -37,25 +37,30 @@ def rename(frame, labels):
         frame[top:bottom, left:end] = part.round().astype(numpy.uint8)
 
 
-recording = sys.argv[1]
-start, end, moment = map(float, sys.argv[2:])
-raw = ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{WIDTH}x{HEIGHT}", "-r", str(RATE)]
-source = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", str(start), "-t", str(end - start), "-i", recording, "-vf", f"fps={RATE}", *raw, "-"], stdout=subprocess.PIPE)
-out = ["-an", "-vf", "scale=1920:-2:flags=lanczos", "-pix_fmt", "yuv420p"]
-sink = subprocess.Popen(["ffmpeg", "-v", "error", "-y", *raw, "-i", "-",
-    *out, "-c:v", "libsvtav1", "-crf", "34", "-preset", "4", "-g", "300", str(ROOT / "img/arena.webm"),
-    *out, "-c:v", "libx264", "-crf", "25", "-preset", "slow", "-movflags", "+faststart", str(ROOT / "img/arena.mp4")], stdin=subprocess.PIPE)
-names, frames = list(labels(CLIP)), 0
-while len(data := source.stdout.read(WIDTH * HEIGHT * 3)) == WIDTH * HEIGHT * 3:
+def cut():
+    recording = sys.argv[1]
+    start, end, moment = map(float, sys.argv[2:])
+    raw = ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{WIDTH}x{HEIGHT}", "-r", str(RATE)]
+    source = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", str(start), "-t", str(end - start), "-i", recording, "-vf", f"fps={RATE}", *raw, "-"], stdout=subprocess.PIPE)
+    out = ["-an", "-vf", "scale=1920:-2:flags=lanczos", "-pix_fmt", "yuv420p"]
+    sink = subprocess.Popen(["ffmpeg", "-v", "error", "-y", *raw, "-i", "-",
+        *out, "-c:v", "libsvtav1", "-crf", "34", "-preset", "4", "-g", "300", str(ROOT / "img/arena.webm"),
+        *out, "-c:v", "libx264", "-crf", "25", "-preset", "slow", "-movflags", "+faststart", str(ROOT / "img/arena.mp4")], stdin=subprocess.PIPE)
+    names, frames = list(labels(CLIP)), 0
+    while len(data := source.stdout.read(WIDTH * HEIGHT * 3)) == WIDTH * HEIGHT * 3:
+        frame = numpy.frombuffer(data, numpy.uint8).reshape(HEIGHT, WIDTH, 3).copy()
+        rename(frame, names)
+        sink.stdin.write(frame.tobytes())
+        if frames == 0:
+            Image.fromarray(frame).resize((1920, 1080), Image.LANCZOS).save(ROOT / "img/arena-first.webp", quality=80, method=6)
+        frames += 1
+    sink.stdin.close()
+    sink.wait()
+    data = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(moment), "-i", recording, "-frames:v", "1", *raw[:4], "-"], capture_output=True, check=True).stdout
     frame = numpy.frombuffer(data, numpy.uint8).reshape(HEIGHT, WIDTH, 3).copy()
-    rename(frame, names)
-    sink.stdin.write(frame.tobytes())
-    if frames == 0:
-        Image.fromarray(frame).resize((1920, 1080), Image.LANCZOS).save(ROOT / "img/arena-first.webp", quality=80, method=6)
-    frames += 1
-sink.stdin.close()
-sink.wait()
-data = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(moment), "-i", recording, "-frames:v", "1", *raw[:4], "-"], capture_output=True, check=True).stdout
-frame = numpy.frombuffer(data, numpy.uint8).reshape(HEIGHT, WIDTH, 3).copy()
-rename(frame, labels(STILL))
-Image.fromarray(frame).save(ROOT / "tools/arena.png")
+    rename(frame, labels(STILL))
+    Image.fromarray(frame).save(ROOT / "tools/arena.png")
+
+
+if __name__ == "__main__":
+    cut()

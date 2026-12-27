@@ -1,6 +1,6 @@
 # What is new in Slide UI
 
-## Next version
+## 0.7.1
 
 - **The line with the rounds** has an icon for the dampening too, and its two sides mirror each other: the icons outside, the numbers inside, with a clear gap to the rounds in the middle.
 - **The countdown to an arena** slides into the middle of the screen for the last five seconds and is larger there. What stands in its way fades first; while "Who heals?" is still open it stays at the top. As the gates open, crossed swords flash up in its place.

@@ -13,8 +13,8 @@ patches=$(tr -d '\r' < "$toc" | sed -n 's/^## Interface: //p' | tr ',' '\n' | aw
 ask() { curl -sS --fail-with-body --retry 3 -H "X-Api-Token: $CURSEFORGE_TOKEN" "$@"; }
 known=$(ask "$site/api/game/versions" | jq -c --argjson patches "[$patches]" '[.[] | select(.name as $name | $patches | index($name))]')
 echo "$known" | jq -e --argjson patches "[$patches]" '$patches - map(.name) == []' > /dev/null || { echo "CurseForge doesn't know all of $patches yet." >&2; exit 1; }
-case $version in 0.*) kind=beta ;; *) kind=release ;; esac
-about=$(echo "$known" | jq -c --rawfile notes "$2" --arg name "Slide UI $version" --arg kind "$kind" \
-    '{changelog: $notes, changelogType: "markdown", displayName: $name, gameVersions: map(.id), releaseType: $kind}')
+# Always a release: the CurseForge app gives betas only to those who asked for them. That it is one stands in the description.
+about=$(echo "$known" | jq -c --rawfile notes "$2" --arg name "Slide UI $version" \
+    '{changelog: $notes, changelogType: "markdown", displayName: $name, gameVersions: map(.id), releaseType: "release"}')
 ask --form-string "metadata=$about" -F "file=@$1" "$site/api/projects/$CURSEFORGE_PROJECT/upload-file"
 echo
