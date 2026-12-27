@@ -14,6 +14,7 @@ wow() { magick "$1" -background none -gravity west -extent "$2" -orient TopLeft 
 cp "$brand"/icon.svg app/icon.svg
 cp "$brand"/name-replay.svg app/name.svg
 cp "$brand"/sign.svg app/sign.svg
+cp "$brand"/slide-brush.woff2 app/slide-brush.woff2
 cp "$brand"/name-companion.svg phone/name.svg
 cp "$brand"/stroke.svg app/stroke.svg
 cp "$brand"/stroke.svg phone/stroke.svg

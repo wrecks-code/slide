@@ -52,7 +52,7 @@ A white triangle, and in front of it a blue slide painted with one pull of the b
 | `stroke.svg` | The stroke alone |
 | `sign-watercolour.svg` | A picture for a poster or a page header, never the logo |
 
-`make.py` draws all of them, the letters too: `LETTERS` holds the pulls of the brush for each. It needs shapely. Leave a quarter of its width free around the sign. No glow, no shadow, no gradient, no frame.
+`make.py` draws all of them, the letters too: `letters.py` holds the pulls of the brush for each. It needs shapely, fonttools and brotli. Leave a quarter of its width free around the sign. No glow, no shadow, no gradient, no frame.
 
 ## Colours
 
@@ -71,6 +71,7 @@ Orange stays the enemy, gold stays "low" and "help". Neither is ever decoration.
 ## Type
 
 - **The name** is painted, no font has these letters. Never typed out next to the sign.
+- **Slide Brush** (`slide-brush.ttf`, `.woff2`, made by `make.py`): the same brush for the few words that lead somewhere, such as the tabs of Slide Replay. Never numbers, dates or anything that is read rather than seen, and never below 13 px. In Slide Replay only the tabs, everything below stays Manrope.
 - **Archivo, expanded, 800** (`archivo-expanded.woff2`, free licence): the headings of the website and the numbers of its steps. Nothing else.
 - **Manrope**: everything else.
 

@@ -10,6 +10,7 @@
 /* Slide: flat, dark and calm, and one thing painted by hand, the stroke under the open page. Names, colours and rules: ../brand/README.md. */
 /* Blue #2f6bff is only for buttons and what is chosen. Your team is light blue, the enemy orange, and words and shapes say it too. Gold is for what needs a look. */
 @font-face { font-family: Manrope; src: url(/manrope.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Slide Brush"; src: url(/slide-brush.woff2) format("woff2"); font-display: swap; }
 :root {
   color-scheme: dark;
   --bg: #0e0f13; --panel: #14161b; --card: #17191e; --raised: #22252c; --line: #262930; --edge: #30343c; --hover: #30343c; --field: #767d89;
@@ -44,10 +45,10 @@ h3 { font-size: var(--t-m); }
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 24px; border-bottom: 1px solid var(--line); }
 .brand { display: block; height: 32px; margin: -5px 24px 0 0; }
 .tabs { display: flex; gap: 8px; margin-right: auto; }
-.tabs button { position: relative; height: 40px; padding: 0 14px 3px; color: var(--soft); font-size: var(--t-l); font-weight: 600; white-space: nowrap; transition: color var(--quick); }
+.tabs button { position: relative; height: 40px; padding: 0 14px 3px; color: var(--soft); font: 400 15px/1 "Slide Brush", Manrope; letter-spacing: -0.01em; white-space: nowrap; transition: color var(--quick); }
 .tabs button:hover, .tabs button[aria-current="page"] { color: var(--text); }
 .tabs button[aria-current="page"]::after { content: ""; position: absolute; left: 5px; right: -11px; bottom: -4px; aspect-ratio: 240 / 18; background: url(/stroke.svg) center / 100% auto no-repeat; animation: paint 320ms cubic-bezier(0.3, 0, 0.2, 1); }
-@media (max-width: 1300px) { .brand { margin: 0; } .tabs { gap: 0; } .tabs button { padding-inline: 11px; font-size: var(--t-m); } }
+@media (max-width: 1300px) { .brand { margin: 0; } .tabs { gap: 0; } .tabs button { padding-inline: 11px; font-size: 13.5px; } }
 /* On the first start the big sign is there instead of the stroke. */
 body:has(main:not([hidden]) .empty img) .tabs button::after { display: none; }
 #matches:has(.empty img) { grid-template-columns: minmax(0, 1fr); } #matches:has(.empty img) #side { display: none; }
