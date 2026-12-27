@@ -766,7 +766,8 @@ td .score { padding: 2px 12px; border-radius: var(--r-pill); font-size: var(--t-
 .tile .face > b { position: absolute; font-size: var(--t-l); } .tile .face > i { position: absolute; right: -7px; bottom: -7px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--text); color: var(--on-light); } .tile .face > i svg { width: 16px; height: 16px; fill: currentColor; }
 .tile kbd { margin-right: 6px; padding: 0 6px; border-radius: 4px; background: var(--edge); font: inherit; font-weight: 700; } .foot { display: flex; gap: 8px; }
 @media (max-width: 700px), (max-height: 560px) { .tile { width: 92px; padding: 6px 2px; } .tile kbd { display: none; } }
-@media (max-height: 560px) { #practice .ask { top: auto; bottom: 8px; gap: 6px; padding: 8px 14px 10px; } #practice h2 { font-size: var(--t-l); } .tile .face { width: 40px; height: 40px; } .tile { gap: 4px; } }
+/* On a phone the question is a thin strip of icons above the action bars, and only the answer has the names. */
+@media (max-height: 560px) { #practice .ask { top: auto; bottom: 8px; gap: 6px; padding: 8px 14px 10px; } #practice .ask:not(:has(.foot)) { top: 52%; bottom: auto; gap: 2px; padding: 4px 10px; } .ask:not(:has(.foot)) .tile { width: 60px; } .ask:not(:has(.foot)) .tile > span:last-child { position: absolute; opacity: 0; pointer-events: none; } #practice h2 { font-size: var(--t-l); } .tile .face { width: 40px; height: 40px; } .tile { gap: 4px; } }
 .trend { display: flex; align-items: end; gap: 4px; height: 26px; }
 .trend i { width: 9px; height: 100%; border-radius: 2px; background: linear-gradient(var(--neutral), var(--neutral)) bottom / 100% max(2px, calc(var(--part) * 100%)) no-repeat; }
 .trend i:last-child { background-image: linear-gradient(var(--us), var(--us)); }
