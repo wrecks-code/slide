@@ -621,7 +621,11 @@ for enemy = 1, 3 do
     free[enemy] = gate
 end
 local function updateFree(sample)
-    local on = not sample and ns.db.lastStand and select(2, IsInInstance()) == "arena" and readable(HasFullControl()) == false
+    local on = not sample and ns.db.lastStand and select(2, IsInInstance()) == "arena"
+    if on then
+        ns.askTrinket("player") -- early, so it is known when it counts
+    end
+    on = on and readable(HasFullControl()) == false
     free:SetShown(on)
     if on then
         free:SetAlpha(ns.trinketAlpha("player", false))
@@ -669,7 +673,7 @@ local function showStill(sample)
             count = count + (tick[i] and 1 or 0)
         end
         local info = C_Spell.GetSpellCooldown(kit.defend[i][1])
-        local is = sample or count * TICK >= ENOUGH and info and (not info.isActive or info.isOnGCD == true)
+        local is = sample or count * TICK >= ENOUGH and info and (not info.isActive or onGlobal[kit.defend[i][1]] == true)
         icon:SetShown(is and true or false)
         if is then
             found[#found + 1] = icon
@@ -701,7 +705,9 @@ local function updateDefend(sample)
     -- One at a time, on the bars as well: each only below its own percentage and above that of whatever comes before it.
     local covered, most = 0, 0
     for _, defence in ipairs(kit.defend) do
-        most = math.max(most, DEFEND - defence[2])
+        if ready(defence[1]) and (defence.heal or GetTime() >= guardedUntil) then
+            most = math.max(most, DEFEND - defence[2])
+        end
     end
     for _, i in ipairs(inOrder) do
         local defence = kit.defend[i]
@@ -1005,7 +1011,7 @@ function ns.updateCalls()
         findEnemies()
         update(false)
     else
-        for _, frame in pairs({call, kick, peel}) do
+        for _, frame in pairs({call, kick, peel, still}) do
             frame:Hide()
         end
         for _, gates in ipairs({bursts, prizes, free}) do
@@ -1078,6 +1084,7 @@ events:SetScript("OnEvent", function(_, event, first, second, spell, sentSpell)
         wipe(pressed)
         wipe(calm)
         wipe(ticks)
+        still:Hide()
         -- On login, after a reload and in arenas practice is over.
         if first or second or select(2, IsInInstance()) == "arena" then
             ns.db.practice = false
