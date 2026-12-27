@@ -110,6 +110,7 @@ rule("trinket", "not to go for a kill", ...[80, 30].map(low => match({2: {hp: hp
 {
   const left = (more = {}) => match({...more, 1: {casts: [[1, "Purify"]], ...more[1]}, events: [cc(30, 38, 2, 0, "Polymorph"), ...more.events || []]});
   rule("dispel", "a control left on a mate", left(), left({events: [{type: "dispel", t: 33, by: 1, on: 0, name: "Polymorph", id: ID.Polymorph}], 1: {casts: [[33, "Purify"]]}}), 1);
+  rule("dispel", "not where a stun holds them all the while", left(), left({events: [cc(29.8, 37.5, 2, 0, "Kidney Shot", {id: "408", cat: "stun"})]}), 1);
   rule("dispel", "not while someone is dying", left(), left({1: {hp: hp([[1, 100], [29, 20]])}}), 1);
   rule("dispel", "not in two halves of a second", left(), left({events: [cc(31.5, 36.5, 2, 1, "Hammer of Justice")]}), 1);
   rule("dispel", "not while the dispel is still away", left(), left({1: {casts: [[29.5, "Purify"]]}}), 1);
@@ -229,6 +230,10 @@ rule("trap", "a trap that caught nobody", match({0: {traps: [[30, null, null, nu
   const {bad} = judge(stray(0))(); check("broke: the throw was the mistake, not the shot", !bad.some(x => x.key === "broke"), bad);
 }
 const totem = t => match({0: {traps: [[30, null, "IMMUNE", "Grounding Totem", null]]}, 3: {casts: [[t, "Grounding Totem"]]}});
+const thrown = (...events) => match({0: {traps: [[30, null, null, null, null]]}, events}), said = (key, m) => judge(m)().bad.filter(x => x.key === key).map(x => x.text);
+rule("trap", "not where the healer trinketed as it flew", thrown({...trinket(28, 3), broke: ["Intimidation"]}), thrown({...trinket(29.8, 3), broke: ["Intimidation"]}));
+rule("trap", "not where one of them dies that moment", thrown(), thrown(death(30.4, 2)));
+check("trap: what came too late says so", /, 1 s after Intimidation ended$/.test(said("trap", thrown(cc(25, 29, 0, 3, "Intimidation")))[0]), said("trap", thrown(cc(25, 29, 0, 3, "Intimidation"))));
 rule("trap", "a totem that was there to see", totem(28.5), totem(30.2));
 const late = met => match({duration: 60, 0: {casts: [[5, "Barbed Shot"], [10, "Kill Command"], [18, "Kill Command"], [26, "Kill Command"], [34, "Kill Command"], [40, "Bestial Wrath"]]}, events: [cc(met, met + 4, 2, 0, "Hammer of Justice")]});
 rule("big", "held back from the moment the teams met", late(5), late(25));
@@ -240,6 +245,9 @@ rule("big", "not while there was nothing to hit", late(5), match({duration: 60, 
   rule("alone", "as the burst of a mate runs out", priest(38, [off(20, 40, 0, "Avatar")]), priest(24, [off(20, 40, 0, "Avatar")]), 1);
 }
 rule("miss", "a kick into nothing", match({events: [{type: "miss", t: 30, by: 0, on: 2, name: "Counter Shot", id: ID["Counter Shot"]}]}), match({events: [{type: "kick", t: 30, by: 0, on: 2, name: "Polymorph", id: "118", kick: ID["Counter Shot"]}]}));
+const bounced = from => match({events: [{type: "miss", t: 30, by: 0, on: 2, name: "Counter Shot", id: ID["Counter Shot"], immune: true}], 2: {guards: [[from, 33, "Precognition"]]}});
+rule("miss", "not into what came up that very moment", bounced(27), bounced(29.8));
+check("miss: it says what the kick bounced off", /, immune in Precognition$/.test(said("miss", bounced(27))[0]), said("miss", bounced(27)));
 rule("miss", "not where a mate was a moment faster", ...[29, 29.9].map(t => match({events: [{type: "kick", t, by: 1, on: 2, name: "Polymorph", id: "118", kick: "15487"}, {type: "miss", t: 30, by: 0, on: 2, name: "Counter Shot", id: ID["Counter Shot"]}]})));
 {
   /* Penance: the log has no line for it. */

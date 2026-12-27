@@ -1599,6 +1599,9 @@ class Match:
             if kick["type"] != "miss" or "on" not in kick:
                 continue
             t, presses = kick["t"], self.presses.get(self.order[kick["on"]], [])
+            if any(why == "IMMUNE" and spell_name == kick["name"] and by == self.order[kick["by"]] and target == self.order[kick["on"]] and abs(at - t) <= 0.3
+                   for at, by, why, _, _, spell_name, target in self.resisted):
+                kick["immune"] = True
             # Precognition comes only from a kick that found no cast: what goes off afterwards was another try.
             guarded = any(g[2] == "Precognition" and -0.1 <= g[0] - t <= 0.4 for g in self.guards.get(self.order[kick["on"]], []))
             started = next(((at, name) for at, spell, name, _ in reversed(presses) if spell is None and t - 2.5 <= at <= t), None)
