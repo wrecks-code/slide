@@ -143,6 +143,15 @@ def shared(path):
     return open(msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY), "rb")
 
 
+def log_file(path):
+    """A log for several processes at once. Each write goes to its end, also those of the programs we start."""
+    append_only, open_always = 4, 4
+    handle = kernel32.CreateFileW(str(path), append_only, SHARE_ALL, None, open_always, 0, None)
+    if handle == NOTHING:
+        raise ctypes.WinError(ctypes.get_last_error())
+    return open(msvcrt.open_osfhandle(handle, os.O_APPEND), "a", encoding="utf-8", buffering=1)
+
+
 def wait_until_written(path):
     """Until whoever writes a file has closed it, five seconds at most."""
     until = time.monotonic() + 5
@@ -530,7 +539,7 @@ def begin(data):
         with suppress(OSError):
             if file.stat().st_size > 1e6:
                 file.replace(data / "log-before.txt")
-        sys.stdout = sys.stderr = log = file.open("a", encoding="utf-8", buffering=1)
+        sys.stdout = sys.stderr = log = log_file(file)
         print(f"\n{time.strftime('%Y-%m-%d %H:%M:%S')} Slide Replay starts, on Windows {BUILD}", flush=True)
     if before := os.environ.pop("SLIDE_REPLAY_AFTER", ""):
         if handle := kernel32.OpenProcess(0x100000, False, int(before)):

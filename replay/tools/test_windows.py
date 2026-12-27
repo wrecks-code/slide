@@ -465,7 +465,8 @@ def installed(root):
     match = until("the match has its video", lambda: next((match for match in ask("matches")["matches"] if match.get("video")), None), 90)
     video = videos / match["video"]
     about = streams(video)
-    check("a video with every track", [s["codec_name"] for s in about["streams"]], ["h264", *["aac"] * 4])
+    # The chapters are a track too.
+    check("a video with every track", [s["codec_name"] for s in about["streams"]], ["h264", *["aac"] * 4, "bin_data"])
     check("as long as the match", float(about["format"]["duration"]), lambda seconds: 34 < seconds < 46)
     flashes = begins(light(video), 128, 20)
     check("it shows the game", len(flashes), lambda count: 30 < count < 48)
@@ -485,7 +486,9 @@ def installed(root):
     check("Explorer shows the video", ask(f"show/{match['id']}", {})["id"], match["id"])
     check("the video can go to the Recycle Bin", [ask(f"trash/{match['id']}", {})["video"], video.exists()], [None, False])
 
-    check("no error in the log", "Traceback" in (data / "log.txt").read_text(encoding="utf-8"), False)
+    log = (data / "log.txt").read_text(encoding="utf-8")
+    check("no error in the log", "Traceback" in log, False)
+    check("nobody writes over somebody else in it", log.count("Slide Replay starts, on Windows"), 3)
     subprocess.run([app / "unins000.exe", "/VERYSILENT", "/SUPPRESSMSGBOXES"], timeout=120)
     until("the service is gone", lambda: not service())
     until("the program is gone", lambda: not (app / "Slide Replay.exe").exists())
