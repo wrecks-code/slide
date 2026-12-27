@@ -11,7 +11,7 @@ fire("PLAYER_LOGIN")
 fire("PLAYER_ENTERING_WORLD")
 is("asks before it switches addons off", W.addons.BugSack, 2)
 is("says how many", finds("2 addons") ~= nil and not finds("BugSack"), true)
-click("Choose addons")
+click("Choose which addons stay on")
 is("and which", finds("BugSack") ~= nil and finds("BugGrabber") ~= nil, true)
 click("Hide the list")
 do
@@ -39,16 +39,16 @@ W.inst, W.state = nil, 0
 ns.updateArena()
 ns.saved.welcomed = nil -- just installed
 ns.setUp()
-is("asks by itself at the first login", finds("Choose myself") ~= nil and not SlideUIWindow, true)
+is("asks by itself at the first login", finds("Pick the parts myself") ~= nil and not SlideUIWindow, true)
 SlideUIStage:Hide()
 ns.saved.welcomed = nil
 SlashCmdList.SLIDEUI("")
 is("first a choice", finds("Set up and play") ~= nil and not SlideUIWindow, true)
-click("Choose myself")
+click("Pick the parts myself")
 is("then the settings", SlideUIWindow.shown, true)
 SlideUIWindow:Hide()
 SlashCmdList.SLIDEUI("")
-is("not asked again", finds("Choose myself"), nil)
+is("not asked again", finds("Pick the parts myself"), nil)
 SlideUIWindow:Hide()
 ns.saved.welcomed, ns.saved.modules = nil, {}
 SlashCmdList.SLIDEUI("")

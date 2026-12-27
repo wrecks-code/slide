@@ -82,7 +82,7 @@ watch:RegisterUnitEvent("PLAYER_SPECIALIZATION_CHANGED", "player")
 watch:RegisterEvent("PLAYER_REGEN_ENABLED")
 watch:RegisterEvent("PLAYER_ENTERING_WORLD")
 watch:SetScript("OnEvent", function()
-    if SlideUIProfiles and inUse then
+    if SlideUIProfiles and inUse and not ns.asleep then
         checkSpec()
     end
 end)

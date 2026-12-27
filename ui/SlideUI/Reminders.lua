@@ -41,7 +41,7 @@ local DEFAULTS = {
     practice = false, buttonGlow = true, petBarFade = true, petBarFight = 0, hideMacroNames = true,
     barKeys = "hover", barCharges = "dashes", blocksGap = 16, blocksWay = "columns", rowsGap = 4, blocksDown = ns.forever or false,
     blockMainActionBar = 1, blockMultiBarBottomLeft = 1, blockMultiBarBottomRight = 2, blockMultiBarRight = 3, blockMultiBarLeft = 4,
-    blockMultiBar5 = 0, blockMultiBar6 = 0, blockMultiBar7 = 0, fadeMultiBarLeft = 0,
+    blockMultiBar5 = 0, blockMultiBar6 = 0, blockMultiBar7 = 0, fadeMultiBarLeft = 0, fadeMultiBarRight = 1,
     textSize = 1, fadeWhen = "rest", fadeTo = 0.5, fadeBars = true, fadeFrames = true, fadeMap = true, fadeBuffs = true, fadeMeter = true, controlWord = true,
     chatSize = 14, chatFades = true, chatFade = 10, castLong = 200, castHigh = 22, castName = true, castTime = true, castLate = true, teamOrder = "me healer tank damage", enemyHealer = 1, cursorWhen = "fight", cursorSize = 52, castIcon = true, platesStar = true, tooltipLevel = true, tooltipRating = true, tooltipReturns = true, chatWhispers = "own", chatParty = "own", chatRaid = "own", chatInstance = "own", chatGuild = "own", chatReminders = true,
     mapNumbers = true, mapFade = false,
@@ -1906,6 +1906,10 @@ events:SetScript("OnEvent", function(self, event, spell)
             if saved[key] == nil then
                 saved[key] = ns.copy(value)
             end
+        end
+        ns.saved = saved
+        if ns.isLeaving() then
+            return
         end
         -- Once: a queue panel that was meant to be in the middle, but could not be dragged there.
         local place = saved.places.queue

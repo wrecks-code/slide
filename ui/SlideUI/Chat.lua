@@ -1100,9 +1100,14 @@ local function dropWindow(id)
     end
 end
 
--- all: every channel back into General. Returns whether the windows on the screen are not yet as wanted.
+-- all: every channel back into General, if it was there before. Returns whether the windows on the screen are not yet as wanted.
 local function writeWindows(all)
     local who, stale = UnitGUID("player"), false
+    SlideUIProfiles.chatHeard = SlideUIProfiles.chatHeard or {}
+    if not all and not SlideUIProfiles.chatHeard[who] and not next((SlideUIProfiles.chatTabs or {})[who] or {}) then
+        SlideUIProfiles.chatHeard[who] = {GetChatWindowMessages(1)}
+    end
+    local heard = all and SlideUIProfiles.chatHeard[who]
     SlideUIProfiles.chatTabs = SlideUIProfiles.chatTabs or {}
     local own = SlideUIProfiles.chatTabs[who] or {}
     SlideUIProfiles.chatTabs[who] = own
@@ -1157,8 +1162,9 @@ local function writeWindows(all)
         end
         if id or mode ~= "general" then -- else General stays as it is
             for _, kind in ipairs(kinds) do
-                listen(1, kind, mode ~= "own")
-                stale = stale or ChatFrame1:IsEventRegistered("CHAT_MSG_" .. kind) ~= (mode ~= "own")
+                local here = mode ~= "own" and (not heard or tContains(heard, kind))
+                listen(1, kind, here)
+                stale = stale or ChatFrame1:IsEventRegistered("CHAT_MSG_" .. kind) ~= here
             end
         end
     end
@@ -1170,6 +1176,17 @@ function ns.fitChat()
     if ns.isOn("chat") then
         writeWindows()
     end
+end
+
+-- The windows as they were before us. Returns whether there was something to do.
+function ns.chatBack()
+    local who = UnitGUID("player")
+    local ours = next((SlideUIProfiles.chatTabs or {})[who] or {}) ~= nil
+    if ours then
+        writeWindows(true)
+    end
+    (SlideUIProfiles.chatHeard or {})[who] = nil
+    return ours
 end
 
 -- chosen: just now in the settings. Else what is missing simply comes with the next login.

@@ -61,11 +61,11 @@ is("nothing before the answer", on[me].Details and active() == "the game's", tru
 is("the name instead of a title", SlideUIStage.brand.shown and not SlideUIStage.title.shown and not SlideUIStage.stroke.shown, true)
 picture(SlideUIStage, "setup")
 if os.getenv("SHOTS") then
-    click("Choose addons")
+    click("Choose which addons stay on")
     picture(SlideUIStage, "setuplist")
 end
-if not os.getenv("SHOTS") then click("Choose addons") end
-is("what clashes can't stay", finds("Built into Slide UI, so always off") ~= nil, true)
+if not os.getenv("SHOTS") then click("Choose which addons stay on") end
+is("what clashes can't stay", finds("Slide UI replaces these, so they go off") ~= nil, true)
 for _, o in ipairs(allobjs) do if o.entry and o.entry[1] == "Details" then is("no box for it", o.box.shown, false) o.scripts.OnClick(o) is("no choice either", o.entry.keep, nil) end end
 click("Zygor")
 is("counts along", finds("5 addons") ~= nil, true)
@@ -96,7 +96,7 @@ on[me].Zygor, on["Player-1-C"].Zygor, on["Player-1-C"].SlideUI = nil, nil, nil
 SlideUI_Open() ns.openPage("profiles")
 W.combat = true click("Start") is("not in a fight", SlideUIWindow.shown and finds("Set up and play"), nil)
 W.combat = false click("Start") is("the settings make room", SlideUIWindow.shown, false)
-click("Choose addons")
+click("Choose which addons stay on")
 is("again whenever you ask", finds("Set up and play") ~= nil and finds("Zygor") ~= nil, true)
 is("what is off can be chosen too", finds("ArenaCoach") ~= nil, true)
 is("but not what clashes", finds("Details"), nil)
@@ -131,7 +131,7 @@ local function cards() local n = 0 for _, o in ipairs(allobjs) do if o.text == "
 SlideUIProfiles.ready = nil
 local seen = cards()
 ns.setUp()
-is("for the others only what is left", finds("Settings") ~= nil and finds("Choose addons") == nil and finds("For all my characters") == nil, true)
+is("for the others only what is left", finds("Settings") ~= nil and finds("Choose which addons stay on") == nil and finds("For all my characters") == nil, true)
 if os.getenv("O") then for _, o in ipairs(allobjs) do if o.parent == UIParent and o ~= SlideUIStage then o.shown = false end end for _, o in ipairs(allobjs) do if o.scripts.OnUpdate and debug.getinfo(o.scripts.OnUpdate).source:find("Theme.lua") then o.scripts.OnUpdate(o, 1) end end svg(os.getenv("O") .. "next.svg", 1.5) end
 is("one click on every character", finds("Set up and play") ~= nil and active() == "the game's" and not W.toggles[2], true)
 is("not told before it is true", cards() - seen, 0)
@@ -171,9 +171,9 @@ W.layouts = {activeLayout = 4, layouts = {{layoutName = "Kill Window", layoutTyp
 ns.setUp()
 is("its old name goes", active(), "Slide UI")
 W.layouts = {activeLayout = 1, layouts = {}}
-for i = 1, 5 do W.layouts.layouts[i] = {layoutName = "L" .. i, layoutType = 1, systems = {}} end
+for i = 1, 10 do W.layouts.layouts[i] = {layoutName = "L" .. i, layoutType = i > 5 and 2 or 1, systems = {}} end
 ns.takeLook()
-is("never one too many", #W.layouts.layouts, 5)
+is("never one too many", #W.layouts.layouts, 10)
 -- SkillCapped hides the whole interface to greet a new character.
 do
     local hidden, own = CreateFrame("Frame"), UIParent.GetParent
@@ -200,7 +200,7 @@ do
     character("Player-1-N")
     on[me].Zygor = nil
     ns.setUp()
-    is("new: the short window", finds("Settings") ~= nil and finds("Choose addons") == nil, true)
+    is("new: the short window", finds("Settings") ~= nil and finds("Choose which addons stay on") == nil, true)
     click("Set up and play")
     SlideUIStage:Hide()
     is("new: the same goes off", on[me].Details or on[me].BetterBlizzFrames or on[me].ArenaCoach, nil)
@@ -208,7 +208,7 @@ do
     SlideUIProfiles.everywhere.Details = nil
     character("Player-1-O")
     ns.setUp()
-    is("new: an unknown one is asked about", finds("Choose addons") ~= nil, true)
+    is("new: an unknown one is asked about", finds("Choose which addons stay on") ~= nil, true)
     SlideUIStage:Hide()
 end
 -- The very first login: an intro runs, the question waits for its end and then stands alone.
@@ -247,7 +247,7 @@ do
     local function login()
         SlideUIStage:Hide()
         ns.startModules()
-        return SlideUIStage.shown and finds("Choose myself") ~= nil
+        return SlideUIStage.shown and finds("Pick the parts myself") ~= nil
     end
     local function fight(on)
         if on then SlideUIStage.scripts.OnEvent(SlideUIStage, "PLAYER_REGEN_DISABLED") end
@@ -270,16 +270,16 @@ do
     is("fresh: away for a fight", SlideUIStage.shown, false)
     is("fresh: with the interface back", W.alone, false)
     fight(false)
-    is("fresh: back after the fight", SlideUIStage.shown and W.alone and finds("Choose myself") ~= nil, true)
+    is("fresh: back after the fight", SlideUIStage.shown and W.alone and finds("Pick the parts myself") ~= nil, true)
     fight(true)
     W.combat = false
     is("fresh: a fight, and asked again at the next login", login(), true)
-    click("Choose myself")
+    click("Pick the parts myself")
     is("fresh: chosen myself, the settings", SlideUIWindow.shown and not SlideUIStage.shown, true)
     SlideUIWindow:Hide()
     is("fresh: answered, so never again", login(), false)
     fight(true) fight(false)
-    is("fresh: nor after a fight", finds("Choose myself"), nil)
+    is("fresh: nor after a fight", finds("Pick the parts myself"), nil)
     fresh("Player-1-T")
     login()
     if not ns.forever then
@@ -288,27 +288,12 @@ do
             for _, kind in ipairs({"setup", "defend", "kick", "peel", "tranq", "cleanse"}) do on[#on + 1] = ns.db[kind] and kind or nil end
             return table.concat(on, " ")
         end
-        local function ticked()
-            local on = {}
-            for place, tile in ipairs(SlideUIStage.choices[3].tiles) do on[#on + 1] = tile.shown and tile.tick.shown and place or nil end
-            return table.concat(on, " ")
-        end
-        is("alerts: the important ones are chosen", SlideUIStage.picked[3], 2)
-        is("alerts: with a tick, and only three to choose from", ticked() == "2" and finds("My own"), nil)
+        is("alerts: nothing is asked about them", SlideUIStage.choices[3] == nil and finds("Alerts in fights"), nil)
         click("Set up and play")
-        is("alerts: untouched, only the important ones", ns.isOn("procs") and kinds(), "setup defend")
-        fresh("Player-1-T") login() click("All") click("Set up and play")
-        is("alerts: all", ns.isOn("procs") and kinds(), "setup defend kick peel tranq cleanse")
-        fresh("Player-1-T") login() click("None") click("Set up and play")
-        is("alerts: none, no procs either", not ns.isOn("procs") and not ns.isOn("calls") and kinds(), "")
-        fresh("Player-1-T") ns.saved.kick = false login()
-        is("alerts: what you set yourself is chosen already", SlideUIStage.picked[3] == 4 and finds("Stays the way you have set it.") ~= nil, true)
-        is("alerts: with a tick, and only there", ticked(), "4")
-        click("All") click("My own")
-        click("Set up and play")
-        is("alerts: still your mix", kinds(), "setup defend peel tranq cleanse")
-        fresh("Player-1-T") login() click("Important") click("Choose myself")
-        is("alerts: only the big button counts", ns.db.tranq, true)
+        is("alerts: the important ones are on for somebody new", ns.isOn("procs") and ns.isOn("calls") and kinds(), "setup defend")
+        fresh("Player-1-T") ns.saved.kick, ns.saved.tranq, ns.saved.defend = true, true, false login() click("Set up and play")
+        is("alerts: what you set yourself stays", kinds(), "setup kick tranq")
+        ns.saved.kick, ns.saved.defend = false, true
         ns.saved.peel, ns.saved.tranq, ns.saved.cleanse = false, false, false
         fresh("Player-1-T") login()
     end
@@ -317,7 +302,7 @@ do
     is("fresh: set up, no fight brings it back", SlideUIStage.shown, false)
     is("fresh: set up, everything is on", ns.isOn("units") and ns.isOn("actionbars") and not login(), true)
 end
--- Bars, fading and alerts are chosen in the first window, in pictures that move under the mouse.
+-- Bars and fading are chosen in the first window, in pictures that move under the mouse.
 do
     local function stand(index)
         local values
@@ -348,7 +333,31 @@ do
     local function go() click("Set up and play") SlideUIStage:Hide() end
     local rows = {}
     new({true, false, false, false, false, true, false})
-    is("bars: three rows are chosen, and faint out of combat", chosen(1) .. ", " .. chosen(2), "Three rows, Out of combat")
+    local function bare(yes) W.bare = yes end
+    local barBare = ns.barBare
+    ns.barBare = function(name) if name == "MultiBarRight" and W.sideBare then return true elseif W.bare ~= nil and name == "MultiBarBottomRight" then return W.bare end return barBare(name) end
+    W.sideBare = true
+    is("bars: the classic ones are chosen, and faint out of combat", chosen(1) .. ", " .. chosen(2), "Classic, Out of combat")
+    go()
+    is("two rows, and the fourth bar on", ns.barShape() .. toggles(), "classic1010")
+    local how, at = stand(4)
+    is("upright at the right edge", how .. at.point .. at.relativeTo .. at.offsetX, "1x12RIGHTUIParent-4")
+    is("out of sight until the mouse is there", ns.saved.fadeMultiBarRight, 0)
+    is("what stands at the edge makes room", ns.edgeTaken(), 28)
+    again() is("chosen again", chosen(1), "Classic") click("Three rows") go()
+    is("three rows: the edge is free again", ns.barShape() .. toggles() .. ns.edgeTaken() .. ns.saved.fadeMultiBarRight, "three110001")
+    again() click("Classic") go()
+    is("and back", ns.barShape() .. toggles() .. ns.edgeTaken() .. ns.saved.fadeMultiBarRight, "classic1010280")
+    bare(false)
+    new({true, true, false, false, false, true, false})
+    is("spells on the third bar: three rows, so none is gone", chosen(1), "Three rows")
+    bare(true)
+    new({true, true, false, false, false, true, false})
+    is("an empty third bar is nothing to lose", chosen(1), "Classic")
+    bare(nil)
+    W.sideBare = nil
+    new({true, false, false, false, false, true, false})
+    click("Three rows")
     go()
     for i = 1, 3 do local how, at = stand(i) rows[i] = how .. " " .. math.floor(at.offsetY) end
     is("three rows of twelve, one above the other", table.concat(rows, ", "), "1x12 48, 1x12 86, 1x12 124")
@@ -364,6 +373,15 @@ do
     ns.setOn("blocks", true)
     again()
     is("moved by hand: that is chosen, as your own", chosen(1), "My own")
+    do
+        local tiles, inside, last = SlideUIStage.choices[1].tiles, true, nil
+        local left, _, wide = rect(SlideUIStage)
+        for i = 1, 5 do
+            local x, _, w = rect(tiles[i])
+            inside, last = inside and tiles[i].shown and x >= left + 32 and x + w <= left + wide - 32 and (not last or x >= last + 6) and w >= 0.8 * 126, x + w
+        end
+        is("five cards beside each other, all inside", inside, true)
+    end
     click("Three rows") go()
     is("rows switch the blocks off", ns.barShape() .. tostring(ns.isOn("blocks")), "threefalse")
     again() click("My own") go()
@@ -372,11 +390,11 @@ do
     is("no other choice, nothing changes", ns.barShape() .. tostring(ns.isOn("blocks")), "owntrue")
     ns.setOn("blocks", false)
     new({true, true, true, true, false, true, false})
-    go()
+    click("Three rows") go()
     is("bars you had on stay, beside the rows", toggles() .. stand(4) .. " " .. stand(5), "11113x4 3x4")
     new({true, false, false, false, false, true, false})
-    click("Never") click("Two rows") if not ns.forever then click("All") end go()
-    is("all three at once", ns.saved.fadeWhen .. ns.barShape() .. tostring(ns.forever or ns.saved.tranq), "nevertwotrue")
+    click("Never") click("Two rows") go()
+    is("both at once", ns.saved.fadeWhen .. ns.barShape(), "nevertwo")
     -- The pictures: still by themselves, moving under the mouse, still again.
     new({true, false, false, false, false, true, false})
     for number, row in ipairs(SlideUIStage.choices) do
@@ -389,12 +407,49 @@ do
                 tile.scripts.OnEnter(tile)
                 is("and tells about itself", row.words.text, SlideUIStage.asks.choices[number].list[i][2])
                 for _ = 1, 60 do row.scripts.OnUpdate(row, 0.05) local now = state() if not seen[now] then seen[now], moves = true, moves + 1 end end
-                is("moves under it", moves > 5 or number == 3 and i == 1, true)
+                is("moves under it", moves > 5, true)
                 tile.scripts.OnLeave(tile)
                 is("and is as before", state() == still and row.words.text == SlideUIStage.asks.choices[number].list[SlideUIStage.picked[number]][2], true)
             end
         end
     end
+    SlideUIStage:Hide()
+    ns.barBare = barBare
+end
+-- Edit mode has room for five layouts of all characters and five of each. Ours goes where there is room, none of yours goes.
+do
+    local function names() local list = {} for i, one in ipairs(W.layouts.layouts) do list[i] = one.layoutType .. one.layoutName end return table.concat(list, " ") end
+    local function new(account, own)
+        SlideUIStage:Hide()
+        SlideUIProfiles.ready, SlideUIProfiles.setUp, SlideUIProfiles.everywhere, SlideUIProfiles.bars, SlideUIProfiles.barsKept = nil, nil, nil, nil, nil
+        ns.saved.welcomed, ns.saved.modules = nil, {}
+        W.layouts, W.toggles = {activeLayout = 1, layouts = {}}, {true, false, false, false, false, true, false}
+        for i = 1, account do table.insert(W.layouts.layouts, {layoutName = "a" .. i, layoutType = 1, systems = {}}) end
+        for i = 1, own do table.insert(W.layouts.layouts, {layoutName = "c" .. i, layoutType = 2, systems = {}}) end
+        character("Player-1-F")
+        ns.setUp()
+    end
+    new(2, 1)
+    click("Set up and play")
+    is("room: for all characters, after yours", names() .. " " .. W.layouts.activeLayout, "1a1 1a2 1Slide UI 2c1 6")
+    new(5, 1)
+    click("Set up and play")
+    is("no room there: for this character", names() .. " " .. W.layouts.activeLayout, "1a1 1a2 1a3 1a4 1a5 2c1 2Slide UI 10")
+    is("and it is found there", ns.barShape(), "classic")
+    new(5, 5)
+    local all = names()
+    is("no room at all: said first", finds("Edit Mode is full") ~= nil and SlideUIStage.shown and finds("Classic"), nil)
+    click("Okay")
+    is("nothing is touched", names() == all and not SlideUIStage.shown, true)
+    EventRegistry:TriggerEvent("EditMode.Exit")
+    tick(1)
+    is("still full: it waits", SlideUIStage.shown, false)
+    table.remove(W.layouts.layouts, 3)
+    EventRegistry:TriggerEvent("EditMode.Exit")
+    tick(1)
+    is("one deleted: the setup is there", SlideUIStage.shown and finds("Classic") ~= nil, true)
+    click("Set up and play")
+    is("and takes that place", names(), "1a1 1a2 1a4 1a5 1Slide UI 2c1 2c2 2c3 2c4 2c5")
     SlideUIStage:Hide()
 end
 -- The game says of a deleted character that everything is on. That is no choice.
@@ -472,7 +527,7 @@ do
     end
     local all = {"BigWigs", "DBM-Core", "Details", "SlideUI", "TomTom"}
     ask(all, {"DBM-Core", "Details", "TomTom"})
-    is("no replacement: named at once", finds("TomTom") ~= nil and finds("Not built into Slide UI. Click what stays on") ~= nil, true)
+    is("no replacement: named at once", finds("TomTom") ~= nil and finds("Slide UI doesn't replace these. Tick what you want to keep") ~= nil, true)
     is("what we replace is only a number", finds("Details") == nil and finds("2 addons") ~= nil, true)
     is("DBM is not among them", finds("DBM-Core"), nil)
     is("DBM stays without a click, BigWigs stays off", after(), "DBM-Core SlideUI")
@@ -510,7 +565,7 @@ do
         for count = 1, 31 do
             local list = {}
             for i = 1, count do list[i] = {NAMES[(i * 5 + count) % #NAMES + 1] .. (i % 3 == 0 and extra or ""), 1, on = true, keep = i % 2 == 0 or nil, fixed = i % 4 == 0 or nil} end
-            ns.ask({title = ns.NAME, line = "Welcome, Wommwammwumm", list = list, listName = "Choose addons", action = {"Set up and play"}, other = {"Not now"}})
+            ns.ask({title = ns.NAME, line = "Welcome, Wommwammwumm", list = list, listName = "Choose which addons stay on", action = {"Set up and play"}, other = {"Not now"}})
             SlideUIStage.lay(true)
             for _, what in ipairs(clashes(SlideUIStage, function(text) return extra ~= "" and text:find(extra, 1, true) end)) do bad[#bad + 1] = count .. ": " .. what end
         end
@@ -533,7 +588,7 @@ do
     for i = 1, 90 do many[i] = {"Addon " .. i, 1, on = true} end
     local high, wide = UIParent.GetHeight, UIParent.GetWidth
     UIParent.GetHeight, UIParent.GetWidth = function() return 768 end, function() return 960 end
-    ns.ask({title = "Many", list = many, listName = "Choose addons", action = {"Go"}, other = {"Not now"}})
+    ns.ask({title = "Many", list = many, listName = "Choose which addons stay on", action = {"Go"}, other = {"Not now"}})
     SlideUIStage.lay(true)
     local scale = SlideUIStage:GetScale() / UIParent:GetEffectiveScale()
     is("a long list fits on the screen", SlideUIStage:GetWidth() * scale <= 940.01 and SlideUIStage:GetHeight() * scale <= 748.01, true)

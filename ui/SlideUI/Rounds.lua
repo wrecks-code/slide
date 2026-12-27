@@ -39,45 +39,86 @@ local function snapshot()
 end
 
 -- Who is who in two lists: [entry of after] = entry of before. The game hides the names of enemies, and the sides change with
--- every round, so whoever has a name in one list may have none in the other. Then the class tells, if only one is left of it.
-local SAME = {"me", "guid", "name", "class"}
+-- every round, so whoever has a name in one list may have none in the other. The rest is told by what can't be: another class or
+-- another name is somebody else, and nobody has less than before. Nobody drops out of the list either, so once only one is left
+-- for somebody, that is them. The second list has those nobody can tell apart: they may be somebody of before, or new.
 local function pairUp(before, after)
     local was, taken = {}, {}
-    for _, key in ipairs(SAME) do
-        local old, new = {}, {}
-        for side, list in pairs({[old] = before, [new] = after}) do
-            for _, entry in ipairs(list) do
-                local value = entry[key]
-                if value and not was[entry] and not taken[entry] then
-                    side[value] = side[value] == nil and entry or false -- false: more than one
+    local function join(old, now)
+        was[now], taken[old] = old, true
+        now.guid, now.name = now.guid or old.guid, now.name or old.name -- once known, known in the next rounds too
+    end
+    for _, key in ipairs({"me", "guid", "name"}) do
+        for _, now in ipairs(after) do
+            for _, old in ipairs(before) do
+                if now[key] and now[key] == old[key] and not was[now] and not taken[old] then
+                    join(old, now)
                 end
             end
         end
-        for value, entry in pairs(new) do
-            if entry and old[value] then
-                was[entry], taken[old[value]] = old[value], true
+    end
+    local function may(old, now)
+        return not taken[old] and not was[now] and old.class == now.class and now.amount >= old.amount and not old.me and not now.me
+            and not (old.guid and now.guid) and not (old.name and now.name)
+    end
+    local function only(list, fits)
+        local found
+        for _, entry in ipairs(list) do
+            if fits(entry) then
+                if found then
+                    return nil
+                end
+                found = entry
+            end
+        end
+        return found
+    end
+    local function left(list, class, done)
+        local count = 0
+        for _, entry in ipairs(list) do
+            count = count + (entry.class == class and not done[entry] and 1 or 0)
+        end
+        return count
+    end
+    local again = true
+    while again do
+        again = false
+        for _, old in ipairs(before) do
+            local now = only(after, function(one) return may(old, one) end)
+            if now then
+                join(old, now)
+                again = true
+            end
+        end
+        for _, now in ipairs(after) do -- this way round only if nobody new is among them
+            local old = left(before, now.class, taken) == left(after, now.class, was) and only(before, function(one) return may(one, now) end)
+            if old then
+                join(old, now)
+                again = true
             end
         end
     end
-    return was, taken
+    local open = {}
+    for _, now in ipairs(after) do
+        for _, old in ipairs(before) do
+            open[now] = open[now] or may(old, now)
+        end
+    end
+    return was, open
 end
 
 -- before, after: totals of one kind. Only who did something, the most first. Without an amount, and last, whoever can't be told apart.
 function ns.roundOf(before, after)
-    local was, taken = pairUp(before, after)
-    local open = {} -- [class] = somebody of it was there before and is nobody now
-    for _, entry in ipairs(before) do
-        open[entry.class] = open[entry.class] or not taken[entry]
-    end
+    local was, open = pairUp(before, after)
     local list = {}
     for _, now in ipairs(after) do
-        if was[now] or not open[now.class] then
+        if open[now] then
+            list[#list + 1] = {source = now.source, name = now.name}
+        else
             local amount = now.amount - (was[now] and was[now].amount or 0)
             if amount > 0 then
-                list[#list + 1] = {amount = amount, source = now.source}
+                list[#list + 1] = {amount = amount, source = now.source, name = now.name}
             end
-        else
-            list[#list + 1] = {source = now.source}
         end
     end
     table.sort(list, function(a, b) return (a.amount or 0) > (b.amount or 0) end)
@@ -149,9 +190,9 @@ function ns.startRounds()
                 line.icon.spec:SetTexture(source.specIconID) -- secret, and nothing for some: then the class below it shows
                 line.fill:SetStatusBarColor(ns.classShade(source.classFilename))
                 line.fill:SetValue((entry.amount or 0) / list[1].amount)
-                line.name:SetFormattedText("%d. %s", i, ns.readable(source.name) and Ambiguate(source.name, "short") or source.name)
+                line.name:SetFormattedText("%d. %s", i, Ambiguate(entry.name or source.name, "short"))
                 if not entry.amount then
-                    line.value:SetText("")
+                    line.value:SetText("?") -- two of one class changed sides, and both could be either
                 elseif COUNTS[kind] then
                     line.value:SetText(entry.amount)
                 else
@@ -203,6 +244,9 @@ function ns.startRounds()
                 draw(before, now, math.max(ended - began, 1))
             end
             if now then
+                for kind, list in pairs(before or {}) do -- who is who, also for the kinds that don't show
+                    pairUp(list, now[kind] or {})
+                end
                 before, unread = now, nil
             end
         end

@@ -689,9 +689,9 @@ local function buildCalls(on)
     local kit = ns.callSpells
     tell(on, "Left: what happens. Right: the icon you see, and the button on your bar glows.", true)
     if kit.trap then
-        pictured(on, "setup", "Crowd control on their healer", "Your stun and trap are ready and the healer is in range.", "healer", 19577)
+        pictured(on, "setup", "Crowd control on the enemy healer", "Your stun and trap are ready and the healer is in range.", "healer", 19577)
     else
-        pictured(on, "setup", "Crowd control on their healer", "Yours is ready, reaches the healer and would last its full time.", "healer", firstKnown(kit.lock or kit.follow))
+        pictured(on, "setup", "Crowd control on the enemy healer", "Yours is ready, reaches the healer and would last its full time.", "healer", firstKnown(kit.lock or kit.follow))
     end
     pictured(on, "kick", "A cast to interrupt", "An enemy casts something big and your interrupt is ready.", 118, firstKnown(kit.kick))
     pictured(on, "peel", "A team mate in danger", "Stop the attacker, or protect your team mate.", "health", firstKnown(kit.guard or kit.peel))
@@ -703,10 +703,10 @@ local function buildCalls(on)
         pictured(on, "cleanse", "A team mate held by magic", "In range, and your dispel is ready.", 853, firstKnown(kit.cleanse))
     end
     heading(on, "Sound")
-    choice(on, "trapSound", kit.trap and "After your stun: now the trap" or "Crowd control on their healer", nil, SOUNDS, ns.play)
+    choice(on, "trapSound", kit.trap and "After your stun: now the trap" or "Crowd control on the enemy healer", nil, SOUNDS, ns.play)
     choice(on, "kickSound", "Your target casts", "Only while your interrupt is ready.", SOUNDS, ns.play)
     heading(on, "Try it out")
-    local try = button(row(on, "Your target counts as their healer", "Everywhere outside arenas, until you reload."), "", 68, 26, function()
+    local try = button(row(on, "Your target counts as the enemy healer", "Everywhere outside arenas, until you reload."), "", 68, 26, function()
         ns.db.practice = not ns.saved.practice
         changed()
     end)
@@ -1016,6 +1016,14 @@ local function buildProfiles(on)
         end
         window:Hide()
         ns.setUp(true)
+    end):SetPoint("RIGHT", 0, 0)
+    button(row(on, "Turn off Slide UI", "Brings back everything as it was before. Do this before you delete the addon.", 100), "Turn off", 78, 26, function()
+        if IsInInstance() or InCombatLockdown() then
+            ns.tell("Not possible right now", "Not in combat, arenas, battlegrounds or dungeons.")
+            return
+        end
+        window:Hide()
+        ns.askTurnOff()
     end):SetPoint("RIGHT", 0, 0)
     local rows, START, LINE, sure = {}, on.y + 10, 40, nil
     controls[#controls + 1] = function()
@@ -1792,7 +1800,7 @@ function ns.fillPage(key)
 end
 
 -- What pages were called before, or what else people look for, so the search still finds them.
-local ONCE = {cursor = "mouse pointer find lost circle", profiles = "restart setup welcome first login reset", calls = "calls", blocks = "blocks", control = "cc and cooldowns middle of the screen stunned crowd control on me healer", guard = "middle of the screen", running = "cc and cooldowns middle of the screen your cooldowns", match = "match info middle of the screen", score = "battleground predict", foes = "battleground enemy list", enemies = "enemy frames", party = "player vs. player", raid = "battleground team", errors = "bugs lua", macros = "fading and macros", owned = "who has it alts", calm = "dimming resting city fade out of combat", bars = "fade fading bars", denied = "not ready yet cooldown", everyday = "buffs and loot auto accept",
+local ONCE = {cursor = "mouse pointer find lost circle", profiles = "restart setup welcome first login reset uninstall remove disable turn off", calls = "calls weakauras hints notifications rotation press fewer more", blocks = "blocks", control = "cc and cooldowns middle of the screen stunned crowd control on me healer", guard = "middle of the screen", running = "cc and cooldowns middle of the screen your cooldowns", match = "match info middle of the screen", score = "battleground predict", foes = "battleground enemy list", enemies = "enemy frames", party = "player vs. player", raid = "battleground team", errors = "bugs lua", macros = "fading and macros", owned = "who has it alts", calm = "dimming resting city fade out of combat", bars = "fade fading bars", denied = "not ready yet cooldown", everyday = "buffs and loot auto accept",
     sorting = "frame order tab framesort healer tank first middle last", arena = "arena hide", queue = "queue", fps = "time clock ping queue", gear = "gear check", others = ns.forever and "zygor bigwigs guide arrow boss timers" or "zygor guide arrow", windows = "move scale resize game windows drag", app = "recording phone"}
 
 local before -- what the last reset of a page took away
@@ -2261,6 +2269,9 @@ end
 -- Out of edit mode, to the page of a module.
 function ns.openPage(key)
     ns.setUnlocked(false)
+    if not window then
+        build()
+    end
     window:Show()
     open(key)
 end

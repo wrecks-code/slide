@@ -32,11 +32,13 @@ ns.topLine = topLine
 
 -- Until the gates open or a pull: the time over a line that runs out, then the last ten seconds in large numbers. In the waiting
 -- room who is ready stands below it, in the same element. For the gates the number slides into the middle of the screen at the end:
--- first what stands below it fades, then it moves. While "Who heals?" is open, which is in its way, it stays at the top. The game's
--- own runs on unseen, for its sounds, and is there again whenever it keeps the time to itself.
+-- first what stands below it fades, then it moves. While "Who heals?" is open, which is in its way, it stays at the top. Where the
+-- number was, crossed swords flash up as the gates open. The game's own runs on unseen, for its sounds, and is there again whenever
+-- it keeps the time to itself.
 local LONG = 160
 local SLIDE, MOVE = 5, 0.45 -- seconds: when it slides, and how long that takes
 local MIDDLE, LARGE = 72, 1.6 -- above your character, and how much larger it is there
+local GO, LAND, LEAVE = 1.1, 0.16, 0.4 -- the swords in seconds: all of it, how they come in and how they go
 local waiting -- the element, once it is there
 local function startCountdown()
     local anchor = newAnchor("countdown", "Countdown", 0, 339, 200, 92)
@@ -60,8 +62,19 @@ local function startCountdown()
     big:SetPoint("CENTER", bar, 0, 2)
     local number = ns.text(big, 40, "text", "OUTLINE") -- a third larger as it comes, still clear of what is above and below
     number:SetPoint("CENTER")
+    local go = CreateFrame("Frame", nil, big)
+    go:SetSize(1, 1)
+    go:SetPoint("CENTER")
+    for _, off in ipairs({{-1.5, 0}, {1.5, 0}, {0, -1.5}, {0, 1.5}}) do -- a dark line around, as the number has
+        local edge = ns.sign(go, "all_pvp", 40, "dark")
+        edge:SetDrawLayer("BACKGROUND")
+        edge:SetPoint("CENTER", off[1], off[2])
+    end
+    ns.picture(go, "all_pvp", 40):SetPoint("CENTER")
+    go:Hide()
     local kinds = Enum.StartTimerType
     local running = {} -- [type] = {ends, total}
+    local opened -- when the gates opened
     local driver = CreateFrame("Frame")
     local way, before, since = 0, 0, nil -- from the top, 0, to the middle, 1; the frame before; when the way became free
 
@@ -103,11 +116,27 @@ local function startCountdown()
         for kind, timer in pairs(running) do
             if timer.ends <= now then
                 running[kind] = nil
+                opened = kind == kinds.PvPBeginTimer and now - timer.ends < 1 and timer.ends or opened
             elseif not ends or timer.ends < ends then
                 ends, total, gates = timer.ends, timer.total, kind == kinds.PvPBeginTimer
             end
         end
-        driver:SetShown(ends ~= nil)
+        local gone = opened and not ends and now - opened
+        if gone and gone >= GO then
+            opened, gone = nil, nil
+        end
+        driver:SetShown(ends ~= nil or gone ~= nil)
+        go:SetShown(gone ~= nil)
+        number:SetShown(gone == nil)
+        if gone then
+            local come, leave = math.min(1, gone / LAND), math.max(0, (gone - GO + LEAVE) / LEAVE)
+            go:SetAlpha(come * (1 - leave))
+            go:SetScale(1 + 0.8 * (1 - come) ^ 2 + 0.15 * leave)
+            bar:Hide()
+            big:Show()
+            big:SetScale(1 + (LARGE - 1) * way)
+            return
+        end
         if ns.isSample("countdown") then
             ends, total = now + 27, 60
         end
@@ -125,11 +154,18 @@ local function startCountdown()
     end
     driver:SetScript("OnUpdate", update)
 
+    local function stop(kind) -- the game may say so a moment before the number is through
+        local last = running[kind]
+        opened = kind == kinds.PvPBeginTimer and last and last.ends - GetTime() < 1 and GetTime() or opened
+        running[kind] = nil
+    end
     local function begin(kind, left, total)
         kind, left, total = readable(kind), readable(left), readable(total)
         local known = kind and left and total
         TimerTracker:SetAlpha(known and 0 or 1)
         if known then
+            stop(kind)
+            opened = left <= 0 and opened or nil
             running[kind] = left > 0 and {ends = GetTime() + left, total = total} or nil
         else
             wipe(running)
@@ -147,9 +183,9 @@ local function startCountdown()
         elseif event == "CANCEL_PLAYER_COUNTDOWN" then
             running[kinds.PlayerCountdown] = nil
         elseif event == "STOP_TIMER_OF_TYPE" then
-            running[first] = nil
+            stop(first)
         else
-            running[kinds.PvPBeginTimer] = nil
+            running[kinds.PvPBeginTimer], opened = nil, nil
         end
         update()
     end)

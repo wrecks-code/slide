@@ -607,7 +607,8 @@ local SYSTEMS = {
 
 -- How the bars stand, chosen in the setup. "mouse" is what SYSTEMS says: two bars for the keyboard as one block, then one of
 -- three by four for each finger of a mouse with twelve buttons. "three" and "two" are plain rows of twelve on the same line above
--- the edge; further bars, if somebody has them on, stand left and right of the rows and are as high as they are.
+-- the edge; further bars, if somebody has them on, stand left and right of the rows and are as high as they are. "classic" is two
+-- rows and the fourth bar upright at the right edge of the screen, out of sight until the mouse is there.
 local LOW, LINE = 48.6, 37.8
 local function inRows(count)
     local side = "0=0 1=" .. count .. " 2=12 3=3 4=2 5=0 9=1"
@@ -624,7 +625,8 @@ local function inRows(count)
         {25, 0, top, ""},
     }
 end
-local SHAPES = {two = inRows(2), three = inRows(3), mouse = {}}
+local SHAPES = {two = inRows(2), three = inRows(3), classic = inRows(2), mouse = {}}
+SHAPES.classic[4] = {0, 4, {"RIGHT", "UIParent", "RIGHT", -4, 0}, "0=1 1=1 2=12 3=3 4=2 5=0 9=1"}
 for _, one in ipairs(SHAPES.two) do
     for _, ours in ipairs(SYSTEMS) do
         if ours[1] == one[1] and ours[2] == one[2] then
@@ -654,30 +656,59 @@ local function putOurs(layout, only, from)
     end
 end
 
-local function newLayout()
+-- What stands at the right edge makes room for the bar of "classic": the quests in the layout, unless somebody has moved them, and
+-- our own things there by themselves (ns.edgeTaken).
+local BESIDE, QUESTS = 28, -277.4
+function ns.edgeTaken()
+    return SlideUIProfiles.edge and BESIDE or 0
+end
+local function moveQuests(layout)
+    for _, system in ipairs(layout.systems) do
+        local at = system.system == 12 and system.anchorInfo
+        if at and at.relativePoint == "TOPRIGHT" and (math.abs(at.offsetX - QUESTS) < 0.5 or math.abs(at.offsetX - QUESTS + BESIDE) < 0.5) then
+            at.offsetX = QUESTS - ns.edgeTaken()
+        end
+    end
+end
+
+local function newLayout(kind)
     local layout = EditModePresetLayoutManager:GetCopyOfPresetLayouts()[1]
-    layout.layoutName, layout.layoutType, layout.layoutIndex = LAYOUT, Enum.EditModeLayoutType.Account, nil
+    layout.layoutName, layout.layoutType, layout.layoutIndex = LAYOUT, kind, nil
     putOurs(layout)
     putOurs(layout, nil, SHAPES[SlideUIProfiles.bars or "three"])
+    moveQuests(layout)
     return layout
 end
 
--- All layouts as the game counts them, its own first, and which of them is ours.
+-- All layouts as the game counts them, its own first, which of them is ours, and where a new one goes: to those for all
+-- characters, or if they are full to those of this one. No place without room in either.
 local function layouts()
     local info = C_EditMode.GetLayouts()
-    local all, account = EditModePresetLayoutManager:GetCopyOfPresetLayouts(), 0
-    local last = #all
+    local all, kinds = EditModePresetLayoutManager:GetCopyOfPresetLayouts(), Enum.EditModeLayoutType
+    local presets, count, last = #all, {}, {}
     tAppendAll(all, info.layouts)
     info.layouts = all
     local ours, former
     for i, layout in ipairs(all) do
-        if layout.layoutType == Enum.EditModeLayoutType.Account then
-            account, last = account + 1, i
-            ours = layout.layoutName == LAYOUT and i or ours
+        local kind = layout.layoutType
+        if kind ~= kinds.Preset then
+            count[kind], last[kind] = (count[kind] or 0) + 1, i
+            ours = layout.layoutName == LAYOUT and (kind == kinds.Account or not ours) and i or ours
             former = tContains(ns.FORMER.layouts, layout.layoutName) and i or former
         end
     end
-    return info, ours, former, last, account
+    local place
+    for _, kind in ipairs({kinds.Character, kinds.Account}) do
+        if (count[kind] or 0) < Constants.EditModeConsts.EditModeMaxLayoutsPerType then
+            place = {at = (last[kind] or last[kinds.Account] or presets) + 1, kind = kind}
+        end
+    end
+    return info, ours, former, place
+end
+
+function ns.lookFits()
+    local _, ours, former, place = layouts()
+    return (ours or former or place) ~= nil
 end
 
 function ns.renameLayout()
@@ -713,7 +744,7 @@ function ns.nameLayout()
     end
 end
 
--- What the layout holds right now: "two", "three", "mouse", or "own" for what somebody made of it. nil without our layout.
+-- What the layout holds right now: "two", "three", "classic", "mouse", or "own" for what somebody made of it. nil without our layout.
 function ns.barShape()
     local info, ours = layouts()
     if not ours then
@@ -729,7 +760,12 @@ function ns.barShape()
     if lines == 2 and buttons == 8 and not (moved and ns.saved.blocksWay == "rows") then
         return "mouse"
     end
-    return not moved and lines == 1 and buttons == 12 and (values["4:1"] == 2 and "two" or values["4:1"] == 3 and "three") or "own"
+    if moved or lines ~= 1 or buttons ~= 12 then
+        return "own"
+    elseif values["4:0"] == 1 then
+        return values["4:1"] == 1 and "classic" or "own"
+    end
+    return values["4:1"] == 2 and "two" or values["4:1"] == 3 and "three" or "own"
 end
 
 -- The next shape. The one before is kept as it was, with everything moved by hand, so trying one out takes nothing away.
@@ -737,7 +773,12 @@ function ns.setBarShape(shape)
     local info, ours = layouts()
     local before, kept = ns.barShape(), SlideUIProfiles.barsKept or {}
     SlideUIProfiles.bars, SlideUIProfiles.barsKept = shape ~= "own" and shape or SlideUIProfiles.bars, kept
-    local again = kept[shape]
+    local again, edge = kept[shape], SlideUIProfiles.edge
+    if again then
+        SlideUIProfiles.edge = again.edge
+    elseif shape ~= "own" then
+        SlideUIProfiles.edge = shape == "classic" or nil
+    end
     if ours then
         local layout, mine = info.layouts[ours], {}
         for i, system in ipairs(layout.systems) do
@@ -753,10 +794,11 @@ function ns.setBarShape(shape)
                 end
             end
         end
-        kept[before] = {systems = mine, blocks = ns.isOn("blocks"), last = ns.saved.fadeMultiBarLeft}
+        kept[before] = {systems = mine, blocks = ns.isOn("blocks"), last = ns.saved.fadeMultiBarLeft, edge = edge}
         if not again then
             putOurs(layout, nil, SHAPES[shape])
         end
+        moveQuests(layout)
         C_EditMode.SaveLayouts(info)
     end
     local blocks = shape == "mouse"
@@ -770,6 +812,9 @@ function ns.setBarShape(shape)
         ns.saved.fadeMultiBarLeft = again.last
     else
         ns.saved.fadeMultiBarLeft = shape == "mouse" and ns.DEFAULTS.fadeMultiBarLeft or 1 -- the block for Ctrl waits for the mouse
+    end
+    if SlideUIProfiles.edge ~= edge then
+        ns.saved.fadeMultiBarRight = SlideUIProfiles.edge and 0 or 1
     end
 end
 
@@ -788,7 +833,7 @@ function ns.lookSlot()
 end
 
 function ns.takeLook()
-    local info, ours, _, last, account = layouts()
+    local info, ours, _, place = layouts()
     local active = info.layouts[info.activeLayout]
     if active and info.activeLayout ~= ours then
         SlideUIProfiles.layoutBefore = SlideUIProfiles.layoutBefore or {}
@@ -798,18 +843,59 @@ function ns.takeLook()
         if info.activeLayout ~= ours then
             C_EditMode.SetActiveLayout(ours)
         end
-    elseif account < Constants.EditModeConsts.EditModeMaxLayoutsPerType then
-        table.insert(info.layouts, last + 1, newLayout())
+    elseif place then
+        table.insert(info.layouts, place.at, newLayout(place.kind))
         SlideUIProfiles.noGryphons, SlideUIProfiles.bagsLeft, SlideUIProfiles.stancesMiddle = true, true, true
         C_EditMode.SaveLayouts(info)
-        C_EditMode.OnLayoutAdded(last + 1, true, false)
+        C_EditMode.OnLayoutAdded(place.at, true, false)
     else
-        ns.tell("No room for the edit mode layout", "Delete one of yours, then /slide setup.")
+        ns.tell("Edit Mode is full", "Delete a layout you no longer use, then type /slide setup.")
     end
     if math.abs(UIParent:GetHeight() - 768 / SCALE) >= 1 then
         ns.setCVar("setup", "useUiScale", "1")
         ns.setCVar("setup", "uiScale", tostring(SCALE))
     end
+end
+
+-- Without ours for good. This specialization gets the layout from before, and deleting ours takes it from all others: there the game
+-- goes back to its own first one, so only who had another one before has to come by (looksWaiting).
+function ns.dropLook()
+    local notes, slot = SlideUIProfiles.layoutBefore or {}, ns.lookSlot()
+    local info, ours = layouts()
+    local before, active = notes[slot], info.layouts[info.activeLayout]
+    if ours and info.activeLayout == ours or not ours and before and active and active.layoutType == Enum.EditModeLayoutType.Preset then
+        local at = 1
+        for i, layout in ipairs(info.layouts) do
+            at = i ~= ours and layout.layoutName == before and i or at
+        end
+        if at ~= info.activeLayout then
+            info.activeLayout = at
+            C_EditMode.SetActiveLayout(at)
+        end
+    end
+    if ours then
+        table.remove(info.layouts, ours)
+        C_EditMode.SaveLayouts(info)
+        C_EditMode.OnLayoutDeleted(ours)
+    else
+        notes[slot] = nil -- only now it is sure: a reload right after the click can be faster than the game
+    end
+end
+
+-- The names of the other specializations of this character that had a layout of their own.
+function ns.looksWaiting()
+    local names, first = {}, EditModePresetLayoutManager:GetCopyOfPresetLayouts()[1].layoutName
+    for slot, layout in pairs(SlideUIProfiles.layoutBefore or {}) do
+        local who, spec = slot:match("^([^#]+)#(%d+)$")
+        local _, name = C_SpecializationInfo.GetSpecializationInfo(tonumber(spec) or 0)
+        if layout == first or who == UnitGUID("player") and not name then
+            SlideUIProfiles.layoutBefore[slot] = nil
+        elseif who == UnitGUID("player") then
+            names[#names + 1] = name
+        end
+    end
+    table.sort(names)
+    return names
 end
 
 -- The layout from before, on this specialization.

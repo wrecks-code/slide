@@ -3,7 +3,13 @@
 ## Next version
 
 - **The line with the rounds** has an icon for the dampening too, and its two sides mirror each other: the icons outside, the numbers inside, with a clear gap to the rounds in the middle.
-- **The countdown to an arena** slides into the middle of the screen for the last five seconds and is larger there. What stands in its way fades first; while "Who heals?" is still open it stays at the top.
+- **The countdown to an arena** slides into the middle of the screen for the last five seconds and is larger there. What stands in its way fades first; while "Who heals?" is still open it stays at the top. As the gates open, crossed swords flash up in its place.
+- **"Who heals?"** always shows where your mouse is: the ring stays, and the name below gets brighter and larger with the icon.
+- **The damage of the last round** in Solo Shuffle also has numbers when several players have the same class, such as three priests. Only if two could really be either of them, there is a question mark. Names stand without the realm.
+- **Turn off Slide UI:** a button in the settings under Profiles puts everything back as it was before: your addons, the layout of Edit Mode, the action bars and the settings of the game. Press it before you delete the addon.
+- **The first window is shorter.** New action bars are the ones most players know: two rows, and one at the right edge that appears under the mouse. It no longer asks how many alerts you want; you choose that in the settings under Combat, Ability alerts.
+- **Edit Mode or macros full?** Slide UI says so before you start and what to do about it. It never deletes a layout or a macro of yours.
+- **The macro generator** shows the finished macro word for word, with a button to copy it, and below each choice what it is called in a macro. If your character has no room left, the macro goes to the general ones. The macro window of the game has a button that opens it.
 
 ## 0.7.0
 

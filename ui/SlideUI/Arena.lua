@@ -126,7 +126,7 @@ function ns.tooltipSpot()
             bottom = low + height + 8
         end
     end
-    return -EDGE_GAP, bottom + HEALTH_BAR
+    return -EDGE_GAP - ns.edgeTaken(), bottom + HEALTH_BAR
 end
 local function seat(tooltip)
     local x, y = ns.tooltipSpot()

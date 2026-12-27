@@ -175,7 +175,7 @@ function ns.waitsForFormer()
     end
     ns.saved = CopyTable(ns.DEFAULTS)
     ns.applyLook()
-    ns.saved, ns.isOn, ns.setUp, SlideUI_Open = nil, never, never, askToSwitch
+    ns.asleep, ns.saved, ns.isOn, ns.setUp, SlideUI_Open = true, nil, never, never, askToSwitch
     ns.db = setmetatable({}, {__index = never}) -- for what listens before it is started
     C_Timer.After(3, askToSwitch)
     return true

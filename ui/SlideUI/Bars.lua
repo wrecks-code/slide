@@ -501,7 +501,7 @@ function ns.barThere(name)
 end
 ns.FADING = FADING
 ns.module({key = "macros", name = "Macro generator", text = "Pick a spell and who it is for, then drag the finished macro onto a bar. There a sign shows who it is for, grey ones can't be used now.",
-    page = function(on) ns.macroPage(on) end})
+    start = function() ns.startMacros() end, page = function(on) ns.macroPage(on) end})
 
 function ns.updateBars()
     aim()

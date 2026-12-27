@@ -213,7 +213,7 @@ end
 local function makeRoom()
     local bar = UIWidgetBelowMinimapContainerFrame
     local away = bar and ns.borrow(bar, function() return ns.db.versus and inBattle() end, function()
-        bar:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -RIGHT - WIDTH - 2 * RIGHT, -TOP)
+        bar:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -RIGHT - WIDTH - 2 * RIGHT - ns.edgeTaken(), -TOP)
     end)
     return function()
         ns.hideQuests("battle", inBattle())
@@ -232,7 +232,7 @@ function ns.startFoes()
     local room = makeRoom()
     local anchor = ns.anchor("versus", "Battleground enemies", 720, 40, WIDTH, FEW * (HEIGHT + GAP) - GAP)
     function anchor.home()
-        return "TOPRIGHT", UIParent, "TOPRIGHT", -RIGHT, -TOP
+        return "TOPRIGHT", UIParent, "TOPRIGHT", -RIGHT - ns.edgeTaken(), -TOP
     end
     anchor.place()
     anchor.fit()

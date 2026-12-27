@@ -39,6 +39,9 @@ done
 { SHOTS="$drawn/" luajit "$here/sim.lua" "$addon" "$here/waiting.lua" 2>&1 || echo "FAIL the waiting room broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/waiting" &
 { luajit "$here/sim.lua" "$addon" "$here/builds.lua" 2>&1 || echo "FAIL builds broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/builds" &
 { SHOTS="$drawn/" luajit "$here/sim.lua" "$addon" "$here/shots.lua" 2>&1 || echo "FAIL the previews broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/shots" &
+# Turned off, everything has to be as it was before the addon came.
+{ sh "$here/turnoff.sh" || echo "FAIL turning off broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/turnoff" &
+{ FOREVER=1 CLASS=MAGE sh "$here/turnoff.sh" || echo "FAIL Forever turning off broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/turnoff_forever" &
 # WoW Forever: every class in the open world and in a group, and every page of the settings.
 for class in WARRIOR PALADIN HUNTER ROGUE PRIEST SHAMAN MAGE WARLOCK DRUID; do
     { FOREVER=1 CLASS=$class luajit "$here/sim.lua" "$addon" "$here/forever.lua" 2>&1 || echo "FAIL Forever $class broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/forever_$class" &

@@ -818,15 +818,31 @@ function ns.pickIcon(button, size)
     icon.ring:SetPoint("CENTER")
     icon.ring:SetSize(size * 1.16, size * 1.16)
     icon.ring:Hide()
+    -- The word below goes along with it: quiet like the others, bright and larger under the mouse or chosen.
+    local word = CreateFrame("Frame", nil, button)
+    word:SetSize(1, 1)
+    word:SetPoint("TOP", place, "BOTTOM", 0, -11)
+    icon.word = ns.text(word, 14, "soft", "OUTLINE")
+    icon.word:SetPoint("TOP")
     local over, down, now = false, false, 1
+    -- Both stay while the mouse is there, however often the window is drawn anew.
+    local function light()
+        local lit = over or icon.chosen or false
+        icon.ring:SetShown(lit)
+        icon.word:SetTextColor(unpack(ns.COLORS[lit and "text" or "soft"]))
+    end
     local function point(on)
         over, down = on, false
-        icon.ring:SetShown(on or icon.chosen or false)
+        light()
     end
-    -- The ring stays while the mouse is there, however often the window is drawn anew.
     function icon.choose(on)
         icon.chosen = on
-        icon.ring:SetShown(over or on)
+        light()
+    end
+    local function grow(scale)
+        now = scale
+        icon:SetScale(scale)
+        word:SetScale(1 + (scale - 1) * 1.6) -- small letters need more of it to be seen
     end
     button:HookScript("OnEnter", function() point(true) end)
     button:HookScript("OnLeave", function() point(false) end)
@@ -834,14 +850,12 @@ function ns.pickIcon(button, size)
     button:HookScript("OnMouseUp", function() down = false end)
     button:HookScript("OnHide", function()
         point(false)
-        now = 1
-        icon:SetScale(1)
+        grow(1)
     end)
     button:HookScript("OnUpdate", function(_, passed)
         local goal = down and 0.94 or over and 1.1 or 1
         if now ~= goal then
-            now = math.abs(goal - now) < 0.005 and goal or now + (goal - now) * math.min(1, passed * 18)
-            icon:SetScale(now)
+            grow(math.abs(goal - now) < 0.005 and goal or now + (goal - now) * math.min(1, passed * 18))
         end
     end)
     icon.place = place

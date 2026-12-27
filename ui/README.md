@@ -29,7 +29,7 @@ Nothing is told by colour alone. What matters also has a shape or a sign.
 |---|---|
 | **Frames** | You, target, focus, team and arena enemies, with trinkets, crowd control and diminishing returns. |
 | **Nameplates** | The same look, with your debuffs, the cast to kick and the number your macros use. Totems and a Psyfiend are icons, the ones to kill at once are big. |
-| **Ability alerts** | One icon for what to press now, one at a time: crowd control on their healer, or a defensive when you are in danger. Casts to interrupt, buffs to remove and team mates in danger are there if you want them. For every class. |
+| **Ability alerts** | One icon for what to press now, one at a time: crowd control on the enemy healer, or a defensive when you are in danger. Casts to interrupt, buffs to remove and team mates in danger are there if you want them. For every class. |
 | **CC and cooldowns** | Procs, your running cooldowns and defensives, class resource, health, cast bar, crowd control on you and your healer. |
 | **Arena info** | Rounds won and lost, dampening, Shadow Sight, and the numbers of each round once it is over. |
 | **PvP** | Queue times and quick queue buttons, your own order of you, healer, tank and damage in frames and macros. In battlegrounds score, bases, flag carriers, both teams, and calls with one click, up to 40 against 40. |
@@ -42,7 +42,7 @@ During a round the minimap, chat, tooltips and your own buffs step back. Each ha
 <summary><b>Small things in both games</b></summary>
 
 - **Mouse:** a ring around it in combat. Shake it, and a big one shows where it is.
-- **Macro generator:** pick a spell and who it is for (target, mouseover, focus, cursor, you, in Retail also enemy and team 1 to 3), tick extras such as stopcasting, else your target or Shift for your focus, and drag the finished macro onto a bar.
+- **Macro generator:** pick a spell and who it is for (target, mouseover, focus, cursor, you, in Retail also enemy and team 1 to 3), tick extras such as stopcasting, falling back to your target or Shift for your focus, read the finished macro and drag it onto a bar. The macro window of the game has a button that opens it.
 - **World map:** portals and where they go in Retail, dungeon entrances, ships and zeppelins in WoW Forever.
 - **Quest enemies:** a sword to kill, a bag to loot, an exclamation mark for anything else, on nameplates and in the tooltip, which also says how many you have.
 - **Your DoTs:** what they still take from an enemy is dark on its health bar, with a skull once that kills it. Only against creatures unless you want it in PvP, and only with English spell texts.
@@ -73,7 +73,7 @@ WoW Forever is an alpha: it has hardly been played there yet. Retail is a beta, 
 
 ## Install
 
-<img src="docs/setup.webp" width="420" align="right" alt="The window of the first login: how the action bars stand, when the interface fades, how many alerts you get, and one large button, Set up and play">
+<img src="docs/setup.webp" width="420" align="right" alt="The window of the first login: how the action bars stand, when the interface fades, and one large button, Set up and play">
 
 1. [Download SlideUI.zip](https://github.com/wrecks-code/slide/releases/latest/download/SlideUI.zip) and unzip it.
 2. Move the folder `SlideUI` into `World of Warcraft/_retail_/Interface/AddOns`. For WoW Forever it is `_forever_` in place of `_retail_`.
@@ -81,7 +81,7 @@ WoW Forever is an alpha: it has hardly been played there yet. Retail is a beta, 
 
 In the same window you can keep addons, except those that do the same as Slide UI. `/slide setup` asks again. If nothing happens, tick Slide UI in the addon list of the character screen.
 
-**Just trying it out?** Your other addons are only switched off, their settings stay as they are. `/slide test off` brings them back, with the layout, the action bars and the game settings you had. Type it before you remove Slide UI.
+**Just trying it out?** Your other addons are only switched off, their settings stay as they are. **Turn off Slide UI** in the settings under Profiles brings them back, with the layout, the action bars and the game settings you had. Press it before you delete Slide UI.
 
 <br clear="right">
 

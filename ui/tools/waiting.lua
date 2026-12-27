@@ -75,6 +75,15 @@ is("no box inside the box", boxes, 0)
 if os.getenv("SHOTS") then svg(os.getenv("SHOTS") .. "waiting.svg", 1.5) else checkPicture("waiting") end
 
 local pick for _, o in ipairs(allobjs) do if o.icon and o.icon.place and visible(o) and o.name.text == SPECS[2] then pick = o end end
+local function lit(o) return o.name.c[1] end
+local other for _, o in ipairs(allobjs) do if o.icon and o.icon.place and visible(o) and o ~= pick then other = o end end
+local quiet = lit(other)
+pick.scripts.OnEnter(pick) for _ = 1, 40 do pick.scripts.OnUpdate(pick, 0.05) end
+is("the name is brighter than the others", lit(pick) > quiet, true)
+is("and larger with the icon", pick.name.parent:GetScale() > 1.1 and other.name.parent:GetScale() == 1, true)
+if os.getenv("SHOTS") then svg(os.getenv("SHOTS") .. "waiting_mouse.svg", 1.5) end
+pick.scripts.OnLeave(pick) for _ = 1, 40 do pick.scripts.OnUpdate(pick, 0.05) end
+is("and like the others again", lit(pick) == quiet and pick.name.parent:GetScale(), 1)
 local function mouse(what) pick.scripts[what](pick) for _ = 1, 40 do pick.scripts.OnUpdate(pick, 0.05) end return pick.icon:GetScale() end
 is("it grows under the mouse", mouse("OnEnter") > 1, true)
 is("gives way when pressed", mouse("OnMouseDown") < 1, true)
@@ -137,6 +146,30 @@ do
     end
     is("in half a second, without a jump", moved >= 8 and moved <= 12 and jump < 60, true)
     is("and is larger there", spots[#spots].high > 1.5 * spots[1].high, true)
+end
+do -- the gates open: the swords stand where the number was, and go by themselves
+    local function swords()
+        for _, o in ipairs(allobjs) do if o.colored and o.w == 40 and visible(o) then return o end end
+    end
+    local function numbers()
+        for _, o in ipairs(allobjs) do if o.kind == "text" and o.size == 40 and visible(o) then return o.text end end
+    end
+    for _ = 1, 4 do frame() end
+    local sign = swords()
+    is("swords as the gates open", sign ~= nil and numbers() == nil, true)
+    for _ = 1, 4 do frame() end
+    local x, y, w, h = rect(sign)
+    is("where the number was", ("%.0f %.0f"):format(x + w / 2 - 1707 / 2, y + h / 2 - 960 / 2), "0 72")
+    if os.getenv("SHOTS") then svg(os.getenv("SHOTS") .. "waiting_go.svg", 1.5) end
+    for _ = 1, 24 do frame() end
+    is("and gone after a second", swords(), nil)
+    start(6) frame() send("Middle.lua", "START_TIMER", 0, 0, 60) frame()
+    is("a round that is called off has none", swords(), nil)
+    start(0.4) frame() send("Middle.lua", "STOP_TIMER_OF_TYPE", 0) frame()
+    is("the game may be a moment early", swords() ~= nil, true)
+    for _ = 1, 30 do frame() end
+    send("Middle.lua", "START_PLAYER_COUNTDOWN", "p", 0.2, 5) for _ = 1, 8 do frame() end
+    is("a pull has none", swords(), nil)
 end
 if os.getenv("SHOTS") then start(3) frame() for _ = 1, 20 do frame() end svg(os.getenv("SHOTS") .. "waiting_middle.svg", 1.5) end
 is("nothing else is left below it", visible(word) and word:GetEffectiveAlpha() > 0, false)

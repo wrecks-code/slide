@@ -34,7 +34,7 @@ Out of combat it fades, so you see more of the game. In a fight you get what you
 
 ### One window, one click
 
-At your first login Slide UI asks a few things, with pictures: how your action bars should stand, when the interface may fade, and how much help you want in fights. An answer is already picked for each of them. If you don't care, press the button and you're done.
+At your first login Slide UI asks a few things, with pictures: how your action bars should stand and when the interface may fade. An answer is already picked for both. If you don't care, press the button and you're done.
 
 The same click switches your other addons off, because you won't need most of them. Boss mods stay on, and the window has a list where you can keep others.
 
@@ -52,7 +52,7 @@ It sells your grey items, repairs your gear and shows how long your queues take,
 
 ### Your old setup is safe
 
-Your other addons are only switched off, with all their settings. If Slide UI isn't for you, type `/slide test off` and your addons, your layout and your action bars come back. Do that before you delete it.
+Your other addons are only switched off, with all their settings. If Slide UI isn't for you, press **Turn off Slide UI** in the settings under Profiles, and your addons, your layout and your action bars come back. Do that before you delete it.
 
 ### Good to know
 

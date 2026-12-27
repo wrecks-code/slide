@@ -180,7 +180,7 @@ function ns.freeOthers()
         if it and notes[me] and notes[me] ~= PROFILE and it.db:GetCurrentProfile() == PROFILE then
             it.db:SetProfile(notes[me])
         end
-        notes[me] = nil
+        notes[me] = not it and notes[me] or nil
     end
     SlideUIProfiles.refit = nil
 end

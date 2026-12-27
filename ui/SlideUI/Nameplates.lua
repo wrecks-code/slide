@@ -822,8 +822,7 @@ end
 -- Hyperframe turns plates off in cities, which takes the signs of friends along.
 local function keepShown()
     if not InCombatLockdown() and C_CVar.GetCVar("nameplateShowAll") ~= "1" then
-        ns.saved.platesBefore = C_CVar.GetCVar("nameplateShowAll")
-        C_CVar.SetCVar("nameplateShowAll", "1")
+        ns.setCVar("plates", "nameplateShowAll", "1")
     end
 end
 

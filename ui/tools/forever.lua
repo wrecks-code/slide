@@ -1097,8 +1097,8 @@ do
         end
         return table.concat(list, ", ")
     end
-    is("a macro for an enemy", tiles(133), "Target, Mouseover, Focus, Else your target, Stop casting first, Shift: your focus")
-    is("one for a mate", tiles(1022), "Target, Mouseover, Focus, You, Else your target, Stop casting first, Shift: yourself")
+    is("a macro for an enemy", tiles(133), "Target, Mouseover, Focus, Fall back to target, Stop casting first, Shift: your focus")
+    is("one for a mate", tiles(1022), "Target, Mouseover, Focus, You, Fall back to target, Stop casting first, Shift: yourself")
     is("a shield that can be ended", tiles(1020), "Stop casting first, Press again to end it")
     C_Map.GetMapInfo = info
     W.book, C_SpellBook.GetNumSpellBookSkillLines, C_SpellBook.GetSpellBookSkillLineInfo, C_Spell.SpellHasRange, W.macros = book, lines, line, ranged, macros
