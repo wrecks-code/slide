@@ -9,7 +9,7 @@ local DEFAULTS = {
     petScale = 1, petAlpha = 1, petSound = "none",
     health = true, energy = true, healthScale = 1, healthAlpha = 1,
     hideMap = true, hideChat = true, hideMeter = true, quietTooltip = true, petNames = true, muteDialog = true, hideOwnFrame = true, hideTargetAuras = true, hideBuffs = true,
-    partyLow = true, lowWarning = false, lowScale = 1, lowAlpha = 1, lowPercent = 35, dying = true, dyingPercent = 20, immune = true,
+    partyLow = true, lowWarning = false, lowScale = 1, lowAlpha = 1, lowPercent = 35, immune = true,
     procsScale = 1, procsAlpha = 1, procsMax = 3,
     joinShuffle = true, joinSkirmish = true, joinBlitz = true, joinTwo = true, joinThree = false,
     queueScale = 1, queueAlpha = 1, queueSound = "none",

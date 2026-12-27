@@ -587,21 +587,6 @@ function ns.boldSign(parent, key, size)
     return holder
 end
 
--- An enemy player who is almost dead: a broken heart in the empty part of the bar. A line is what your own team gets when it is
--- low, a skull means that your DoTs are enough.
-function ns.dyingSign(bar, size, x)
-    local sign = ns.boldSign(bar, "lost", size)
-    sign:SetPoint("CENTER", bar, "RIGHT", x, 0)
-    sign:SetFrameLevel(bar.fill:GetFrameLevel() + 6)
-    sign:SetAlpha(0)
-    function sign:Draw(unit)
-        local counts = ns.db.dying and readable(UnitIsDeadOrGhost(unit)) ~= true and readable(UnitCanAttack("player", unit)) ~= false
-            and (readable(UnitIsPlayer(unit)) ~= false or ns.testing())
-        sign:SetAlpha(counts and ns.lowAlpha(unit, ns.db.dyingPercent) or 0)
-    end
-    return sign
-end
-
 -- Two crossed lines over a frame: nothing came of it.
 function ns.cross(parent, size)
     local cross = CreateFrame("Frame", nil, parent)

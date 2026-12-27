@@ -249,9 +249,6 @@ function ns.unitBlock(name, parent, own, key)
     block.low = ns.outline(bar, "low")
     block.low:Show()
     block.low:SetAlpha(0)
-    if not own then
-        block.dying = ns.dyingSign(bar, 36, key == "units" and -110 or -63) -- the target's bar has the skull of your DoTs in between
-    end
     ns.hover(click, bar)
     ns.hover(click, block.icon)
     ns.unitTip(click)
@@ -466,9 +463,6 @@ local function drawHealth(block)
     block.number:SetAlpha(dead and 0 or block.pointed and 1 or not ns.saved[block.key .. "Percent"] and 0 or UnitHealthPercent(unit, true, notFullCurve()))
     block.dead:SetShown(dead)
     block.low:SetAlpha(block.own and ns.db.partyLow and not dead and ns.lowAlpha(unit, ns.db.lowPercent) or 0)
-    if block.dying then
-        block.dying:Draw(unit)
-    end
     UnitGetDetailedHealPrediction(unit, nil, block.prediction)
     block.shield:SetMinMaxValues(0, block.prediction:GetMissingHealth())
     local amount, more = block.prediction:GetDamageAbsorbs()
@@ -750,7 +744,7 @@ local SAMPLES = {
     },
     enemies = {
         {class = "PRIEST", spec = 257, name = "Selwyn", health = 92, healer = true, mana = 72, focus = true, returns = {{"Incapacitate", false}, {"Stun", true}}},
-        {class = "PALADIN", spec = 70, name = "Grodan", health = 16, target = true, dying = true, returns = {{"Stun", false}}},
+        {class = "PALADIN", spec = 70, name = "Grodan", health = 16, target = true, returns = {{"Stun", false}}},
         {class = "DRUID", spec = 102, name = "Thessa", health = 100, cast = 33786},
     },
 }
@@ -818,9 +812,6 @@ local function drawSample(group)
         block.mana:SetStatusBarColor(ns.powerColor("MANA", data.class))
         block.mana:SetValue(data.mana or 0)
         block.low:SetAlpha(data.low and ns.db.partyLow and 1 or 0)
-        if block.dying then
-            block.dying:SetAlpha(data.dying and ns.db.dying and 1 or 0)
-        end
         for _, line in ipairs(block.targets) do
             line:SetAlpha(data.target and 1 or 0)
         end
@@ -1249,7 +1240,6 @@ function ns.framePage(key)
             if key == "enemies" then
                 kit.pictures(on, "enemiesReturns", "DR icons", "Your own stun, trap and root, or the same on every class.",
                     {{"own", "Your class", drawn("own")}, {"same", "Always the same", drawn("same")}})
-                kit.toggle(on, "dying", "Mark players who are almost dead", "A broken heart at little health. The limit is set under Nameplates.")
                 kit.toggle(on, "immune", "Show when an enemy is immune", "A crossed out shield on their icon, here and on nameplates.")
                 kit.toggle(on, "enemiesBuffs", "Show active cooldowns", "Lit icons beside an enemy: defensives, burst and immunities.")
             end

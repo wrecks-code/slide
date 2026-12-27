@@ -20,7 +20,7 @@ Nothing is told by colour alone. What matters also has a shape or a sign.
 
 | | |
 |:--|:--|
-| ![A broken heart on the health bar](docs/sign-dying.webp)<br>**Almost dead:** a broken heart below 20 percent health | ![Stripes over a cast, a lock on its icon](docs/sign-locked.webp)<br>**Can't be kicked:** stripes over the cast and a lock |
+| ![Your interrupt beside a cast](docs/sign-kick.webp)<br>**Kick now:** your interrupt beside the cast, when it is ready and in range | ![Stripes over a cast, a lock on its icon](docs/sign-locked.webp)<br>**Can't be kicked:** stripes over the cast and a lock |
 | ![A crossed out shield on the icon](docs/sign-immune.webp)<br>**Immune:** your spell with a crossed out shield | ![A white line around icon and bar](docs/sign-target.webp)<br>**Your target:** a white line, your focus has four corners |
 
 ## What it does

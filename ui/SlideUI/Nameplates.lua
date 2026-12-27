@@ -144,7 +144,6 @@ local function newPlayer(sample)
     end
     frame.dots = ns.dotLine(bar, 2, 20)
     frame.name:SetParent(frame.dots.over)
-    frame.dying = ns.dyingSign(bar, height + 6, -height / 2 - 31) -- left of the skull
     if ns.forever then
         ns.threatSigns(frame)
     end
@@ -533,9 +532,6 @@ local function drawHealth(entry)
         entry.frame.icons:SetHealth(health)
         entry.frame.big:SetHealth(health)
     end
-    if entry.frame.dying then
-        entry.frame.dying:Draw(entry.unit)
-    end
 end
 
 local function drawTarget()
@@ -775,7 +771,6 @@ local function drawSamples()
     for i, frame in ipairs(samples) do
         frame.bar.fill:SetStatusBarColor(ns.classShade(i == 1 and "PALADIN" or "PRIEST"))
         frame.bar.fill:SetValue(i == 1 and 16 or 92)
-        frame.dying:SetAlpha(i == 1 and ns.db.dying and 1 or 0)
         ns.sampleIcon(frame.icon.art, i == 1 and "PALADIN" or "PRIEST", i == 1 and 70 or 257)
         frame.healer:SetShown(i == 2)
         frame.number:SetText(ns.forever and "" or i == 1 and 2 or 1)
@@ -1108,8 +1103,6 @@ local function page(on)
     kit.toggle(on, "platesMine", "Show your debuffs", "Below the health bar of an enemy.")
     kit.slider(on, "platesMineSize", "Debuff size", 20, 50, 1, kit.pixels)
     kit.choice(on, "platesCalm", "Enemy is out of combat", "Shows the Sap icon beside enemy players you could sap.", {{"rogue", "As rogue"}, {"always", "Always"}, {"never", "Never"}})
-    kit.toggle(on, "dying", "Mark players who are almost dead", "A broken heart when their health is low. Also on enemy frames.")
-    kit.slider(on, "dyingPercent", "Mark below", 5, 50, 5, function(value) return value .. "%" end, "Below this health the heart shows.")
     kit.toggle(on, "immune", "Show when an enemy is immune", "A crossed out shield on their icon, here and on frames.")
     if ns.forever then
         kit.toggle(on, "threat", "Threat in groups", "Shows whether enemies attack you. Tanks see which ones they lost.")

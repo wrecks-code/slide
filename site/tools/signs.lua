@@ -19,8 +19,8 @@ local function picture(texture, name)
     texture.file = "icon"
     list:write(name, "\n")
 end
-local function row(x, y, class, name, health, spec)
-    local bar = ns.bar(UIParent, WIDE, HEIGHT)
+local function row(x, y, class, name, health, spec, wide)
+    local bar = ns.bar(UIParent, wide or WIDE, HEIGHT)
     bar:SetPoint("CENTER", x, y)
     bar.fill:SetStatusBarColor(ns.classShade(class))
     bar.fill:SetValue(health / 100)
@@ -42,19 +42,26 @@ local function row(x, y, class, name, health, spec)
     return bar, icon
 end
 
-local dying = row(-400, 200, "PALADIN", "Grodan", 16, 70)
-ns.dyingSign(dying, 36, -63):SetAlpha(1)
-
-local caster = row(400, 200, "PRIEST", "Selwyn", 92, 257)
-local cast = ns.castBar(caster, WIDE + HEIGHT + 4, 36)
-cast:SetPoint("TOPRIGHT", caster, "BOTTOMRIGHT", 0, -6)
-cast.bar.fill:SetMinMaxValues(0, 1)
-cast.bar.fill:SetValue(0.55)
-cast.name:SetText("Flash Heal")
-cast.fixed:SetAlpha(1)
-cast:Show()
-cast:SetAlpha(1)
-picture(cast.icon.art, "2061")
+local function casting(caster, wide, name, spell, fixed)
+    local cast = ns.castBar(caster, wide + HEIGHT + 4, 36)
+    cast:SetPoint("TOPRIGHT", caster, "BOTTOMRIGHT", 0, -6)
+    cast.bar.fill:SetMinMaxValues(0, 1)
+    cast.bar.fill:SetValue(0.55)
+    cast.name:SetText(name)
+    cast.fixed:SetAlpha(1)
+    cast.fixed:SetShown(fixed == true)
+    cast.name:GetParent():SetParent(cast.bar) -- else it would hide with the stripes
+    cast.name:GetParent():SetFrameLevel(cast.bar:GetFrameLevel() + 9)
+    cast.kick:SetShown(not fixed)
+    cast:Show()
+    cast:SetAlpha(1)
+    picture(cast.icon.art, spell)
+    return cast
+end
+local SHORT = WIDE - 46 -- room for the kick
+local kickable = casting(row(-423, 200, "PALADIN", "Grodan", 58, 70, SHORT), SHORT, "Flash of Light", "19750")
+picture(kickable.kick.art, "147362")
+casting(row(400, 200, "PRIEST", "Selwyn", 92, 257), WIDE, "Flash Heal", "2061", true)
 
 local _, face = row(-400, -200, "MAGE", "Thessa", 74, 62)
 local sign = ns.immuneSign(face, HEIGHT)
