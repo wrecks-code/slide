@@ -1,7 +1,7 @@
 #!/bin/sh
-# Puts the finished page into a folder, as it goes online: the pages, the phone app as companion/, and the addon for those who tested it
-# under its old name, which only old links still lead to. The other downloads are in the releases on GitHub; version and size of the addon are
-# written into the page. Pages are taken as they were last committed, the addon as it was last released, so nobody gets what isn't out yet.
+# Puts the finished page into a folder, as it goes online: the pages, and the phone app as companion/. The downloads are in the releases on
+# GitHub; version and size of the addon are written into the page. Pages are taken as they were last committed, the addon as it was last
+# released, so nobody reads about what isn't out yet.
 #   tools/pages.sh <new folder>
 # Needs git, zip and curl. The addon is in ../ui and the phone app in ../replay/phone; SLIDE_UI and SLIDE_REPLAY name other folders for ui and replay.
 set -e
@@ -41,12 +41,7 @@ take "$ui" "$package" SlideUI
 license=LICENSE
 has "$ui" LICENSE || license=../LICENSE
 git -C "$ui" show "$at:./$license" > "$package/SlideUI/LICENSE"
-mkdir "$page/download"
 (cd "$package" && zip -qrX "$work/SlideUI.zip" -- *) # as large as the one of the release
-if has "$ui" former/GatefallUI; then
-    take "$ui/former" "$package" GatefallUI
-    (cd "$package" && zip -qrX "$page/download/SlideUI-beta.zip" -- *)
-fi
 
 about=$(tr -d '\r' < "$package/SlideUI/SlideUI.toc" | awk -F': *' -v size="$(wc -c < "$work/SlideUI.zip")" '
     /^## Interface:/ { split($2, games, ","); game = games[1] }
