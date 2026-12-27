@@ -32,6 +32,7 @@ def load(folder):
     loader = importlib.machinery.SourceFileLoader("app", str(HERE.parent / "slide-replay"))
     module = importlib.util.module_from_spec(importlib.util.spec_from_loader("app", loader))
     loader.exec_module(module)
+    module.alert = lambda *_: None  # nobody at the desktop is to read them
     return module
 
 
