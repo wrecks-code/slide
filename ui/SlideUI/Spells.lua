@@ -23,13 +23,13 @@ ns.LISTS = {
         236273, -- Duel
     }},
     {key = "slows", name = "Slows", text = "Shown on enemy nameplates, whoever put them there.", spells = {
-        5116, 195645, 135299, 186387, 1251059, -- hunter
+        5116, 195645, 135299, -- hunter
         45524, 444826, 444828, 211793, 279303, 273977, 204206, 207167, -- death knight
         3409, 115196, 206760, 185763, 26679, 467745, -- rogue
         120, 212792, 205708, 31589, 391104, 59638, 228354, 157981, 2120, 236299, 12486, -- mage
         1715, 12323, 435203, 424597, -- warrior
         116095, 121253, 123586, 201787, 392983, -- monk
-        3600, 196840, 51490, 147732, -- shaman
+        3600, 196840, 51490, 147732, 1251059, -- shaman
         334275, 15407, -- warlock, priest
         50259, 61391, 58180, 345209, 127797, 1280213, -- druid
         183218, 255937, 255941, 403695, 205273, -- paladin
@@ -38,15 +38,15 @@ ns.LISTS = {
     {key = "friends", name = "Defensives", text = "Shown on you and your team, beside the big ones the game knows.", spells = {
         410358, 145629, 49039, 410305, -- death knight: Anti-Magic Shell on others and Zone, Lichborne, Bloodforged Armor
         209426, 354610, 206804, -- demon hunter: Darkness, Glimpse, Rain from Above
-        61336, 22842, 200851, 473909, 354704, 1236574, -- druid: Survival Instincts, Frenzied Regeneration, Rage of the Sleeper, Ancient of Lore, Grove Protection, Tranquility
-        374227, 363534, 370960, 374348, 378464, 378441, -- evoker: Zephyr, Rewind, Emerald Communion, Renewing Blaze, Nullifying Shroud, Time Stop
+        61336, 22842, 473909, 354704, 740, -- druid: Survival Instincts, Frenzied Regeneration, Ancient of Lore, Grove Protection, Tranquility
+        374227, 363534, 370960, 378464, 378441, -- evoker: Zephyr, Rewind, Emerald Communion, Nullifying Shroud, Time Stop
         202748, -- hunter: Survival Tactics
-        113862, 414664, -- mage: Greater Invisibility, Mass Invisibility
+        414664, -- mage: Mass Invisibility
         209584, 202162, 353319, 354540, 353362, -- monk: Zen Focus Tea, Avert Harm, Peaceweaver, Nimble Brew, Dematerialize
-        86659, 228050, 210256, 31821, 403876, 1261559, 389539, -- paladin: Ancient Kings, Forgotten Queen, Sanctuary, Aura Mastery, Divine Protection, Sentinel
-        421453, 81782, 232707, 289655, 329543, 114214, 1246965, 408558, 215769, -- priest: Ultimate Penitence, Barrier, Ray of Hope, Sanctified Ground, Divine Ascension, Angelic Bulwark, Psychic Shroud, Phase Shift, Spirit of Redemption
+        86659, 228050, 210256, 31821, 403876, 389539, -- paladin: Ancient Kings, Forgotten Queen, Sanctuary, Aura Mastery, Divine Protection, Sentinel
+        421453, 81782, 289655, 114214, 1246965, 408558, 215769, -- priest: Ultimate Penitence, Barrier, Sanctified Ground, Angelic Bulwark, Psychic Shroud, Phase Shift, Spirit of Redemption
         5277, 45182, -- rogue: Evasion, Cheating Death
-        325174, 378078, 409293, 201633, 8178, -- shaman: Spirit Link, Spiritwalker's Aegis, Burrow, Earthen Wall, Grounding
+        325174, 378078, 409293, 8178, -- shaman: Spirit Link, Spiritwalker's Aegis, Burrow, Grounding
         108416, 212295, -- warlock: Dark Pact, Nether Ward
         97463, 12975, 23920, 147833, 213871, 424655, 1244091, 1251390, 1285978, 384100, 1219209, -- warrior: Rallying Cry, Last Stand, Spell Reflection, Intervene, Bodyguard, Safeguard, Interpose, Berserker Shout and Roar
     }},
@@ -61,11 +61,11 @@ ns.LISTS = {
         322118, 325197, -- Yu'lon, Chi-Ji
     }},
     {key = "hots", name = "Heals", text = "Your own heals, shown under the frames of your team.", spells = {
-        774, 155777, 33763, 188550, 8936, 48438, 102351, 102352, 207386, -- druid: Rejuvenation and Germination, Lifebloom, Regrowth, Wild Growth, Cenarion Ward, Spring Blossoms
+        774, 155777, 33763, 188550, 290754, 8936, 48438, 102351, 102352, 207386, -- druid: Rejuvenation and Germination, Lifebloom, Regrowth, Wild Growth, Cenarion Ward, Spring Blossoms
         194384, 139, 41635, 17, -- priest: Atonement, Renew, Prayer of Mending, Power Word: Shield
-        156322, 53563, 156910, 200025, 1244893, 148039, 432496, 432607, -- paladin: Eternal Flame, the beacons, Barrier of Faith, Holy Bulwark
+        156322, 53563, 156910, 200025, 1244893, 432496, 432607, -- paladin: Eternal Flame, the beacons, Holy Bulwark
         61295, 974, 383648, 444490, -- shaman: Riptide, Earth Shield, Hydrobubble
-        119611, 124682, 115175, 406139, 325209, -- monk: Renewing, Enveloping and Soothing Mist, Chi Cocoon, Enveloping Breath
+        119611, 124682, 115175, 406139, 406220, 1260681, 325209, -- monk: Renewing, Enveloping and Soothing Mist, Chi Cocoon, Enveloping Breath
         366155, 367364, 364343, 355941, 376788, 373267, -- evoker: Reversion, Echo, Dream Breath, Lifebind
     }},
     {key = "kicks", name = "Kicks", text = "Your interrupts, so the frames can show whether one hit.", spells = {

@@ -13,16 +13,18 @@ ns.lacks = {platesIcon = true, meterRound = true, fpsRatings = true, fpsCoins = 
 local LISTS = {
     control = {text = "Spells shown as crowd control on enemies.", spells = {
         676, 14251, 409495, 1265054, 1265055, 1265056, 1265057, 1265058, -- Disarm, Riposte, Chimera Shot - Scorpid, Mine!
-        12809, 5246, 440488, 7922, 411688, 20253, 20614, 20615, 427746, -- warrior: Concussion Blow, Intimidating Shout, Shockwave, Charge, Intercept
-        853, 5588, 5589, 10308, 20066, 2878, 5627, 10326, -- paladin: Hammer of Justice, Repentance, Turn Undead
-        3355, 14308, 14309, 19503, 24394, 19306, 20909, 20910, 1242634, 19185, 1513, 14326, 14327, 19410, -- hunter: Freezing Trap, Scatter Shot, Intimidation, Counterattack, Entrapment, Scare Beast, Improved Concussive Shot
+        12809, 5246, 440488, 7922, 411688, 20253, 20614, 20615, 427746, 20511, 23694, 18498, -- warrior: Concussion Blow, Intimidating Shout, Shockwave, Charge, Intercept, Improved Hamstring and Shield Bash
+        853, 5588, 5589, 10308, 20066, 2878, 5627, 10326, 20170, -- paladin: Hammer of Justice, Repentance, Turn Undead, Seal of Justice
+        3355, 14308, 14309, 19503, 24394, 19306, 20909, 20910, 1242634, 19185, 1513, 14326, 14327, 19410, 19229, -- hunter: Freezing Trap, Scatter Shot, Intimidation, Counterattack, Entrapment, Scare Beast, Improved Concussive Shot and Wing Clip
         1265843, 1265878, 1265880, 1265881, 1265883, -- Web of a hunter's spider
-        408, 8643, 1833, 1776, 1777, 8629, 11285, 11286, 2070, 6770, 11297, 2094, 400009, -- rogue: Kidney Shot, Cheap Shot, Gouge, Sap, Blind, Between the Eyes
+        408, 8643, 1833, 1776, 1777, 8629, 11285, 11286, 2070, 6770, 11297, 2094, 400009, 18425, -- rogue: Kidney Shot, Cheap Shot, Gouge, Sap, Blind, Between the Eyes, Improved Kick
         8122, 8124, 10888, 10890, 15487, 15269, 9484, 9485, 10955, 605, 10911, 10912, -- priest: Psychic Scream, Silence, Blackout, Shackle Undead, Mind Control
         1277331, 1277332, 1277333, 1277334, 1277335, 1277455, -- Chastise, Confounding Flash
         118, 12824, 12825, 12826, 28270, 28271, 28272, 122, 865, 6131, 10230, 12494, 12355, 18469, -- mage: Polymorph, Frost Nova, Frostbite, Impact, Counterspell
         710, 18647, 5782, 6213, 6215, 5484, 17928, 6789, 17925, 17926, 6358, 18093, 1098, 11725, 11726, -- warlock: Banish, Fear, Howl of Terror, Death Coil, Seduction, Pyroclasm, Subjugate Demon
         5211, 6798, 8983, 2637, 18657, 18658, 339, 1062, 5195, 5196, 9852, 9853, 9005, 9823, 9827, 16922, -- druid: Bash, Hibernate, Entangling Roots, Pounce, Starfire
+        19975, 19974, 19973, 19972, 19971, 19970, 19675, -- Nature's Grasp, Feral Charge
+        1238289, -- shaman: Earthbound
         20549, -- War Stomp
     }},
     debuffs = {spells = {
@@ -30,7 +32,7 @@ local LISTS = {
         8647, 8649, 8650, 11197, 11198, -- Expose Armor
     }},
     slows = {spells = {
-        5116, 2974, 14267, 14268, 27633, 1310180, 3674, 14296, -- hunter: Concussive Shot, Wing Clip, Black Arrow
+        5116, 2974, 14267, 14268, 27633, 1310180, 3674, 14296, 13810, -- hunter: Concussive Shot, Wing Clip, Black Arrow, Frost Trap
         1264735, 1264736, 1264739, 1264741, 1264742, 1265038, 1265039, 1265040, 1265041, 1265042, -- the hunter's pets
         3409, 11201, 25809, 398196, -- rogue: Crippling Poison, Quick Draw
         116, 205, 837, 7322, 8406, 8407, 8408, 10179, 10180, 10181, 25304, 401502, 1237312, 1237313, 440809, 412532, -- mage: Frostbolt and what is like it
@@ -38,7 +40,7 @@ local LISTS = {
         12484, 6136, 7321, 15850, 16927, 18101, 20005, 1296223, -- Chilled
         1715, 7372, 7373, 12323, 23600, 12705, -- warrior: Hamstring, Piercing Howl, Long Daze
         8056, 8058, 10472, 10473, 8034, 8037, 10458, 16352, 16353, 3600, -- shaman: Frost Shock, Frostbrand, Earthbind
-        18223, 15407, 17311, 17312, 17313, 17314, 18807, -- warlock and priest: Curse of Exhaustion, Mind Flay
+        18223, 18118, 15407, 17311, 17312, 17313, 17314, 18807, -- warlock and priest: Curse of Exhaustion, Aftermath, Mind Flay
         470265, 1225428, 1604, 13496, 15571, -- Avenger's Shield, dazed
     }},
     friends = {text = "Protection on you and your group.", spells = {
@@ -59,7 +61,7 @@ local LISTS = {
         19574, 3045, -- hunter: Bestial Wrath, Rapid Fire
         13877, 13750, 14177, -- rogue: Blade Flurry, Adrenaline Rush, Cold Blood
         10060, 14751, -- priest: Power Infusion, Inner Focus
-        16188, 17116, -- shaman and druid: Nature's Swiftness
+        16188, 17116, 16166, 425336, -- shaman and druid: Nature's Swiftness, Lightning Mastery, Rage of the Farseer
         12042, 12043, 11129, 425121, -- mage: Arcane Power, Presence of Mind, Combustion, Icy Veins
         18288, 425463, -- warlock: Amplify Curse, Demonic Grace
         417141, 29166, -- druid: Berserk, Innervate
@@ -79,6 +81,7 @@ local LISTS = {
         72, 1671, 1672, 6552, 6554, 425609, -- Shield Bash, Pummel, Rebuke
         1766, 1767, 1768, 1769, 15487, 2139, 19244, 19647, -- Kick, Silence, Counterspell, Spell Lock
         8042, 8044, 8045, 8046, 10412, 10413, 10414, -- Earth Shock
+        16979, -- Feral Charge
     }},
     procs = {text = "Extra spells that light up in a fight when you can press them. Buff procs are added automatically.", spells = {
         7384, 7887, 11584, 11585, 6572, 6574, 7379, 11600, 11601, 25288, -- warrior: Overpower, Revenge

@@ -19,6 +19,7 @@ TABLES = """SpellName SpellMisc SpellEffect ChrSpecialization SpecializationSpel
 MARKS = {"important": (15, 11), "big": (16, 0), "external": (15, 19)}
 CLASSES = "Warrior Paladin Hunter Rogue Priest,Death Knight,Shaman Mage Warlock Monk Druid,Demon Hunter,Evoker"
 CLASSES = [name for part in CLASSES.split(",") for name in ([part] if part in ("Death Knight", "Demon Hunter") else part.split())]
+CALLED = {name.replace(" ", "").upper() for name in CLASSES}
 # The masks hit these too, but nobody presses them for a proc.
 NEVER = {"Demonic Gateway", "Burning Rush", "Redemption", "Absolution", "Rebirth", "Leap of Faith", "Grappling Hook", "Illidan's Grasp", "Charge", "Hover", "Death and Decay"}
 ON_UNIT = {6, 27, 35, 65, 119, 128, 129, 143}
@@ -164,14 +165,15 @@ for key, spells in lists.items():
             print(f"  {key}: {spell} is gone from the game")
 print("Class hints, spells that class can't have any more:")
 with open(os.path.join(HERE, "../SlideUI/ClassCalls.lua")) as source:
-    mine = None
+    mine, pets = None, {"Spell Lock", "Axe Toss"}
     for text in source:
-        head = re.match(r"\s+([A-Z]{4,}) = \{", text)
-        mine = head[1] if head else mine
-        for spell in numbers(text) if mine else []:
-            have = {name.replace(" ", "").upper() for name in owner.get(spell, ())}
-            if spell > 99 and mine not in have and names.get(spell) != "Spell Lock":
-                print(f"  {mine}: {spell} {names.get(spell, 'gone from the game')}")
+        mine = mine if text[0].isspace() else None # what isn't indented belongs to no class
+        for name, rest in re.findall(r"(?:\b([A-Z]{4,}) = \{)?((?:(?!\b[A-Z]{4,} = \{).)+)", re.sub("--.*", "", text)):
+            mine = name if name in CALLED else mine
+            for spell in numbers(rest) if mine else []:
+                have = {name.replace(" ", "").upper() for name in owner.get(spell, ())}
+                if spell > 99 and mine not in have and names.get(spell) not in pets:
+                    print(f"  {mine}: {spell} {names.get(spell, 'gone from the game')}")
 
 listed = {spell for spells in lists.values() for spell in spells}
 old = {}
