@@ -128,6 +128,9 @@ is("a heal instead of the target", you.attr.spell1 .. " " .. read(), "Flash Heal
 W.ctrl = true new("LeftButton", "target") W.ctrl = false
 local click = you.attr["ctrl-clickbutton1"]
 is("the target on another one", you.attr["ctrl-type1"] .. click.attr["*type*"] .. tostring(click.attr["useparent-unit"]) .. does("Ctrl + Left click"), "clicktargettrueTarget")
+new("Button5", RENEW)
+is("which stays the same with the next change", you.attr["ctrl-clickbutton1"] == click, true)
+push(row("Button 5").off)
 push(row("Left click").off)
 is("the cross brings the target back", tostring(you.attr.type1) .. " " .. read(), "nil Left click = Target, Right click = Menu, Ctrl + Left click = Target x, Shift + Right click = Purify x")
 push(row("Ctrl + Left click").off)

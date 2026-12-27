@@ -61,6 +61,7 @@ local function put(what, key)
 end
 
 local dressed, waiting, late = {}, {}, false -- [frame] = the attributes we gave it
+local helpers = {} -- [frame] = its buttons for target and menu
 local header, press, signature
 local ENTER = [[
     owner:ClearBindings()
@@ -92,12 +93,9 @@ local function dress(frame, clicks)
         SecureHandlerWrapScript(frame, "OnHide", header, LEAVE)
     end
     for name in pairs(had) do
-        if type(name) == "string" then
-            frame:SetAttribute(name, nil)
-            had[name] = nil
-        end
+        frame:SetAttribute(name, nil)
+        had[name] = nil
     end
-    had.helpers = had.helpers or {}
     for _, click in ipairs(clicks) do
         local function set(name, value)
             name = click.prefix .. name .. click.button
@@ -108,10 +106,11 @@ local function dress(frame, clicks)
             set("type", "spell")
             set("spell", click.spell)
         else
-            local helpers = had.helpers
-            helpers[click.what] = helpers[click.what] or helper(frame, click.what)
+            helpers[frame] = helpers[frame] or {}
+            local own = helpers[frame]
+            own[click.what] = own[click.what] or helper(frame, click.what)
             set("type", "click")
-            set("clickbutton", helpers[click.what])
+            set("clickbutton", own[click.what])
         end
     end
 end

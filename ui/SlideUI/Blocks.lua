@@ -785,6 +785,13 @@ function ns.onImmune(show)
         end
         return "target"
     end
+    local function forget(now)
+        for i = #casts, 1, -1 do
+            if now > casts[i].ends then
+                table.remove(casts, i)
+            end
+        end
+    end
     ns.unitEvents({UNIT_SPELLCAST_SENT = true, UNIT_SPELLCAST_SUCCEEDED = true}, {"player"}, function(_, event, _, one, two, three)
         local now = GetTime()
         if event == "UNIT_SPELLCAST_SENT" then
@@ -812,6 +819,7 @@ function ns.onImmune(show)
         if landed then
             sent[cast] = nil
             landed.ends = now + (landed.laid and LAID or HIT)
+            forget(now)
             table.insert(casts, 1, landed)
         end
     end)
@@ -823,11 +831,7 @@ function ns.onImmune(show)
             return
         end
         local now, enemy = GetTime(), who(unit)
-        for i = #casts, 1, -1 do
-            if now > casts[i].ends then
-                table.remove(casts, i)
-            end
-        end
+        forget(now)
         local key = enemy.name or enemy.id
         for _, cast in ipairs(casts) do -- the latest first
             if key and (not cast.enemy or same(cast.enemy, enemy)) then
