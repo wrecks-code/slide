@@ -312,6 +312,14 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=os.name == "nt") as folde
         procs.append((match.proc_lasts("Me", "48108"), match.procs("Me", 99)[0][3]))
     same("procs that last longer by a talent", procs, [(15, [26]), (20, []), (30, []), (30, [])])
 
+    # A kick that bounced off is told apart from one that hit nothing.
+    match = app.Match("1505")
+    match.gates, match.teams, match.order, match.players = 0, {"a": "0", "b": "1"}, ["a", "b"], {"a": {}, "b": {}}
+    match.events = [{"t": t, "type": "miss", "name": "Kick", "id": "1766", "by": 0, "on": 1} for t in (10.0, 30.0)]
+    match.resisted = [(10.04, "a", "IMMUNE", "B", "1766", "Kick", "b")]
+    match.fakes()
+    same("a kick that bounced off", [e.get("immune") for e in match.events], [True, None])
+
     # Casts that decided something: what somebody died to, and the heal that saved somebody.
     match = app.Match("1505")
     match.gates, match.teams, match.order = 0, {"a": "0", "b": "1", "c": "1"}, ["a", "b", "c"]

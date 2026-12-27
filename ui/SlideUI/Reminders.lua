@@ -20,6 +20,7 @@ local DEFAULTS = {
     kick = false, kickScale = 1, kickAlpha = 1,
     peel = false, peelScale = 1, peelAlpha = 1,
     defend = true,
+    opening = false, lastStand = false, stillReady = false,
     tranq = false, cleanse = false, -- the first two are the important ones, the rest is an offer
     auctionTips = true, auctionSell = true, auctionSpace = true, auctionCut = 0, auctionHours = 2,
     everydayLoot = true, everydayYes = true, everydayRelease = true, everydayTab = true, everydaySell = true, everydayRepair = true, othersQuests = true, othersDungeons = true, everydayErrors = true, everydayCorners = true, everydayTalk = true, everydayQuests = false, everydayFilms = false, everydayDelete = true, everydayCalm = false,
@@ -768,10 +769,11 @@ local function updateEnergy()
     energyBar:SetAlpha((unlocked or preview or shows("health")) and 1 or ns.powerAlpha("player", kind))
 end
 -- 1 for a living unit below the percentage, 0 otherwise. The result is secret.
+-- soft: fades in between so many percent above and below, so health that goes back and forth there doesn't make it blink.
 local curves = {}
-function ns.lowAlpha(unit, percent, from)
-    from = (from or 0) / 100
-    local name = percent + from
+function ns.lowAlpha(unit, percent, from, soft)
+    from, soft = (from or 0) / 100, (soft or 0) / 100
+    local name = percent + from + soft * 1000
     local curve = curves[name]
     if not curve then
         curve = C_CurveUtil.CreateCurve()
@@ -779,7 +781,7 @@ function ns.lowAlpha(unit, percent, from)
         if from > 0 then
             curve:AddPoint(0, 0)
         end
-        for _, point in ipairs({{from, 0}, {from + 0.001, 1}, {percent / 100, 1}, {percent / 100 + 0.001, 0}, {1, 0}}) do
+        for _, point in ipairs({{from, 0}, {from + 0.001, 1}, {percent / 100 - soft, 1}, {percent / 100 + soft + 0.001, 0}, {1, 0}}) do
             curve:AddPoint(point[1], point[2])
         end
         curves[name] = curve
@@ -840,7 +842,7 @@ end
 
 -- Procs: the game itself says which button lights up, for every spec.
 local MAX_PROCS, PROC_SIZE = 3, 46
-local procRow = {frame = anchor("procs", "Procs", 0, -95, MAX_PROCS * (PROC_SIZE + 6), PROC_SIZE), icons = {}, last = {}} -- last: [texture] = true
+local procRow = {frame = anchor("procs", "Procs", 0, -95, MAX_PROCS * (PROC_SIZE + 6), PROC_SIZE), icons = {}, order = {}, at = {}} -- order: textures from left to right, at: [texture] = its icon
 local glowing = {}
 local CHEETAH = 186257
 -- A proc jumps in with a flash and then keeps shimmering.
@@ -858,7 +860,7 @@ local function procIcon(body)
     size:SetSmoothing("OUT")
     local fade = flash:CreateAnimationGroup()
     local light = fade:CreateAnimation("Alpha")
-    light:SetFromAlpha(0.9)
+    light:SetFromAlpha(0.45) -- brighter, and for that moment nobody sees which spell it is
     light:SetToAlpha(0)
     light:SetDuration(0.4)
     function frame.pop()
@@ -956,29 +958,81 @@ local function drawBuffs(on)
     return buffRow ~= nil and on
 end
 
+-- A symbol keeps its frame and its place in the row for as long as it is there. If the row gets longer or shorter the others glide
+-- to their new places: a jump to the side looks like something new.
+local GLIDE = 0.15 -- seconds
+local glide = CreateFrame("Frame", nil, procRow.frame.body)
+glide:Hide()
+local function place(frame, x)
+    frame.x = x
+    frame:SetPoint("CENTER", procRow.frame.body, "CENTER", x, 0)
+end
+glide:SetScript("OnUpdate", function(_, elapsed)
+    local moving = false
+    for _, frame in ipairs(procRow.icons) do
+        if frame.left then
+            local part = math.min(elapsed / frame.left, 1)
+            place(frame, frame.x + (frame.to - frame.x) * part)
+            frame.left = part < 1 and frame.left - elapsed or nil
+            moving = moving or frame.left ~= nil
+        end
+    end
+    glide:SetShown(moving)
+end)
+
 local function drawProcs(shown, usable, kept)
     local row = procRow
     row.frame:SetShown(#shown > 0 or kept or zoned("procs"))
-    for i, frame in ipairs(row.icons) do
-        frame:SetShown(shown[i] ~= nil)
-        if shown[i] then
-            frame.texture:SetTexture(shown[i])
-            if type(usable[i]) == "nil" then
-                frame:SetAlpha(1)
-            else
-                ns.alphaFrom(frame, usable[i], 1, 0) -- secret or not
-            end
-            frame:ClearAllPoints()
-            frame:SetPoint("CENTER", row.frame.body, "CENTER", (kept and row.split and i - 0.4 or i - (#shown + 1) / 2) * (PROC_SIZE + 6), 0)
-            if not row.last[shown[i]] then
-                frame.pop()
-            end
+    local can, there, order, at, taken = {}, {}, {}, {}, {}
+    for i, texture in ipairs(shown) do
+        can[texture], there[texture] = usable[i], true
+    end
+    for _, texture in ipairs(row.order) do
+        if there[texture] then
+            order[#order + 1], at[texture] = texture, row.at[texture]
+            taken[at[texture]], there[texture] = true, nil
         end
     end
-    wipe(row.last)
     for _, texture in ipairs(shown) do
-        row.last[texture] = true
+        if there[texture] then
+            order[#order + 1], there[texture] = texture, nil
+        end
     end
+    for i, texture in ipairs(order) do
+        local frame, new = at[texture], false
+        if not frame then
+            new = true
+            for _, other in ipairs(row.icons) do
+                if not frame and not taken[other] then
+                    frame = other
+                end
+            end
+            at[texture], taken[frame] = frame, true
+            frame.texture:SetTexture(texture)
+        end
+        if type(can[texture]) == "nil" then
+            frame:SetAlpha(1)
+        else
+            ns.alphaFrom(frame, can[texture], 1, 0) -- secret or not
+        end
+        local x = (kept and row.split and i - 0.4 or i - (#order + 1) / 2) * (PROC_SIZE + 6)
+        frame:Show()
+        if new then
+            frame.to, frame.left = x, nil
+            place(frame, x)
+            frame.pop()
+        elseif frame.to ~= x then
+            frame.to, frame.left = x, GLIDE
+            glide:Show()
+        end
+    end
+    for _, frame in ipairs(row.icons) do
+        if not taken[frame] then
+            frame:Hide()
+            frame.left = nil
+        end
+    end
+    row.order, row.at = order, at
 end
 
 local function procSamples()
