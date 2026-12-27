@@ -62,6 +62,7 @@ for game in CLASS=HUNTER FOREVER=1 CLIQUE=1; do
     { env "$game" luajit "$here/sim.lua" "$addon" "$here/clicks.lua" 2>&1 || echo "FAIL click casting $game broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/clicks_$game" &
 done
 { luajit "$here/sim.lua" "$addon" "$here/tabs.lua" 2>&1 || echo "FAIL tabs broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/tabs" &
+{ luajit "$here/sim.lua" "$addon" "$here/language.lua" 2>&1 || echo "FAIL language broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/language" &
 for place in arena pvp party none; do
     for forever in "" 1; do
         { FOREVER=$forever PLACE=$place luajit "$here/sim.lua" "$addon" "$here/late.lua" 2>&1 || echo "FAIL reload in $place broke off"; } | sed 's/^ERR/FAIL reload in a fight:/' | grep -A3 '^FAIL\|^luajit' > "$parts/late_$place$forever" &
