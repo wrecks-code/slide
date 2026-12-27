@@ -2008,9 +2008,13 @@ function build()
     ns.appear(window)
     ns.draggable(window, function(point, x, y)
         window:ClearAllPoints()
-        window:SetPoint(point, x, y)
+        window:SetPoint(point, x / window:GetScale(), y / window:GetScale())
     end)
     window.loose = true
+    -- With the interface at its largest the screen is lower than the window.
+    window:HookScript("OnShow", function()
+        window:SetScale(math.min(1, (UIParent:GetWidth() - 20) / WIDTH, (UIParent:GetHeight() - 20) / HEIGHT))
+    end)
     window:SetClampedToScreen(false)
     ns.glide(window, 1)
     window:Hide()
@@ -2255,7 +2259,7 @@ function build()
     reload:SetPoint("LEFT", bind, "RIGHT", 10, 0)
     light(reload, true)
     controls[#controls + 1] = function() reload:SetShown(ns.needsReload()) end
-    window:SetScript("OnShow", function()
+    window:HookScript("OnShow", function()
         ns.settingsUsed = true
         refresh()
     end)
