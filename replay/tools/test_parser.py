@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Reads three short logs with invented names and compares what comes out: python3 tools/test_parser.py"""
+import ast
 import gzip
 import importlib.machinery
 import importlib.util
@@ -311,6 +312,10 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=os.name == "nt") as folde
         match.players = {"Me": {"talents": talents, "ranks": ranks}}
         procs.append((match.proc_lasts("Me", "48108"), match.procs("Me", 99)[0][3]))
     same("procs that last longer by a talent", procs, [(15, [26]), (20, []), (30, []), (30, [])])
+
+    # A second one of the same name would quietly take the place of the first.
+    named = [node.name for node in ast.parse((HERE.parent / "slide-replay").read_text("utf-8")).body if isinstance(node, (ast.FunctionDef, ast.ClassDef))]
+    same("no function is written twice", [name for name in set(named) if named.count(name) > 1], [])
 
     # A kick that bounced off is told apart from one that hit nothing.
     match = app.Match("1505")
