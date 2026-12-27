@@ -1212,9 +1212,9 @@ def add_movement(record, zone, file=None, shift=0):
             if b and c and 8 <= math.dist(a, c) and math.dist(a, b) <= 42 and (math.dist(a, b) < 8 or not behind(walls, a, b)) and behind(walls, a, c):
                 players[i]["avoided"] = sorted([*players[i].get("avoided", []), [round(t + lasts, 1), spell, name, by, "pillar", spell, i]])
                 break
-    for e in record["events"] if walls else []:
+    for e in [*record["events"], *record.get("decisive", [])] if walls else []:
         # Who had a wall between them and the caster as long as a kick would have helped.
-        if e["type"] == "cc" and e.get("cast", 0) >= 0.5 and "by" in e:
+        if e["type"] in ("cc", "cast") and e.get("cast", 0) >= 0.5 and "by" in e:
             times = [e["t"] - n / 4 for n in range(1, max(2, int((e["cast"] - 0.4) * 4) + 1))]
             spots = [[(a, b) for t in times if (a := place(paths[i], t + shift)) and (b := place(paths[e["by"]], t + shift))] for i in range(len(players))]
             if hidden := [i for i, both in enumerate(spots) if both and all(math.dist(a, b) >= 8 and behind(walls, a, b) for a, b in both)]:
@@ -1363,6 +1363,8 @@ class Match:
         self.hits = {}
         self.heals = {}
         self.casts = {}
+        self.hard = []
+        self.most = {}
         self.presses = {}
         self.aims = []
         self.denied = []
@@ -1427,7 +1429,7 @@ class Match:
         for player in found["players"]:
             for key in ("name", "realm", "spec", "rating", *GEAR_KEYS):
                 player.pop(key, None)
-        return {key: found[key] for key in ("start", "duration", "fight", "dampening", "result", "players", "events", "windows", "spells", "begun")}
+        return {key: found[key] for key in ("start", "duration", "fight", "dampening", "result", "players", "events", "windows", "spells", "begun", "decisive")}
 
     def side(self, guid, me):
         return "ally" if self.teams.get(guid) == self.teams.get(me) else "enemy"
@@ -1742,6 +1744,28 @@ class Match:
                     found.append([round(t, 1), round(lasts, 1), i, spell, name, sorted(at)])
         return found
 
+    def decisive(self):
+        """Casts of a second or more that decided something: who died within three seconds of a hit that took a good part
+        of the health, and who was pulled up from the edge by a heal."""
+        found = []
+        for t, cast, by, spell, name, dists in self.hard if len(self.players) <= 6 else []:
+            entry = {"t": round(t, 1), "type": "cast", "name": name, "id": spell, "by": self.order.index(by), "cast": round(cast, 1), "dists": dists}
+            for guid in self.order:
+                most = self.most.get(guid)
+                if not most:
+                    continue
+                if self.teams[guid] != self.teams[by]:
+                    hits = [h for h in self.hits.get(guid, []) if h[1] == by and h[2][0] == name and t - 0.1 <= h[0] <= t + 1.5]
+                    died = next((e["t"] for e in self.events if e["type"] == "death" and e.get("on") == self.order.index(guid) and t <= e["t"] <= t + 3), None)
+                    if hits and died is not None and (share := round(100 * sum(h[3] for h in hits) / most)) >= 10:
+                        found.append({**entry, "on": self.order.index(guid), "share": share, "died": round(died - t, 1)})
+                else:
+                    heals = [h for h in self.heals.get(guid, []) if h[2] == by and h[3] == name and t - 0.1 <= h[0] <= t + 1]
+                    share = round(100 * sum(h[1] for h in heals) / most)
+                    if heals and share >= 10 and heals[0][4] is not None and (low := heals[0][4] - round(100 * heals[0][1] / most)) <= 35:
+                        found.append({**entry, "on": self.order.index(guid), "share": share, "low": max(1, low)})
+        return found
+
     def proc_lasts(self, guid, spell):
         """How long a proc of this player lasts: some talents make it longer."""
         player, lasts = self.players[guid], PROCS[spell][2]
@@ -1861,7 +1885,7 @@ class Match:
             "mmr": ratings[::-1] if ratings and mine == "1" and not self.shuffle else ratings,
             "players": [{"guid": guid, "side": None if self.shuffle else self.side(guid, me), **player}
                         for guid, player in self.players.items()],
-            "events": self.events, "windows": self.windows(me), "begun": self.begun(), "denied": denied, "rounds": rounds, "spells": names, "video": None, "gatesAt": None, "tracks": [], "voice": None, "star": False, "note": "",
+            "events": self.events, "windows": self.windows(me), "begun": self.begun(), "decisive": self.decisive(), "denied": denied, "rounds": rounds, "spells": names, "video": None, "gatesAt": None, "tracks": [], "voice": None, "star": False, "note": "",
         }
 
 
@@ -2324,6 +2348,7 @@ class Recorder:
             if unit in match.players and int(most):
                 levels, second = match.players[unit]["hp"], int(t)
                 share = round(100 * int(hp) / int(most))
+                match.most[unit] = int(most)
                 levels[second] = min(levels.get(second, 100), share)
                 level = share if unit == f[5] else None
         if event in DAMAGE:
@@ -2342,7 +2367,7 @@ class Recorder:
         elif event in HEALING:
             if source:
                 source["healing"] += int(f[31]) - int(f[33])
-                match.heals.setdefault(f[5], match.recent()).append((t, int(f[31]) - int(f[33])))
+                match.heals.setdefault(f[5], match.recent()).append((t, int(f[31]) - int(f[33]), self.owners.get(f[1], f[1]), f[10].strip('"'), level))
                 match.add(self.owners.get(f[1], f[1]), f[10].strip('"'), f[9], "healing", int(f[31]) - int(f[33]), f[5], f[35] == "1")
         elif event == "SPELL_ABSORBED":
             shielder = self.player(f[-10])
@@ -2408,7 +2433,7 @@ class Recorder:
                     hits=[[match.order.index(by), *spell, amount] for (by, spell), amount in
                           sorted(sums.items(), key=lambda kv: -kv[1])[:4] if by in match.players],
                     total=sum(sums.values()), last=self.last_seconds(t, victim),
-                    healed=sum(amount for at, amount in match.heals.get(victim, []) if 0 <= t - at <= RECAP),
+                    healed=sum(amount for at, amount, *_ in match.heals.get(victim, []) if 0 <= t - at <= RECAP),
                     healerDist=min((d for i in healers if (d := match.distance(victim, match.order[i], t)) is not None), default=None))
         if match.battle:
             match.down = entry
@@ -2482,6 +2507,10 @@ class Recorder:
                 match.aims.append((when - match.gates, f[1], target))
             if spell == TREE and any(s == TREE and when - match.gates - t < TREE_LASTS for t, s, *_ in match.presses.get(f[1], [])):
                 return
+            began = match.casts.get((by, name))
+            if f[1] in match.players and spell not in CC and began is not None and 1 <= when - began < 4:
+                t = when - match.gates
+                match.hard.append((t, when - began, by, spell, name, [match.distance(guid, by, t) for guid in match.order]))
             if f[1] in match.players and spell not in AUTOMATIC:
                 match.presses.setdefault(f[1], []).append((when - match.gates, spell, name, f[22:25]))
             if spell in KICKS:

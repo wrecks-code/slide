@@ -311,6 +311,17 @@ with tempfile.TemporaryDirectory() as folder:
         procs.append((match.proc_lasts("Me", "48108"), match.procs("Me", 99)[0][3]))
     same("procs that last longer by a talent", procs, [(15, [26]), (20, []), (30, []), (30, [])])
 
+    # Casts that decided something: what somebody died to, and the heal that saved somebody.
+    match = app.Match("1505")
+    match.gates, match.teams, match.order = 0, {"a": "0", "b": "1", "c": "1"}, ["a", "b", "c"]
+    match.players, match.most = {g: {} for g in "abc"}, {g: 1000 for g in "abc"}
+    match.hard = [(10, 2.04, "a", "1", "Bolt", [0, 9, 9]), (20, 1.5, "c", "2", "Heal", [9, 9, 0]), (30, 1.5, "a", "1", "Bolt", [0, 9, 9])]
+    match.hits = {"b": [(10.4, "a", ("Bolt", "1"), 250, 40, 0), (30.2, "a", ("Bolt", "1"), 300, 60, 0)]}
+    match.heals = {"b": [(20, 200, "c", "Heal", 42), (25, 200, "c", "Heal", 90)]}
+    match.events = [{"t": 11.5, "type": "death", "on": 1}]
+    cast = lambda t, name, spell, by, lasts, dists, **more: {"t": t, "type": "cast", "name": name, "id": spell, "by": by, "cast": lasts, "dists": dists, "on": 1, **more}
+    same("casts that decided something", match.decisive(), [cast(10, "Bolt", "1", 0, 2.0, [0, 9, 9], share=25, died=1.5), cast(20, "Heal", "2", 2, 1.5, [9, 9, 0], share=20, low=22)])
+
     # The hint at a newer version.
     def hint(mine, newest):
         app.Release.mine, app.Release.newest = mine, newest

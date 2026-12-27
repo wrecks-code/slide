@@ -15,7 +15,7 @@ function match({result = "Loss", duration = 120, events = [], windows = [], extr
   for (const [i, more] of Object.entries(over)) if (/^\d$/.test(i)) Object.assign(players[i], more, more.casts ? {casts: more.casts.map(([t, name]) => [t, ID[name], 1])} : {});
   events = events.map(e => ({id: ID[e.name], ...e, ...(e.type === "cc" ? {cat: CAT[e.name], cast: 0, dr: 0, ...e} : {})})).sort((a, b) => a.t - b.t);
   for (const e of events) if (e.type === "death") players[e.on].deaths++;
-  return {id: over.id || `m${clock}`, start: over.start || (clock += 7200), kind: "2v2", zone: 1505, me: "Me", result, duration, players, events, windows: windows.map(w => ({before: 100, away: 0, hidden: 0, killed: null, answers: [], spells: [[w.side === "ally" ? 0 : 2, w.side === "ally" ? "Bestial Wrath" : "Avatar", w.side === "ally" ? ID["Bestial Wrath"] : ID.Avatar]], ...w})), rounds: [], spells: NAME, note: "", star: false};
+  return {id: over.id || `m${clock}`, start: over.start || (clock += 7200), kind: "2v2", zone: 1505, me: "Me", result, duration, players, events, windows: windows.map(w => ({before: 100, away: 0, hidden: 0, killed: null, answers: [], spells: [[w.side === "ally" ? 0 : 2, w.side === "ally" ? "Bestial Wrath" : "Avatar", w.side === "ally" ? ID["Bestial Wrath"] : ID.Avatar]], ...w})), rounds: [], decisive: over.decisive, spells: NAME, note: "", star: false};
 }
 const HEAL = new Set([DISC, SHAMAN]);
 const cc = (t, end, by, on, name, more = {}) => ({type: "cc", t, end, by, on, name, ...more}), def = (t, end, by, name, on) => ({type: "def", t, end, by, name, ...(on === undefined ? {} : {on})}), trinket = (t, by) => ({type: "trinket", t, by, name: "Trinket", id: ID.Trinket}), death = (t, on, last = []) => ({type: "death", t, on, last});
@@ -142,6 +142,18 @@ rule("idle", "nothing pressed with the enemy in range", match({0: {idle: [[30, 4
 const poly = (more = {}) => ({events: [cc(30, 36, 2, 1, "Polymorph", {cast: 1.5, dists: [20, 20, 0, 20]}), {type: "kick", t: 3, by: 0, on: 2, name: "Polymorph", kick: ID["Counter Shot"]}, ...more.events || []]});
 rule("idle", "not while every enemy is immune", match({0: {idle: [[30, 4, 4]]}}), match({0: {idle: [[30, 4, 4]]}, events: [def(29, 37, 2, "Divine Shield")]}));
 rule("open", "a cast that a ready kick let through", match(poly()), match(poly({events: [{type: "miss", t: 20, by: 0, on: 2, name: "Counter Shot", id: ID["Counter Shot"]}]})));
+{
+  const big = (cast = {}, more = {}) => ({...poly(), 0: {reach: "2".repeat(120)}, decisive: [{t: 60, type: "cast", name: "Glacial Spike", id: "199786", by: 2, on: 1, cast: 2, dists: [20, 20, 0, 20], share: 25, died: 1, ...cast}], ...more});
+  const heal = more => big({name: "Flash Heal", id: "2061", by: 3, on: 2, died: undefined, low: 20, ...more}), gone = more => match({...big(), ...more, events: [...poly().events, ...more.events || []]});
+  rule("through", "what somebody died to, with the kick ready", match(big()), match(big({dists: [45, 20, 0, 20]})));
+  rule("through", "the heal that saved their target", match(heal()), match(heal({share: 11})));
+  rule("through", "not what no kick stops", match(big()), match(big({name: "Collapsing Star"})));
+  rule("through", "not from behind a pillar", match(big()), match(big({hidden: [0]})));
+  rule("through", "not while the kick was on cooldown", match(big()), gone({events: [{type: "miss", t: 50, by: 0, on: 2, name: "Counter Shot", id: ID["Counter Shot"]}]}));
+  const healer = hp => match(big({on: 0}, {0: {hp}, 1: {spec: SHAMAN, reach: "2".repeat(120)}, events: [{type: "kick", t: 5, by: 1, on: 2, name: "Polymorph", kick: "57994"}]}));
+  rule("through", "not from a healer whose mate is about to die", healer({1: 100}), healer({1: 100, 58: 20}), 1);
+  rule("through", "not while stunned", match(big()), gone({events: [cc(57, 61, 2, 0, "Hammer of Justice")]}));
+}
 rule("open", "nothing stops them in Precognition, only what is left of the cast after it", match({...poly(), 2: {guards: [[26, 29.4, "Precognition"]]}}), match({...poly(), 2: {guards: [[26, 29.6, "Precognition"]]}}));
 rule("open", "none after the own death, three against three", match({...poly(), extra: [["Third", "ally", PALADIN], ["Fourth", "enemy", 62]]}), match({...poly({events: [death(25, 0)]}), extra: [["Third", "ally", PALADIN], ["Fourth", "enemy", 62]]}));
 {
