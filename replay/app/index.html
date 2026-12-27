@@ -750,8 +750,28 @@ td .score { padding: 2px 12px; border-radius: var(--r-pill); font-size: var(--t-
 .lesson:first-of-type { border-top: 0; }
 .lesson-head { display: grid; grid-template-columns: minmax(0, 1fr) 104px 48px 48px 24px; gap: 14px; padding-bottom: 4px; }
 .lesson-head span:nth-child(n + 3), .lesson summary > :is(b, .soft) { text-align: right; }
+/* Practise: the video fills the window, and the question stands below its middle, clear of the health frames and the action bars. */
+#practice { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; padding: 0; overflow: clip; background: var(--black); color: inherit; outline: 0; }
+#practice video { display: block; width: 100%; height: 100%; object-fit: contain; }
+#practice .count, #practice > .icon { position: absolute; top: 16px; background: var(--veil); }
+#practice .count { left: 16px; padding: 6px 14px; border-radius: var(--r-pill); font-weight: 700; } #practice .count:empty { display: none; }
+#practice > .icon { right: 16px; } #practice > .icon:hover { background: var(--hover); }
+#practice .ask { position: absolute; left: 50%; top: 52%; translate: -50% 0; display: grid; justify-items: center; gap: 12px; width: max-content; max-width: calc(100% - 24px); padding: 14px 20px 16px; border-radius: var(--r-m); background: var(--veil); }
+#practice h2 { font-size: var(--t-xl); line-height: 1.2; text-align: center; }
+.tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.tile { display: grid; justify-items: center; align-content: start; gap: 6px; width: 128px; padding: 8px 4px; border-radius: var(--r-s); font-size: var(--t-s); font-weight: 600; line-height: 1.25; text-align: center; text-wrap: balance; }
+.tile:not(:disabled):hover { background: var(--hover); } .tile:disabled { cursor: default; } .tile.chosen { background: var(--raised); box-shadow: inset 0 0 0 2px var(--text); }
+.tile .face { position: relative; display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--r-s); background: var(--raised); } .tile .face > svg { width: 30px; height: 30px; fill: currentColor; }
+.tile .face .spell { width: 100%; height: 100%; margin: 0; border-radius: inherit; } .tile.down .spell { filter: grayscale(1) brightness(0.45); }
+.tile .face > b { position: absolute; font-size: var(--t-l); } .tile .face > i { position: absolute; right: -7px; bottom: -7px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--text); color: var(--on-light); } .tile .face > i svg { width: 16px; height: 16px; fill: currentColor; }
+.tile kbd { margin-right: 6px; padding: 0 6px; border-radius: 4px; background: var(--edge); font: inherit; font-weight: 700; } .foot { display: flex; gap: 8px; }
+@media (max-width: 700px), (max-height: 560px) { .tile { width: 92px; padding: 6px 2px; } .tile kbd { display: none; } }
+/* On a phone the question is a thin strip of icons above the action bars, and only the answer has the names. */
+@media (max-height: 560px) { #practice .ask { top: auto; bottom: 8px; gap: 6px; padding: 8px 14px 10px; } #practice .ask:not(:has(.foot)) { top: 52%; bottom: auto; gap: 2px; padding: 4px 10px; } .ask:not(:has(.foot)) .tile { width: 60px; } .ask:not(:has(.foot)) .tile > span:last-child { position: absolute; opacity: 0; pointer-events: none; } #practice h2 { font-size: var(--t-l); } .tile .face { width: 40px; height: 40px; } .tile { gap: 4px; } }
 .trend { display: flex; align-items: end; gap: 4px; height: 26px; }
 .trend i { width: 9px; height: 100%; border-radius: 2px; background: linear-gradient(var(--neutral), var(--neutral)) bottom / 100% max(2px, calc(var(--part) * 100%)) no-repeat; }
+.trend .since { position: relative; margin-left: 7px; } .trend .since::before { content: ""; position: absolute; inset: 0 auto 0 -7px; width: 2px; background: var(--text); }
+.real { display: grid; justify-items: center; gap: 10px; } .real h3 { font-size: var(--t-m); } .real .trend { height: 56px; gap: 6px; } .real .trend i { width: 18px; } .real > div { display: grid; grid-template-columns: repeat(3, auto); gap: 4px 16px; align-items: baseline; }
 .trend i:last-child { background-image: linear-gradient(var(--us), var(--us)); }
 .evenings .spec { --size: 24px; margin-right: 8px; }
 .evenings button { display: grid; grid-template-columns: max-content 112px minmax(0, 1fr) 52px; gap: 12px; align-items: center; width: calc(100% + 16px); min-height: 44px; padding: 4px 8px; margin-inline: -8px; border-radius: var(--r-s); text-align: left; }
@@ -897,8 +917,10 @@ li:has(> .again-at) > .wrong { flex: 0 1 auto; width: auto; }
 <main id="progress" class="page" hidden></main>
 <main id="gear" class="page" hidden></main>
 <div id="tip" hidden></div>
+<section id="practice" popover="manual" tabindex="-1" aria-label="Practise"></section>
 
 <script src="/rules.js"></script>
+<script src="/practice.js"></script>
 <script>
 const CLASS = {DK:"#c41e3a",DH:"#a330c9",Druid:"#ff7c0a",Evoker:"#33937f",Hunter:"#aad372",Mage:"#3fc7eb",Monk:"#00ff98",Paladin:"#f48cba",Priest:"#ffffff",Rogue:"#fff468",Shaman:"#0070dd",Warlock:"#8788ee",Warrior:"#c69b6d"};
 const SHAPES = {
@@ -2125,6 +2147,8 @@ function patterns(ms) {
   return `<div class="patterns">${card(ICONS.wait, "Match length", "Your wins by how long the match took", long)}${card(ICONS.pin, "Maps", "The maps you had most", maps)}${card(SHAPES.death, "First to die", "How often the first death of a match was this one", [...first(true), ...first(false)])}${card(ICONS.sword, "Who kills you", "The enemy who did most of the damage before you died", killers.map(([k, n, of]) => row(`${face(k)}<span class="clip">${esc(SHORT[k] || spec(k))}</span>`, `${n}/${of}`, n / of * 100, "t-them", `Killed you in ${n} of ${of} matches`)))}</div>`;
 }
 let graded = "";
+/* Found once for the matches that are shown. */
+const practiceOf = new WeakMap(), ownMoments = () => { if (!practiceOf.has(shown)) practiceOf.set(shown, lowMoments(shown)); return practiceOf.get(shown); };
 
 const momentRow = x => `<li><button type="button" ${spot(x.m, x.t - 4)}>${badge(x.m.result)}<span class="soft">${clock(x.t + (x.m.from || 0))}</span>${faces(x.m.enemies)}<span class="line">${linked(x.text, x.m).html}</span><span class="soft small optional">${(x.m.whole || x.m).video ? "Watch" : `${esc(x.m.map)}, ${new Date(x.m.start * 1000).toLocaleDateString("en-GB", {day: "numeric", month: "short"})}`}</span></button></li>`;
 
@@ -2136,6 +2160,7 @@ function renderProgress() {
   const mates = tally(shown.filter(counts).flatMap(m => m.allies), p => p.guid).filter(([, ps]) => ps.length >= 5).slice(0, 3).map(([guid, [p]]) => [guid, p.spec, p.name]), crew = [[shown[0].me, shown[0].mine.spec, "You"], ...mates];
   if (!crew.some(c => c[0] === graded)) graded = shown[0].me;
   const lessons = review(shown, graded), open = new Set($$(".lesson[open]").map(d => d.dataset.key)), whole = $(".lesson.extra") && !$(".lesson.extra").hidden;
+  const practisedFrom = +localStorage.practisedFrom || 0, trains = l => l.key === "ready" && graded === shown[0].me && ownMoments().length;
   const teams = [...Map.groupBy(shown.filter(m => m.enemies.length), m => compKey(m.enemies))].map(([key, ms]) => [key, ms, record(ms)]).filter(x => x[2].n).sort((a, b) => b[2].n - a[2].n);
   const fact = (icon, name, text) => `<span>${svg(icon, 24)}<i class="soft">${name}</i>${text}</span>`;
   page.innerHTML = `<div class="title"><div class="rating">${line.length ? rankOf(rated(line[0].mine)) + rated(line[0].mine) : `${Math.round(total.rate * 100)}% won`}</div>
@@ -2143,7 +2168,8 @@ function renderProgress() {
     ${line.length > 1 ? `<section class="card">${heading(ICONS.up, "Rating")}<div class="chart"></div></section>` : ""}
     <div class="fixed"><div><section class="card"><div class="head">${heading(ICONS.alert, "Mistakes")}<div class="pick">${crew.map(([guid, id, name]) => `<button type="button" class="who-pick" data-graded="${guid}" aria-pressed="${guid === graded}" aria-label="${esc(name)}">${face(id).replace(/data-tip="[^"]*"/, `data-tip="${esc(name)}"`)}</button>`).join("")}</div></div>
       ${lessons.length ? `<div class="lesson-head soft small"><span></span><span>By session</span><span>Last</span><span>Before</span></div>` : '<p class="soft">None</p>'}${lessons.map((l, i) => { const most = Math.max(...l.evenings.map(e => e.share || 0)) || 1, part = r => r.share === null ? "–" : `${Math.round(r.share * 100)}%`, said = r => `${r.n} of ${r.chances} ${l.of}`;
-        return `<details class="lesson ${i > 5 ? "extra" : ""}" data-key="${l.key}" ${open.has(l.key) ? "open" : ""} ${i > 5 && !whole ? "hidden" : ""}><summary><span>${l.name}</span><span class="trend">${l.evenings.map(e => `<i data-tip="${esc(`${dayName(e.s)}: ${e.share === null ? "none" : said(e)}`)}" style="--part:${(e.share || 0) / most}"></i>`).join("")}</span><b data-tip="${said(l.now)}">${part(l.now)}</b><span class="soft" data-tip="${said(l.before)}">${part(l.before)}</span>${svg(ICONS.down, 24)}</summary>
+        const compare = trains(l) && practisedFrom && (r => r.since.deaths && r.before.deaths ? `<p class="soft small">Before practising ${r.before.n} of ${r.before.deaths} deaths, since then ${r.since.n} of ${r.since.deaths}. ${verdictOf(r)}</p>` : "")(readyDeaths(shown, graded, practisedFrom)) || "";
+        return `<details class="lesson ${i > 5 ? "extra" : ""}" data-key="${l.key}" ${open.has(l.key) ? "open" : ""} ${i > 5 && !whole ? "hidden" : ""}><summary><span class="with"><span>${l.name}</span>${trains(l) ? `<button type="button" class="pill" data-practise data-tip="Ten moments from your own videos">${svg(ICONS.play, 24)}Practise</button>` : ""}</span>${trains(l) ? sessionBars(l.evenings, practisedFrom) : `<span class="trend">${l.evenings.map(e => `<i data-tip="${esc(`${dayName(e.s)}: ${e.share === null ? "none" : said(e)}`)}" style="--part:${(e.share || 0) / most}"></i>`).join("")}</span>`}<b data-tip="${said(l.now)}">${part(l.now)}</b><span class="soft" data-tip="${said(l.before)}">${part(l.before)}</span>${svg(ICONS.down, 24)}</summary>${compare}
       ${l.odds ? `<p class="soft small" data-tip="${esc(`${l.odds.won.hit} of ${l.odds.won.n} won, ${l.odds.lost.hit} of ${l.odds.lost.n} lost, of 45 s or more${l.odds.tells ? "\nToo far apart to be chance, so it stands higher up" : ""}`)}">In ${Math.round(l.odds.won.hit / l.odds.won.n * 100)}% of wins and ${Math.round(l.odds.lost.hit / l.odds.lost.n * 100)}% of losses</p>` : ""}<ul class="plain moments">${[...l.moments].sort((a, b) => !!(b.m.whole || b.m).video - !!(a.m.whole || a.m).video || (b.m.result === "Loss") - (a.m.result === "Loss")).slice(0, 8).map(momentRow).join("")}</ul></details>`; }).join("")}${lessons.length > 6 && !whole ? '<button type="button" class="more" data-lessons>Show all</button>' : ""}</section>${killOdds(shown)}</div>
       <div><section class="card">${heading(ICONS.day, "Sessions")}<ul class="plain evenings">${evenings.slice(0, 6).map(ms => { const won = gainOf(ms); return `<li><button type="button" data-open="${ms[0].id}" data-at="0"${several ? ` data-tip="${esc(`${owner(ms[0])}, ${spec(ms[0].mine.spec)}`)}"` : ""}><span>${several ? face(ms[0].mine.spec).replace(/ data-tip="[^"]*"/, "") : ""}${new Date(session(ms[0].start) * 1000).toLocaleDateString("en-GB", {weekday: "short", day: "numeric", month: "short"})} <span class="soft">${time(session(ms[0].start))}</span></span><span class="soft" style="white-space:nowrap">${standing(ms).map(([name, w, l]) => `${w}–${l} ${name}`).join("<br>")}</span><span class="meter" style="--part:${Math.round((([w, l]) => w + l ? w / (w + l) : 0)(standing(ms).reduce(([a, b], [, w, l]) => [a + w, b + l], [0, 0])) * 100)}%"></span><b>${won ? signed(won) : "0"}</b></button></li>`; }).join("")}</ul></section>
       ${teams.length ? `<section class="card">${heading(ICONS.versus, "Teams you face")}<ul class="plain teams">${teams.map(([key, ms, r], i) => `<li ${i > 7 ? "hidden" : ""}><button type="button" data-vs="${key}">${faces(ms[0].enemies)}<span class="soft">${r.w}–${r.l}</span><span class="meter" style="--part:${Math.round(r.rate * 100)}%"></span><b>${Math.round(r.rate * 100)}%</b></button></li>`).join("")}</ul>${teams.length > 8 ? '<button type="button" class="more" data-more>Show all</button>' : ""}</section>` : ""}</div></div>${patterns(shown)}`;
@@ -3005,6 +3031,7 @@ document.addEventListener("click", e => {
   if (b.dataset.open) openMatch(b.dataset.open, +b.dataset.at);
   if (b.dataset.vs) { state.tab = "matches"; state.set = ""; state.recap = ""; state.vs = b.dataset.vs; renderDetail.rest?.(); render(); }
   if (b.id === "versus") { state.vs = ""; render(); }
+  if ("practise" in b.dataset) practise(ownMoments(), shown, review(shown, shown[0].me).find(l => l.key === "ready").evenings);
   if (b.dataset.graded) { graded = b.dataset.graded; renderProgress(); }
   if ("lessons" in b.dataset) { $$(".lesson.extra").forEach(l => { l.hidden = false; }); b.remove(); }
   if ("clear" in b.dataset) { ["q", "kind", "who", "days", "result", "video", "star", "vs"].forEach(k => { state[k] = ""; const f = $(`[name="${k}"]`); if (f) f.value = ""; }); render(); }

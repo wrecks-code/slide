@@ -68,6 +68,7 @@ for place in arena pvp party none; do
         { FOREVER=$forever PLACE=$place luajit "$here/sim.lua" "$addon" "$here/late.lua" 2>&1 || echo "FAIL reload in $place broke off"; } | sed 's/^ERR/FAIL reload in a fight:/' | grep -A3 '^FAIL\|^luajit' > "$parts/late_$place$forever" &
     done
 done
+{ python3 "$here/targets.py" --test 2>&1 || echo "FAIL the target table broke off"; } | grep "^FAIL" > "$parts/targets" &
 # Once more with the longest names there are: they may end in three dots, but nothing runs into anything (words.lua).
 long() {
     part=$1 script=$2
