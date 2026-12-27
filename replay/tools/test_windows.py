@@ -313,9 +313,19 @@ def system(root):
     classic = folder.parent / "_classic_"
     classic.mkdir(parents=True)
     folder.mkdir()
-    with winreg.CreateKeyEx(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Blizzard Entertainment\World of Warcraft", 0, winreg.KEY_WRITE | winreg.KEY_WOW64_32KEY) as key:
+    with winreg.CreateKeyEx(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Blizzard Entertainment\World of Warcraft", 0, winreg.KEY_READ | winreg.KEY_WRITE | winreg.KEY_WOW64_32KEY) as key:
+        try:
+            real = winreg.QueryValueEx(key, "InstallPath")[0]
+        except OSError:
+            real = None
         winreg.SetValueEx(key, "InstallPath", 0, winreg.REG_SZ, f"{classic}\\")
-    check("found through the registry, also if it names another edition", folder in asked.wow_folders())
+        try:
+            check("found through the registry, also if it names another edition", folder in asked.wow_folders())
+        finally:
+            if real is None:
+                winreg.DeleteValue(key, "InstallPath")
+            else:
+                winreg.SetValueEx(key, "InstallPath", 0, winreg.REG_SZ, real)
     playing = StandIn(folder, "Wow", "World of Warcraft", "flash")
     check("it runs, and where", [until("the game runs", asked.wow_running), asked.running_wow()], [True, folder])
     playing.end()
@@ -561,6 +571,7 @@ def main():
             kept.mkdir(parents=True, exist_ok=True)
             for file in (*root.glob("*.mkv"), *root.glob("*.txt"), *root.glob("*.png")):
                 shutil.copy(file, kept)
+        shutil.rmtree(root, ignore_errors=True)
     print(f"{sum(checks)} of {len(checks)} checks passed")
     sys.exit(not checks or not all(checks))
 
