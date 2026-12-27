@@ -7,7 +7,10 @@
 - **"Who heals?"** always shows where your mouse is: the ring stays, and the name below gets brighter and larger with the icon.
 - **The damage of the last round** in Solo Shuffle also has numbers when several players have the same class, such as three priests. Only if two could really be either of them, there is a question mark. Names stand without the realm.
 - **Last Solo Shuffle round:** the list follows when you choose another kind from its title, such as healing, interrupts or deaths. What a warlock's demon interrupts counts for the warlock and no longer has lines of its own.
-- **The queue buttons beside the minimap** tell your rating while the mouse is on them, with the rank and its sign from the game.
+- **Buffs** no longer blink all the time in fights. Only long ones such as food or a flask still do, shortly before they end.
+- **Time and FPS at the top left:** point at them and you see your ratings with the rank and its sign, your conquest with what you can still earn, and your honor. Ratings and currencies can be switched off one by one.
+- **The first window** waits while you are typing in the chat. Before, the chat could report an error then.
+- **Queue ready:** no frame stays around the Enter button any more. It was left over from the press before.
 - **The window after Enter** shows who is still missing by its tiles alone, without a line of text below them.
 - **Colour sets** are all named the same way: Red-green blind and Blue-yellow blind.
 - **Turn off Slide UI:** a button in the settings under Profiles puts everything back as it was before: your addons, the layout of Edit Mode, the action bars and the settings of the game. Press it before you delete the addon.

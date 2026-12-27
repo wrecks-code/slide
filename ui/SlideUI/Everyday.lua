@@ -21,10 +21,26 @@ function ns.hideQuests(reason, on)
     end
 end
 
+-- The game lets everything blink that has less than half a minute left. In a fight that is nearly all of it, so only what lasts
+-- long may, such as food or a flask. Its own numbers stay untouched: a changed one would run its code as this addon.
+local LONG = 60
+local function calmBlink(button)
+    local busy = false
+    hooksecurefunc(button, "SetAlpha", function()
+        local lasts = button.buttonInfo and ns.readable(button.buttonInfo.duration)
+        if not busy and not (lasts and lasts > LONG) then
+            busy = true
+            button:SetAlpha(1)
+            busy = false
+        end
+    end)
+end
+
 local function flatBuffs(frame)
     for _, button in ipairs(frame.auraFrames) do
         if button.Icon and not button.isAuraAnchor and not button.flat then -- anchors have a frame of that name, not a picture
             button.flat = true
+            calmBlink(button)
             button.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
             local rim = ns.rim(button, button.Icon)
             if frame == DebuffFrame then -- a thin red line in place of the game's thick frame

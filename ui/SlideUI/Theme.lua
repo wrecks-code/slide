@@ -608,7 +608,12 @@ function ns.shine(button, wide, high, ears)
     ears:HookScript("OnLeave", function() over, down = false, false end)
     ears:HookScript("OnMouseDown", function() down, hit = true, 0 end) -- not when let go: a reload would swallow it
     ears:HookScript("OnMouseUp", function() down = false end)
-    button:HookScript("OnHide", function() over, down, near, press, hit = false, false, 0, 0, nil end)
+    button:HookScript("OnHide", function()
+        over, down, near, press, hit = false, false, 0, 0, nil
+        for _, wave in ipairs(waves) do -- the window often goes with the press, and one on its way would stand there next time
+            wave:Hide()
+        end
+    end)
     button:HookScript("OnUpdate", function(_, passed)
         passed = math.min(passed, 0.05)
         time, run = time + passed, run + passed

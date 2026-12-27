@@ -483,7 +483,7 @@ local function buildStage()
     end
     stage:SetScript("OnUpdate", function(_, passed)
         stage.since = stage.since + math.min(passed, 0.05)
-        if stage.alone and UIParent:IsShown() and not InCombatLockdown() then
+        if stage.alone and UIParent:IsShown() and not InCombatLockdown() and not GetCurrentKeyBoardFocus() then
             UIParent:Hide()
         end
         stage.stroke.pull(way(stage.since, 0.1, 0.7))
@@ -805,8 +805,23 @@ local function buildStage()
     end)
 end
 
+-- A window that hides the interface waits for whoever is typing: it would take the chat its focus, and what the game does
+-- then fails once an addon is behind it.
+local untyped
+local function typing(asks)
+    untyped = asks.alone and GetCurrentKeyBoardFocus() and asks or nil
+    if untyped then
+        C_Timer.After(0.3, function()
+            if untyped == asks and not IsInInstance() then
+                ns.ask(asks)
+            end
+        end)
+    end
+    return untyped ~= nil
+end
+
 function ns.ask(asks)
-    if InCombatLockdown() then
+    if InCombatLockdown() or typing(asks) then
         return
     end
     if not stage then

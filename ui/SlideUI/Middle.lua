@@ -1289,6 +1289,53 @@ local function clockTime()
     return ("%02d:%02d"):format(hour, minute), DAYS[C_DateAndTime.GetCurrentCalendarTime().weekday]
 end
 
+-- Point at the line: your ratings with the game's own signs of the ranks, then conquest and honor. What isn't there has no row.
+local RATED = {{7, "Solo Shuffle"}, {9, "Blitz"}, {1, "Arena 2v2"}, {2, "Arena 3v3"}} -- the game's numbers for them
+local function tellPvp(owner)
+    local text, soft = ns.COLORS.text, ns.COLORS.soft
+    local quiet = CreateColor(unpack(soft))
+    local function row(sign, name, value)
+        GameTooltip:AddDoubleLine(sign .. "  " .. name, value, soft[1], soft[2], soft[3], text[1], text[2], text[3])
+    end
+    local low = select(2, ns.rectOf(owner)) < UIParent:GetHeight() / 2
+    GameTooltip:SetOwner(owner, "ANCHOR_NONE")
+    GameTooltip:SetPoint(low and "BOTTOMLEFT" or "TOPLEFT", owner, low and "TOPLEFT" or "BOTTOMLEFT", -4, low and 8 or -8)
+    GameTooltip:SetText("PvP", 1, 1, 1)
+    if ns.db.fpsRatings then
+        local rated = false
+        for _, bracket in ipairs(RATED) do
+            local now, _, _, _, _, _, _, _, _, tier = GetPersonalRatedInfo(bracket[1])
+            now, tier = readable(now) or 0, readable(tier)
+            local info = now > 0 and tier and C_PvP.GetPvpTierInfo(tier)
+            if now > 0 then
+                local rank = info and PVPUtil.GetTierName(info.pvpTierEnum)
+                row(info and ("|T%d:24:24|t"):format(info.tierIconID) or "", bracket[2], (rank and quiet:WrapTextInColorCode(rank) .. "   " or "") .. now)
+                rated = true
+            end
+        end
+        if not rated then
+            GameTooltip:AddLine("No rated games yet this season", unpack(soft))
+        end
+    end
+    if ns.db.fpsRatings and ns.db.fpsCoins then
+        GameTooltip:AddLine(" ")
+    end
+    for _, id in ipairs(ns.db.fpsCoins and {Constants.CurrencyConsts.CONQUEST_CURRENCY_ID, Constants.CurrencyConsts.HONOR_CURRENCY_ID} or {}) do
+        local info = C_CurrencyInfo.GetCurrencyInfo(id)
+        if info then
+            -- Honor has a limit of what you can hold, conquest one of what you can earn so far.
+            local most, earned = info.maxQuantity, info.useTotalEarnedForMaxQty
+            row(("|T%d:24:24:0:0:64:64:5:59:5:59|t"):format(info.iconFileID), info.name,
+                BreakUpLargeNumbers(info.quantity) .. (most > 0 and not earned and quiet:WrapTextInColorCode(" / " .. BreakUpLargeNumbers(most)) or ""))
+            if most > 0 and earned then
+                local left = most - info.totalEarned
+                GameTooltip:AddDoubleLine(" ", left > 0 and BreakUpLargeNumbers(left) .. " left to earn" or "All earned for now", soft[1], soft[2], soft[3], soft[1], soft[2], soft[3])
+            end
+        end
+    end
+    GameTooltip:Show()
+end
+
 -- Read once a second, on after every login unlike the game's own. Each part hangs on the end of the one before, so the gaps
 -- stay the same whatever the numbers are.
 local function startFrames()
@@ -1325,6 +1372,36 @@ local function startFrames()
     clock.day = ns.text(clock, 12, "soft", "OUTLINE")
     clock.day:SetPoint("BOTTOMLEFT", clock.text, "BOTTOMRIGHT", 4, 1)
     clock:SetScript("OnClick", ToggleTimeManager)
+    if not ns.forever then -- has neither ratings nor these currencies
+        local owner = anchor.body
+        local function tell()
+            if ns.db.fpsRatings then
+                RequestRatedInfo() -- the answer comes a moment later
+            end
+            if ns.db.fpsRatings or ns.db.fpsCoins then
+                tellPvp(owner)
+            end
+        end
+        local function hush()
+            if GameTooltip:IsOwned(owner) then
+                GameTooltip:Hide()
+            end
+        end
+        measured:EnableMouseMotion(true)
+        measured:SetMouseClickEnabled(false) -- a click still reaches the world
+        for _, part in ipairs({measured, clock}) do
+            part:SetScript("OnEnter", tell)
+            part:SetScript("OnLeave", hush)
+        end
+        local news = CreateFrame("Frame")
+        news:RegisterEvent("PVP_RATED_STATS_UPDATE")
+        news:RegisterEvent("CURRENCY_DISPLAY_UPDATE")
+        news:SetScript("OnEvent", function()
+            if GameTooltip:IsOwned(owner) then
+                tellPvp(owner)
+            end
+        end)
+    end
     ns.frameGroups.fps = {update = function() update() end}
     function update()
         frames(math.floor(GetFramerate() + 0.5))
@@ -1346,4 +1423,9 @@ local function startFrames()
 end
 ns.module({key = "fps", name = "FPS, time and queues", text = "FPS, ping, the time and how long you have been in a queue.", start = startFrames, page = function(on)
     ns.kit.toggle(on, "fpsClock", "Show the time", "Click it for alarm and stopwatch.")
+    if not ns.forever then
+        ns.kit.heading(on, "On mouseover")
+        ns.kit.tiles(on, {{"fpsRatings", "won", "Ratings", "Your rating and rank in every bracket you played this season."},
+            {"fpsCoins", "all_pvp", "Conquest and honor", "How much you have, and how much conquest you can still earn."}})
+    end
 end})

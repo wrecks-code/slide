@@ -37,7 +37,7 @@ local DEFAULTS = {
     gameTotemsArena = true, gameTotemsWorld = true, gameQueueFits = true,
     gameRangeArena = 60, gameRangeWorld = 44, gameDamageArena = false, gameDamageWorld = true, gameDotsArena = false, gameDotsWorld = true, gameHealingArena = false, gameHealingWorld = false,
     bagsOpen = true, bagsSort = true, bagsNew = true, bagsBoxes = "new", bagsColumns = 12, bagsScale = 0.95, bagsAlpha = 1, bankColumns = 12, bankScale = 0.95, bankAlpha = 1,
-    glass = 0.8, editPlace = "arena", mapZone = "hover", fpsClock = true, queueSmall = true, mapCoords = "hover",
+    glass = 0.8, editPlace = "arena", mapZone = "hover", fpsClock = true, fpsRatings = true, fpsCoins = true, queueSmall = true, mapCoords = "hover",
     practice = false, buttonGlow = true, petBarFade = true, petBarFight = 0, hideMacroNames = true,
     barKeys = "hover", barCharges = "dashes", blocksGap = 16, blocksWay = "columns", rowsGap = 4, blocksDown = ns.forever or false,
     blockMainActionBar = 1, blockMultiBarBottomLeft = 1, blockMultiBarBottomRight = 2, blockMultiBarRight = 3, blockMultiBarLeft = 4,

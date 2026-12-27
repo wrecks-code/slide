@@ -1220,7 +1220,7 @@ local QUICK = {
     party = {"partyLong", "partyName", "partyPercent"}, enemies = {"enemiesLong", "enemiesName", "enemiesPercent"},
     health = {"energy"}, low = {"lowPercent"}, control = {"controlSound"}, cast = {"castLong", "castHigh", "castName"},
     setup = {"trapSound"}, kick = {"kickSound"}, nearby = {"nearbySound", "nearbyWeak"}, pet = {"petSound"}, queue = {"queueSmall", "queueSound"}, procs = {"ignored"},
-    fps = {"fpsClock"}, minimap = {"mapZone", "mapCoords"}, bags = {"bagsColumns", "bagsNew", "bagsBoxes", "bagsSort", "bagsOpen"}, bank = {"bankColumns"},
+    fps = {"fpsClock", "fpsRatings", "fpsCoins"}, minimap = {"mapZone", "mapCoords"}, bags = {"bagsColumns", "bagsNew", "bagsBoxes", "bagsSort", "bagsOpen"}, bank = {"bankColumns"},
 }
 
 -- Everything edit mode can change as it was when it opened.
