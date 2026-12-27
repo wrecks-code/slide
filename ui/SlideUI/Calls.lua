@@ -73,9 +73,10 @@ local function steady(key, possible, wanted)
     return true
 end
 
--- nil for a spec without a kick, else whether it is ready. Asked by cast bars everywhere, so not only while the calls run.
+-- nil for a spec without a kick, else whether it is ready, and with a unit also which one, if it reaches that far. Asked by cast
+-- bars everywhere, so not only while the calls run.
 local kicks, kicksAt = {}, nil
-function ns.kickReady()
+function ns.kickReady(unit)
     if not kicksAt or GetTime() - kicksAt > 2 then
         kicksAt = GetTime()
         wipe(kicks)
@@ -85,15 +86,18 @@ function ns.kickReady()
             end
         end
     end
+    local ready
     for _, spell in ipairs(kicks) do
         local info = C_Spell.GetSpellCooldown(spell)
         if not info or readable(info.isActive) ~= true or onGlobal[spell] == true then
-            return true
+            if unit and readable(C_Spell.IsSpellInRange(spell, unit)) ~= false then
+                return true, spell
+            end
+            ready = true
         end
+        ready = ready or false
     end
-    if #kicks > 0 then
-        return false
-    end
+    return ready
 end
 
 -- What works around you has no range the game could be asked for: an item that reaches as far stands in for it.

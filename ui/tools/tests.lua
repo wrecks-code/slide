@@ -468,6 +468,15 @@ ns.setPreview(true); is("samples",shown("2") and shown("Mind Control"),true); ns
 for i=1,4 do PLATE("nameplate"..i,nil) pf("NAME_PLATE_UNIT_REMOVED","nameplate"..i) end; ns.setOn("plates",false); W.names,W.inst,W.foes,W.order,W.healer=keepNames,keepInst,keepFoes,keepOrder,keepHealer; W.mate=nil end
 W.reloaded=nil; SlashCmdList.SLIDEUI("test"); click("Reload") SlideUIStage:Hide() is("one command to test",not ns.testing() and ns.isOn("plates") and W.reloaded,true); is("old addons off",W.addons.sArena_Reloaded+W.addons.BetterBlizzPlates,0); is("frames too",ns.isOn("enemies") and ns.isOn("party"),true); SlashCmdList.SLIDEUI("test off"); SlashCmdList.SLIDEUI("dummy"); is("dummy mode apart",ns.testing(),true); SlashCmdList.SLIDEUI("dummy off"); is("and all off again",ns.testing() or ns.isOn("plates") or ns.isOn("bags"),false); 
 is("old addons back, only those that were on",W.addons.sArena_Reloaded+W.addons.BetterBlizzPlates+W.addons.MiniAuras,4)
+-- your own kick stands behind a cast it can stop: ready, in reach, and only where the game lets it show
+do local c,range,cool,can=ns.castBar(UIParent,100,20),C_Spell.IsSpellInRange,C_Spell.GetSpellCooldown,UnitCanAttack local kick=select(2,ns.kickReady("arena1"))
+is("a kick is known",kick~=nil,true) W.cast.arena1={spell=5,fixed=false} c:SetUnit("arena1") is("kick beside the cast",c.kick.shown and c.kick.art.file==C_Spell.GetSpellTexture(kick),true) is("cast bright",c.bar.fill.alpha,1)
+C_Spell.IsSpellInRange=function() return false end c.scripts.OnUpdate(c,.3) is("too far for the kick",c.kick.shown,false) is("too far, but ready: bright",c.bar.fill.alpha,1) is("ready without a reach",ns.kickReady(),true)
+C_Spell.IsSpellInRange=range C_Spell.GetSpellCooldown=function() return {isActive=true} end c.scripts.OnUpdate(c,.3) is("kick not ready",c.kick.shown,false) is("faint without a kick",c.bar.fill.alpha,.4)
+C_Spell.GetSpellCooldown=cool c.scripts.OnUpdate(c,.3) is("kick ready again",c.kick.shown,true)
+UnitCanAttack=function() return false end c.scripts.OnUpdate(c,.3) is("no kick for a mate",c.kick.shown,false) UnitCanAttack=can
+c:Sample("a",1,.5,true) is("sample that can't be kicked",c.kick.shown,false) c:Sample("a",1,.5) is("sample that can",c.kick.shown,true) c.color=ns.COLORS.us c:Sample("a",1,.5) is("not on your own bar",c.kick.shown,false) c.color=nil
+c:SetUnit("player") is("nobody kicks themselves",c.kick.shown,false) c:SetUnit(nil) W.cast.arena1=nil end
 do local c=ns.castBar(UIParent,100,20); W.channel={arena1={empowered=true}}; c:SetUnit("arena1"); is("empowered cast",c.shown and c.name.text,"ch"); W.channel=nil; c.scripts.OnUpdate(c,.3); is("ends though the duration stays",c.shown,false) end
 do local ran; ns.module({key="broken",name="b",section="Frames",text="b",start=function() error("x") end}); ns.module({key="after",name="a",section="Frames",text="a",start=function() ran=true end}); local h=geterrorhandler; geterrorhandler=function() return function() end end; ns.startModules(); geterrorhandler=h; is("a broken module stops nothing",ran,true); ns.setOn("broken",false); ns.setOn("after",false) end
 -- enemy and party frames

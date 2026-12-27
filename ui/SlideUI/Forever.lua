@@ -131,7 +131,7 @@ local function kickList()
     end
     return list
 end
-function ns.kickReady()
+function ns.kickReady(unit)
     if not kicksAt or GetTime() - kicksAt > 2 then
         kicksAt = GetTime()
         local best = {}
@@ -145,15 +145,18 @@ function ns.kickReady()
             kicks[#kicks + 1] = spell
         end
     end
+    local ready
     for _, spell in ipairs(kicks) do
         local info = C_Spell.GetSpellCooldown(spell)
         if not info or readable(info.isActive) ~= true or onGlobal[spell] == true then
-            return true
+            if unit and readable(C_Spell.IsSpellInRange(spell, unit)) ~= false then
+                return true, spell
+            end
+            ready = true
         end
+        ready = ready or false
     end
-    if #kicks > 0 then
-        return false
-    end
+    return ready
 end
 local events = CreateFrame("Frame")
 events:RegisterEvent("SPELL_UPDATE_COOLDOWN") -- only here the game tells the global cooldown apart
