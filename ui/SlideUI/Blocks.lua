@@ -107,6 +107,27 @@ function ns.outline(frame, color, out)
     return line
 end
 
+-- Left counts at once, right when let go, so the menu stays. The other buttons have nothing to do by themselves, they are for click
+-- casting: ours, the game's own, or Clique, which finds the frames in ClickCastFrames.
+local BUTTONS = {"LeftButtonDown", "RightButtonUp", "MiddleButtonDown"}
+for i = 4, 31 do
+    BUTTONS[#BUTTONS + 1] = "Button" .. i .. "Down"
+end
+function ns.allButtons(click)
+    if not pcall(click.RegisterForClicks, click, unpack(BUTTONS)) then
+        click:RegisterForClicks(unpack(BUTTONS, 1, 5)) -- the first five the game knows for sure
+    end
+end
+-- team: a frame of your own side, where a spell on a click makes sense.
+function ns.clickable(click, team)
+    ns.allButtons(click)
+    ClickCastFrames = ClickCastFrames or {}
+    ClickCastFrames[click] = true
+    if team then
+        ns.teamFrame(click)
+    end
+end
+
 -- The one of several that is chosen: a thick line around it, brighter, and a tick on a corner of its own. The line lies over the
 -- edge, so the mouse going over it takes nothing away.
 function ns.chosen(tile, on)

@@ -959,13 +959,13 @@ local function clashes(asked)
 end
 
 -- Everything else that is on: this one addon is meant to be the whole interface.
--- Those it leaves the work to are offered even when they are off, and chosen from the start.
+-- Those it leaves the work to are offered even when they are off, and chosen from the start. Clique has the clicks of years in it.
 local function warnsOfBosses(name)
     return name:find("^BigWigs") or name:find("^LittleWigs") or name:find("^DBM")
 end
 
 local function partner(name)
-    return name:find("^Zygor") or warnsOfBosses(name)
+    return name:find("^Zygor") or name == "Clique" or warnsOfBosses(name)
 end
 
 -- DBM and BigWigs do the same, so only one comes on by itself: the one kept before, else the one that is on, else BigWigs.

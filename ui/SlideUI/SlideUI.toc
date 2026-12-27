@@ -37,6 +37,7 @@ Sorting.lua
 Versus.lua
 Score.lua
 Raid.lua
+Clicks.lua
 TrainerData.lua [AllowLoadGameType camelot]
 Learning.lua [AllowLoadGameType camelot]
 TrainerPages.lua [AllowLoadGameType camelot]

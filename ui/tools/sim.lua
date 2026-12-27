@@ -97,7 +97,14 @@ TEMPLATES={SecureActionButtonTemplate=function(f) f.secure=true f.scripts.OnClic
   ScrollFrameTemplate=function(f) f.ScrollBar=new("Frame",f) end,
   WowStyle1DropdownTemplate=function(f) f:SetSize(100,25) local b=f:CreateTexture(nil,"BACKGROUND") b:SetColorTexture(.2,.18,.15,1) b:SetAllPoints() f.label=f:CreateFontString(nil,"OVERLAY","GameFontHighlight") f.label:SetPoint("LEFT",8,0)
     function f:SetupMenu(make) f.make=make f:GenerateMenu() end function f:GenerateMenu() f.radios={} f.make(f,{CreateRadio=function(_,text,is,set,data) f.radios[text]=function() set(data) f:GenerateMenu() end if is(data) then f.label:SetText(text) end end}) end end}
-function CreateFrame(k,name,parent,template) local f=new(k,parent); if TEMPLATES[template] then TEMPLATES[template](f) end if name then _G[name]=f f.called=name end if parent==nil then f.parent=nil; f.pts={} end return f end
+function CreateFrame(k,name,parent,template) local f=new(k,parent); if TEMPLATES[template] then TEMPLATES[template](f) end if name then _G[name]=f f.called=name end if parent==nil then f.parent=nil; f.pts={} end f.template=template return f end
+-- Click casting. W.wraps[frame][script] is a snippet of ours, W.point(frame) runs it as the mouse would. W.bound: what a key clicks meanwhile.
+W.wraps,W.bound={},{} function IsAltKeyDown() return W.alt or false end function IsControlKeyDown() return W.ctrl or false end function GetBindingText(key) return key end
+function M:IsProtected() return type(self.template)=="string" and self.template:find("^Secure")~=nil end
+function ClearOverrideBindings(owner) assert(not W.combat,"bindings in combat") W.bound={} end
+function SecureHandlerWrapScript(frame,script,header,body) assert(not W.combat,"wrapped in combat") assert(frame:IsProtected() and header.template=="SecureHandlerBaseTemplate","not to be wrapped") W.wraps[frame]=W.wraps[frame] or {} assert(not W.wraps[frame][script],"wrapped twice")
+  W.wraps[frame][script]=function() local run=assert(loadstring(body)) setfenv(run,{owner={ClearBindings=function() W.bound={} end,GetAttribute=function(_,k) return header.attr[k] end,SetBindingClick=function(_,first,key,name,button) assert(first==true and _G[name],"no such button") W.bound[key]=_G[name].attr["*spell-"..button] end}}) run() end end
+function W.point(frame,off) W.wraps[frame][off and "OnLeave" or "OnEnter"]() end
 QueueStatusButton=new("Button",UIParent); QueueStatusButton:SetSize(45,45); QueueStatusButton.Eye=new("frame",QueueStatusButton); QueueStatusButton.shown=false
 local SECRET={}; W.SECRET=SECRET
 function issecretvalue(v) return v==SECRET end function GetTime() return now end

@@ -345,7 +345,7 @@ function ns.block(frame, color, layer)
 end
 
 -- Icons in one picture, 16 across and 8 down, drawn by tools/icons.py in this order. Below them the same once more in colour.
-local SIGNS = "all_general all_pvp all_group all_world all_combat all_screen all_windows all_bars all_frames look calm edit profiles share game errors enemies party raid score match calls builds arena sorting queue join recording phone needs learning middle denied combat procs health resource pet lists units plates castbar auras minimap experience fps meter windows map chat bags tooltip owned auction actionbars macros blocks bars everyday gear teleports others search move eye reload sort close dots play check professions apart nearby undo add trash off vendor warband github down won lost control guard running about crowd shuffle blitz two three power healer friend calmed replay bnet far"
+local SIGNS = "all_general all_pvp all_group all_world all_combat all_screen all_windows all_bars all_frames look calm edit profiles share game errors enemies party raid score match calls builds arena sorting queue join recording phone needs learning middle denied combat procs health resource pet lists units plates castbar auras minimap experience fps meter windows map chat bags tooltip owned auction actionbars macros blocks bars everyday gear teleports others search move eye reload sort close dots play check professions apart nearby undo add trash off vendor warband github down won lost control guard running about crowd shuffle blitz two three power healer friend calmed replay bnet far clicks"
 local signAt, signs = {}, 0
 for key in SIGNS:gmatch("%S+") do
     signAt[key], signs = signs, signs + 1

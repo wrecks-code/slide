@@ -11,7 +11,7 @@ ns.ranges = {} -- [setting] = {lowest, highest}
 -- A page for each module; what is none has its builder in CARDS.
 local PAGES = {
     {"General", "all_general", {"look", "calm", "game"}},
-    {"Frames", "all_frames", {"units", "party", "raid", "enemies", "foes", "plates"}},
+    {"Frames", "all_frames", {"units", "party", "raid", "clicks", "enemies", "foes", "plates"}},
     {"Bars", "all_bars", {"actionbars", "blocks", "castbar", "resource", "experience"}},
     {"Map and info", "all_screen", {"minimap", "map", "fps", "meter", "cursor"}},
     {"Combat", "all_combat", {"calls", "procs", "control", "guard", "running", "health", "denied", "pet", "combat", "sorting"}},
@@ -1796,7 +1796,7 @@ function ns.fillPage(key)
 end
 
 -- What pages were called before, or what else people look for, so the search still finds them.
-local ONCE = {cursor = "mouse pointer find lost circle", about = "restart setup welcome first login reset uninstall remove disable turn off", calls = "calls weakauras hints notifications rotation press fewer more", blocks = "blocks", control = "cc and cooldowns middle of the screen stunned crowd control on me healer", guard = "middle of the screen", running = "cc and cooldowns middle of the screen your cooldowns", match = "match info middle of the screen", score = "battleground predict", foes = "battleground enemy list", enemies = "enemy frames", party = "player vs. player", raid = "battleground team", errors = "bugs lua", macros = "fading and macros", owned = "who has it alts", calm = "dimming resting city fade out of combat", bars = "fade fading bars", denied = "not ready yet cooldown", everyday = "buffs and loot auto accept",
+local ONCE = {clicks = "clique clickcasting heal healing mouseover hovercast bind mouse button wheel key", cursor = "mouse pointer find lost circle", about = "restart setup welcome first login reset uninstall remove disable turn off", calls = "calls weakauras hints notifications rotation press fewer more", blocks = "blocks", control = "cc and cooldowns middle of the screen stunned crowd control on me healer", guard = "middle of the screen", running = "cc and cooldowns middle of the screen your cooldowns", match = "match info middle of the screen", score = "battleground predict", foes = "battleground enemy list", enemies = "enemy frames", party = "player vs. player", raid = "battleground team", errors = "bugs lua", macros = "fading and macros", owned = "who has it alts", calm = "dimming resting city fade out of combat", bars = "fade fading bars", denied = "not ready yet cooldown", everyday = "buffs and loot auto accept",
     sorting = "frame order tab framesort healer tank first middle last", arena = "arena hide", queue = "queue", fps = "time clock ping queue", gear = "gear check", others = ns.forever and "zygor bigwigs guide arrow boss timers" or "zygor guide arrow", windows = "move scale resize game windows drag", look = "colour color blind colorblind deuteranopia protanopia tritanopia", app = "recording phone"}
 
 local before -- what the last reset of a page took away

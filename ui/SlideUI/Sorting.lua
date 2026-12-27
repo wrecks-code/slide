@@ -436,6 +436,8 @@ local function aimOf(spell)
     return enemy and friend and "both" or enemy and "enemy" or friend and "friend" or "none"
 end
 
+ns.aimOf = aimOf
+
 local FITS = {enemy = "Target Mouseover Focus E", friend = "Target Mouseover Focus You T", others = "Target Mouseover Focus T",
     both = "Target Mouseover Focus You E T", ground = "Cursor You", dead = "Target Mouseover", none = ""}
 -- What the one has to be. Over a friend an attack then still goes to your target.
@@ -615,6 +617,8 @@ local function castable()
     end
     return list
 end
+
+ns.castable = castable
 
 -- Sign and number of whom it is for, as they stand on the button later.
 local function newMark(icon)

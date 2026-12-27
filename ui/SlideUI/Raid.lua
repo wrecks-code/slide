@@ -18,7 +18,7 @@ local function newBlock(index)
     local wide, high = group.wide, group.high
     local click = CreateFrame("Button", "SlideUIRaid" .. index, holder, "SecureUnitButtonTemplate")
     click:SetSize(wide, high)
-    click:RegisterForClicks("LeftButtonDown", "RightButtonUp")
+    ns.clickable(click, true)
     click:SetAttribute("unit", "raid" .. index)
     click:SetAttribute("*type1", "target")
     click:SetAttribute("*type2", "togglemenu")

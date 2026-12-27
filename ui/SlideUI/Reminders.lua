@@ -14,6 +14,7 @@ local DEFAULTS = {
     joinShuffle = true, joinSkirmish = true, joinBlitz = true, joinTwo = true, joinThree = false,
     queueScale = 1, queueAlpha = 1, queueSound = "none",
     ignored = {}, -- [spell id] = true, procs you switched off
+    clicks = {}, -- [specialization or class] = {[key] = spell, "target" or "menu"}
     seen = {}, -- [spell id] = class, procs that ever lit up, listed in the settings
     setup = true, setupScale = 1, setupAlpha = 1, trapSound = "none",
     kick = false, kickScale = 1, kickAlpha = 1,

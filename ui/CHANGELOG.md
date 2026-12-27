@@ -2,6 +2,8 @@
 
 ## Next version
 
+- **New: click casting**, off until you switch it on (settings, Frames). Cast by clicking the frames of your team: point at a spell and press the mouse button, the wheel or the key you want for it, also with Shift, Ctrl or Alt. Kept for each specialization. It works on the frames of Slide UI and on the game's own party and raid frames.
+- **Clique and the game's own Click Casting** work on the frames of Slide UI now, with every mouse button. If you have Clique, the first window leaves it on, and ours stays out of its way.
 - **The macro generator** is a kit of pictures: you choose who a spell is for on small frames as in an arena, your team on the left and enemies on the right. What the spell can't reach is faint. Extras are small pictures too, and the macro language is gone from the page. If you want the text of the macro, there is a button to copy it.
 - **What is chosen** stands out more, in the first window and in the settings: a thick blue line, a tick on its corner. Before, the line went away once the mouse had been there.
 - **Turn off Slide UI** and **Run the setup again** are on the page About now, no longer under Profiles.

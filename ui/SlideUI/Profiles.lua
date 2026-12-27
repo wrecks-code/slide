@@ -167,6 +167,19 @@ local TABLES = {
         return out
     end,
     ignored = spells,
+    clicks = function(from)
+        local out = {}
+        for spec, keys in pairs(from) do
+            local ours = {}
+            for key, what in pairs(type(keys) == "table" and keys or {}) do
+                if type(key) == "string" and #key < 40 and (type(what) == "number" or what == "target" or what == "menu") then
+                    ours[key] = what
+                end
+            end
+            out[tonumber(spec) or tostring(spec)] = ours
+        end
+        return out
+    end,
     lists = function(from)
         local out = {}
         for _, list in ipairs(ns.LISTS) do

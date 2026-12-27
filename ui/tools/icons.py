@@ -27,7 +27,7 @@ GLYPHS = dict(
     down="keyboard_arrow_down", won="trophy", lost="heart_broken", control="cyclone", guard="security", running="timelapse", about="info_i",
     crowd="crisis_alert", shuffle="shuffle", blitz="sports_score", two="counter_2", three="counter_3", power="power_settings_new",
     healer="", friend="", calmed="", replay="", bnet="",
-    far="arrow_range", undo="undo", add="add", trash="delete", off="toggle_off", vendor="storefront", warband="warehouse",
+    far="arrow_range", clicks="mouse", undo="undo", add="add", trash="delete", off="toggle_off", vendor="storefront", warband="warehouse",
 )
 # The same icons once more in colour, below the white ones: {colour of the lines, colour of what they enclose}.
 RED, ORANGE, YELLOW, GREEN, MINT, CYAN = "ff7b72", "ff9f45", "ffd23f", "7ddc6b", "4fe0b0", "45d6f0"
@@ -45,7 +45,7 @@ COLORS = dict(
     blocks=(CYAN, BLUE), bars=(CYAN, INDIGO), everyday=(YELLOW, PINK), gear=(CYAN, BLUE), teleports=(WHITE, ORANGE), others=(MINT, GREEN),
     won=(YELLOW, ORANGE), lost=(WHITE, RED), control=(VIOLET, PINK), guard=(WHITE, GREEN), running=(YELLOW, ORANGE), about=(WHITE, BLUE), crowd=(WHITE, RED),
     shuffle=(CYAN, BLUE), blitz=(YELLOW, ORANGE), two=(WHITE, VIOLET), three=(WHITE, PINK),
-    search=(WHITE, BLUE), move=(CYAN, BLUE), eye=(WHITE, BLUE), professions=(ORANGE, STEEL), apart=(YELLOW, VIOLET), nearby=(GREEN, RED), vendor=(WHITE, GREEN), warband=(WHITE, VIOLET),
+    search=(WHITE, BLUE), move=(CYAN, BLUE), eye=(WHITE, BLUE), professions=(ORANGE, STEEL), apart=(YELLOW, VIOLET), nearby=(GREEN, RED), vendor=(WHITE, GREEN), warband=(WHITE, VIOLET), clicks=(WHITE, CYAN),
 )
 PLAIN = "far down power reload sort close play check undo add trash off github".split() # only ever in white
 CELL, ACROSS, DOWN = 64, 16, 8

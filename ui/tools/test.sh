@@ -57,6 +57,9 @@ done
 { FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/world.lua" 2>&1 || echo "FAIL Forever world broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/world_forever" &
 { FOREVER=1 CLASS=ROGUE luajit "$here/sim.lua" "$addon" "$here/professions.lua" 2>&1 || echo "FAIL professions broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/professions" &
 { FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/nearby.lua" 2>&1 || echo "FAIL nearby broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/nearby" &
+for game in CLASS=HUNTER FOREVER=1 CLIQUE=1; do
+    { env "$game" luajit "$here/sim.lua" "$addon" "$here/clicks.lua" 2>&1 || echo "FAIL click casting $game broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/clicks_$game" &
+done
 { luajit "$here/sim.lua" "$addon" "$here/tabs.lua" 2>&1 || echo "FAIL tabs broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/tabs" &
 for place in arena pvp party none; do
     for forever in "" 1; do
