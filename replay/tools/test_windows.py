@@ -516,6 +516,14 @@ def installed(root):
     log = (data / "log.txt").read_text(encoding="utf-8")
     check("no error in the log", "Traceback" in log, False)
     check("nobody writes over somebody else in it", log.count("Slide Replay starts, on Windows"), 3)
+    # Damaged, as by a virus scanner: another setup repairs it instead of asking parts that are gone.
+    subprocess.run([app / "Slide Replay.exe", "quit"], timeout=60)
+    until("the service has ended", lambda: not service())
+    next((app / "python").glob("python3??.dll")).unlink()
+    code, _ = run("repair")
+    until("the service answers after the repair", status)
+    check("a damaged one can be repaired", [code, len(service())], [0, 1])
+
     # One that doesn't answer where it is asked, as while it starts. It held files, and they stayed behind.
     deaf = subprocess.Popen([app / "Slide Replay.exe"], env={**os.environ, "SLIDE_REPLAY_PORT": "47999", "SLIDE_REPLAY_DATA": str(root / "deaf"), "SLIDE_REPLAY_VIDEOS": str(root / "deaf")})
     time.sleep(3)

@@ -34,6 +34,8 @@ SetupAppTitle=Slide Replay
 SetupWindowTitle=Slide Replay
 ; There is no other version of Windows it could be told about.
 WinVersionTooLowError=Slide Replay needs Windows 10, version 2004, or newer.
+ReadyLabel1=Slide Replay records your arenas and battlegrounds and shows what decided them.
+ReadyLabel2b=It starts with Windows from now on and puts its addon into World of Warcraft. You can remove it at any time in the settings of Windows, under Apps.
 ConfirmUninstall=Remove %1 from this computer?%n%nYour videos (in Videos\WoW Arena) and your matches (in %%LOCALAPPDATA%%\slide-replay) stay. Delete these two folders yourself if you don't want them any more.
 UninstalledAll=%1 is removed. Your videos and matches are still there.
 ; Only shown when the setup is opened twice. The usual text says that Slide Replay is running, which it isn't.
@@ -59,9 +61,6 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\Slide Replay.exe"; Parameters: "installed"; Flags: nowait
-
-[UninstallRun]
-Filename: "{app}\Slide Replay.exe"; Parameters: "remove"; RunOnceId: "remove"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\windows"
@@ -89,13 +88,25 @@ begin
     end;
 end;
 
-{ What runs can't be replaced. A match that is being recorded is worth more than an update. }
-function PrepareToInstall(var NeedsRestart: Boolean): String;
+{ Asks the app that is installed. If parts of it are gone it can't answer, and a match isn't on either: then it must be possible to set it up again. }
+function Says(Asked: String): Integer;
 var
+  Found: TFindRec;
   Code: Integer;
 begin
+  Result := 0;
+  if FileExists(ExpandConstant('{app}\Slide Replay.exe')) and FileExists(ExpandConstant('{app}\slide-replay')) and FindFirst(ExpandConstant('{app}\python\python3??.dll'), Found) then begin
+    FindClose(Found);
+    if Exec(ExpandConstant('{app}\Slide Replay.exe'), Asked, '', SW_HIDE, ewWaitUntilTerminated, Code) then
+      Result := Code;
+  end;
+end;
+
+{ What runs can't be replaced. A match that is being recorded is worth more than an update. }
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
   Result := '';
-  if FileExists(ExpandConstant('{app}\Slide Replay.exe')) and Exec(ExpandConstant('{app}\Slide Replay.exe'), 'quit', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code <> 0) then
+  if Says('quit') <> 0 then
     Result := 'A match is being recorded or saved right now. Open this file again when it is over.'
   else begin
     MakeWay(ExpandConstant('{app}\bin'));
@@ -104,10 +115,16 @@ begin
 end;
 
 function InitializeUninstall(): Boolean;
-var
-  Code: Integer;
 begin
-  Result := not (Exec(ExpandConstant('{app}\Slide Replay.exe'), 'busy', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 1));
+  Result := Says('busy') <> 1;
   if not Result then
     SuppressibleMsgBox('A match is being recorded or saved right now. Remove Slide Replay when it is over.', mbError, MB_OK, IDOK);
+end;
+
+procedure CurUninstallStepChanged(Step: TUninstallStep);
+begin
+  if Step = usUninstall then begin
+    Says('remove');
+    MakeWay(ExpandConstant('{app}\bin'));
+  end;
 end;

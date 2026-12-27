@@ -598,8 +598,12 @@ def warn(text):
     user32.MessageBoxW(None, ctypes.c_wchar_p(text), ctypes.c_wchar_p("Slide Replay"), 0x30 | 0x10000)
 
 
+last_said = []
+
+
 def tell(title, text):
     """A message beside the clock, as soon as the icon is there."""
+    last_said[:] = title, text
     Tray.waiting.put((title, text))
     if Tray.now:
         user32.PostMessageW(Tray.now.window, CLICKED + 1, 0, 0)
@@ -624,6 +628,8 @@ def begin(data):
                 file.replace(data / "log-before.txt")
         sys.stdout = sys.stderr = log = log_file(file)
         print(f"\n{time.strftime('%Y-%m-%d %H:%M:%S')} Slide Replay starts, on Windows {BUILD}", flush=True)
+    if said := os.environ.pop("SLIDE_REPLAY_SAID", ""):
+        tell(*json.loads(said))
     if before := os.environ.pop("SLIDE_REPLAY_AFTER", ""):
         if handle := kernel32.OpenProcess(0x100000, False, int(before)):
             kernel32.WaitForSingleObject(handle, 60000)
@@ -651,5 +657,6 @@ def begin_again():
     """The same app from the beginning. The new one waits until this one is gone."""
     if Tray.now:
         Tray.now.notice(REMOVE)
-    start(*sys.argv[1:], SLIDE_REPLAY_AFTER=str(os.getpid()))
+    # What was just said would go with the icon, so the new one says it.
+    start(*sys.argv[1:], SLIDE_REPLAY_AFTER=str(os.getpid()), SLIDE_REPLAY_SAID=json.dumps(last_said) if last_said else "")
     os._exit(0)
