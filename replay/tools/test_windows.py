@@ -116,9 +116,9 @@ def streams(file):
     return json.loads(said.stdout or "{}")
 
 
-def light(file):
+def light(file, where="iw/2:ih/4:iw/4:ih/2"):
     """How bright each picture is in its lower middle, from 0 to 255."""
-    return list(ffmpeg("-i", str(file), "-map", "0:v", "-vf", "crop=iw/2:ih/4:iw/4:ih/2,scale=1:1:flags=area,format=gray", "-fps_mode", "passthrough", "-f", "rawvideo", "-"))
+    return list(ffmpeg("-i", str(file), "-map", "0:v", "-vf", f"crop={where},scale=1:1:flags=area,format=gray", "-fps_mode", "passthrough", "-f", "rawvideo", "-"))
 
 
 def colours(file, at="1"):
@@ -192,8 +192,9 @@ def recorder(root):
         check(f"{name}: as long as it ran", float(about["format"]["duration"]) - (end - start), lambda s: -0.2 < s < 0.4)
         return file, about["streams"][0]
 
-    def shows(name, file, meanwhile=False):
-        pictures = light(file)
+    def shows(name, file, meanwhile=False, screen=False):
+        # On a whole screen the window of the stand-in is at the top left, however big the screen is.
+        pictures = light(file, "300:100:300:330") if screen else light(file)
         flashes = begins(pictures, 128, 20)
         gaps = [b - a for a, b in zip(flashes, flashes[1:])]
         check(f"{name}: a flash every second", gaps, lambda gaps: len(gaps) >= 2 and (meanwhile or all(54 <= gap <= 78 for gap in gaps)))
@@ -244,11 +245,11 @@ def recorder(root):
             check("a smaller picture", picture["height"], 240)
         file, picture = record("screen", 4, area="screen")
         if picture:
-            shows("screen", file)
+            shows("screen", file, screen=True)
         os.environ["SLIDE_CAPTURE_DUPLICATE"] = "1"
         file, picture = record("screen as on Windows 10", 4, area="screen")
         if picture:
-            shows("screen as on Windows 10", file)
+            shows("screen as on Windows 10", file, screen=True)
         del os.environ["SLIDE_CAPTURE_DUPLICATE"]
 
         # The game closes in the middle and comes back.
@@ -381,8 +382,8 @@ def system(root):
     screenshot(root, "menu")
     clicked.clear()
     for press in (0x28, 0x28, 0x0D):
-        asked.user32.keybd_event(press, 0, 0, 0)
-        asked.user32.keybd_event(press, 0, 2, 0)
+        # Straight to the menu: without a click by a real mouse Windows gives real keys to another window.
+        asked.user32.PostMessageW(asked.Tray.now.window, 0x100, press, 0)
         time.sleep(0.1)
     check("its first entry too", clicked.wait(5))
     said.update(text="Recording Nagrand", recording=True)

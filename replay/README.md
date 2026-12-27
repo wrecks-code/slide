@@ -79,10 +79,12 @@ To update, run `git pull` and `./install.sh` again.
 
 **[Download Slide Replay for Windows](https://github.com/wrecks-code/slide/releases/latest/download/Slide-Replay-Setup.exe)**, one file with everything in it. It needs a 64-bit Windows 11, or Windows 10 from version 2004 on.
 
-**This is a first test version.** So far it only ran on the Windows computers of GitHub, which have neither a graphics card nor WoW. If you try it, [tell us](https://github.com/wrecks-code/slide/issues) what works and what doesn't, and which graphics card you have.
+**This is a first test version.** So far it only ran on the Windows computers of GitHub and in a Windows 11 inside a virtual machine, which have neither a graphics card nor WoW. If you try it, [tell us](https://github.com/wrecks-code/slide/issues) what works and what doesn't, and which graphics card you have.
 
-1. Open the file. **Windows will warn you** that it protected your PC, because the publisher is unknown. That is true: a signature that Windows trusts costs money every year, and Slide has none. If you trust this page, click **More info** and then **Run anyway**. The file is built [in public](../.github/workflows/release.yml) from the code you see here.
-2. It sets itself up for you alone, without administrator rights and without questions, starts with Windows from then on, and opens its window. The download can be deleted afterwards.
+1. Download and open the file. **You will be warned once**, because the publisher is unknown. That is true: a signature that Windows trusts costs money every year, and Slide has none. The file is built [in public](../.github/workflows/release.yml) from the code you see here. If you trust it:
+   - Edge warns when it has the file: point at it in the list of downloads, click the three dots and **Keep**, then the small arrow beside Delete and **Keep anyway**.
+   - With other browsers Windows warns when you open it: click **More info**, then **Run anyway**. It takes a few seconds until something shows, one double click is enough.
+2. Click **Install**. It sets itself up for you alone, without administrator rights, starts with Windows from then on, and opens its window. The download can be deleted afterwards.
 3. If it doesn't know where WoW is, start the game once or type in the folder.
 4. Restart WoW once, so it finds the addon **Slide Replay**.
 5. Under the gear icon, choose frame rate, quality, microphone and whether voices are recorded, and make a test recording while WoW runs.

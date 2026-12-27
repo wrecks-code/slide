@@ -41,6 +41,9 @@ BUILD = sys.getwindowsversion().platform_version[2]
 # Before Windows 11 a yellow border stands around a window that is recorded, so only the whole screen is on offer there.
 AREAS = ["window", "screen"] if BUILD >= 20348 else ["screen"]
 
+# A program that can't start says so to us, not in a window that somebody has to close first.
+kernel32.SetErrorMode(0x1 | 0x2)
+
 RECORDER = "slide-capture"
 # The programs whose sound is recorded, by their names without .exe. slide-capture takes them in this form.
 SOURCES = {"Game": "app:Wow|Wow-ARM64", "Discord": "app:Discord|DiscordPTB|DiscordCanary|legcord|vesktop", "Mic": "default_input"}

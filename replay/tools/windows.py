@@ -133,6 +133,13 @@ def gather(work, app, version):
 
     compile(work, app / "bin", version)
     (app / "bin/Slide Replay.exe").rename(app / "Slide Replay.exe")
+    # deep-filter needs a library of Microsoft that a new Windows doesn't have. Python brings the same one.
+    for library in (app / "python").glob("vcruntime140*.dll"):
+        shutil.copy(library, app / "bin")
+    for program in (app / "bin").glob("*.exe"):
+        needs = {found.decode().lower() for found in re.findall(rb"(?i)\b(?:vcruntime|msvcp|concrt|vcomp)\w*\.dll", program.read_bytes())}
+        if missing := [name for name in needs if not (app / "bin" / name).exists()]:
+            raise SystemExit(f"{program.name} needs {', '.join(missing)}, which a new Windows doesn't have")
     (app / "slide-replay.cmd").write_text('@"%~dp0python\\python.exe" -X utf8 "%~dp0slide-replay" %*\n')
     shutil.copy(HERE / "slide-replay", app)
     for folder in ("app", "addon"):

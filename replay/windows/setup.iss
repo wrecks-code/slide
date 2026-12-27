@@ -34,6 +34,8 @@ SetupAppTitle=Slide Replay
 SetupWindowTitle=Slide Replay
 ; There is no other version of Windows it could be told about.
 WinVersionTooLowError=Slide Replay needs Windows 10, version 2004, or newer.
+; Only shown when the setup is opened twice. The usual text says that Slide Replay is running, which it isn't.
+SetupAppRunningError=The setup of Slide Replay is already open.%n%nFinish it there, or close it and click OK here.
 
 [InstallDelete]
 ; What the older one had and this one hasn't.
