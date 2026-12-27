@@ -73,25 +73,27 @@ Orange stays the enemy, gold stays "low" and "help". Neither is ever decoration.
 ## Type
 
 - **The name** is painted, no font has these letters. Never typed out next to the sign.
-- **Slide Brush** (`slide-brush.ttf`, `.woff2`, made by `make.py`): the same brush for the few words that lead somewhere: the tabs of Slide Replay, the top row of the website, and in Slide UI the titles of the pages and their parts (`ns.headline`). Never dates or anything that is read rather than seen, and never below 13 px. In Slide Replay only the tabs, everything below stays Manrope. Made from Archivo, so it is under the SIL Open Font License too.
+- **Slide Brush** (`slide-brush.ttf`, `.woff2`, made by `make.py`): the same brush for the few words that lead somewhere: the tabs of Slide Replay, and in Slide UI the titles of the pages and their parts (`ns.headline`). Never dates or anything that is read rather than seen, and never below 13 px. In Slide Replay only the tabs, everything below stays Manrope. Made from Archivo, so it is under the SIL Open Font License too.
 - **Archivo, expanded, 800** (`archivo-expanded.woff2`, free licence): the headings of the website and the numbers of its steps. Nothing else.
 - **Manrope**: everything else.
 
 ## How it feels
 
-Flat, dark, calm, much space; and then one thing painted by hand. That contrast is the look. So the stroke or the big sign shows **once per view**: under the main heading, behind the page you are on, in the window of the first start. Never as a pattern, never on every button, and never on what is on the screen in a fight: there it stays as flat and quiet as it is.
+Flat, dark, calm, much space; and then one thing painted by hand. That contrast is the look. So the stroke or the big sign shows **once per view**: under the main heading, behind the tab you are on in Slide Replay, in the window of the first start. Never as a pattern, never on every button, and never on what is on the screen in a fight: there it stays as flat and quiet as it is.
 
 ### The website
 
-Two pages: the first one is Slide UI, `replay/` is Slide Replay with Slide Companion. Both open with the thing itself, running, whose parts can be pointed at, and stay short: what it is, how to get it, done. No lists of everything it can do.
+Three pages: the first one is Slide UI, `replay/` is Slide Replay, `phone/` is Slide Companion with everything it takes to add a phone (`companion/` is the app itself). They open with the thing itself, on the first two running, with parts that can be pointed at, and stay short: what it is, how to get it, done. No lists of everything it can do.
 
 The page is dark or light as the system has it, and the button in the bar turns it over. Neither is pure black or white, so the dark game never stands out of the page like a hole: dark is `#1c1d21` with text `#e4e6eb`, light is `#dadde2` with text `#1c1d21`. All colours stand once at the top of `site/style.css`.
 
-- The game runs from edge to edge and is always on dark. No hard edges to it: its empty corner fades into the page and says there what this is, its lower edge fades too, and what is beside it is the game itself out of focus.
+- The bar at the top says every word once: the sign with "Slide", and beside it "UI", "Replay" and "Companion" as they are painted in the names, all on one line. The page you are on is blue with a quiet field behind it, no stroke below. A link to GitHub always has GitHub's own sign and the plain font, never the painted one.
+- What it is and where to get it stands on the left, the running game beside it as a window with nothing on it. No empty strip beside a picture, no text on the game.
 - Pictures of windows have a fine rim, small corners and one soft shadow.
 - It shows the real thing: the running game, the running app with matches of nobody (`replay/tools/made_up.py`), cut-outs of them, the window as it comes up. No made-up controls to play with, no drawings of features.
 - Where to get it stands once, as buttons with the sign of the place. CurseForge comes first as soon as it has let the addon in, `site/tools/pages.sh` asks it; until then only GitHub shows.
-- What to do comes as numbered steps, two or three.
+- What is a beta says so in a small white badge on the corner of its button.
+- What to do comes as numbered steps, two to four.
 - No cards, no rows of three, no icon before every line, no small pictures as decoration. A list is a list.
 - Sentences say what it does. No slogans, no underlined word in a heading, one blue button on the whole page, the other one is quiet.
 - The big pull of the brush behind the window of the first login is the one painted thing.
