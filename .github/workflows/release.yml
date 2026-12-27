@@ -39,7 +39,9 @@ jobs:
   checks:
     name: Slide Replay's checks on Linux
     runs-on: ubuntu-latest
-    container: archlinux:base
+    container:
+      image: archlinux:base
+      options: --shm-size=4g # videos move to it as to another disk, and only where a gigabyte stays free
     steps:
       - name: Programs they need
         run: pacman -Syu --noconfirm --needed git luajit nodejs ffmpeg imagemagick qrencode python python-cryptography procps-ng openssl

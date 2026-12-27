@@ -861,7 +861,8 @@ def main(names):
                 subprocess.run(["ffmpeg", "-v", "error", *[part for source in (picture, *sounds[:tracks]) for part in ("-f", "lavfi", "-i", source)],
                                 *[part for i in range(tracks + 1) for part in ("-map", str(i))], "-t", "60", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac",
                                 str(root / f"{name}{tracks}.mkv")], check=True)
-        with ThreadPoolExecutor(len(SCENARIOS)) as pool:
+        # Starting programs is slow on Windows: all of them at once took some past their minute on GitHub's small computers.
+        with ThreadPoolExecutor(8 if WINDOWS else len(SCENARIOS)) as pool:
             places = pool.map(lambda scenario: play(root, scenario), [s for s in SCENARIOS if not names or s.__name__ in names])
         failed = False
         for place in places:
