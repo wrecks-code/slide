@@ -538,6 +538,8 @@ def a_queue_pop(place):
         row = bytes(level for bit in (1, 0, 1, 1, 0, 0, 0, 1, 1, 0) for level in [255 * bit] * 12).ljust(400, b"\0")
         (place.root / f"Screenshots/{time.time_ns()}.pgm").write_bytes(b"P5 400 20 255\n" + row * 20)
         place.until("it records in case an arena follows", lambda: place.status()["waiting"])
+    # What lies there when the app looks for the first time counts as old.
+    time.sleep(1)
     pop()
     place.check("the screenshot is gone", place.files("Screenshots/*"), [])
     place.until("it stops when none follows", lambda: not place.status()["waiting"])

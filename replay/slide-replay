@@ -655,7 +655,9 @@ def watch_queue(recorder):
                 if not (found := marked(file)):
                     continue
                 taken = file.stat().st_mtime
-                file.unlink()
+                # On Windows a virus scanner may not let go of it. The alert goes out all the same.
+                with suppress(PermissionError):
+                    file.unlink()
             except FileNotFoundError:
                 continue
             kind, number, seconds = found
