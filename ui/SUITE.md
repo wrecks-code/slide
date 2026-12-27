@@ -83,6 +83,7 @@ Before a change is done: looked at as a picture, readable without colours, a che
   - Class, role and race of enemies may be secret (12.1.0).
   - Specs of enemies can be shown but never read: `GetArenaOpponentSpec` is always secret, and `UnitFrameUtil.GetArenaOpponentSpecDisplayInfo` leaves out the role on purpose. Who heals comes from the roles of your mates, the classes on the scoreboard and the names of the rounds before (`markSure` in `Sorting.lua`). Whether names are there before the gates open is noted in `SlideUIProfiles.healerNotes` (`room`, `open`).
   - Raid marks are always secret, the game draws them (`SetSpriteSheetCell`).
+  - Buffs of enemies the game doesn't mark (Burrow 409293, no mark at all) can't be asked for, lists only count for friends. `ns.untouchable` asks `UnitCanAttack` instead and draws the immune sign without a spell; whether that turns false under Burrow isn't seen yet (`SlideUIProfiles.untouchable` counts it).
   - Whom your own spell was aimed at (`UNIT_SPELLCAST_SENT`) is secret in arenas, that somebody was immune (`UNIT_COMBAT`) is not. So `ns.onImmune` counts crowd control for any enemy and everything else for the target.
   - What your purge took off can't be known in arenas: the buffs of enemies are secret (`purgeSeen` notes it). Outside it shows.
   - Kinds of diminishing returns are secret in arenas, name and picture too. A secret number can go into bars: one bar for each possible number, stacked, and the uppermost full one shows the right icon (`newKinds` in `Frames.lua`).

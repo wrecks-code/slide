@@ -625,7 +625,8 @@ function ns.lockIcon(icon, size)
     return lock
 end
 
--- An enemy was immune to your spell: for a moment its icon with a shield struck out lies where a failed kick shows too.
+-- An enemy was immune to your spell: for a moment its icon with a shield struck out lies where a failed kick shows too. Without a
+-- spell it stays as long as nobody can attack them at all.
 local SHOWN, FADES = 1, 0.25
 function ns.immuneSign(icon, size)
     local sign = ns.flatIcon(icon, size)
@@ -646,16 +647,31 @@ function ns.immuneSign(icon, size)
         line:SetStartPoint("BOTTOMLEFT", sign, size * 0.12, size * 0.12)
         line:SetEndPoint("TOPRIGHT", sign, -size * 0.12, -size * 0.12)
     end
-    local ends = 0
+    local ends, held = 0, false
     function sign:Flash(texture)
         ends = GetTime() + SHOWN
         sign.art:SetTexture(texture)
         sign:SetAlpha(1)
         sign:Show()
     end
+    function sign:Hold(on)
+        if on == held then
+            return
+        end
+        held = on
+        if on then
+            sign.art:SetTexture(nil)
+            sign:SetAlpha(1)
+            sign:Show()
+        else
+            ends = GetTime() + FADES
+        end
+    end
     sign:SetScript("OnUpdate", function()
         local left = ends - GetTime()
-        if left <= 0 then
+        if held then
+            return
+        elseif left <= 0 then
             sign:Hide()
         else
             sign:SetAlpha(math.min(1, left / FADES))
@@ -663,6 +679,20 @@ function ns.immuneSign(icon, size)
     end)
     sign:Hide()
     return sign
+end
+
+-- An enemy in an arena nobody can attack right now, such as a burrowed shaman: the game marks Burrow in no way an addon could ask
+-- for on enemies. Whoever is out of sight can't be attacked either and doesn't count. How often the game said so is noted.
+local since = {}
+function ns.untouchable(unit)
+    local is = ns.db.immune and select(2, IsInInstance()) == "arena" and readable(C_PvP.GetActiveMatchState()) == Enum.PvPMatchState.Engaged
+        and readable(UnitExists(unit)) and readable(UnitIsVisible(unit)) and readable(UnitCanAttack("player", unit)) == false
+        and readable(UnitIsDeadOrGhost(unit)) ~= true or false
+    if is and not since[unit] then
+        SlideUIProfiles.untouchable = (SlideUIProfiles.untouchable or 0) + 1
+    end
+    since[unit] = is or nil
+    return is
 end
 
 -- show(is, texture) is called once an enemy was immune, is(unit) tells whether that one is it. The game doesn't say whose hit it

@@ -1151,7 +1151,10 @@ local function start(key, title, own)
         each(drawTarget)
         each(drawView)
         if not own then
-            each(function(block) block.sure:Draw(block.unit) end)
+            each(function(block)
+                block.sure:Draw(block.unit)
+                block.immune:Hold(ns.untouchable(block.unit))
+            end)
         end
         if not InCombatLockdown() then
             each(drawMana) -- between two rounds it is filled up without an event
@@ -1247,7 +1250,7 @@ function ns.framePage(key)
                 kit.pictures(on, "enemiesReturns", "DR icons", "Your own stun, trap and root, or the same on every class.",
                     {{"own", "Your class", drawn("own")}, {"same", "Always the same", drawn("same")}})
                 kit.toggle(on, "dying", "Mark players who are almost dead", "A broken heart at little health. The limit is set under Nameplates.")
-                kit.toggle(on, "immune", "Show when an enemy is immune", "Your spell with a crossed out shield, for a second. Also on nameplates.")
+                kit.toggle(on, "immune", "Show when an enemy is immune", "A crossed out shield on their icon, here and on nameplates.")
                 kit.toggle(on, "enemiesBuffs", "Show active cooldowns", "Lit icons beside an enemy: defensives, burst and immunities.")
             end
             kit.spells(on, "kicks", "Which interrupts", "Yours, to show on an enemy whether one hit.")

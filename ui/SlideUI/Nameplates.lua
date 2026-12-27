@@ -381,10 +381,20 @@ local function take(kind)
     return NEW[kind]()
 end
 
+local function opponent(unit)
+    for i = 1, 3 do
+        if UnitExists("arena" .. i) and ns.sameUnit(unit, "arena" .. i) then
+            return i
+        end
+    end
+end
+
 local function kindOf(unit)
     local world = not IsInInstance()
     local place = select(2, IsInInstance())
-    if readable(UnitCanAttack("player", unit)) == false then
+    if place == "arena" and opponent(unit) then
+        return "player" -- also while nobody can attack them, such as a burrowed shaman
+    elseif readable(UnitCanAttack("player", unit)) == false then
         local mate = readable(UnitIsPlayer(unit)) and not ns.sameUnit(unit, "player")
         if mate then
             -- Somebody of the other side who can't be fought right now is no mate and does nothing.
@@ -408,14 +418,6 @@ local function kindOf(unit)
         return "pet"
     end
     return (world or ns.forever) and "player" or nil
-end
-
-local function opponent(unit)
-    for i = 1, 3 do
-        if UnitExists("arena" .. i) and ns.sameUnit(unit, "arena" .. i) then
-            return i
-        end
-    end
 end
 
 local function isFriend(unit)
@@ -678,6 +680,7 @@ local function remove(unit)
         frame.top:Watch(nil)
         frame.debuffs:Watch(nil)
         frame.dots:Set(nil)
+        frame.immune:Hold(false)
         frame.immune:Hide()
     end
     frame:ClearAllPoints()
@@ -1031,6 +1034,13 @@ local function start()
         end
         giveBack()
     end)
+    C_Timer.NewTicker(0.2, function()
+        for _, entry in pairs(attached) do
+            if entry.kind == "player" then
+                entry.frame.immune:Hold(ns.untouchable(entry.unit))
+            end
+        end
+    end)
     if ns.forever and ns.class == "HUNTER" then
         C_Timer.NewTicker(0.2, function()
             local target = C_NamePlate.GetNamePlateForUnit("target")
@@ -1100,7 +1110,7 @@ local function page(on)
     kit.choice(on, "platesCalm", "Enemy is out of combat", "Shows the Sap icon beside enemy players you could sap.", {{"rogue", "As rogue"}, {"always", "Always"}, {"never", "Never"}})
     kit.toggle(on, "dying", "Mark players who are almost dead", "A broken heart when their health is low. Also on enemy frames.")
     kit.slider(on, "dyingPercent", "Mark below", 5, 50, 5, function(value) return value .. "%" end, "Below this health the heart shows.")
-    kit.toggle(on, "immune", "Show when an enemy is immune", "Your spell with a crossed out shield, for a second. Also on frames.")
+    kit.toggle(on, "immune", "Show when an enemy is immune", "A crossed out shield on their icon, here and on frames.")
     if ns.forever then
         kit.toggle(on, "threat", "Threat in groups", "Shows whether enemies attack you. Tanks see which ones they lost.")
         kit.choice(on, "threatRole", "Your role", "Auto detects it from role, stance and form.",

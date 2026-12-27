@@ -1,5 +1,9 @@
 # What is new in Slide UI
 
+## Next version
+
+- **Enemies nobody can attack**, such as a burrowed shaman, get a struck out shield on their icon for as long as it lasts, on nameplates and frames. A nameplate that comes up in that time no longer looks like one of your team.
+
 ## 0.7.1
 
 - **The line with the rounds** has an icon for the dampening too, and its two sides mirror each other: the icons outside, the numbers inside, with a clear gap to the rounds in the middle.

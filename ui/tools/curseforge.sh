@@ -11,7 +11,9 @@ toc=$(dirname "$0")/../SlideUI/SlideUI.toc
 version=$(tr -d '\r' < "$toc" | sed -n 's/^## Version: //p')
 patches=$(tr -d '\r' < "$toc" | sed -n 's/^## Interface: //p' | tr ',' '\n' | awk '{ printf "%s\"%d.%d.%d\"", (NR > 1 ? "," : ""), $1 / 10000, int($1 / 100) % 100, $1 % 100 }')
 ask() { curl -sS --fail-with-body --retry 3 -H "X-Api-Token: $CURSEFORGE_TOKEN" "$@"; }
-known=$(ask "$site/api/game/versions" | jq -c --argjson patches "[$patches]" '[.[] | select(.name as $name | $patches | index($name))]')
+# CurseForge repeats a wrong token in its answer, so of that only the number is told.
+all=$(ask "$site/api/game/versions" 2> /dev/null) || { echo "CurseForge doesn't take the token (error $(echo "$all" | jq -r '.errorCode? // "unknown"' 2> /dev/null)). A new one: https://authors.curseforge.com/#/settings/api-tokens" >&2; exit 1; }
+known=$(echo "$all" | jq -c --argjson patches "[$patches]" '[.[] | select(.name as $name | $patches | index($name))]')
 echo "$known" | jq -e --argjson patches "[$patches]" '$patches - map(.name) == []' > /dev/null || { echo "CurseForge doesn't know all of $patches yet." >&2; exit 1; }
 # Always a release: the CurseForge app gives betas only to those who asked for them. That it is one stands in the description.
 about=$(echo "$known" | jq -c --rawfile notes "$2" --arg name "Slide UI $version" \
