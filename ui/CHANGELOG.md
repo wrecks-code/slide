@@ -10,6 +10,7 @@
 - **Your interrupt shows beside an enemy's cast bar** when you can use it right now: it is ready, the enemy is in range and the cast can be interrupted. On nameplates and on the frames of enemies, your target and your focus.
 - **The broken heart** on enemies who are almost dead is gone. Their health bar and its number say it already.
 - **Enemies nobody can attack**, such as a burrowed shaman, get a struck out shield on their icon for as long as it lasts, on nameplates and frames. A nameplate that comes up in that time no longer looks like one of your team.
+- **Recording** for Slide Replay now covers battlegrounds too: the combat log is on in them, and score, bases, result and scoreboard are written down for the app.
 
 ## 0.7.1
 

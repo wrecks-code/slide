@@ -1,5 +1,5 @@
 /* Every rule once on a made-up match where it has to speak up, and once where it has to stay quiet. */
-import {load} from "./rules.mjs";
+import {load, verdicts} from "./rules.mjs";
 
 const BM = 253, WARRIOR = 71, DISC = 256, SHAMAN = 264, PALADIN = 70, PRIEST_SPELL = "8122";
 const ID = {"Freezing Trap": "187650", "Intimidation": "19577", "Binding Shot": "109248", "Scatter Shot": "213691", "Exhilaration": "109304", "Aspect of the Turtle": "186265", "Survival of the Fittest": "264735", "Roar of Sacrifice": "53480",
@@ -141,6 +141,27 @@ rule("held", "a stun not pressed for more than a minute", match({duration: 200, 
   check("list: a sitting for each character and spec, the latest first", JSON.stringify(groups) === "[[9000],[600],[400,0],[200]]", groups);
   check("list: a renamed character is one character", names.join() === "New,New,New,Friend,New", names);
   check("list: two of the same name go by their realm", list(at(1e9, "Me", BM, "Same", "Here"), at(1e9 + 200, "Friend", DISC, "Same", "There"))[1].join(";") === "Same, There;Same, Here");
+}
+{
+  /* A battleground is judged by no rule, and arenas say the same whether there are battlegrounds beside them or not. Here it lies in the same evening, with the same people. */
+  const past = Array.from({length: 6}, () => match({events: [def(30, 38, 0, "Aspect of the Turtle"), trinket(20, 2)], 0: {casts: [[30, "Aspect of the Turtle"]]}})), last = match({events: [def(10, 12, 0, "Exhilaration"), death(100, 0)], 0: {casts: [[10, "Exhilaration"]]}, duration: 101});
+  const battle = (events, pressed = [], more = {}) => ({...match({events, duration: 900}), id: "battle", battle: true, start: last.start + 1200, kind: "Blitz", map: "Eye of the Storm", windows: undefined,
+    players: [{guid: "Me", side: "ally", spec: BM, name: "Me", realm: "", change: 12, pressed: pressed.map(([t, name]) => [t, ID[name]])}, {guid: "Foe", side: "enemy", spec: 0, class: "MAGE", name: "", realm: ""}], ...more});
+  const bg = battle([trinket(20, 0), def(50, 58, 0, "Survival of the Fittest"), death(300, 0)], [[50, "Survival of the Fittest"], [60, "Psychic Scream"]]), says = list => { const rules = load({facts: known}), all = rules.of(structuredClone(list)); return JSON.stringify([all.map(m => [m.id, m.change, rules.run("session")(m.start), verdicts(rules, m)]), rules.run("[[...trinketUsers], [...habits.keys()], [...regulars.keys()]]")]); };
+  check("battleground: arenas stay as they are beside one", says([...past, last]) === says([...past, last, bg]));
+  const seen = (b, arenas = [...past, last]) => { const rules = load({facts: known}); rules.of(structuredClone(arenas)); const [m] = rules.run("list => battles = prepareBattles(list)")(structuredClone([...arenas, b])); return {rules, m, still: t => rules.run("stillYours")(m, t).map(x => x[0])}; };
+  const {rules, m, still} = seen(bg);
+  check("battleground: it is listed on its own", rules.run("battles").length === 1 && rules.run("all").length === 7 && m.change === 12 && m.us.length === 1 && m.enemies.length === 1 && m.players[1].name === "Unknown", m);
+  check("battleground: found by map, not by a spec nobody knows", /eye of the storm/.test(m.haystack) && !/spec 0/.test(m.haystack), m.haystack);
+  check("battleground: evenings of their own", rules.run("sessionOf")(m) === m.start && rules.run("session")(m.start) === undefined);
+  const evening = specs => { const r = load({facts: known}); r.of([structuredClone(last)]); r.run("list => battles = prepareBattles(list)")(specs.map((id, i) => { const b = structuredClone(bg); b.id = `b${i}`; b.start += i * 1000; b.players[0].spec = id; delete b.players[0].change; return b; })); return [r.run("sittings(battles).map(ms => ms.map(m => m.id).join())").join(";"), r.run("mixed(battles)"), r.run("sittings(battles).map(ms => specOf(ms[0]))").join()]; };
+  check("battleground: your spec not known yet, it stays with the others of that evening", evening([BM, 0, BM]).join(" ") === `b2,b1,b0 false ${BM}`, evening([BM, 0, BM]));
+  check("battleground: your spec never known, one list all the same", evening([0, 0]).join(" ") === "b1,b0 false 0", evening([0, 0]));
+  check("battleground: two specs stay apart", evening([BM, DISC]).join(" ") === `b1;b0 true ${DISC},${BM}`, evening([BM, DISC]));
+  check("battleground: right after its use neither trinket nor defensive is ready", !still(70).includes("Trinket") && !still(70).includes("Survival of the Fittest"), still(70));
+  check("battleground: later both are, and so is what the arenas know you by", JSON.stringify(still(300)) === JSON.stringify(["Trinket", "Aspect of the Turtle", "Survival of the Fittest"]), still(300));
+  check("battleground: other spells don't count as a way out", !still(300).includes("Psychic Scream"), still(300));
+  check("battleground: a trinket nobody ever saw is not promised", !seen(battle([death(300, 0)]), []).still(300).length, seen(battle([death(300, 0)]), []).still(300));
 }
 console.log(failed ? `${failed} of ${checked} checks failed` : `${checked} checks passed`);
 process.exit(failed ? 1 : 0);

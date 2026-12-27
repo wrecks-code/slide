@@ -25,7 +25,7 @@ TOOLS = {"all": (), "no recorder": ("gpu-screen-recorder",), "few": ("deep-filte
 HERE = Path(__file__).resolve().parent
 STAMP = "%m/%d/%Y %H:%M:%S.%f"
 
-# What the scenarios say about the stand-ins lies in files next to them: recorder, ffmpeg and wow.
+# What the scenarios say about the stand-ins lies in files next to them: recorder, ffmpeg, ffprobe and wow.
 STAND_INS = {
     "gpu-screen-recorder": f"""#!{sys.executable}
 import json, os, shutil, signal, sys, time
@@ -52,7 +52,7 @@ case "$(cat "$PLACE/ffmpeg" 2>/dev/null) $*" in
 esac
 exec {shutil.which("ffmpeg")} "$@"
 """,
-    "ffprobe": f'#!/bin/sh\nexec {shutil.which("ffprobe")} "$@"\n',
+    "ffprobe": f'#!/bin/sh\nwhile [ -e "$PLACE/ffprobe" ]; do sleep 0.1; done\nexec {shutil.which("ffprobe")} "$@"\n',
     "deep-filter": '#!/bin/sh\nmkdir -p "$3" && cp "$4" "$3"\n',
     "pgrep": '#!/bin/sh\n[ -e "$PLACE/wow" ]\n',
     "notify-send": '#!/bin/sh\necho "$6" >> "$PLACE/alerts"\n',
@@ -180,6 +180,11 @@ class Place:
     def lines(self, name):
         return (self.root / name).read_text().splitlines() if (self.root / name).exists() else []
 
+    def shows(self, *bits):
+        """A screenshot with the addon's marker in its corner: a kind in six bits, then the bits, then the same inverted."""
+        row = bytes(level for bit in (*bits, *(1 - bit for bit in bits[6:])) for level in [255 * bit] * 12).ljust(640, b"\0")
+        (self.root / f"Screenshots/{time.time_ns()}.pgm").write_bytes(b"P5 640 20 255\n" + row * 20)
+
     def tracks(self, stored):
         said = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream_tags=handler_name", "-of", "csv=p=0",
                                str(self.root / "videos" / stored["video"])], capture_output=True, text=True).stdout
@@ -199,6 +204,17 @@ def match(gates):
     shift = gates - moment(next(line for line in LOG if "ARENA_MATCH_START" in line))
     lines = [f"{datetime.fromtimestamp(moment(line) + shift).strftime(STAMP)[:-2]}{line[line.index('  '):]}" for line in LOG]
     return "".join(lines[:900]), "".join(lines[900:])
+
+
+FIELD = gzip.decompress((HERE / "data/battleground.txt.gz").read_bytes()).decode().splitlines(True)
+
+
+def battleground(gates):
+    """The log of a battleground whose gates open then: waiting for them, the fights, and leaving."""
+    shift = gates - datetime(2026, 1, 2, 20).timestamp()
+    lines = [f"{datetime.fromtimestamp(datetime.strptime(line[:line.index('  ')], STAMP).timestamp() + shift).strftime(STAMP)[:-2]}{line[line.index('  '):]}" for line in FIELD]
+    fights = next(i for i, line in enumerate(FIELD) if "DAMAGE" in line)
+    return "".join(lines[:fights]), "".join(lines[fights:-1]), lines[-1]
 
 
 def a_match(place):
@@ -457,9 +473,7 @@ def a_queue_pop(place):
     place.start(POP_WAIT=4)
 
     def pop():
-        # The marker of the addon in the corner of a screenshot: a kind in six bits, two bits, the same two inverted.
-        row = bytes(level for bit in (1, 0, 1, 1, 0, 0, 0, 1, 1, 0) for level in [255 * bit] * 12).ljust(400, b"\0")
-        (place.root / f"Screenshots/{time.time_ns()}.pgm").write_bytes(b"P5 400 20 255\n" + row * 20)
+        place.shows(1, 0, 1, 1, 0, 0, 0, 1)
         place.until("it records in case an arena follows", lambda: place.status()["waiting"])
     pop()
     place.check("the screenshot is gone", place.files("Screenshots/*"), [])
@@ -526,8 +540,103 @@ def requests(place):
     place.check("a closed connection is no error", place.ask("/api/status")[0], 200)
 
 
+# Popped with 38 seconds to accept, and won as Blitz with +21.
+POPPED, WON = (1, 0, 0, 1, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0), (1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, *(int(bit) for bit in f"{21:012b}"))
+
+
+def a_battleground(place):
+    place.gates = int(time.time()) - 25
+    place.recorder()
+    place.start(POP_WAIT=0)
+    waits, fights, leaves = battleground(place.gates)
+    place.shows(*POPPED)
+    place.until("a pop starts the recorder", lambda: place.status()["waiting"])
+    place.write(waits)
+    place.check("a battleground is recorded", place.records(), "Eye of the Storm")
+    place.check("by the recorder that already ran", len(place.lines("recorders")), 1)
+    place.write(fights)
+    time.sleep(1.5)
+    place.check("until it is over", place.status()["recording"], "Eye of the Storm")
+    place.shows(*WON)
+    place.until("the recorder stops when the addon says so", lambda: not place.status()["recording"])
+    place.check("the match waits for the end of the log", [place.stored(), len(place.files("videos/.recording/*.mkv"))], [{}, 1])
+    place.write(leaves)
+    stored = place.video()
+    olga = next(p for p in stored["players"] if p["guid"] == stored["me"])
+    place.check("what the addon told", [stored["kind"], stored["result"], olga["change"], stored["ends"]], ["Blitz", "Win", 21, "told"])
+    place.check("it ends with the marker, not when you left", 20 < stored["duration"] < 40)
+    place.check("the video goes from 10 seconds before the gates to the end", [round(stored["gatesAt"]), abs(place.seconds(stored) - stored["duration"] - 10) <= 1], [10, True])
+    chapters = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "chapter_tags=title", "-of", "csv=p=0", str(place.root / "videos" / stored["video"])], capture_output=True, text=True).stdout.split("\n")
+    place.check("the chapters are about you", chapters[:2], ["Prep", "Gates open"])
+    saved = place.root / "WTF/Account/A/SavedVariables/SlideReplay.lua"
+    saved.parent.mkdir(parents=True)
+    saved.write_text(f'SlideReplayDB = {{\n"B1|{place.gates - 120}|{place.gates + 30}|968|2|1|1|1500|125:5:0;150:1500:900|||{stored["me"]}:1:HUNTER:253:2:9:1:15:20:1500:21:1550:Olga-Nordhafen-EU",\n}}\n')
+    board = place.until("the scoreboard is added once WoW wrote it", lambda: (found := place.one()) and found["board"] and found)
+    place.check("with the score, and the video stays", [board["score"]["points"], board["video"]], [[[5, 5, 0], [30, 1500, 900]], stored["video"]])
+    settings = json.loads(place.ask("/api/settings")[1])
+    place.check("the page can say how much room it takes", settings["sizes"].get(stored["video"]), (place.root / "videos" / stored["video"]).stat().st_size)
+    place.check("nothing is wrong", [place.status()["problem"], place.lines("alerts")], [None, []])
+
+
+def battlegrounds_switched_off(place):
+    place.settings(discord=False, battlegrounds=False)
+    place.recorder()
+    place.start()
+    place.shows(*POPPED)
+    place.until("the screenshot is read", lambda: not place.files("Screenshots/*"))
+    time.sleep(1.5)
+    place.check("a pop for one starts nothing", [place.status()["waiting"], place.lines("recorders")], [False, []])
+    # Without the kind of queue it may be an arena.
+    place.shows(1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0)
+    place.until("any other pop does", lambda: place.status()["waiting"])
+    waits, fights, leaves = battleground(place.gates)
+    place.write(waits)
+    place.until("it ends once you are in a battleground", lambda: not place.status()["waiting"])
+    place.write(fights + leaves)
+    place.begins()
+    place.ends()
+    place.video()
+    place.check("only the arena after it is stored", [match["map"] for match in place.stored().values()], ["Hook Point"])
+
+
+def restarted_during_a_battleground(place):
+    place.recorder()
+    place.start()
+    waits, fights, leaves = battleground(place.gates)
+    place.write("".join(match(place.gates - 3600)) + waits)
+    place.records()
+    place.write(fights[:len(fights) // 2].rpartition("\n")[0] + "\n")
+    time.sleep(1.5)
+    place.stop()
+    place.recorder(starts=10)
+    place.start()
+    place.check("it goes on with the same one", place.records(files=2), "Eye of the Storm")
+    place.write(fights[:len(fights) // 2].rpartition("\n")[2] + fights[len(fights) // 2:] + leaves)
+    stored = place.video()
+    place.check("nothing of it is missing", [stored["duration"], [e["type"] for e in stored["events"] if e["type"] in ("kill", "assist", "death")]], [327, ["assist", "kill", "death"]])
+    place.check("the recording that shows most of it becomes the video", round(stored["gatesAt"]), -10)
+
+
+def ends_right_after_a_restart(place):
+    place.recorder(starts=15)
+    place.start()
+    place.begins()
+    place.stop()
+    (place.root / "ffprobe").touch()
+    place.recorder()
+    place.start()
+    place.records(files=2)
+    place.ends()
+    place.until("the match is stored while the app still looks at the first recording", place.stored)
+    time.sleep(3)
+    (place.root / "ffprobe").unlink()
+    place.check("the second recording shows more, so it becomes the video", round(place.video()["gatesAt"]), 10)
+    place.until("both recordings are gone", lambda: not place.files("videos/.recording/*"))
+
+
 SCENARIOS = [a_match, the_next_match_while_saving, the_recorder_dies, the_recorder_hangs, the_recorder_is_missing, another_desktop, a_desktop_that_asks, wow_is_somewhere_else, wow_is_not_found, the_filters_fail, the_video_fails, killed_while_saving,
-             restarted_during_a_match, started_during_a_match, matches_nobody_was_there_for, wow_closes, part_of_a_match_fails, damaged_files, a_queue_pop, a_test_recording, requests]
+             restarted_during_a_match, started_during_a_match, matches_nobody_was_there_for, wow_closes, part_of_a_match_fails, damaged_files, a_queue_pop, a_test_recording, requests,
+             a_battleground, battlegrounds_switched_off, restarted_during_a_battleground, ends_right_after_a_restart]
 # Where a traceback in the journal is right.
 LOUD = {the_recorder_is_missing, the_video_fails, part_of_a_match_fails}
 

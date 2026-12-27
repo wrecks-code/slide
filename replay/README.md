@@ -2,7 +2,7 @@
 
 <picture><source media="(prefers-color-scheme: light)" srcset="../brand/name-replay-on-light.svg"><img src="../brand/name-replay.svg" width="420" alt="Slide Replay"></picture>
 
-**Records every World of Warcraft arena match on Linux by itself and shows what decided it.**
+**Records every World of Warcraft arena match and battleground on Linux by itself and shows what decided it.**
 
 </div>
 
@@ -10,10 +10,11 @@
 
 ![A match from above: positions, cooldowns and health of everyone, and beside it what to work on](docs/match.webp)
 
-Queue, play, look at the second screen. Slide Replay starts recording when the queue pops, cuts the video to the gates and reads the rest from the combat log. 2v2, 3v3, Solo Shuffle and Skirmish, retail only.
+Queue, play, look at the second screen. Slide Replay starts recording when the queue pops, cuts the video to the gates and reads the rest from the combat log. 2v2, 3v3, Solo Shuffle, Skirmish and battlegrounds, retail only.
 
 - **It finds the mistakes for you:** the trinket that came too late, the defensive you died with, the control into immunity. Each one jumps to its moment.
 - **It shows what works:** good plays, kill attempts, rating and mistakes from session to session.
+- **It has a page for battlegrounds:** score and bases over time, how you died and what you still had, whom you killed.
 - **It rings your phone** when a queue pops, with the seconds left to accept.
 - **It stays yours:** videos, matches and notes never leave your computer.
 
@@ -23,7 +24,7 @@ Queue, play, look at the second screen. Slide Replay starts recording when the q
 
 1. Make the file executable, in your file manager under Properties or with `chmod +x`, and open it. It sets itself up, starts with your desktop from then on, and opens its window. The download can be deleted afterwards.
 2. If it doesn't know where WoW is, start the game once or type in the folder.
-3. Restart WoW once, so it finds the addon **Slide Replay**. The addon keeps the combat log on in arenas, writes down everyone's rating change and signals queue pops. `/slidereplay` opens its two switches. With [Slide UI](../ui) it is not needed: the same two switches are in its settings under General.
+3. Restart WoW once, so it finds the addon **Slide Replay**. The addon keeps the combat log on in arenas and battlegrounds, writes down everyone's rating change and the score, and signals queue pops. `/slidereplay` opens its two switches. With [Slide UI](../ui) it is not needed: the same two switches are in its settings under General.
 4. Under the gear icon, choose frame rate, quality, microphone and whether voices are recorded, and make a test recording while WoW runs. If your desktop asks what may be recorded, choose the screen with WoW. It asks only once.
 
 Later you find Slide Replay in the app menu and as an icon in the bar. With Brave, Chromium, Chrome, Vivaldi or Edge it gets a window of its own, otherwise a tab at <http://127.0.0.1:47810/slide-replay>.
@@ -147,6 +148,14 @@ An addon can't reach the network, and WoW writes its logs late. A screenshot is 
 
 </details>
 
+**Battlegrounds** have a list of their own, one click above the one with the arenas: Blitz, rated and ordinary ones, with map, result, length and your rating change. The video runs from the gates to the end. Beside it are the score of both teams with who held which base, every death with who did it, how long you were gone and which of your defensives were still ready, your kills, assists and flags, and the scoreboard. Each of them jumps to its moment.
+
+![A Blitz in Eye of the Storm: score, bases, deaths, kills and assists](docs/battleground.webp)
+
+No rule for mistakes looks at them, as those are made for arenas, and Progress and Character are about arenas only. The combat log has only what happens near you; score, bases and scoreboard come from the addon, and WoW hands them over when you log out or type `/reload`. The result and your rating change are there at once. Battlegrounds from old combat logs have neither score nor result.
+
+A video of half an hour takes a lot of room. Under the gear icon you see how much, and can switch battlegrounds off.
+
 **Progress** has rating and MMR, which mistakes get rarer from session to session and which come more often in losses, how often kill attempts work with the trinket up or down and by the health of the target, the teams you face, wins by match length and map, who dies first and who kills you.
 
 ![Rating, mistakes by session, sessions and teams](docs/progress.webp)
@@ -226,7 +235,7 @@ Videos, matches and notes stay on your computer, and the app answers on `127.0.0
 
 | Path | Content |
 |---|---|
-| `~/Videos/WoW Arena` | Videos. They are never deleted automatically |
+| `~/Videos/WoW Arena` | Videos of arenas and battlegrounds. They are never deleted automatically |
 | `~/.local/share/slide-replay` | Matches, notes, settings and everything fetched. The file `wow` in it says where WoW is |
 
 - Your own rating change comes right after the match, through a marked screenshot that is deleted at once. WoW saves those of the others on logout or `/reload`.
@@ -246,6 +255,7 @@ To try changes without touching your data, set `SLIDE_REPLAY_LOGS`, `SLIDE_REPLA
 |---|---|
 | `tools/appimage.sh` | Packs the AppImage out of the packages of Arch Linux, in [the workflow](../.github/workflows/release.yml) that a tag `v*` starts. `tools/test_appimage.sh` tries every program in it on other systems |
 | `app/spells.json` | Crowd control, cooldowns and kicks. After a patch, `tools/spells.py` makes the cooldowns and kicks anew from the game's own tables on [wago.tools](https://wago.tools) and says what changed |
+| `app/specs.json` | Which spell belongs to which spec, as the combat log of a battleground doesn't name them. Made by `tools/specs.py` |
 | `app/maps` | The arenas from above, drawn out of the installed game by `tools/arenas.py` |
 | `phone` | Slide Companion, plain files that the website serves. The address of the mailbox stands in `phone/pairing.js` and in `slide-replay`, and both have to name the same one |
 | `../brand` | Sign and names, shared with Slide UI and the website. `tools/signs.sh` draws every icon from them |

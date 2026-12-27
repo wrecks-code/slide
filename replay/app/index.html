@@ -153,6 +153,28 @@ p.working { margin: 4px 0 10px; }
 .row:hover { background: var(--raised); }
 .row[aria-current="true"] { background: var(--chosen); box-shadow: inset 3px 0 var(--blue); }
 .versus { display: flex; align-items: center; gap: 8px; }
+.where { display: grid; line-height: 1.3; font-weight: 600; } .where .soft { font-weight: 500; }
+.sorts { display: flex; flex: 1 1 100%; gap: 2px; padding: 3px; border-radius: var(--r-s); background: var(--card); } .sorts[hidden] { display: none; }
+.sorts button { flex: 1; height: 32px; border-radius: 6px; color: var(--soft); font-size: var(--t-s); font-weight: 600; } .sorts button:hover { color: var(--text); } .sorts button[aria-pressed="true"] { background: var(--raised); color: var(--text); box-shadow: inset 0 -2px var(--blue); }
+.spec.blank { display: inline-grid; place-items: center; font-size: calc(var(--size, 28px) * 0.4); font-weight: 700; }
+.course { position: relative; display: grid; grid-template-columns: 130px minmax(0, 1fr) 150px; gap: 6px 12px; align-items: center; margin-top: 18px; font-size: var(--t-s); }
+.course .axis, .course .ends { position: relative; align-self: stretch; } .course .axis span { position: absolute; right: 0; translate: 0 -50%; color: var(--soft); }
+.course .end { position: absolute; left: 0; display: flex; align-items: center; gap: 7px; translate: 0 -50%; white-space: nowrap; } .course .end i { width: 16px; border-top: 3px solid var(--us); } .course .end.theirs i { border-top: 2px dashed var(--them); }
+.plot { position: relative; height: 190px; cursor: pointer; margin-bottom: 10px; } .course .axis, .course .ends { margin-bottom: 10px; }
+.plot svg { display: block; width: 100%; height: 100%; overflow: visible; } .plot path { fill: none; vector-effect: non-scaling-stroke; } .plot .grid { stroke: var(--line); }
+.plot .line { stroke: var(--us); stroke-width: 3; stroke-linejoin: round; } .plot .line.theirs { stroke: var(--them); stroke-width: 2; stroke-dasharray: 6 4; }
+.hair { position: absolute; inset-block: 0; width: 1px; background: var(--text); pointer-events: none; }
+.course .name { grid-column: 1; text-align: right; color: var(--soft); } .course .strip, .course .ruler { grid-column: 2; }
+.strip { position: relative; height: 16px; border-radius: 4px; background: var(--raised); overflow: hidden; } .strip i { position: absolute; inset-block: 0; border-right: 2px solid var(--card); }
+.strip.you { height: 24px; overflow: visible; background: none; } .strip.you button { position: absolute; top: 0; width: 24px; height: 24px; margin-left: -12px; } .strip.you svg { display: block; width: 20px; height: 20px; margin: 2px; fill: var(--us); stroke: var(--card); stroke-width: 1; }
+.battle i.ours { background: var(--us); } .battle i.theirs { background: repeating-linear-gradient(135deg, var(--them) 0 4px, var(--them-deep) 4px 8px); }
+.battle i.taking { background: none; box-shadow: inset 0 0 0 2px var(--us); } .battle i.theirs.taking { box-shadow: inset 0 0 0 2px var(--them); }
+.key { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 12px 0 0 142px; } .key span { display: inline-flex; align-items: center; gap: 7px; } .key i { width: 18px; height: 12px; border-radius: 3px; }
+.roster .clip { max-width: 170px; } .roster .me { background: var(--raised); font-weight: 700; } .roster .me td:first-child { box-shadow: inset 3px 0 var(--us); } .roster td:first-child, .roster th:first-child { padding-left: 10px; } .roster .meter { width: 100%; } .roster h2 { color: var(--tone); }
+.tallies { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 235px), 1fr)); gap: 4px 20px; } .tallies li { display: grid; grid-template-columns: 22px auto minmax(0, 1fr); gap: 9px; align-items: center; min-height: 34px; } .tallies svg { width: 20px; height: 20px; fill: var(--soft); } .tallies b { font-size: var(--t-l); }
+.fell .why-line { display: block; } .wrong.fell, .wrong.carry { grid-template-columns: 52px 28px minmax(0, 1fr); }
+.wrong.kill, .wrong.assist { grid-template-columns: 52px 28px minmax(0, 1fr) auto; } .wrong.kill > svg { fill: var(--text); }
+@container (max-width: 700px) { .course { grid-template-columns: 112px minmax(0, 1fr); } .course .ends { grid-row: 1; grid-column: 1 / -1; display: flex; gap: 18px; margin: 0 0 14px; } .course .end { position: static; translate: none; } .course .axis { grid-column: 1; } .key { margin-left: 0; } }
 .rounds { display: flex; flex-wrap: wrap; gap: 6px; }
 .shuffled { display: grid; gap: var(--gap); }
 .round-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(min(100%, 440px), (100% - 2 * var(--gap)) / 3), 1fr)); gap: var(--gap); }
@@ -833,6 +855,8 @@ li:has(> .again-at) > .wrong { flex: 0 1 auto; width: auto; }
     <label>Discord and your voice<input type="checkbox" name="discord"></label>
     <label>Voice chat<select name="chat"></select></label>
     <label>Microphone<select name="mic"></select></label>
+    <label>Record battlegrounds<input type="checkbox" name="battlegrounds"></label>
+    <p class="soft small" id="battle-space"></p>
     <p class="soft small" id="space"></p>
     <button type="button" class="pill" id="trial" data-tip="Records 5 seconds of WoW with these settings and shows picture and sound. Nothing is kept">Test recording</button>
     <div id="trial-shows" role="status" hidden></div>
@@ -849,6 +873,7 @@ li:has(> .again-at) > .wrong { flex: 0 1 auto; width: auto; }
 <main id="matches">
   <div id="side">
     <div class="find">
+      <div class="sorts" role="group" aria-label="What the list shows" hidden><button type="button" data-set="" >Arenas</button><button type="button" data-set="battle">Battlegrounds</button></div>
       <input type="search" name="q" placeholder="Player, spec, map or note" aria-label="Search" autocomplete="off">
       <button type="button" class="pill" data-pick="result:Loss">Losses</button>
       <button type="button" class="pill" data-pick="video:1">Video</button>
@@ -882,7 +907,7 @@ const ICONS = {
   alert: '<path d="M12 3 2 20.500h20zm-1 6.500h2v5.500h-2zm0 7h2v2h-2z"/>', enchant: '<path d="m11 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2zm8 12 1 2.500 2.500 1-2.500 1-1 2.500-1-2.500-2.500-1 2.500-1z"/>',
   shield: '<path d="M12 2.500 4 5.500v6c0 5 3.400 8.700 8 10 4.600-1.300 8-5 8-10v-6z"/>', pin: '<path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 4.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5z" fill-rule="evenodd"/>',
   clock: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-1 4h2v4.600l3.500 2-1 1.700L11 12.700z" fill-rule="evenodd"/>', day: '<path d="M7 2h2v2h6V2h2v2h4v17H3V4h4zM5 9v10h14V9z" fill-rule="evenodd"/>', people: '<path d="M8 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM1 20c0-4 3-6.500 7-6.500s7 2.500 7 6.500zM16 5a3.500 3.500 0 1 1 0 7zM17 13.500c3.500 0 6 2.500 6 6.500h-6z"/>',
-  mic: '<path d="M12 2a3.500 3.500 0 0 0-3.500 3.500v6a3.500 3.500 0 0 0 7 0v-6A3.500 3.500 0 0 0 12 2zM5 11h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.900V22h-2v-4.100A7 7 0 0 1 5 11z"/>', up: '<path d="M12 5 21 18H3z"/>', less: '<path d="M12 19 3 6h18z"/>',
+  mic: '<path d="M12 2a3.500 3.500 0 0 0-3.500 3.500v6a3.500 3.500 0 0 0 7 0v-6A3.500 3.500 0 0 0 12 2zM5 11h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.900V22h-2v-4.100A7 7 0 0 1 5 11z"/>', flag: '<path d="M5 2h2.200v20H5zM8.500 3H20l-3 4.500 3 4.500H8.500z"/>', up: '<path d="M12 5 21 18H3z"/>', less: '<path d="M12 19 3 6h18z"/>',
   discord: '<path d="M20.317 4.370a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.211.375-.445.865-.608 1.250a18.270 18.270 0 0 0-5.487 0 12.640 12.640 0 0 0-.617-1.250.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.370a.070.070 0 0 0-.032.027C.533 9.046-.320 13.580.099 18.058a.082.082 0 0 0 .031.056 19.900 19.900 0 0 0 5.993 3.029.078.078 0 0 0 .084-.028c.462-.630.873-1.295 1.226-1.994a.076.076 0 0 0-.042-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.011c3.928 1.793 8.180 1.793 12.061 0a.074.074 0 0 1 .079.010c.120.099.246.198.373.292a.077.077 0 0 1-.007.128 12.299 12.299 0 0 1-1.873.891.077.077 0 0 0-.041.107c.360.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.029 19.839 19.839 0 0 0 6.002-3.029.077.077 0 0 0 .031-.055c.500-5.177-.838-9.674-3.549-13.660a.061.061 0 0 0-.031-.029zM8.020 15.331c-1.183 0-2.157-1.086-2.157-2.419s.956-2.419 2.157-2.419c1.211 0 2.176 1.095 2.157 2.419 0 1.333-.956 2.419-2.157 2.419zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419s.955-2.419 2.157-2.419c1.211 0 2.176 1.095 2.157 2.419 0 1.333-.946 2.419-2.157 2.419z"/>',
   info: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-1 4h2v2h-2zm0 4h2v6h-2z"/>', 
   search: '<path d="M10.500 3a7.500 7.500 0 1 0 4.550 13.450L19.600 21 21 19.600l-4.550-4.550A7.500 7.500 0 0 0 10.500 3zm0 2a5.500 5.500 0 1 1 0 11 5.500 5.500 0 0 1 0-11z" fill-rule="evenodd"/>',
@@ -917,7 +942,11 @@ function letters(img, id) {
   img.onerror = null;
   img.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><text x="14" y="18.500" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="${text.length > 2 ? 12 : 14}" fill="#fff">${text}</text></svg>`);
 }
-const face = id => `<img class="spec" src="/icons/spec_${id}.jpg" onerror="letters(this, ${id})" alt="${esc(spec(id))}" data-tip="${esc(spec(id))}" style="--class:${CLASS[(SPECS[id] || [])[1]] || "var(--edge)"}">`;
+const face = id => !id ? '<span class="spec blank" data-tip="Spec unknown">?</span>' : `<img class="spec" src="/icons/spec_${id}.jpg" onerror="letters(this, ${id})" alt="${esc(spec(id))}" data-tip="${esc(spec(id))}" style="--class:${CLASS[(SPECS[id] || [])[1]] || "var(--edge)"}">`;
+/* Far away in a battleground only the scoreboard knows a player, and that sometimes without the spec. */
+const classOf = p => SPECS[p.spec]?.[1] || {DEATHKNIGHT: "DK", DEMONHUNTER: "DH"}[p.class] || (p.class ? p.class[0] + p.class.slice(1).toLowerCase() : "");
+const CLASS_SHORT = {Druid: "Dru", Evoker: "Evo", Hunter: "Hun", Mage: "Mag", Monk: "Mnk", Paladin: "Pal", Priest: "Pri", Rogue: "Rog", Shaman: "Sha", Warlock: "Lck", Warrior: "War"};
+const mug = p => p.spec || !p.class ? face(p.spec) : `<span class="spec blank" data-tip="${esc(classOf(p))}" style="--class:${CLASS[classOf(p)] || "var(--edge)"}">${esc(CLASS_SHORT[classOf(p)] || classOf(p))}</span>`;
 const HOURS = new Intl.DateTimeFormat("en-GB", {hour: "2-digit", minute: "2-digit"}), DAYS = new Intl.DateTimeFormat("en-GB", {weekday: "long", day: "numeric", month: "long"});
 const time = s => HOURS.format(s * 1000);
 /* An evening of games runs past midnight, so a day ends at 06:00. */
@@ -929,7 +958,10 @@ const faces = players => `<span class="comp">${order(players).map(p => face(p.sp
 const pic = (id, name = "") => icons.has(String(id)) ? `<img class="spell" src="/icons/${id}.jpg" alt="${esc(name)}" data-game="spell/${id}">` : "";
 /* Explanations live in tooltips; `rich` names one of the picture legends in RICH. */
 const named = (id, name) => `<span class="with" ${id ? `data-game="spell/${id}"` : ""}>${pic(id)}${esc(name)}</span>`;
+const ruled = m => !m.battle && partsOf(m).some(r => r.enemies.length);
 const badge = r => `<span class="result ${r === "Win" ? "win" : r === "Loss" ? "loss" : ""}">${esc(r || "Left")}</span>`;
+/* How a battleground ended is only known from the addon. */
+const outcome = m => m.battle && !m.result ? '<span class="result" data-tip="Who won is not known. It comes from the addon Slide Replay, or from Recording in Slide UI">?</span>' : badge(m.result);
 /* Six rounds make a Solo Shuffle. With fewer somebody left, and the result alone would look like a whole one. */
 const ended = m => m.kind === "Solo Shuffle" && m.rounds?.length && m.rounds.length < 6 ? `${m.rounds.length} of 6 rounds` : "";
 
@@ -943,19 +975,31 @@ const spot = (m, t) => `data-open="${(m.whole || m).id}" data-at="${t + (m.from 
 const roundOf = new Map(), roundIn = m => m.rounds?.[roundOf.get(m.id) - 1];
 const byId = id => { const m = all.find(m => m.id === id.split("#")[0]); return m && id.includes("#") ? m.rounds[id.split("#")[1] - 1] : m; };
 
+const anyOf = id => all.find(m => m.id === id) || battles.find(m => m.id === id);
+/* The list has arenas or battlegrounds. Everything else on the page is about arenas. */
+const battling = () => state.tab === "matches" && state.set === "battle", pool = () => battling() ? battles : all;
+/* Both have brackets and characters of their own, so each keeps what was chosen while the other is on show. */
+let filled = null; const aside = {};
+function fillFilters() {
+  const now = battling(), list = pool(), key = `${now} ${stamp}`, count = get => [...Map.groupBy(list, get)].sort((a, b) => b[1].length - a[1].length).map(([k]) => k);
+  if (filled === key) return;
+  if (filled && !filled.startsWith(String(now))) { aside[!now] = [state.who, state.kind]; [state.who, state.kind] = aside[now] || [state.who, ""]; }
+  filled = key;
+  options("kind", now ? "All kinds" : "All brackets", count(m => m.kind)); options("who", "All characters", count(owner));
+}
 function filtered(list) {
   const words = (list && state.q || "").toLowerCase().split(/\s+/).filter(Boolean);
   const since = state.days > 1 ? Date.now() / 1000 - state.days * 86400 : 0;
-  const last = state.days === "1" && all.length ? session(all[0].start) : null;
-  return all.filter(m => (state.kind ? m.kind === state.kind : list || m.kind !== "Skirmish") && (!state.who || owner(m) === state.who)
-    && (!list || (!state.result || m.result === state.result) && (!state.vs || compKey(m.enemies) === state.vs)
+  const from = pool(), last = state.days === "1" && from.length ? sessionOf(from[0]) : null;
+  return from.filter(m => (state.kind ? m.kind === state.kind : list || m.kind !== "Skirmish") && (!state.who || owner(m) === state.who)
+    && (!list || (!state.result || m.result === state.result) && (!state.vs || m.battle || compKey(m.enemies) === state.vs)
     && (!state.video || m.video) && (!state.star || m.star)) && m.start >= since
-    && (!last || session(m.start) === last) && words.every(w => m.haystack.includes(w)));
+    && (!last || sessionOf(m) === last) && words.every(w => m.haystack.includes(w)));
 }
 
 /* A Solo Shuffle is six rounds, so its rounds are counted on their own next to the matches. */
 const standing = ms => { const of = xs => { const r = record(xs), rounds = xs.map(m => /^(\d+)-(\d+)$/.exec(m.result || "")).filter(Boolean); return rounds.length ? [sum(rounds, x => +x[1]), sum(rounds, x => +x[2])] : [r.w, r.l]; };
-  const all_ = [...Map.groupBy(ms, m => m.kind)].map(([kind, xs]) => [kind.replace("Solo ", ""), ...of(xs)]).sort((a, b) => b[1] + b[2] - a[1] - a[2]), some = all_.filter(x => x[1] + x[2]); return some.length ? some : all_.slice(0, 1); };
+  const all_ = [...Map.groupBy(ms, m => m.kind)].map(([kind, xs]) => [kind.replace("Solo ", "").replace(/battleground/i, "BG"), ...of(xs)]).sort((a, b) => b[1] + b[2] - a[1] - a[2]), some = all_.filter(x => x[1] + x[2]); return some.length ? some : ms[0].battle ? [] : all_.slice(0, 1); };
 const record = ms => { const w = ms.filter(m => m.result === "Win").length, l = ms.filter(m => m.result === "Loss").length; return {w, l, n: w + l, rate: w + l ? w / (w + l) : 0}; };
 
 function remember() {
@@ -972,7 +1016,7 @@ function options(name, first, values) {
 let noWow = false;
 const noneYet = () => `<div class="empty"><img src="/sign.svg" alt="">${noWow
   ? '<b>Where is World of Warcraft?</b><span>Start the game, and it is found by itself. Or type in its folder:</span><form class="phone" id="where"><input type="text" name="path" placeholder="/path/to/World of Warcraft" aria-label="Folder of World of Warcraft" autocomplete="off" spellcheck="false" required><button class="pill main">Use it</button></form><span id="there" role="status"></span>'
-  : "<b>No matches yet</b>Queue for an arena. It is recorded by itself and shows up here."}</div>`;
+  : `<b>No ${battles.length ? "arenas" : "matches"} yet</b>Queue for an arena${battles.length ? "" : " or a battleground"}. It is recorded by itself and shows up here.`}</div>`;
 document.addEventListener("submit", async e => {
   if (e.target.id !== "where") return;
   e.preventDefault();
@@ -984,9 +1028,13 @@ const nothing = '<div class="empty">No matches fit these filters.<button type="b
 function render() {
   const pages = ["last", "matches", "progress", "gear"];
   if (!pages.includes(state.tab)) state.tab = "matches";
-  if (state.recap && !all.some(m => m.id === state.recap)) state.recap = "";
+  if (state.recap && !anyOf(state.recap)) state.recap = "";
+  if (!battles.length) state.set = ""; else if (!all.length) state.set = "battle";
+  fillFilters();
+  $(".sorts").hidden = !battles.length || !all.length;
+  $$("[data-set]").forEach(b => b.setAttribute("aria-pressed", b.dataset.set === (state.set || "")));
   const tab = state.tab, view = tab === "matches" && state.recap ? "last" : tab, vs = $("#versus");
-  vs.hidden = !state.vs; vs.innerHTML = (state.vs || "").split("-").filter(Boolean).map(face).join("") + svg(ICONS.close, 24);
+  vs.hidden = !state.vs || battling(); vs.innerHTML = (state.vs || "").split("-").filter(Boolean).map(face).join("") + svg(ICONS.close, 24);
   pages.forEach(t => { $("#" + t).hidden = view !== t; });
   $$("header > select").forEach(s => { s.hidden = view === "last" || (view === "gear" && s.name !== "who"); });
   $$("[data-tab]").forEach(b => b.dataset.tab === tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
@@ -997,16 +1045,16 @@ function render() {
 }
 
 function renderList() {
-  const groups = sittings(shown), several = new Set(all.map(m => `${m.me} ${m.mine.spec}`)).size > 1;
+  const groups = sittings(shown), several = mixed(pool());
   shown = groups.flat(); // so the arrow keys follow what is seen
   $("#list").innerHTML = shown.length ? groups.map(ms => {
     const gain = gainOf(ms), last = ms[0], first = ms.at(-1);
-    return `<section class="session"><h2 class="day ${several ? "of" : ""}" data-tip="${esc(`${several ? `${owner(first)}, ${spec(first.mine.spec)}\n` : ""}${ms.length} ${ms.length === 1 ? "match" : "matches"}${gain ? `, ${signed(gain)} rating` : ""}`)}">${several ? `${face(first.mine.spec).replace(/ data-tip="[^"]*"/, "")}<b class="clip">${esc(owner(first))}</b>` : `<b>${dayName(first.start)}</b>`}<span class="when">${several ? `${dayShort(first.start)} ${time(first.start)}–${time(last.start + last.duration)}` : `${time(first.start)} to ${time(last.start + last.duration)}`}</span><span class="sums">${standing(ms).map(([name, w, l]) => `<span>${name} <b>${w}–${l}</b></span>`).join("")}</span></h2>` + ms.map(m => `
+    return `<section class="session"><h2 class="day ${several ? "of" : ""}" data-tip="${esc(`${several ? `${owner(first)}, ${spec(specOf(first))}\n` : ""}${ms.length} ${ms.length === 1 ? "match" : "matches"}${gain ? `, ${signed(gain)} rating` : ""}`)}">${several ? `${face(specOf(first)).replace(/ data-tip="[^"]*"/, "")}<b class="clip">${esc(owner(first))}</b>` : `<b>${dayName(first.start)}</b>`}<span class="when">${several ? `${dayShort(first.start)} ${time(first.start)}–${time(last.start + last.duration)}` : `${time(first.start)} to ${time(last.start + last.duration)}`}</span><span class="sums">${standing(ms).map(([name, w, l]) => `<span>${name} <b>${w}–${l}</b></span>`).join("")}</span></h2>` + ms.map(m => `
       <button type="button" class="row" data-id="${m.id}" data-tip="${esc(`${m.map}, ${clock(m.duration)}\n${time(m.start)}, ${m.kind}${rated(m.mine) ? `, rating ${rated(m.mine)}` : ""}${ended(m) ? `, ended after ${ended(m)}` : ""}${m.video ? "" : m.id === saving ? "\nVideo is being processed" : "\nNo video"}`)}">
-        ${badge(m.result)}<span class="versus">${m.enemies.length ? `${faces(m.us)}<span class="soft small">vs</span>${faces(m.enemies)}` : faces(m.players)}${ended(m) ? `<span class="soft small">${m.rounds.length}/6</span>` : ""}</span>
+        ${outcome(m)}<span class="versus">${m.battle ? `<span class="where"><span class="clip">${esc(m.map)}</span><span class="soft small clip">${esc(m.kind)}, ${clock(m.duration)}</span></span>` : m.enemies.length ? `${faces(m.us)}<span class="soft small">vs</span>${faces(m.enemies)}` : faces(m.players)}${ended(m) ? `<span class="soft small">${m.rounds.length}/6</span>` : ""}</span>
         <span class="change">${m.star ? svg(ICONS.star, 24) : ""}${m.change === undefined ? "" : `<b>${signed(m.change)}</b>`}${m.mmr?.[0] ? `<span class="soft">MMR ${m.mmr[0]}</span>` : ""}</span>
       </button>`).join("") + "</section>";
-  }).join("") : all.length ? nothing : "";
+  }).join("") : pool().length ? nothing : "";
 }
 
 function choose(id, scroll = true) {
@@ -1015,7 +1063,7 @@ function choose(id, scroll = true) {
   if (m && scroll) $(`.row[data-id="${m.id}"]`)?.scrollIntoView({block: "nearest"});
   if (m && current === m) return;
   current = m;
-  if (!m) { $("#detail").innerHTML = all.length ? '<div class="empty">Pick a match on the left.</div>' : noneYet(); return; }
+  if (!m) { $("#detail").innerHTML = pool().length ? '<div class="empty">Pick a match on the left.</div>' : noneYet(); return; }
   state.match = m.id; remember(); renderDetail(m);
 }
 
@@ -1364,6 +1412,7 @@ const tone = p => p.side === "ally" ? "t-us" : p.side === "enemy" ? "t-them" : p
 function glyphs(m, e) {
   const who = i => i === undefined ? "" : face(m.players[i].spec);
   if (e.type === "death") return who(e.on) + svg(SHAPES.death);
+  if (e.type === "kill") return who(e.on) + svg(ICONS.sword, 24);
   const against = unique(e.broke || []).map(name => m.events.find(x => x.type === "cc" && x.on === e.by && x.name === name)).filter(Boolean).slice(0, 2).map(x => pic(x.id, x.name)).join("");
   return who(e.by) + pic(e.id, e.name) + (against ? svg(ICONS.versus, 24) + against : e.on !== undefined && e.on !== e.by ? svg(ICONS.next, 24) + who(e.on) : "");
 }
@@ -1375,7 +1424,7 @@ function sentence(m, e) {
     miss: () => `${by} used ${e.name}${on ? ` on ${on}` : ""} and hit no cast`, kick: () => `${by} kicked ${e.name} from ${on}`, death: () => `${on} died`,
     trinket: () => `${by} used ${e.name}${e.broke?.length ? ` against ${listed(unique(e.broke))}` : ""}`,
     def: () => `${by} used ${e.name}${on ? ` on ${on}` : ""}${lasted}`, off: () => `${by} used ${e.name}${lasted}`,
-    break: () => `${by} broke ${e.name} on ${on} with ${e.hit[1]}`, dispel: () => `${by} dispelled ${e.name} from ${on}`, purge: () => `${by} ${e.stolen ? "stole" : "purged"} ${listed(unique(e.buffs.map(b => b[1])))} from ${on}`, gates: () => e.name}[e.type]();
+    break: () => `${by} broke ${e.name} on ${on} with ${e.hit[1]}`, kill: () => `${by} killed ${on} with ${e.name}`, carry: () => `${by} carried ${e.name}${lasted}`, dispel: () => `${by} dispelled ${e.name} from ${on}`, purge: () => `${by} ${e.stolen ? "stole" : "purged"} ${listed(unique(e.buffs.map(b => b[1])))} from ${on}`, gates: () => e.name}[e.type]();
 }
 
 /* Whom you looked at last, kept by role as every match has other players: a whole team, you, a mate or an enemy. */
@@ -1626,12 +1675,15 @@ function renderDetail(m) {
   const turnTo = r => { round = r; shown = r ? {...r, id: m.id, events: m.events, windows: (r.windows || []).map(w => ({...w, t: w.t + r.from, end: w.end + r.from})), players: r.players.map((p, i) => ({...p, hp: m.players[i].hp}))} : m; if (r) seat(shown); };
   turnTo(round);
   const views = [["review", "Review"], ["players", "Numbers"], ["enemies", m.enemies.length ? "Enemies" : "Players"], ["gear", "Builds", m.players.some(p => p.gear?.length)]].filter(p => p.length < 3 || p[2]);
+  if (m.battle) views.splice(0, 9, ["battle", "Battleground"]);
+  /* With up to 40 players a side only you have a lane. */
+  const people = part => part.battle ? [part.mine] : part.enemies.length ? [...part.us, ...part.enemies] : part.players;
   watched = recall(m);
 
   $("#detail").innerHTML = `<div class="view">
-    <div class="title">${badge(m.result)}${m.mine.rating ? `<div class="rating" data-tip="${ratingTip(m)}">${rated(m.mine)}${changeOf(m)}</div>` : ""}${about(m)}
+    <div class="title">${outcome(m)}${m.mine.rating ? `<div class="rating" data-tip="${ratingTip(m)}">${rated(m.mine)}${changeOf(m)}</div>` : ""}${about(m)}
       <div class="tools"><button type="button" class="pill" data-recap="${m.id}" aria-label="Overview" data-tip="This match on one page, like Last match. A double click on a match in the list opens it too">${svg(ICONS.full, 24)}<span>Overview</span></button><button type="button" class="icon" data-star aria-pressed="${!!m.star}" aria-label="Star" data-tip="${m.star ? "Remove the star" : "Star this match"}">${svg(m.star ? ICONS.star : ICONS.starred, 24)}</button>
-        <button type="button" class="icon" aria-label="What the marks and keys mean" data-rich="${m.enemies.length ? "timeline" : "shuffle"}">${svg(ICONS.info, 24)}</button></div></div>
+        <button type="button" class="icon" aria-label="What the marks and keys mean" data-rich="${m.battle ? "battle" : m.enemies.length ? "timeline" : "shuffle"}">${svg(ICONS.info, 24)}</button></div></div>
     <div class="stage ${localStorage.timeline ? "" : "bare"} ${localStorage.unframed ? "" : "framed"}">
       ${m.id === saving ? `<p class="working" role="status">Processing video</p>` : ""}
       ${m.video || m.moves ? `<div class="screen">${m.video ? `<div class="film"><video src="/video/${encodeURIComponent(m.video)}" preload="auto" playsinline></video><div class="notices" aria-hidden="true"></div><span class="big">${svg(ICONS.play, 24)}</span></div>` : ""}${m.moves ? `<div class="field" ${m.video && !localStorage.field ? "hidden" : ""}><canvas></canvas><div class="lens"><button type="button" class="icon" data-do="turn" aria-pressed="${!localStorage.north}" aria-label="Turn with you" data-tip="Up is where you look, as in the game. Off: north is up (R)">${svg(ICONS.compass, 24)}</button><button type="button" class="icon" data-do="sight" aria-pressed="${!localStorage.fogless}" aria-label="Line of sight" data-tip="Dark is out of your line of sight (L)">${svg(ICONS.eye, 24)}</button></div>${m.video ? "" : `<span class="big">${svg(ICONS.play, 24)}</span>`}</div>` : ""}</div>` : ""}
@@ -1641,37 +1693,37 @@ function renderDetail(m) {
           <div class="peek ${m.video ? "" : "bare"}" hidden>${m.video ? `<video src="/video/${encodeURIComponent(m.video)}" preload="metadata" muted playsinline></video>` : ""}<span class="tag"></span></div></div>
         <div class="controls">
           <button type="button" class="icon" data-do="play" aria-label="Play">${svg(ICONS.play, 24)}</button>
-          <button type="button" class="icon" data-do="prev" aria-label="Previous event" data-tip="Previous kick, trinket or death">${svg(ICONS.prev, 24)}</button>
-          <button type="button" class="icon" data-do="next" aria-label="Next event" data-tip="Next kick, trinket or death">${svg(ICONS.next, 24)}</button>
+          <button type="button" class="icon" data-do="prev" aria-label="Previous event" data-tip="Previous ${m.battle ? "kill, flag" : "kick, trinket"} or death">${svg(ICONS.prev, 24)}</button>
+          <button type="button" class="icon" data-do="next" aria-label="Next event" data-tip="Next ${m.battle ? "kill, flag" : "kick, trinket"} or death">${svg(ICONS.next, 24)}</button>
           <span class="clock"></span>
           ${m.dampening?.length ? `<span class="damp" data-tip="Dampening: how much weaker all healing is right now">${pic("110310", "Dampening")}<b></b></span>` : ""}
           <span class="push"></span>
           ${m.video && m.moves ? `<button type="button" class="icon" data-do="field" aria-pressed="${!!localStorage.field}" aria-label="Map" data-tip="The match from above, next to the video (V)">${svg(ICONS.pin, 24)}</button>` : ""}
           <button type="button" class="icon slowmo" data-do="slow" aria-pressed="false" aria-label="Slow motion" data-tip="Slow motion (C)"></button>
-          ${m.video && partsOf(m).some(r => r.enemies.length) ? `<button type="button" class="icon struck" data-do="notes" aria-pressed="${!localStorage.unmarked}" aria-label="Mistakes and good plays in the video" data-tip="Show mistakes and good plays in the video (E)">${svg(ICONS.alert, 24)}</button>` : ""}
+          ${m.video && ruled(m) ? `<button type="button" class="icon struck" data-do="notes" aria-pressed="${!localStorage.unmarked}" aria-label="Mistakes and good plays in the video" data-tip="Show mistakes and good plays in the video (E)">${svg(ICONS.alert, 24)}</button>` : ""}
           ${m.video ? `<button type="button" class="icon" data-do="mute" aria-label="Mute">${svg(ICONS.sound, 24)}</button>
           <input type="range" class="volume" min="0" max="1" step="0.05" aria-label="Volume">` : ""}
           <details class="further"><summary class="icon" aria-label="More" data-tip="More">${svg(ICONS.dots, 24)}</summary><div class="sheet">
           ${partsOf(m).some(r => r.players.some(p => p.casts?.length)) ? `<div class="finder"><label class="field-in">${svg(ICONS.search, 24)}<input type="search" data-find placeholder="Find a spell" aria-label="Find a spell in this match" autocomplete="off" data-tip="Shows when a spell was pressed, on cooldown and ready (S)"></label><div class="found" hidden></div></div>` : ""}
           ${(m.tracks || []).length > 1 ? ["Game", "Discord"].map(t => `<span class="line pair"><button type="button" class="icon source" data-sound="${t}" aria-label="${t}" data-tip="${t === "Game" ? "WoW" : "Discord and your voice"}">${svg(t === "Game" ? ICONS.sword : ICONS.discord, 24)}</button><span>${t === "Game" ? "WoW" : "Discord"}</span><input type="range" class="volume" data-mix="${t}" min="0" max="1" step="0.05" value="${mix[t]}" aria-label="${t} volume"></span>`).join("") : ""}
-          ${(m.video || m.moves) && partsOf(m).some(r => r.enemies.length) ? `<button type="button" class="line" data-do="frames" aria-pressed="${!localStorage.unframed}" data-tip="Everyone's health, crowd control and cooldowns at this moment (U)"><span>Cooldowns</span></button>` : ""}
+          ${(m.video || m.moves) && ruled(m) ? `<button type="button" class="line" data-do="frames" aria-pressed="${!localStorage.unframed}" data-tip="Everyone's health, crowd control and cooldowns at this moment (U)"><span>Cooldowns</span></button>` : ""}
           <label class="line"><span>Speed</span><select data-speed aria-label="Speed">${[0.25, 0.5, 1, 1.5, 2].map(s => `<option value="${s}" ${s === 1 ? "selected" : ""}>${s}x</option>`).join("")}</select></label>
           ${m.video ? `<div class="line files"><button type="button" class="pill" data-folder>Show in folder</button><button type="button" class="pill" data-trash data-tip="Move the video to the trash">Delete</button></div>` : ""}
           </div></details>
           <button type="button" class="icon" data-do="full" aria-label="Fullscreen" data-tip="Fullscreen">${svg(ICONS.full, 24)}</button>
         </div>` : ""}
-        ${(m.video || m.moves) && partsOf(m).some(r => r.enemies.length) ? '<div class="frames"></div>' : ""}
+        ${(m.video || m.moves) && ruled(m) ? '<div class="frames"></div>' : ""}
         <div class="lanes"></div>
-        <button type="button" class="more unfold" data-do="lanes" aria-expanded="${!!localStorage.timeline}" data-tip="Everyone's crowd control, defensives and burst over the whole match (T)">${svg(ICONS.down, 24)}Full timeline</button>
+        <button type="button" class="more unfold" data-do="lanes" aria-expanded="${!!localStorage.timeline}" data-tip="${m.battle ? "Your" : "Everyone's"} crowd control, defensives and burst over the whole match (T)">${svg(ICONS.down, 24)}Full timeline</button>
       </div>
     </div></div>
-    <div class="panel"><div class="parts" role="tablist" aria-label="Details">${views.map(([key, name]) => `<button type="button" role="tab" data-part="${key}">${name}</button>`).join("")}</div><div class="part" role="tabpanel"></div></div>`;
+    <div class="panel"><div class="parts" role="tablist" aria-label="Details" ${views.length < 2 ? "hidden" : ""}>${views.map(([key, name]) => `<button type="button" role="tab" data-part="${key}">${name}</button>`).join("")}</div><div class="part" role="tabpanel"></div></div>`;
   const known = views.map(p => p[0]);
   function showPart(key) {
     if (key) state.part = localStorage.part = key;
-    const chosen = state.part || localStorage.part, part = known.includes(chosen) ? chosen : "review";
+    const chosen = state.part || localStorage.part, part = known.includes(chosen) ? chosen : known[0];
     $$(".parts button").forEach(b => b.setAttribute("aria-selected", b.dataset.part === part));
-    $(".part").innerHTML = {review: () => reviewPart(m), players: () => { const whole = m; return ((m, watched) => `${roundPick(whole)}${special(whole)}<section class="card">${playersPart(m)}</section>${meterPart(m)}${m.players.some(p => p.casts?.length) ? `<div><button type="button" class="more" data-rotation aria-expanded="${!!state.rotation}">${state.rotation ? "Hide rotation" : "Rotation"}</button></div>${state.rotation ? rotation(m, m.players[watched] || (watched === "enemy" ? m.enemies[0] : m.mine)) : ""}` : ""}`)(roundIn(m) || m, watched); },
+    $(".part").innerHTML = {battle: () => battlePart(m, t => `data-t="${t}"`), review: () => reviewPart(m), players: () => { const whole = m; return ((m, watched) => `${roundPick(whole)}${special(whole)}<section class="card">${playersPart(m)}</section>${meterPart(m)}${m.players.some(p => p.casts?.length) ? `<div><button type="button" class="more" data-rotation aria-expanded="${!!state.rotation}">${state.rotation ? "Hide rotation" : "Rotation"}</button></div>${state.rotation ? rotation(m, m.players[watched] || (watched === "enemy" ? m.enemies[0] : m.mine)) : ""}` : ""}`)(roundIn(m) || m, watched); },
       enemies: () => accounts(m) + before(m), gear: () => builds(m, true)}[part]();
     if (!roundIn(m)) follows();
     if (key) { remember(); $(".part").scrollTop = 0; }
@@ -1687,18 +1739,18 @@ function renderDetail(m) {
     if (got?.map) { const picture = new Image(); picture.src = `/maps/${m.zone}.webp`; got.picture = await picture.decode().then(() => picture, () => null); got.walls = await wallsOf(m.zone, got.map).catch(() => null); }
     if (got && map.isConnected) { plan = arena(m, map, got); tick(); }
   }
-  const spots = m.events.filter(e => ["kick", "death", "trinket"].includes(e.type));
+  const spots = m.events.filter(e => (m.battle ? ["kill", "death", "carry"] : ["kick", "death", "trinket"]).includes(e.type));
 
   /* What the bar shows: deaths, trinkets and defensives of 2 minutes or more. Where marks would touch, the first of these wins. */
   function bigMoments() {
     const near = (parseInt(getComputedStyle(stage).getPropertyValue("--mark")) + 5) / Math.max(300, $(".seek").clientWidth) * long(), kept = [];
-    const rank = e => e.type === "death" ? 0 : e.type === "trinket" ? 1 : 2;
-    const list = m.events.filter(e => e.t < high() && e.t >= low() && (e.type === "death" || (icons.has(String(e.id)) && (e.type === "trinket" || (e.type === "def" && cooldowns[e.id]?.[1] >= 120)))));
-    for (const e of list.sort((a, b) => rank(a) - rank(b) || a.t - b.t)) if (e.type === "death" || kept.every(k => Math.abs(k.t - e.t) >= near)) kept.push(e);
+    const falls = e => e.type === "death" || e.type === "kill", rank = e => falls(e) ? 0 : e.type === "trinket" ? 1 : 2;
+    const list = m.events.filter(e => e.t < high() && e.t >= low() && (falls(e) || (icons.has(String(e.id)) && (e.type === "trinket" || (e.type === "def" && cooldowns[e.id]?.[1] >= 120)))));
+    for (const e of list.sort((a, b) => rank(a) - rank(b) || a.t - b.t)) if (falls(e) || kept.every(k => Math.abs(k.t - e.t) >= near)) kept.push(e);
     return kept.sort((a, b) => a.t - b.t);
   }
   function draw() {
-    const from = low(), to = high(), {events, players, us, enemies} = shown, lanes = enemies.length ? [...us, ...enemies] : players;
+    const from = low(), to = high(), {events, players, us, enemies} = shown, lanes = people(shown);
     $$("[data-leg]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.leg === round.n));
     if (drawn !== (round || m)) { drawn = round || m; frames(); }
     const pixels = Math.max(200, box.clientWidth - parseInt(getComputedStyle(box).gridTemplateColumns)), icon = 2600 / pixels, full = stage.classList.contains("full"), slim = !full && stage.classList.contains("bare"), row = full ? 20 : 26;
@@ -1719,7 +1771,7 @@ function renderDetail(m) {
       if (full) { above.forEach(x => { x.row %= 2; }); below.forEach(x => { x.row = 0; }); }
       const chips = [...above.map(x => chip(shown, x.e, x, 3 + x.row * row, pixels, x.e.t - 2)), ...below.map(x => chip(shown, x.e, x, tall - 3 - (x.row + 1) * row + 2, pixels, x.e.t - 2))].join("");
       const falls = on.filter(e => e.type === "death").map(e => `<button type="button" tabindex="-1" class="fall ${tone(p)}" style="left:${where(e.t)}%" data-t="${e.t - 6}" data-tip="${esc(sentence(shown, e))}" aria-label="${esc(sentence(shown, e))}">${svg(SHAPES.death)}</button>`).join("");
-      const gap = enemies.length && i === us.length ? "gap" : "", tip = `${p.name}\n${spec(p.spec)}${p.rating ? `\nRating ${rated(p)}` : ""}`;
+      const gap = i && enemies.length && i === us.length ? "gap" : "", tip = `${p.name}\n${spec(p.spec)}${p.rating ? `\nRating ${rated(p)}` : ""}`;
       return `<div class="lane-name ${gap}" data-tip="${esc(tip)}">${face(p.spec).replace(/ data-tip="[^"]*"/, "")}<span><span class="clip">${esc(p.guid === m.me ? "You" : p.name)}</span>${video && levels.length ? `<span class="now ${enemies.length ? tone(p) : "t-none"}" data-hp="${p.index}"><i></i><b></b></span>` : ""}</span></div><div class="lane ${gap}" style="height:${tall}px">${curve}${chips}${falls}</div>`;
     };
     const step = [10, 15, 30, 60, 120].find(s => (to - from) / s <= 12) || 300;
@@ -1731,7 +1783,7 @@ function renderDetail(m) {
     const marks = review().filter(x => x.t >= from && x.t < to).map(x => ({x, a: where(x.t), b: where(x.t)})), deep = Math.min(full ? 1 : slim ? 2 : 4, stack(marks, 4300 / pixels));
     const judged = marks.length ? `<div class="lane-name review" data-tip="Mistakes and good plays of whoever is picked in the review">${svg(ICONS.alert, 24)}<span class="clip">Review</span></div><div class="lane" style="height:${deep * row + 6}px">${marks.map(({x, a, row: at}) => `<button type="button" tabindex="-1" class="chip review ${x.good ? "good" : ""}" style="left:${a}%;top:${3 + at % deep * row}px" data-t="${x.t - 3}" data-tip="${esc(x.tip)}" aria-label="${esc(x.tip)}">${svg(x.good ? ICONS.star : ICONS.alert, 24)}${x.lead}</button>`).join("")}</div>` : "";
     box.innerHTML = soughtRows(from, to, pixels) + judged + (slim ? "" : lanes.map(lane).join("") + talk) + `<div class="ruler">${ruler}</div>` + (video ? '<div class="cursor"><i></i></div>' : "");
-    if (video) $(".marks").innerHTML = bigMoments().map(e => `<span class="mark ${tone(players[e.type === "death" ? e.on : e.by])}" style="left:${where(e.t)}%">${e.type === "death" ? svg(SHAPES.death) : pic(e.id, e.name)}</span>`).join("");
+    if (video) $(".marks").innerHTML = bigMoments().map(e => `<span class="mark ${tone(players[e.type === "death" ? e.on : e.by])}" style="left:${where(e.t)}%">${e.type === "death" ? svg(SHAPES.death) : e.type === "kill" ? svg(ICONS.sword, 24) : pic(e.id, e.name)}</span>`).join("");
     tick();
   }
 
@@ -1745,7 +1797,7 @@ function renderDetail(m) {
       const team = who === "ally" ? m.us : who === "enemy" ? m.enemies : null, people = team || [(who && m.players[watched]) || m.mine];
       const line = (r, p, x, text, good) => { const said = parted(text, r, x.id); return {t: Math.max(0, x.t) + (r.from || 0), good, lead: said.lead, tip: plain(text, r), html: `<div class="notice ${good ? "good" : ""}">${svg(good ? ICONS.star : ICONS.alert, 24)}${team ? face(p.spec) : ""}<span class="lead">${said.lead}</span><span>${said.html}</span></div>`}; };
       const of = (r, p) => [...mistakes(r, p).map(x => line(r, p, x, x.short(x))), ...praised(r, p).slice(0, 6).map(x => line(r, p, x, x.text, true))];
-      noted = {who, rows: partsOf(m).filter(r => r.enemies.length).flatMap(r => people.flatMap(p => of(r, r.players[p.index]))).sort((a, b) => a.t - b.t)};
+      noted = {who, rows: (ruled(m) ? partsOf(m) : []).filter(r => r.enemies.length).flatMap(r => people.flatMap(p => of(r, r.players[p.index]))).sort((a, b) => a.t - b.t)};
       told = "";
     }
     return noted.rows;
@@ -1795,10 +1847,10 @@ function renderDetail(m) {
   }
   function soughtRows(from, to, pixels) {
     if (!sought) return "";
-    const part = round || m, start = zero(), rows = [...(part.enemies.length ? [...part.us, ...part.enemies] : part.players)].flatMap(p => {
+    const part = round || m, start = zero(), rows = people(part).flatMap(p => {
       const known = kit(part, p).find(x => x.name === sought), uses = known?.uses || usesOf(part, p, sought), id = known?.id || (p.casts || []).find(c => m.spells[c[1]] === sought)?.[1];
       if (!id || !known && !uses.length) return [];
-      const back = known ? comes(p, known.id) : comes(p, id), death = part.events.find(e => e.type === "death" && e.on === p.index), last = Math.min(part.duration, death?.t ?? Infinity), down = back[1] ? known?.down || downs(uses, back) : [];
+      const back = known ? comes(p, known.id) : comes(p, id), death = !part.battle && part.events.find(e => e.type === "death" && e.on === p.index), last = Math.min(part.duration, (death || {}).t ?? Infinity), down = back[1] ? known?.down || downs(uses, back) : [];
       let at = 0; const ready = []; if (back[1]) { for (const [a, b] of down) { if (a - at > 0.5) ready.push([at, a]); at = Math.max(at, b); } if (last - at > 0.5) ready.push([at, last]); }
       const box = (a, b) => `left:${where(Math.max(a + start, from))}%;width:${where(Math.min(b + start, to)) - where(Math.max(a + start, from))}%`, room = (a, b) => (where(b + start) - where(a + start)) / 100 * pixels, waited = Math.round(sum(ready, ([a, b]) => b - a));
       const bars = ready.map(([a, b]) => { const n = Math.round(b - a), stuck = n - Math.round(free(part, p, a, b)), text = `Ready for ${n} s${stuck > 0 ? `, ${stuck} s of it in crowd control` : ""}`; return `<span class="lay" style="${box(a, b)}" data-tip="${esc(text)}">${room(a, b) > 74 ? `Ready ${n} s` : room(a, b) > 34 ? `${n} s` : ""}</span>`; }).join("") + down.map(([a, b]) => [a, Math.min(b, last)]).filter(([a, b]) => b > a).map(([a, b]) => `<span class="lay down" style="${box(a, b)}" data-tip="On cooldown, ${Math.round(b - a)} s"></span>`).join("");
@@ -2577,7 +2629,7 @@ document.addEventListener("toggle", e => { if (e.target.dataset?.builds) localSt
 
 const ratingTip = m => m.change === undefined ? "Before this match. The new rating comes with your next match or when you log out." : "Your rating after this match";
 /* Where, what, how long and when, each with its icon. */
-const about = m => `<h1 class="about">${m.kind === "Solo Shuffle" && m.mmr?.[0] ? `<span data-tip="Your MMR in this match"><i class="soft">MMR</i><b>${m.mmr[0]}</b></span>` : ""}<span>${svg(ICONS.pin, 24)}${esc(m.map)}</span><span>${svg(ICONS.people, 24)}${esc(m.kind)}${ended(m) ? `, ${ended(m)}` : ""}</span><span>${svg(ICONS.wait, 24)}${clock(m.duration)}</span><span>${svg(ICONS.clock, 24)}${new Date(m.start * 1000).toLocaleDateString("en-GB", {day: "numeric", month: "short"})} ${time(m.start)}</span>${m.enemies.length && m.kind !== "Solo Shuffle" && m.mmr?.[0] ? `<span data-tip="MMR of your team and the enemies"><i class="soft">MMR</i><b class="us">${m.mmr[0]}</b><i class="soft">vs</i><b class="them">${m.mmr[1]}</b></span>` : ""}</h1>`;
+const about = m => `<h1 class="about">${(m.kind === "Solo Shuffle" || m.battle) && m.mmr?.[0] ? `<span data-tip="Your MMR in this match"><i class="soft">MMR</i><b>${m.mmr[0]}</b></span>` : ""}<span>${svg(ICONS.pin, 24)}${esc(m.map)}</span><span>${svg(ICONS.people, 24)}${esc(m.kind)}${ended(m) ? `, ${ended(m)}` : m.late ? ", joined late" : ""}</span><span>${svg(ICONS.wait, 24)}${clock(m.duration)}</span><span>${svg(ICONS.clock, 24)}${new Date(m.start * 1000).toLocaleDateString("en-GB", {day: "numeric", month: "short"})} ${time(m.start)}</span>${m.enemies.length && m.kind !== "Solo Shuffle" && !m.battle && m.mmr?.[0] ? `<span data-tip="MMR of your team and the enemies"><i class="soft">MMR</i><b class="us">${m.mmr[0]}</b><i class="soft">vs</i><b class="them">${m.mmr[1]}</b></span>` : ""}</h1>`;
 
 /* What stood out in a match, most unusual first. */
 function special(m) {
@@ -2680,10 +2732,13 @@ document.addEventListener("toggle", e => { if (e.target.matches?.("details.rest"
 
 /* Made for a second screen: the newest match, whatever is filtered elsewhere, or an older one opened from Matches. Both teams stand side by side. */
 function renderLast() {
-  const old = state.tab === "matches", m = old ? all.find(m => m.id === state.recap) : all[0], box = $("#last");
+  const old = state.tab === "matches", every = old ? pool() : [...all, ...battles].sort((a, b) => b.start - a.start), m = old ? anyOf(state.recap) : every[0], box = $("#last");
   if (!m) { box.innerHTML = noneYet(); return; }
   const go = t => `data-open="${m.id}" data-at="${t}"`, r = roundIn(m) || m, foes = r.enemies.length > 0; go.local = true;
-  const list = old && shown.includes(m) ? shown : all, turn = (by, name, icon) => { const x = list[list.indexOf(m) + by]; return `<button type="button" class="pill" data-turn="${by}" ${x ? `data-recap="${x.id}"` : "disabled"}>${by > 0 ? svg(icon, 24) : ""}${name}${by < 0 ? svg(icon, 24) : ""}</button>`; };
+  const list = old && shown.includes(m) ? shown : every, turn = (by, name, icon) => { const x = list[list.indexOf(m) + by]; return `<button type="button" class="pill" data-turn="${by}" ${x ? `data-recap="${x.id}"` : "disabled"}>${by > 0 ? svg(icon, 24) : ""}${name}${by < 0 ? svg(icon, 24) : ""}</button>`; };
+  const top = `<div class="title">${old ? `<button type="button" class="pill" data-recap="">${svg(ICONS.close, 24)}Close</button>` : ""}${outcome(m)}${m.mine.rating ? `<div class="rating" data-tip="${ratingTip(m)}">${rankOf(rated(m.mine))}${rated(m.mine)}${changeOf(m)}</div>` : ""}${about(m)}
+      <span class="with turn">${turn(1, "Older", ICONS.prev)}${turn(-1, "Newer", ICONS.next)}</span><button type="button" class="pill main" ${go(0)}>${svg(ICONS.play, 24)}${m.video ? "Watch" : m.moves ? "Replay" : "Open"}</button></div>`;
+  if (m.battle) { box.innerHTML = top + battlePart(m, go); return; }
   const close = attempts(r), found = (people, list) => people.flatMap(p => list(p).map(x => ({...x, p}))).sort((a, b) => a.t - b.t);
   const rows = (icon, title, list, as) => `<section>${heading(icon, `${title}${list.length ? ` <span class="soft">${list.length}</span>` : ""}`)}${as(list, go, true, r)}</section>`;
   const both = f => f(r.us, true) + f(order(r.enemies), false);
@@ -2693,13 +2748,86 @@ function renderLast() {
       ${both(people => rows(ICONS.alert, "Mistakes", found(people, p => mistakes(r, p)), slipList))}
       ${both(people => rows(ICONS.star, "Good plays", found(people, p => praised(r, p).slice(0, 6)), goodList))}
       ${both((_, ours) => attemptList(r, "Kill attempts", close.filter(x => attacked(r, x) === ours), go))}</section>` : close.length ? `<section class="card">${attemptList(m, "Deaths", close, go)}</section>` : "";
-  box.innerHTML = `<div class="title">${old ? `<button type="button" class="pill" data-recap="">${svg(ICONS.close, 24)}Close</button>` : ""}${badge(m.result)}${m.mine.rating ? `<div class="rating" data-tip="${ratingTip(m)}">${rankOf(rated(m.mine))}${rated(m.mine)}${changeOf(m)}</div>` : ""}${about(m)}
-      <span class="with turn">${turn(1, "Older", ICONS.prev)}${turn(-1, "Newer", ICONS.next)}</span><button type="button" class="pill main" ${go(0)}>${svg(ICONS.play, 24)}${m.video ? "Watch" : m.moves ? "Replay" : "Open"}</button></div>
+  box.innerHTML = `${top}
     ${special(m)}${roundPick(m)}
     ${m.rounds.length ? allRounds(m, r, go, recapCard) : foes ? `<div class="board even"><div>${recapCard}</div><div>${accounts(m)}${before(m)}${filler(m)}</div></div>`
       : `<div class="board turned">${recapCard}<section class="card">${playersPart(m)}</section></div><div class="abreast">${accounts(m)}</div>`}
     ${m.rounds.length ? "" : more("Numbers, damage and builds", `${foes ? `<section class="card numbers">${playersPart(m)}</section>` : ""}${evening(m)}${meterPart(r)}${builds(m)}`)}`;
   balance();
+}
+
+/* A battleground: the score with the bases below it, how you died and what you still had, whom you killed, and the scoreboard.
+   Everything is about you, as the log only has what happens near you. No rule for mistakes looks at it. */
+const TAKEN = {1: ["ours", "yours"], 2: ["theirs", "theirs"], 3: ["ours taking", "you are taking it"], 4: ["theirs taking", "they are taking it"]};
+const count = n => n ? ` <span class="soft">${n}</span>` : "";
+function battlePart(m, go) {
+  const deaths = m.events.filter(e => e.type === "death"), helped = m.events.filter(e => ["kill", "assist", "carry"].includes(e.type));
+  const missing = m.board || m.score ? "" : `<p class="card soft">${Date.now() / 1000 - m.start < 86400 ? "Score, bases and scoreboard come once you log out or type /reload." : "Without the addon Slide Replay there is no score and no scoreboard."}</p>`;
+  return `${battleScore(m, go)}${missing}<div class="mine-only">
+      <section class="card">${heading(SHAPES.death, `Your deaths${count(deaths.length)}`)}${longList(deaths.map(e => fallRow(m, e, go)), "You did not die")}</section>
+      <section class="card">${heading(ICONS.sword, `Kills and assists${count(helped.filter(e => e.type !== "carry").length)}`)}${longList(helped.map(e => helpRow(m, e, go)), "None")}</section></div>
+    ${battleNumbers(m)}${m.board ? boards(m) : ""}
+    <textarea name="note" rows="1" aria-label="Note" placeholder="Add a note">${esc(m.note)}</textarea>`;
+}
+const longList = (rows, none, limit = 8) => rows.length ? `<ul class="plain">${rows.map((r, i) => `<li ${i >= limit ? "hidden" : ""}>${r}</li>`).join("")}</ul>${rows.length > limit ? '<button type="button" class="more" data-more>Show all</button>' : ""}` : `<p class="soft">${none}</p>`;
+function fallRow(m, e, go) {
+  const by = m.players[e.killer], had = stillYours(m, e.t), from = new Set((e.last || []).map(r => r[1])).size, held = unique(e.cc || []);
+  const why = [e.last?.length && `${amount(sum(e.last, r => r[4]))} damage from ${from} ${from === 1 ? "enemy" : "enemies"} in the last 10 s`, held.length && `in ${listed(held)}`, e.back && `back after ${Math.round(e.back)} s`].filter(Boolean).join(", ");
+  const spells = causes(e).map(([r]) => pic(r[3], r[2])).join("");
+  return `<button type="button" class="wrong fell" ${go(Math.max(0, e.t - 8))}><span class="at">${clock(e.t)}</span>${by ? mug(by) : svg(SHAPES.death)}<span>${by ? `Killed by <b class="them">${esc(by.name)}</b>` : "Died"}${spells ? ` to ${spells}` : ""}<span class="soft small why-line">${esc(why)}</span>
+    <span class="still"><span class="soft small">${had.length ? "Still ready" : "Nothing left"}</span>${had.length ? `<span class="with">${had.map(([name, id]) => pic(id, name) || `<span class="small">${esc(name)}</span>`).join("")}</span>` : ""}</span></span></button>`;
+}
+function helpRow(m, e, go) {
+  const q = m.players[e.on], who = q && `<b class="them">${esc(q.name)}</b>`;
+  const [icon, text] = {kill: () => [ICONS.sword, `Killed ${who} with ${pic(e.id, e.name) || esc(e.name)}`], assist: () => [ICONS.people, `Helped to kill ${who}, ${amount(e.damage)} damage`],
+    carry: () => [ICONS.flag, `Carried ${pic(e.id, e.name)}${esc(e.name)}${e.end ? ` for ${Math.round(e.end - e.t)} s` : ""}`]}[e.type]();
+  return `<button type="button" class="wrong ${e.type}" ${go(Math.max(0, e.t - 6))}><span class="at">${clock(e.t)}</span>${q ? mug(q) : svg(icon, 24)}<span>${text}</span>${q ? svg(icon, 24) : ""}</button>`;
+}
+const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+function battleNumbers(m) {
+  const p = m.mine, one = (icon, name, value, tip = "") => `<li ${tip ? `data-tip="${esc(tip)}"` : ""}>${svg(icon, icon === SHAPES.death ? 16 : 24)}<b>${value}</b><span class="soft small">${name}</span></li>`, some = (n, icon, name) => n ? one(icon, name, n) : "";
+  const place = key => { const n = m.us.filter(q => q[key] > p[key]).length + 1; return m.board && m.us.length > 1 ? `, ${nth(n)} of ${m.us.length}` : ""; };
+  return `<section class="card">${heading(ICONS.people, "Your numbers")}<ul class="plain tallies">${one(ICONS.sword, `damage${place("damage")}`, amount(p.damage))}${one(ICONS.heal, `healing${place("healing")}`, amount(p.healing))}
+    ${(m.stats || []).map(([name, n]) => some(n, ICONS.star, esc(name.toLowerCase()))).join("")}${some(p.honorable, ICONS.people, "honorable kills")}${p.kicksUsed ? one(ICONS.stop, "kicks hit", `${p.kicks} of ${p.kicksUsed}`) : ""}${some(p.dispels, ICONS.enchant, "dispels")}
+    ${one(ICONS.lock, "CC dealt", secs(p.ccDone))}${one(ICONS.wait, "CC taken", secs(p.ccTaken))}</ul></section>`;
+}
+/* Both scores as steps, as nobody knows more than what was read every few seconds. Below them in the same time who held which base, and when you died and killed. */
+function battleScore(m, go) {
+  const {points = [], bases = [], most = 0} = m.score || {}; if (!points.length) return "";
+  const long = Math.max(m.duration, points.at(-1)[0], 1), top = Math.max(most, ...points.flatMap(p => [p[1], p[2]]), 1), last = points.at(-1), left = t => Math.max(0, Math.min(100, t / long * 100));
+  const marks = top < 6 ? [...Array(top + 1).keys()] : [0, Math.round(top / 2), top];
+  const line = i => `M${points.map((p, n) => n ? `H${Math.max(0, p[0])}V${top - p[i]}` : `${Math.max(0, p[0])} ${top - p[i]}`).join("")}H${long}`;
+  /* The names at the ends keep a line of text between them. */
+  const ends = [last[1], last[2]].map(v => 100 - v / top * 100), apart = Math.max(0, 15 - Math.abs(ends[0] - ends[1])) / 2 * (ends[0] < ends[1] ? -1 : 1), end = (i, name, cls) => `<span class="end ${cls}" style="top:${Math.max(2, Math.min(98, ends[i] + (i ? -apart : apart)))}%"><i></i>${name} <b>${last[i + 1]}</b></span>`;
+  const step = [60, 120, 180, 300, 600].find(s => long / s <= 7) || 1200, ruler = [...Array(Math.floor(long / step) + 1).keys()].map(n => n * step).filter(t => long - t > step / 3 || !t).map(t => `<span style="left:${left(t)}%">${clock(t)}</span>`).join("");
+  const mark = e => `<button type="button" class="${e.type}" style="left:${left(e.t)}%" ${go(Math.max(0, e.t - 6))} data-tip="${esc(`${clock(e.t)} ${e.type === "death" ? "You died" : `You killed ${m.players[e.on].name}`}`)}">${e.type === "death" ? svg(SHAPES.death) : svg(ICONS.sword, 24)}</button>`;
+  const yours = m.events.filter(e => e.type === "death" || e.type === "kill"), held = [...Map.groupBy(bases, b => b[2])].sort(([a], [b]) => a < b ? -1 : 1);
+  const strip = ([name, all_]) => { const parts = all_.map(([t, state], i) => ({from: Math.max(0, t), to: all_[i + 1]?.[0] ?? long, state})).filter(x => TAKEN[x.state] && x.to > x.from);
+    return `<span class="name clip" data-tip="${esc(name)}">${esc(name)}</span><div class="strip">${parts.map(x => `<i class="${TAKEN[x.state][0]}" style="left:${left(x.from)}%;width:${left(x.to) - left(x.from)}%" data-tip="${esc(`${name}, ${TAKEN[x.state][1]}\n${clock(x.from)} to ${clock(x.to)}`)}"></i>`).join("")}</div>`; };
+  return `<section class="card battle" data-battle="${m.id}">${heading(ICONS.flag, "Score")}<div class="course">
+      <div class="axis">${marks.map(v => `<span style="top:${100 - v / top * 100}%">${v}</span>`).join("")}</div>
+      <div class="plot"><svg viewBox="0 0 ${long} ${top}" preserveAspectRatio="none" role="img" aria-label="Your team ${last[1]}, enemies ${last[2]}">${marks.map(v => `<path class="grid" d="M0 ${top - v}H${long}"/>`).join("")}<path class="line ours" d="${line(1)}"/><path class="line theirs" d="${line(2)}"/></svg><span class="hair" hidden></span></div>
+      <div class="ends">${end(0, "Your team", "ours")}${end(1, "Enemies", "theirs")}</div>
+      ${yours.length ? `<span class="name">You</span><div class="strip you">${yours.map(mark).join("")}</div>` : ""}${held.map(strip).join("")}
+      <div class="ruler">${ruler}</div></div>
+    ${held.length ? `<p class="key small soft"><span><i class="ours"></i>Yours</span><span><i class="theirs"></i>Theirs</span><span><i class="ours taking"></i><i class="theirs taking"></i>Being taken</span></p>` : ""}</section>`;
+}
+/* Following the mouse over the score; a click goes there. */
+const scoreAt = e => { const plot = e.target.closest?.(".battle .plot"), m = plot && anyOf(plot.closest(".battle").dataset.battle); if (!m) return null;
+  const area = plot.getBoundingClientRect(), share = Math.max(0, Math.min(1, (e.clientX - area.left) / area.width)), t = share * Math.max(m.duration, m.score.points.at(-1)[0], 1); return {plot, m, area, share, t}; };
+document.addEventListener("pointermove", e => {
+  const at = scoreAt(e); if (!at) return $$(".hair:not([hidden])").forEach(h => { h.hidden = true; if (!over) $("#tip").hidden = true; });
+  const hair = $(".hair", at.plot), now = at.m.score.points.findLast(p => p[0] <= at.t) || at.m.score.points[0];
+  hair.hidden = false; hair.style.left = `${at.share * 100}%`; tip(`${clock(at.t)}\nYour team ${now[1]}, enemies ${now[2]}`, at.area.left + at.share * at.area.width, at.area.top, at.area.bottom);
+});
+document.addEventListener("click", e => { const at = scoreAt(e); if (!at) return; if (at.plot.closest("#detail")) renderDetail.jump(Math.max(0, at.t)); else openMatch(at.m.id, Math.max(0, at.t)); });
+/* The scoreboard of both teams, most damage first; healers by their healing. */
+function boards(m) {
+  const most = key => Math.max(1, ...m.players.map(p => p[key] || 0)), damage = most("damage"), healing = most("healing"), ranked = m.kind !== "Battleground" && m.players.some(p => p.rating);
+  const bar = (n, all_) => `<td>${amount(n || 0)}<span class="meter" style="--part:${((n || 0) / all_ * 100).toFixed(1)}%"></span></td>`;
+  const one = (team, name, cls) => `<section class="card ${cls} roster"><h2>${name}</h2><div class="scroll"><table><thead><tr><th>Player</th><th data-tip="Killing blows">Kills</th><th>Deaths</th><th>Damage</th><th>Healing</th>${ranked ? "<th>Rating</th>" : ""}</tr></thead><tbody>${[...team].sort((a, b) => Math.max(b.damage / damage, b.healing / healing) - Math.max(a.damage / damage, a.healing / healing)).map((p, i) =>
+    `<tr class="${p === m.mine ? "me" : ""}" ${i >= 10 && p !== m.mine ? "hidden" : ""}><td><span class="with">${mug(p)}<span class="clip" data-tip="${esc(`${p.name}${p.realm ? `-${p.realm}` : ""}`)}">${p === m.mine ? "You" : esc(p.name)}</span></span></td><td>${p.blows ?? ""}</td><td>${p.deaths ?? ""}</td>${bar(p.damage, damage)}${bar(p.healing, healing)}${ranked ? `<td>${p.rating ? `${rated(p)}${changeOf(p)}` : ""}</td>` : ""}</tr>`).join("")}</tbody></table></div>${team.length > 10 ? '<button type="button" class="more" data-more>Show all</button>' : ""}</section>`;
+  return `<div class="mine-only">${one(m.us, "Your team", "t-us")}${one(m.enemies, "Enemies", "t-them")}</div>`;
 }
 
 /* A Solo Shuffle on the big page: the rounds as cards, or one round like any other match. What belongs to the whole match waits below. */
@@ -2710,7 +2838,7 @@ function allRounds(m, r, go, recapCard) {
 
 /* The big page of any match. Closing it leaves the list at the match that was looked at last. */
 function overview(id, turned) {
-  if (id) state.match = id;
+  if (id) { state.match = id; state.set = anyOf(id)?.battle ? "battle" : ""; }
   state.tab = "matches"; state.recap = id; renderDetail.rest?.(); hideTip(); render(); scrollTo(0, 0); $("#last").scrollTop = 0;
   if (id && turned) $(`#last [data-turn="${turned}"]:not(:disabled)`)?.focus({preventScroll: true});
   if (!id) $(".row[aria-current=true]")?.scrollIntoView({block: "nearest"});
@@ -2718,7 +2846,7 @@ function overview(id, turned) {
 document.addEventListener("dblclick", e => { const row = e.target.closest(".row[data-id]"); if (row) overview(row.dataset.id); });
 function openMatch(id, t) {
   ["q", "result", "video", "star", "vs"].forEach(k => { state[k] = ""; }); $('[name="q"]').value = "";
-  state.tab = "matches"; state.recap = ""; state.match = id; current = null; render(); choose(id);
+  state.tab = "matches"; state.set = anyOf(id)?.battle ? "battle" : ""; state.recap = ""; state.match = id; current = null; render(); choose(id);
   $(`.row[data-id="${id}"]`)?.scrollIntoView({block: "center"});
   renderDetail.jump(t);
 }
@@ -2745,7 +2873,7 @@ function chart(box, ms) {
     tip(`${date(ms[i])} ${time(ms[i].start)}: ${values[i]}${mmr[i] ? `, MMR ${mmr[i]}` : ""}, ${ms[i].result || "left"} on ${ms[i].map}`, area.left + x(i), area.top + y(values[i]));
   };
   box.onpointerleave = () => { dot.setAttribute("visibility", "hidden"); $("#tip").hidden = true; };
-  box.onclick = e => { const [, i] = near(e); $("#tip").hidden = true; state.tab = "matches"; state.recap = ""; state.match = ms[i].id; render(); choose(ms[i].id); };
+  box.onclick = e => { const [, i] = near(e); $("#tip").hidden = true; state.tab = "matches"; state.set = ""; state.recap = ""; state.match = ms[i].id; render(); choose(ms[i].id); };
 }
 
 const rows = list => `<dl>${list.map(([mark, text]) => `<dt>${mark}</dt><dd>${text}</dd>`).join("")}</dl>`;
@@ -2754,8 +2882,9 @@ const LEGEND = [[`<span class="chip review">${svg(ICONS.alert, 24)}</span><span 
 const RICH = {
   score: mark => scoreTip(mark.dataset.of), gear: mark => scoreTip(mark.dataset.of, gearScore, "Compared with the best SPEC players on murlok.io"), ranks: mark => rankTip(mark.dataset.of),
   timeline: () => `<b class="us">Blue is done by your team</b>, <b class="them">orange by enemies</b>.${rows(LEGEND)}${KEYS}`,
-  shuffle: () => `<b class="us">Blue is done by you</b>, grey by others.${rows(LEGEND)}${KEYS}`};
-const KEYS = `${rows([["<kbd>Space</kbd>", "Play and pause"], ["<kbd>Left</kbd>", "5 seconds back"], ["<kbd>Right</kbd>", "5 seconds on"], ["<kbd>N</kbd>", "Next event"], ["<kbd>P</kbd>", "Previous event"], ["<kbd>C</kbd>", "Slow motion"], ["<kbd>M</kbd>", "Mute"], ["<kbd>F</kbd>", "Fullscreen"], ["<kbd>T</kbd>", "Full timeline"], ["<kbd>V</kbd>", "Map next to the video"], ["<kbd>R</kbd>", "Map: your view or north up"], ["<kbd>L</kbd>", "Map: line of sight"], ["<kbd>E</kbd>", "Mistakes and good plays in the video"], ["<kbd>U</kbd>", "Health and cooldowns under the video"], ["<kbd>S</kbd>", "Find a spell"], ["<kbd>Up</kbd>", "Newer match"], ["<kbd>Down</kbd>", "Older match"]])}`;
+  shuffle: () => `<b class="us">Blue is done by you</b>, grey by others.${rows(LEGEND)}${KEYS}`,
+  battle: () => `<b class="us">Blue is done by you</b>, <b class="them">orange by enemies</b>.${rows([[svg(ICONS.sword, 24), "Killed by you"], ...LEGEND.slice(1, -1)])}${rows(BUTTONS.filter(([key]) => !/>[VRLEU]</.test(key)))}`};
+const BUTTONS = [["<kbd>Space</kbd>", "Play and pause"], ["<kbd>Left</kbd>", "5 seconds back"], ["<kbd>Right</kbd>", "5 seconds on"], ["<kbd>N</kbd>", "Next event"], ["<kbd>P</kbd>", "Previous event"], ["<kbd>C</kbd>", "Slow motion"], ["<kbd>M</kbd>", "Mute"], ["<kbd>F</kbd>", "Fullscreen"], ["<kbd>T</kbd>", "Full timeline"], ["<kbd>V</kbd>", "Map next to the video"], ["<kbd>R</kbd>", "Map: your view or north up"], ["<kbd>L</kbd>", "Map: line of sight"], ["<kbd>E</kbd>", "Mistakes and good plays in the video"], ["<kbd>U</kbd>", "Health and cooldowns under the video"], ["<kbd>S</kbd>", "Find a spell"], ["<kbd>Up</kbd>", "Newer match"], ["<kbd>Down</kbd>", "Older match"]], KEYS = rows(BUTTONS);
 /* The game's own tooltip, asked for once and kept. */
 const games = new Map();
 const game = key => { if (!games.has(key)) games.set(key, fetch("/api/tip/" + key).then(r => r.ok ? r.text() : "").catch(() => "").then(html => { if (!html) games.delete(key); return html; })); return games.get(key); };
@@ -2869,10 +2998,11 @@ document.addEventListener("click", e => {
   if ("recap" in b.dataset) overview(b.dataset.recap, b.dataset.turn);
   if (b.matches("#last .again")) return overview(b.dataset.open);
   if (b.dataset.tab) { state.tab = b.dataset.tab; state.mate = ""; state.recap = ""; renderDetail.rest?.(); render(); }
+  if ("set" in b.dataset) { state.set = b.dataset.set; renderDetail.rest?.(); render(); }
   if (b.dataset.pick) { const [k, v] = b.dataset.pick.split(":"); state[k] = state[k] === v ? "" : v; render(); }
   if (b.dataset.id) choose(b.dataset.id);
   if (b.dataset.open) openMatch(b.dataset.open, +b.dataset.at);
-  if (b.dataset.vs) { state.tab = "matches"; state.recap = ""; state.vs = b.dataset.vs; renderDetail.rest?.(); render(); }
+  if (b.dataset.vs) { state.tab = "matches"; state.set = ""; state.recap = ""; state.vs = b.dataset.vs; renderDetail.rest?.(); render(); }
   if (b.id === "versus") { state.vs = ""; render(); }
   if (b.dataset.graded) { graded = b.dataset.graded; renderProgress(); }
   if ("lessons" in b.dataset) { $$(".lesson.extra").forEach(l => { l.hidden = false; }); b.remove(); }
@@ -2919,7 +3049,7 @@ const kept = new Map(); let stamp = "";
 function keep(got) {
   const ids = new Set(got.ids), gone = [...kept.keys()].filter(id => !ids.has(id));
   stamp = got.stamp; gone.forEach(id => kept.delete(id)); got.matches.forEach(m => kept.set(m.id, m));
-  if (gone.length || got.matches.length) all = prepare([...kept.values()].sort((a, b) => a.id < b.id ? -1 : 1));
+  if (gone.length || got.matches.length) { const list = [...kept.values()].sort((a, b) => a.id < b.id ? -1 : 1); all = prepare(list); battles = prepareBattles(list); }
   return gone.length + got.matches.length > 0;
 }
 async function refresh() {
@@ -2933,13 +3063,11 @@ async function refresh() {
         const get = url => fetch(url).then(r => r.json()), [spells, pictures, buffs, names, got] = await Promise.all([get("/spells.json"), get("/api/icons"), get("/procs.json"), get("/api/names").catch(() => facts), get(`/api/matches${stamp ? `?since=${encodeURIComponent(stamp)}` : ""}`)]);
         cooldowns = spells.cds; kickWait = spells.kicks; icons = new Set(pictures); procs = buffs; facts = names;
         const changed = keep(got); if (changed) learnOwners(); version = status.version; saving = status.saving;
-        const count = key => [...Map.groupBy(all, key)].sort((a, b) => b[1].length - a[1].length).map(([k]) => k);
-        options("kind", "All brackets", count(m => m.kind)); options("who", "All characters", count(owner));
         /* The first visit shows the character played last, so two characters' stats don't mix. */
-        if (!localStorage.seen && all.length) { localStorage.seen = "1"; $('select[name="who"]').value = state.who = owner(all[0]); }
+        if (!localStorage.seen && all.length) { localStorage.seen = "1"; state.who = owner(all[0]); }
         ["q", "days"].forEach(k => { $(`[name="${k}"]`).value = state[k] || ""; });
-        const same = current && all.find(m => m.id === current.id);
-        if (same && same.video === current.video) current = same; else current = null;
+        const same = current && anyOf(current.id);
+        if (same && same.video === current.video && same.board === current.board) current = same; else current = null;
         if (changed) { learn(); looks.clear(); }
         render();
       }
@@ -2959,6 +3087,8 @@ function showSettings(s) {
   if (s.chats) $('#options [name="chat"]').innerHTML = list(s.chats);
   if (s.microphones) $('#options [name="mic"]').innerHTML = list({[s.mic]: "Not plugged in, using the default", ...s.microphones});
   $$("#options [name]").forEach(f => { if (f.type === "checkbox") f.checked = s[f.name]; else f.value = s[f.name]; });
+  if (s.sizes) { const films = battles.filter(m => s.sizes[m.video]), bytes = sum(films, m => s.sizes[m.video]);
+    $("#battle-space").textContent = `They can last half an hour. ${films.length ? `${films.length} ${films.length === 1 ? "video" : "videos"} so far, ${(bytes / 1e9).toFixed(1)} GB.` : "No video so far."}`; }
   if (s.videos !== undefined) disk = `${s.videos} ${s.videos === 1 ? "video" : "videos"} so far, ${(s.bytes / 1e9).toFixed(1)} GB. ${Math.round(s.free / 1e9)} GB free.`;
   $("#space").textContent = `About ${Math.round((s.quality * {30: 0.7, 60: 1, 120: 1.5}[s.fps] + 480) * 60 / 8000)} MB a minute. ${disk}`;
 }

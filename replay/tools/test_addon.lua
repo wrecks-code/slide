@@ -39,8 +39,8 @@ CreateFrame = function(kind, name, parent)
     return o
 end
 UIParent, Minimap, UISpecialFrames, SlashCmdList = new("Frame"), new("Frame"), {}, {}
-GetInstanceInfo = function() return "", W.inst end
-C_Timer = {After = function(wait, f) if wait == 2 then W.later = f end end}
+GetInstanceInfo = function() return "", W.inst, nil, nil, nil, nil, nil, W.zone end
+C_Timer = {After = function(wait, f) if wait == 2 then W.later = f elseif wait == 5 then W.again = f end end}
 UnitGUID = function() return "Player-1-02" end
 C_CVar = {GetCVar = function(n) return W.cvars[n] end, SetCVar = function(n, v) W.cvars[n] = v end}
 InCombatLockdown = function() return false end
@@ -50,9 +50,10 @@ LoggingCombat = function(on)
     return W.log == true
 end
 issecretvalue = function() return false end
-time = os.time
-Enum = {PvPMatchState = {Engaged = 3}}
+time = function() return W.now or os.time() end
+Enum = {PvPMatchState = {Engaged = 3}, UIWidgetVisualizationType = {DoubleStatusBar = 3}}
 C_PvP = {GetActiveMatchState = function() return W.state end, IsRatedArena = function() return true end, IsRatedSoloShuffle = function() return false end,
+    IsSoloRBG = function() return W.blitz == true end, IsRatedBattleground = function() return false end, IsInBrawl = function() return false end,
     GetScoreInfo = function(i) return {guid = "Player-1-0" .. i, rating = 2000 + i, ratingChange = -i, prematchMMR = 1900} end}
 GetNumBattlefieldScores = function() return 2 end
 RequestBattlefieldScoreData = function() end
@@ -104,6 +105,52 @@ is("short command", SLASH_SLIDEREPLAY1, "/slidereplay") SlashCmdList.SLIDEREPLAY
 local switch
 for _, o in ipairs(frames) do if o.label and o.label.text == "OFF" then switch = o end end
 switch.scripts.OnClick() is("switch", on.IsOn("phone") and switch.label.text, "ON")
+-- Battlegrounds: the score and the bases as they change, then the scoreboard. My own side is the Horde.
+W.queue = nil
+GetBattlefieldArenaFaction = function() return 0 end
+C_UIWidgetManager = {GetTopCenterWidgetSetID = function() return 1 end, GetAllWidgetsBySetID = function() return {{widgetID = 9, widgetType = 1}, {widgetID = 7, widgetType = 3}} end,
+    GetDoubleStatusBarWidgetVisualizationInfo = function(id) return id == 7 and {leftBarValue = W.alliance, rightBarValue = W.horde, leftBarMax = 1500} end}
+C_Map = {GetBestMapForUnit = function() return 112 end}
+C_AreaPoiInfo = {GetAreaPOIForMap = function() return {1, 2, 3} end, GetAreaPOIInfo = function(_, id)
+    return id == 1 and {name = "Mage Tower", textureIndex = W.tower} or id == 2 and {name = "Draenei; Ruins", atlasName = W.ruins} or {name = "Graveyard", textureIndex = 7} end}
+GetNumClasses = function() return 2 end
+GetClassInfo = function(i) return "", ({"WARRIOR", "HUNTER"})[i], i end
+C_SpecializationInfo = {GetNumSpecializationsForClassID = function() return 3 end}
+GetSpecializationInfoForClassID = function(class, i) return class * 100 + i end
+GetSpecializationInfoByID = function(id, sex) return id, ({[201] = {"Tierherr", "Tierherrin"}, [102] = {"Furor", "Furor"}})[id] and ({[201] = {"Tierherr", "Tierherrin"}, [102] = {"Furor", "Furor"}})[id][sex - 1] or "?" end
+C_PvP.GetScoreInfo = function(i)
+    return i == 1 and {guid = "Player-1-02", name = "Me", faction = 0, classToken = "HUNTER", talentSpec = "Tierherrin", killingBlows = 3, honorableKills = 20, deaths = 2,
+        damageDone = 5000000.4, healingDone = 7, rating = 1800, ratingChange = -14, prematchMMR = 1850, stats = {{name = "Bases taken", pvpStatValue = 2}}}
+        or {guid = "Player-1-07", name = "Other-Realm", faction = 1, classToken = "WARRIOR", talentSpec = "Furor", killingBlows = 1, honorableKills = 9, deaths = 4,
+        damageDone = 100, healingDone = 0, rating = 1700, ratingChange = 12, prematchMMR = 1800, stats = {}} end
+W.inst, W.zone, W.now, W.log, W.blitz, W.alliance, W.horde, W.tower, W.ruins = "pvp", 968, 1800000000, nil, true, 0, 0, 6, "eots_cappts-lefticon2-state0"
+local before = #SlideReplayDB
+fire("PLAYER_ENTERING_WORLD") is("combat log on in battlegrounds", W.log, true)
+W.now, W.alliance = W.now + 60, 5 W.again() W.state = 3
+W.now, W.alliance, W.horde, W.tower = W.now + 65, 10, 0, 9 W.again()
+W.now = W.now + 5 W.again()
+W.now, W.horde, W.tower, W.ruins = W.now + 5, 20, 11, "eots_cappts-righticon2-state1" W.again()
+W.now, W.ruins = W.now + 60, "eots_cappts-righticon2-state2" W.again()
+is("nothing is written while it runs", #SlideReplayDB, before)
+W.now, W.later = W.now + 300, nil fire("PVP_MATCH_COMPLETE", 0, 420) fire("UPDATE_BATTLEFIELD_SCORE") fire("UPDATE_BATTLEFIELD_SCORE")
+is("one line for a battleground", #SlideReplayDB, before + 1)
+is("score, bases and scoreboard", SlideReplayDB[before + 1], "B1|1800000000|1800000495|968|2|0|0|1500|125:0:10;135:20:10|125:4:Mage Tower;135:2:Mage Tower;135:3:Draenei  Ruins;195:1:Draenei  Ruins|2:Bases taken|"
+    .. "Player-1-02:0:HUNTER:201:3:20:2:5000000:7:1800:-14:1850:Me;Player-1-07:1:WARRIOR:102:1:9:4:100:0:1700:12:1800:Other-Realm")
+W.later() is("won, Blitz, -14", bits(), "101010" .. "01" .. "10" .. "1000000001110" .. "1001" .. "0111111110001")
+W.inst = nil fire("PLAYER_ENTERING_WORLD") is("leaving after the end adds nothing", #SlideReplayDB, before + 1)
+W.inst, W.now, W.blitz, W.horde = "pvp", 1800001000, false, 40 fire("PLAYER_ENTERING_WORLD") W.inst = nil fire("PLAYER_ENTERING_WORLD")
+is("left before the end: no winner, no players", SlideReplayDB[before + 2], "B1|1800001000|0|968|0|0||1500|0:40:10|0:2:Mage Tower;0:1:Draenei  Ruins||")
+for i = 1, 45 do
+    W.inst, W.now, W.horde = "pvp", W.now + 1000, i fire("PLAYER_ENTERING_WORLD") W.inst = nil fire("PLAYER_ENTERING_WORLD")
+end
+local kept, arenas = 0, 0
+for _, line in ipairs(SlideReplayDB) do if line:sub(1, 3) == "B1|" then kept = kept + 1 else arenas = arenas + 1 end end
+is("only the last battlegrounds stay", kept, 40) is("arenas all stay", arenas, before)
+W.inst, W.horde, W.later = "pvp", 99, nil fire("PLAYER_ENTERING_WORLD") fire("PLAYER_LOGOUT") is("/reload keeps the first part", SlideReplayDB[#SlideReplayDB]:match("|(%d+:99:10)|"), "0:99:10")
+on.SetOn("recording", false) W.log = nil fire("PLAYER_ENTERING_WORLD") fire("PVP_MATCH_COMPLETE", 1, 10) fire("UPDATE_BATTLEFIELD_SCORE")
+is("switched off: no log in battlegrounds", W.log, nil) is("and no word", W.later, nil)
+on.SetOn("recording", true) W.inst, W.now, W.state = nil, nil, nil
+local small = #SlideReplayDB
 -- The same file inside Slide UI: quiet until switched on, idle beside the small addon.
 assert(loadfile("addon/SlideReplay/Replay.lua"))("SlideUI", {}) is("idle beside the small addon", SlideReplay, on)
 SlideReplay, frames = nil, {}
@@ -114,7 +161,7 @@ is("without the app: no picture", bits(), "") is("and no recording", on.IsOn("re
 on.SetOn("phone", true) W.queue = nil fire("UPDATE_BATTLEFIELD_STATUS") W.queue = "ARENA" fire("UPDATE_BATTLEFIELD_STATUS")
 is("switched on: marker", bits(), "100110" .. "100100110" .. "011011001")
 on.SetOn("recording", true) fire("PVP_MATCH_COMPLETE") fire("UPDATE_BATTLEFIELD_SCORE")
-is("ratings in its own file", #SlideUIDB == 1 and #SlideReplayDB, 2)
+is("ratings in its own file", #SlideUIDB == 1 and #SlideReplayDB, small)
 -- Slide UI brings the same file along. It lies beside this folder in the shared repository.
 local function read(path) local file = io.open(path) return file and file:read("*a") end
 local theirs = read("../ui/SlideUI/Replay.lua")

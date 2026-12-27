@@ -1,7 +1,7 @@
 ## Interface: 120107
 ## Title: Slide Replay
-## Notes: What the app Slide Replay needs: combat log in arenas, rating changes, queue pops. Not needed with Slide UI. /slidereplay
-## Version: 2.1.0
+## Notes: What the app Slide Replay needs: combat log in arenas and battlegrounds, their scoreboard, queue pops. Not needed with Slide UI. /slidereplay
+## Version: 2.2.0
 ## IconTexture: Interface\AddOns\SlideReplay\icon
 ## AddonCompartmentFunc: SlideReplay_Open
 ## SavedVariables: SlideReplayDB, SlideReplayOptions

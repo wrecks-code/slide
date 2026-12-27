@@ -16,7 +16,7 @@ local function entry(key, name, text)
         get = function() return SlideReplay.IsOn(key) end,
         set = function(on) SlideReplay.SetOn(key, on) end})
 end
-entry("recording", "Recording", "Records the combat log and ratings in arenas.")
+entry("recording", "Recording", "Records the combat log, ratings and scores in arenas and battlegrounds.")
 entry("phone", "Phone alert", "Slide Companion on your phone rings when a PvP queue is ready.")
 
 -- At login, before the small addon goes: its switches move in here, and as long as both are there they share them.

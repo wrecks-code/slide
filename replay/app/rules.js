@@ -24,7 +24,7 @@ const trinketWait = spec => HEALERS.has(spec) ? 90 : 120;
 const clock = s => `${s < 0 ? "-" : ""}${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, "0")}`;
 const secs = n => (Math.round(n * 10) / 10) + " s";
 const sum = (list, f) => list.reduce((s, x) => s + f(x), 0);
-const spec = id => (SPECS[id] || ["Spec " + id, ""]).join(" ");
+const spec = id => id ? (SPECS[id] || ["Spec " + id, ""]).join(" ") : "Unknown spec";
 /* A session ends with a break of an hour, so there can be several a day, and one can run past midnight. */
 const BREAK = 3600, sessions = new Map();
 const session = s => sessions.get(s);
@@ -32,14 +32,17 @@ const session = s => sessions.get(s);
 let owners = new Map();
 const owner = m => owners.get(m.me) || m.mine.name;
 function learnOwners() {
-  const latest = [...Map.groupBy(all, m => m.me)].map(([id, [m]]) => [id, m.mine]);
+  const latest = [...Map.groupBy([...all, ...battles].sort((a, b) => b.start - a.start), m => m.me)].map(([id, [m]]) => [id, m.mine]);
   owners = new Map(latest.map(([id, p]) => [id, latest.filter(([, o]) => o.name === p.name).length > 1 && p.realm ? `${p.name}, ${p.realm}` : p.name]));
 }
 /* What belongs together: one sitting with one character in one spec, so ratings and scores of two never mix. */
-const sittings = ms => [...Map.groupBy(ms, m => `${session(m.start)} ${m.me} ${m.mine.spec}`).values()];
-function findSessions(matches) {
+const sittings = ms => [...Map.groupBy(ms, m => `${sessionOf(m)} ${m.me} ${specOf(m)}`).values()];
+/* A battleground may not know your spec before the scoreboard comes. Then it goes with the others of that session. */
+const specOf = m => m.mine.spec || battles.find(o => o.me === m.me && o.mine.spec && sessionOf(o) === sessionOf(m))?.mine.spec || 0;
+const mixed = ms => new Set(ms.map(m => m.me)).size > 1 || new Set(ms.map(m => m.mine.spec).filter(Boolean)).size > 1;
+function findSessions(matches, into = sessions) {
   let from, until = -Infinity;
-  for (const m of [...matches].sort((a, b) => a.start - b.start)) { if (m.start - until > BREAK) from = m.start; until = m.start + m.duration; for (const part of [m, ...m.rounds || []]) sessions.set(part.start, from); }
+  for (const m of [...matches].sort((a, b) => a.start - b.start)) { if (m.start - until > BREAK) from = m.start; until = m.start + m.duration; for (const part of [m, ...m.rounds || []]) into.set(part.start, from); }
 }
 const order = players => [...players].sort((a, b) => HEALERS.has(a.spec) - HEALERS.has(b.spec) || a.spec - b.spec);
 const comp = players => order(players).map(p => spec(p.spec)).join(", ");
@@ -49,7 +52,7 @@ const tally = (list, key) => [...Map.groupBy(list, key)].sort((a, b) => b[1].len
 const median = list => list.length ? [...list].sort((a, b) => a - b)[Math.floor((list.length - 1) / 2)] : 0;
 const unique = list => [...new Set(list)];
 
-let all = [], cooldowns = {};
+let all = [], battles = [], cooldowns = {};
 let kickWait = {}, kickOf = new Map();
 let trinketUsers = new Set(), habits = new Map();
 
@@ -63,7 +66,7 @@ function seat(m) {
 /* What can be judged with two teams: a match, or the rounds of a Solo Shuffle. */
 const partsOf = m => m.rounds?.length ? m.rounds : [m];
 function prepare(matches) {
-  matches = matches.filter(m => m.kind !== "Rated BG");
+  matches = matches.filter(m => m.kind !== "Rated BG" && !m.battle);
   const previous = {}, names = new Map(matches.flatMap(m => m.players).filter(p => p.name).map(p => [p.guid, p.name]));
   trinketUsers = new Set(); habits = new Map(); kickOf = new Map();
   findSessions(matches);
@@ -95,6 +98,28 @@ function prepare(matches) {
   }
   matches.forEach(m => { m.change = m.mine.rating || m.mine.change ? m.mine.change : undefined; });
   return matches.reverse();
+}
+
+/* Battlegrounds stay apart: they have sessions of their own, no rule judges them, and nothing arenas are measured by comes from them. */
+const outings = new Map(), sessionOf = m => m.battle ? outings.get(m.start) : session(m.start);
+function prepareBattles(matches) {
+  matches = matches.filter(m => m.battle);
+  findSessions(matches, outings);
+  for (const m of matches) {
+    m.players.forEach((p, i) => { p.index = i; p.name ||= "Unknown"; });
+    seat(m).rounds = [];
+    m.mine.casts = m.mine.pressed; m.change = m.mine.change; m.mmr = m.mine.mmr ? [m.mine.mmr] : null;
+    m.haystack = [m.map, m.kind, m.note, ...m.players.flatMap(p => [p.name, p.realm, p.spec ? spec(p.spec) : ""])].join(" ").toLowerCase();
+  }
+  return matches.reverse();
+}
+/* What you still had at a time in a battleground, each with its icon: your trinket, the defensives you pressed in it and those your arenas know you by. */
+function stillYours(m, t) {
+  const p = m.mine, trinkets = m.events.filter(e => e.type === "trinket"), used = trinkets.findLast(e => e.t < t), found = new Map();
+  if ((trinkets.length || trinketUsers.has(p.guid)) && (!used || t - used.t >= trinketWait(p.spec))) found.set("Trinket", "336126");
+  for (const [id, name] of [...walls(m, p), ...(p.casts || []).filter(([, id]) => cooldowns[id]?.[0] === "def").map(([, id]) => [id, m.spells[id]])])
+    if (cooldowns[id]?.[1] >= 45 && !NO_SAVE.has(name) && !found.has(name) && isUp(m, p, id, name, t)) found.set(name, id);
+  return [...found];
 }
 
 /* The defensives someone has: used in that session, or in half of their last matches. */
