@@ -1,5 +1,6 @@
-/* Practise: your own videos stop where you were low and free to act, and you say whether to press a defensive or hold it.
-   Half of the moments ended in your death with one ready, in the other half you pressed nothing and lived. Loaded after rules.js. */
+/* Practise: against dying with something still up. Your own videos stop where you were low and free to act, and you say whether to press a defensive or hold it.
+   Half of the moments ended in your death with one ready, in the other half you pressed nothing and lived. Whether it helps is counted in real matches, before and since the first go.
+   Loaded after rules.js. */
 const HALF = 5, LEAD = 8;
 
 /* The defensives a player presses on themselves, the four most used. The order stays, so the keys do too. Blessing of Sacrifice shows up on its caster but only ever helps somebody else. */
@@ -19,7 +20,7 @@ function momentOf(m, p, names) {
   const own = m.events.filter(e => e.type === "def" && (e.on ?? e.by) === p.index), death = m.events.find(e => e.type === "death" && e.on === p.index);
   /* The health stored for a second is the one at its end, so what the video shows now is the one of the second before. */
   const low = (t, least) => level(p, t - 1) < 70 && level(p, t - 1) >= least, open = t => free(m, p, t - 0.5, t + 1.5) > 1.9 && !own.some(e => e.t < t + 1.5 && Math.max(e.end ?? e.t, e.t + 3) > t);
-  const found = (t, end) => { const had = atHand(m, p, names, t); return had.some(d => d.ready) ? {m, t, end, died: !!death, had, late: death && own.find(e => e.by === p.index && e.t > t && e.t < end)} : null; };
+  const found = (t, end) => { const had = atHand(m, p, names, t); return had.some(d => d.ready) ? {m, p, t, end, died: !!death, had, late: death && own.find(e => e.by === p.index && e.t > t && e.t < end)} : null; };
   if (death) {
     for (let t = Math.max(LEAD, death.t - 8); t <= death.t - 2.5; t += 0.5) if (low(t, 15) && open(t)) { const x = found(t, death.t); if (x) return x; }
     return null;
@@ -49,10 +50,31 @@ function nextTen(all_, seen = {}) {
 /* `name` is the defensive pressed, or nothing when it was held. */
 const isRight = (x, name) => x.died ? x.had.some(d => d.name === name && d.ready) : !name;
 
+/* Your deaths, and those with something still up: the same count as under Mistakes, before and since a time. */
+function readyDeaths(ms, guid, from = Infinity) {
+  const lesson = LESSONS.find(l => l.key === "ready"), out = {before: {n: 0, deaths: 0}, since: {n: 0, deaths: 0}};
+  for (const m of ms.flatMap(partsOf).filter(m => counts(m) && m.result)) {
+    const p = m.us.find(p => p.guid === guid), side = m.start >= from ? out.since : out.before; if (!p) continue;
+    side.deaths += lesson.find(m, p)[0]; side.n += verdict(m, p).bad.filter(x => x.key === "ready").length;
+  }
+  return out;
+}
+/* What may be said about the two: nothing with few deaths, and a gap only when chance makes one like it in fewer than 1 of 20 cases. */
+function verdictOf({before: a, since: b}) {
+  if (!b.deaths) return "Your next matches show whether it gets rarer";
+  const few = "Too few deaths yet to tell"; if (b.deaths < 10 || a.deaths < 10) return few;
+  const both = (a.n + b.n) / (a.deaths + b.deaths), gap = (a.n / a.deaths - b.n / b.deaths) / (Math.sqrt(both * (1 - both) * (1 / a.deaths + 1 / b.deaths)) || 1);
+  return gap > 2 ? "It got rarer" : gap < -2 ? "It got more common" : few;
+}
+const shareOf = ({n, deaths}) => `${Math.round(n / deaths * 100)}%`;
+/* Bars by session, with a line where the practice began. */
+const sessionBars = (evenings, from) => { const most = Math.max(...evenings.map(e => e.share || 0)) || 1, first = evenings.findIndex(e => e.s >= from);
+  return `<span class="trend">${evenings.map((e, i) => `<i ${i === first && i ? 'class="since"' : ""} data-tip="${esc(`${dayName(e.s)}: ${e.share === null ? "no deaths" : `${e.n} of ${e.chances} deaths`}`)}" style="--part:${(e.share || 0) / most}"></i>`).join("")}</span>`; };
+
 const practising = {};
-function practise(all_) {
+function practise(all_, ms, evenings, started) {
   const box = $("#practice"), seen = JSON.parse(localStorage.practised || "{}"), list = nextTen(all_, seen), right = [];
-  let at = -1, x = null, stop = 0, end = 0, stage = "";
+  let at = -1, x = null, stop = 0, end = 0, stage = "", from = +localStorage.practisedFrom || 0;
   box.innerHTML = `<video playsinline></video><span class="count"></span><button type="button" class="icon" data-practice="close" aria-label="Close" data-tip="Close (Esc)">${svg(ICONS.close, 24)}</button><div class="ask" aria-live="polite" hidden></div>`;
   const video = $("video", box), ask = $(".ask", box);
   video.volume = localStorage.volume ?? 0.6;
@@ -67,17 +89,35 @@ function practise(all_) {
   function next() {
     x = list[++at]; stage = "play"; ask.hidden = true;
     if (!x) { stage = "over"; video.pause(); $(".count", box).textContent = "";
-      return right.length ? show(`${right.filter(Boolean).length} of ${right.length} right`, "", button("again", "Again", true) + button("close", "Done")) : show("These videos are missing", "", button("close", "Close", true)); }
+      if (!right.length) return show("These videos are missing", "", button("close", "Close", true));
+      if (!from) localStorage.practisedFrom = from = Math.floor(Date.now() / 1000);
+      return show(`${right.filter(Boolean).length} of ${right.length} right`, real(), button("again", "Again", true) + button("close", "Done")); }
     const whole = x.m.whole || x.m, zero = whole.gatesAt + (x.m.from || 0);
     stop = zero + x.t; end = zero + x.end + (x.died ? 1 : 0);
     $(".count", box).textContent = `${at + 1} of ${list.length}`;
     video.src = `/video/${encodeURIComponent(whole.video)}`; video.currentTime = Math.max(0, stop - LEAD); video.play().catch(() => {});
   }
+  /* What the practice is for: the same deaths in real matches, before and since. */
+  function real() {
+    const {before, since} = readyDeaths(ms, all_[0].m.me, from), line = (label, r) => `<span>${label}</span><b>${r.deaths ? shareOf(r) : "–"}</b><span class="soft">${r.n} of ${r.deaths} deaths</span>`;
+    return `<div class="real"><h3>Deaths with something up, by session</h3>${sessionBars(evenings, from)}<div>${line("Before practising", before)}${since.deaths ? line("Since", since) : ""}</div><p class="soft small">${verdictOf({before, since})}</p></div>`;
+  }
+  /* Why the answer was right or wrong, from what was ready and what became of it. */
+  function why(name, good) {
+    const ready = x.had.filter(d => d.ready).map(d => d.name);
+    if (!x.died) return `${good ? "You were right" : "Wrong"}: you never fell below ${Math.min(...Array.from({length: 13}, (_, i) => level(x.p, x.t + i)))}%`;
+    return good ? `You were right: ${name} was ready` : `Wrong: ${name ? `${name} was on cooldown` : ready.length > 1 ? `you had ${ready.length} ready` : `${ready[0]} was ready`}`;
+  }
+  function begin() {
+    const {before, since} = readyDeaths(ms, all_[0].m.me), n = before.n + since.n, deaths = before.deaths + since.deaths, first = list[0], whole = first.m.whole || first.m; stage = "intro";
+    video.src = `/video/${encodeURIComponent(whole.video)}`; video.currentTime = Math.max(0, whole.gatesAt + (first.m.from || 0) + first.t - LEAD);
+    show("Press it before you die", `<p>In ${n} of your ${deaths} deaths a defensive or your trinket was still ready.</p><p class="soft">${list.length} moments from your videos. Press a defensive, or hold it?</p>`, button("start", "Start", true));
+  }
   function answer(name) {
     stage = "told"; const good = isRight(x, name); right.push(good); seen[momentKey(x)] = +good;
     localStorage.practised = JSON.stringify(Object.fromEntries(Object.entries(seen).slice(-500)));
     const after = t => `${Math.max(1, Math.round(t - x.t))} s later`;
-    show(!x.died ? "You held and lived" : x.late ? `You pressed ${after(x.late.t)} and died` : `You died ${after(x.end)}`, `<div class="tiles">${tiles(name)}</div>`, button("next", at + 1 < list.length ? "Next" : "Finish", true) + button("open", "Open match"));
+    show(!x.died ? "You held and lived" : x.late ? `You pressed ${after(x.late.t)} and died` : `You died ${after(x.end)}`, `<p>${esc(why(name, good))}</p><div class="tiles">${tiles(name)}</div>`, button("next", at + 1 < list.length ? "Next" : "Finish", true) + button("open", "Open match"));
     video.play().catch(() => {});
   }
   /* The picture stops at the frame, not up to a quarter of a second later as `timeupdate` would. */
@@ -91,7 +131,8 @@ function practise(all_) {
   const act = what => {
     if (what === "close") { practising.now = null; video.pause(); video.removeAttribute("src"); box.innerHTML = ""; box.hidePopover(); return; }
     if (what === "open") { const {m, t} = x; act("close"); return openMatch((m.whole || m).id, t - 4 + (m.from || 0)); }
-    if (what === "again") return practise(all_);
+    if (what === "again") return practise(all_, ms, evenings, true);
+    if (what === "start") return stage === "intro" ? next() : undefined;
     if (what === "next") return stage === "told" ? next() : undefined;
     if (stage === "ask" && +what >= 1 && +what <= x.had.length + 1) answer(x.had[what - 1]?.name || "");
   };
@@ -102,8 +143,8 @@ function practise(all_) {
     e.stopPropagation();
     if (e.key === "Escape") return act("close");
     if (/^[1-5]$/.test(e.key)) return act(e.key);
-    if (e.key === "Enter" && !e.target.closest("button")) act(stage === "over" ? "again" : "next");
+    if (e.key === "Enter" && !e.target.closest("button")) act(stage === "over" ? "again" : stage === "intro" ? "start" : "next");
   };
   if (!box.matches(":popover-open")) box.showPopover();
-  box.focus(); next(); watch();
+  box.focus(); started ? next() : begin(); watch();
 }

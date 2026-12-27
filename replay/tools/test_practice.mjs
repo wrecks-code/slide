@@ -55,4 +55,11 @@ check("ten, half of them deaths", ten.length === 10 && ten.filter(x => x.died).l
 const then = run("nextTen")(list, seen);
 check("then the new ones, and the wrong ones before the right ones", list.filter(x => !(key(x) in seen)).every(x => then.includes(x)) && ![true, false].some(d => then.some(x => x.died === d && seen[key(x)] === 1) && list.some(x => x.died === d && seen[key(x)] === 0 && !then.includes(x))), then.map(key));
 
+const w = found(died(), died(), died({press: [], events: [death(206)]})), when = w.all.map(m => m.start).sort((a, b) => a - b), count = from => w.run("readyDeaths")(w.all, "Me", from);
+check("before and since add up to all deaths", (c => c.before.deaths === 1 && c.since.deaths === 2)(count(when[1])) && count().before.deaths === 3 && count().since.deaths === 0, count(when[1]));
+check("only those with something up count", count().before.n < 3 && count().before.n > 0, count());
+const says = (a, b) => w.run("verdictOf")({before: {n: a[0], deaths: a[1]}, since: {n: b[0], deaths: b[1]}});
+check("no word on few deaths, nor on what chance does", says([31, 67], [0, 0]).startsWith("Your next") && says([31, 67], [1, 9]).startsWith("Too few") && says([23, 45], [8, 22]).startsWith("Too few"), says([23, 45], [8, 22]));
+check("a clear change is said, both ways", says([40, 80], [5, 40]) === "It got rarer" && says([5, 40], [40, 80]) === "It got more common" && says([0, 20], [0, 20]).startsWith("Too few"), says([40, 80], [5, 40]));
+
 console.log(failed ? `${failed} of ${checked} checks failed` : `All ${checked} checks passed`); process.exit(failed ? 1 : 0);
