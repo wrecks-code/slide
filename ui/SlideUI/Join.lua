@@ -5,12 +5,12 @@ local _, ns = ...
 local readable = ns.readable
 local WIDTH, HEIGHT, GAP = 112, 28, 6 -- of the words when there is none
 local SIZE = 36
-local BRACKETS = {
-    {key = "Shuffle", sign = "shuffle", name = "Solo Shuffle", part = "RatedSoloShuffle", size = 1, kind = "RATEDSHUFFLE"},
+local BRACKETS = { -- rated: its number for the ratings of the game
+    {key = "Shuffle", sign = "shuffle", name = "Solo Shuffle", part = "RatedSoloShuffle", size = 1, rated = 7, kind = "RATEDSHUFFLE"},
     {key = "Skirmish", sign = "all_pvp", name = "Skirmish", part = "Arena1Button", size = 1, kind = "ARENASKIRMISH", casual = true},
-    {key = "Blitz", sign = "blitz", name = "Blitz", part = "RatedBGBlitz", size = 1, kind = "RATEDSOLORBG"},
-    {key = "Two", sign = "two", name = "Arena 2v2", part = "Arena2v2", size = 2, kind = "ARENA"},
-    {key = "Three", sign = "three", name = "Arena 3v3", part = "Arena3v3", size = 3, kind = "ARENA"},
+    {key = "Blitz", sign = "blitz", name = "Blitz", part = "RatedBGBlitz", size = 1, rated = 9, kind = "RATEDSOLORBG"},
+    {key = "Two", sign = "two", name = "Arena 2v2", part = "Arena2v2", size = 2, rated = 1, kind = "ARENA"},
+    {key = "Three", sign = "three", name = "Arena 3v3", part = "Arena3v3", size = 3, rated = 2, kind = "ARENA"},
 }
 for _, bracket in ipairs(BRACKETS) do
     _G["BINDING_NAME_CLICK SlideUIJoin" .. bracket.key .. ":LeftButton"] = "Queue: " .. bracket.name
@@ -54,6 +54,17 @@ local function queued()
     return kinds
 end
 
+-- Your rating with the game's own sign of the rank and its name. nil without a rated game this season.
+local function rating(bracket)
+    if not bracket.rated then
+        return nil
+    end
+    local now, _, _, _, _, _, _, _, _, tier = GetPersonalRatedInfo(bracket.rated)
+    now, tier = readable(now) or 0, readable(tier)
+    local info = now > 0 and tier and C_PvP.GetPvpTierInfo(tier)
+    return info and ("|T%d:30:30|t %d  %s"):format(info.tierIconID, now, PVPUtil.GetTierName(info.pvpTierEnum) or "") or now > 0 and tostring(now) or nil
+end
+
 local function start()
     C_AddOns.LoadAddOn("Blizzard_PVPUI")
     if not ConquestFrame then
@@ -74,12 +85,17 @@ local function start()
         button:SetAttribute("macrotext", bracket.macro)
         ns.picture(button, bracket.sign, SIZE - 8):SetPoint("CENTER")
         ns.answer(button)
-        button:HookScript("OnEnter", function()
+        function bracket.tell()
             GameTooltip:SetOwner(button, "ANCHOR_LEFT")
             GameTooltip:SetText(bracket.name, 1, 1, 1)
+            local mine = rating(bracket)
+            if mine then
+                GameTooltip:AddLine(mine, 1, 1, 1)
+            end
             GameTooltip:AddLine("Click to queue", unpack(ns.COLORS.soft))
             GameTooltip:Show()
-        end)
+        end
+        button:HookScript("OnEnter", bracket.tell)
         button:HookScript("OnLeave", function() GameTooltip:Hide() end)
         bracket.button = button
     end
@@ -133,6 +149,7 @@ local function start()
         local onMap = Minimap:IsVisible() and Minimap:GetLeft() ~= nil and readable(Minimap:IsMouseOver()) == true
         if onMap and not wasOver then
             update() -- not every change comes with an event
+            RequestRatedInfo() -- the ratings come a moment later
         end
         wasOver = onMap
         local text = onMap and not IsInInstance() and (count == 0 or InCombatLockdown()) and not holder:IsShown() and reason() or nil
@@ -154,13 +171,19 @@ local function start()
 
     local events = CreateFrame("Frame")
     for _, event in ipairs({"PLAYER_ENTERING_WORLD", "UPDATE_BATTLEFIELD_STATUS", "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED",
-            "PLAYER_REGEN_ENABLED", "PLAYER_LEVEL_UP"}) do
+            "PLAYER_REGEN_ENABLED", "PLAYER_LEVEL_UP", "PVP_RATED_STATS_UPDATE"}) do
         events:RegisterEvent(event)
     end
     events:RegisterEvent("PLAYER_REGEN_DISABLED") -- comes just before the lock
     events:SetScript("OnEvent", function(_, event)
         if event == "PLAYER_REGEN_DISABLED" then
             holder:Hide()
+        elseif event == "PVP_RATED_STATS_UPDATE" then
+            for _, bracket in ipairs(BRACKETS) do
+                if GameTooltip:IsOwned(bracket.button) then
+                    bracket.tell()
+                end
+            end
         else
             update()
         end
