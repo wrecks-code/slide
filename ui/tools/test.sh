@@ -62,12 +62,12 @@ for game in CLASS=HUNTER FOREVER=1 CLIQUE=1; do
     { env "$game" luajit "$here/sim.lua" "$addon" "$here/clicks.lua" 2>&1 || echo "FAIL click casting $game broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/clicks_$game" &
 done
 { luajit "$here/sim.lua" "$addon" "$here/tabs.lua" 2>&1 || echo "FAIL tabs broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/tabs" &
-{ python3 "$here/targets.py" --test 2>&1 || echo "FAIL the target table broke off"; } | grep "^FAIL" > "$parts/targets" &
 for place in arena pvp party none; do
     for forever in "" 1; do
         { FOREVER=$forever PLACE=$place luajit "$here/sim.lua" "$addon" "$here/late.lua" 2>&1 || echo "FAIL reload in $place broke off"; } | sed 's/^ERR/FAIL reload in a fight:/' | grep -A3 '^FAIL\|^luajit' > "$parts/late_$place$forever" &
     done
 done
+{ python3 "$here/targets.py" --test 2>&1 || echo "FAIL the target table broke off"; } | grep "^FAIL" > "$parts/targets" &
 # Once more with the longest names there are: they may end in three dots, but nothing runs into anything (words.lua).
 long() {
     part=$1 script=$2

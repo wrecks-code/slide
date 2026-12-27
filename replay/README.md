@@ -158,6 +158,8 @@ A video of half an hour takes a lot of room. Under the gear icon you see how muc
 
 ![Rating, mistakes by session, sessions and teams](docs/progress.webp)
 
+**Practise**, beside your mistakes, plays ten moments from your own videos and stops each where you were under pressure and free to act: press a defensive, or hold it? Half of them ended in your death with one ready, in the other half you pressed nothing and lived. The button is there once the matches you show have five of each on video.
+
 **Character** compares your gear, gems, enchants, talents and stats with the best-rated players of your spec. It names the items to swap, which two stats to craft on them, and how close that brings your stats to theirs. Its review sums up the last 60 matches of you or a partner. Copy as text puts all of it into the clipboard, to send to a partner.
 
 ![A character, its partners and the review of the last 60 games](docs/gear.webp)

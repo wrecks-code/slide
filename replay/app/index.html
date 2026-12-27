@@ -750,6 +750,23 @@ td .score { padding: 2px 12px; border-radius: var(--r-pill); font-size: var(--t-
 .lesson:first-of-type { border-top: 0; }
 .lesson-head { display: grid; grid-template-columns: minmax(0, 1fr) 104px 48px 48px 24px; gap: 14px; padding-bottom: 4px; }
 .lesson-head span:nth-child(n + 3), .lesson summary > :is(b, .soft) { text-align: right; }
+/* Practise: the video fills the window, and the question stands below its middle, clear of the health frames and the action bars. */
+#practice { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; padding: 0; overflow: clip; background: var(--black); color: inherit; outline: 0; }
+#practice video { display: block; width: 100%; height: 100%; object-fit: contain; }
+#practice .count, #practice > .icon { position: absolute; top: 16px; background: var(--veil); }
+#practice .count { left: 16px; padding: 6px 14px; border-radius: var(--r-pill); font-weight: 700; } #practice .count:empty { display: none; }
+#practice > .icon { right: 16px; } #practice > .icon:hover { background: var(--hover); }
+#practice .ask { position: absolute; left: 50%; top: 52%; translate: -50% 0; display: grid; justify-items: center; gap: 12px; width: max-content; max-width: calc(100% - 24px); padding: 14px 20px 16px; border-radius: var(--r-m); background: var(--veil); }
+#practice h2 { font-size: var(--t-xl); line-height: 1.2; text-align: center; }
+.tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.tile { display: grid; justify-items: center; align-content: start; gap: 6px; width: 128px; padding: 8px 4px; border-radius: var(--r-s); font-size: var(--t-s); font-weight: 600; line-height: 1.25; text-align: center; text-wrap: balance; }
+.tile:not(:disabled):hover { background: var(--hover); } .tile:disabled { cursor: default; } .tile.chosen { background: var(--raised); box-shadow: inset 0 0 0 2px var(--text); }
+.tile .face { position: relative; display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--r-s); background: var(--raised); } .tile .face > svg { width: 30px; height: 30px; fill: currentColor; }
+.tile .face .spell { width: 100%; height: 100%; margin: 0; border-radius: inherit; } .tile.down .spell { filter: grayscale(1) brightness(0.45); }
+.tile .face > b { position: absolute; font-size: var(--t-l); } .tile .face > i { position: absolute; right: -7px; bottom: -7px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--text); color: var(--on-light); } .tile .face > i svg { width: 16px; height: 16px; fill: currentColor; }
+.tile kbd { margin-right: 6px; padding: 0 6px; border-radius: 4px; background: var(--edge); font: inherit; font-weight: 700; } .foot { display: flex; gap: 8px; }
+@media (max-width: 700px), (max-height: 560px) { .tile { width: 92px; padding: 6px 2px; } .tile kbd { display: none; } }
+@media (max-height: 560px) { #practice .ask { top: auto; bottom: 8px; gap: 6px; padding: 8px 14px 10px; } #practice h2 { font-size: var(--t-l); } .tile .face { width: 40px; height: 40px; } .tile { gap: 4px; } }
 .trend { display: flex; align-items: end; gap: 4px; height: 26px; }
 .trend i { width: 9px; height: 100%; border-radius: 2px; background: linear-gradient(var(--neutral), var(--neutral)) bottom / 100% max(2px, calc(var(--part) * 100%)) no-repeat; }
 .trend i:last-child { background-image: linear-gradient(var(--us), var(--us)); }
@@ -897,8 +914,10 @@ li:has(> .again-at) > .wrong { flex: 0 1 auto; width: auto; }
 <main id="progress" class="page" hidden></main>
 <main id="gear" class="page" hidden></main>
 <div id="tip" hidden></div>
+<section id="practice" popover="manual" tabindex="-1" aria-label="Practise"></section>
 
 <script src="/rules.js"></script>
+<script src="/practice.js"></script>
 <script>
 const CLASS = {DK:"#c41e3a",DH:"#a330c9",Druid:"#ff7c0a",Evoker:"#33937f",Hunter:"#aad372",Mage:"#3fc7eb",Monk:"#00ff98",Paladin:"#f48cba",Priest:"#ffffff",Rogue:"#fff468",Shaman:"#0070dd",Warlock:"#8788ee",Warrior:"#c69b6d"};
 const SHAPES = {
@@ -2125,6 +2144,8 @@ function patterns(ms) {
   return `<div class="patterns">${card(ICONS.wait, "Match length", "Your wins by how long the match took", long)}${card(ICONS.pin, "Maps", "The maps you had most", maps)}${card(SHAPES.death, "First to die", "How often the first death of a match was this one", [...first(true), ...first(false)])}${card(ICONS.sword, "Who kills you", "The enemy who did most of the damage before you died", killers.map(([k, n, of]) => row(`${face(k)}<span class="clip">${esc(SHORT[k] || spec(k))}</span>`, `${n}/${of}`, n / of * 100, "t-them", `Killed you in ${n} of ${of} matches`)))}</div>`;
 }
 let graded = "";
+/* Found once for the matches that are shown. */
+const practiceOf = new WeakMap(), ownMoments = () => { if (!practiceOf.has(shown)) practiceOf.set(shown, lowMoments(shown)); return practiceOf.get(shown); };
 
 const momentRow = x => `<li><button type="button" ${spot(x.m, x.t - 4)}>${badge(x.m.result)}<span class="soft">${clock(x.t + (x.m.from || 0))}</span>${faces(x.m.enemies)}<span class="line">${linked(x.text, x.m).html}</span><span class="soft small optional">${(x.m.whole || x.m).video ? "Watch" : `${esc(x.m.map)}, ${new Date(x.m.start * 1000).toLocaleDateString("en-GB", {day: "numeric", month: "short"})}`}</span></button></li>`;
 
@@ -2141,7 +2162,7 @@ function renderProgress() {
   page.innerHTML = `<div class="title"><div class="rating">${line.length ? rankOf(rated(line[0].mine)) + rated(line[0].mine) : `${Math.round(total.rate * 100)}% won`}</div>
       <h1 class="about">${line.length ? `<span>${svg(ICONS.people, 24)}${esc(line[0].kind)}</span>${fact(ICONS.star, "Best", Math.max(...line.map(m => rated(m.mine))))}` : ""}${fact(ICONS.versus, "Won", `${Math.round(total.rate * 100)}% <i class="soft">${total.w}–${total.l}</i>`)}${fact(ICONS.day, "Last session", `${standing(today).map(([name, w, l]) => `${w}–${l} <i class="soft">${name}</i>`).join(" ")}${gained ? ` <i class="soft">${signed(gained)}</i>` : ""}`)}</h1></div>
     ${line.length > 1 ? `<section class="card">${heading(ICONS.up, "Rating")}<div class="chart"></div></section>` : ""}
-    <div class="fixed"><div><section class="card"><div class="head">${heading(ICONS.alert, "Mistakes")}<div class="pick">${crew.map(([guid, id, name]) => `<button type="button" class="who-pick" data-graded="${guid}" aria-pressed="${guid === graded}" aria-label="${esc(name)}">${face(id).replace(/data-tip="[^"]*"/, `data-tip="${esc(name)}"`)}</button>`).join("")}</div></div>
+    <div class="fixed"><div><section class="card"><div class="head">${heading(ICONS.alert, "Mistakes")}<div class="pick">${graded === shown[0].me && ownMoments().length ? `<button type="button" class="pill" data-practise data-tip="Under pressure in your own videos: press a defensive, or hold it?">${svg(ICONS.play, 24)}Practise</button>` : ""}${crew.map(([guid, id, name]) => `<button type="button" class="who-pick" data-graded="${guid}" aria-pressed="${guid === graded}" aria-label="${esc(name)}">${face(id).replace(/data-tip="[^"]*"/, `data-tip="${esc(name)}"`)}</button>`).join("")}</div></div>
       ${lessons.length ? `<div class="lesson-head soft small"><span></span><span>By session</span><span>Last</span><span>Before</span></div>` : '<p class="soft">None</p>'}${lessons.map((l, i) => { const most = Math.max(...l.evenings.map(e => e.share || 0)) || 1, part = r => r.share === null ? "–" : `${Math.round(r.share * 100)}%`, said = r => `${r.n} of ${r.chances} ${l.of}`;
         return `<details class="lesson ${i > 5 ? "extra" : ""}" data-key="${l.key}" ${open.has(l.key) ? "open" : ""} ${i > 5 && !whole ? "hidden" : ""}><summary><span>${l.name}</span><span class="trend">${l.evenings.map(e => `<i data-tip="${esc(`${dayName(e.s)}: ${e.share === null ? "none" : said(e)}`)}" style="--part:${(e.share || 0) / most}"></i>`).join("")}</span><b data-tip="${said(l.now)}">${part(l.now)}</b><span class="soft" data-tip="${said(l.before)}">${part(l.before)}</span>${svg(ICONS.down, 24)}</summary>
       ${l.odds ? `<p class="soft small" data-tip="${esc(`${l.odds.won.hit} of ${l.odds.won.n} won, ${l.odds.lost.hit} of ${l.odds.lost.n} lost, of 45 s or more${l.odds.tells ? "\nToo far apart to be chance, so it stands higher up" : ""}`)}">In ${Math.round(l.odds.won.hit / l.odds.won.n * 100)}% of wins and ${Math.round(l.odds.lost.hit / l.odds.lost.n * 100)}% of losses</p>` : ""}<ul class="plain moments">${[...l.moments].sort((a, b) => !!(b.m.whole || b.m).video - !!(a.m.whole || a.m).video || (b.m.result === "Loss") - (a.m.result === "Loss")).slice(0, 8).map(momentRow).join("")}</ul></details>`; }).join("")}${lessons.length > 6 && !whole ? '<button type="button" class="more" data-lessons>Show all</button>' : ""}</section>${killOdds(shown)}</div>
@@ -3005,6 +3026,7 @@ document.addEventListener("click", e => {
   if (b.dataset.open) openMatch(b.dataset.open, +b.dataset.at);
   if (b.dataset.vs) { state.tab = "matches"; state.set = ""; state.recap = ""; state.vs = b.dataset.vs; renderDetail.rest?.(); render(); }
   if (b.id === "versus") { state.vs = ""; render(); }
+  if ("practise" in b.dataset) practise(ownMoments());
   if (b.dataset.graded) { graded = b.dataset.graded; renderProgress(); }
   if ("lessons" in b.dataset) { $$(".lesson.extra").forEach(l => { l.hidden = false; }); b.remove(); }
   if ("clear" in b.dataset) { ["q", "kind", "who", "days", "result", "video", "star", "vs"].forEach(k => { state[k] = ""; const f = $(`[name="${k}"]`); if (f) f.value = ""; }); render(); }
