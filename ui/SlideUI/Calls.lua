@@ -73,6 +73,17 @@ local function steady(key, possible, wanted)
     return true
 end
 
+-- Range for what the game shows by itself: there after a moment, gone after a moment, so one step across the limit doesn't flash.
+local function steadyRange(gate, near)
+    local now = GetTime()
+    if near then
+        gate.near, gate.nearest = gate.near or now, now
+    elseif gate.near and now - gate.nearest > GAP then
+        gate.near = nil
+    end
+    return gate.near ~= nil and now - gate.near >= WAIT
+end
+
 -- nil for a spec without a kick, else whether it is ready, and with a unit also which one, if it reaches that far. Asked by cast
 -- bars everywhere, so not only while the calls run.
 local kicks, kicksAt = {}, nil
@@ -757,9 +768,11 @@ local function newRemovals(key, spells, units, filters, own)
             if unit and unit ~= gate.unit then
                 gate.unit = unit
                 gate.container:SetUnit(unit)
+                gate.near = nil
             end
+            local near = steadyRange(gate, unit ~= nil and inRange(gate.spell, unit))
             switch(gate.container, not sample and on and gate.spell == spell and unit ~= nil
-                and (GetTime() < (held[spell] or 0) or inRange(spell, unit)))
+                and (GetTime() < (held[spell] or 0) or near))
         end
     end
 end
