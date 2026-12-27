@@ -7,6 +7,8 @@
 - **"Who heals?"** always shows where your mouse is: the ring stays, and the name below gets brighter and larger with the icon.
 - **The damage of the last round** in Solo Shuffle also has numbers when several players have the same class, such as three priests. Only if two could really be either of them, there is a question mark. Names stand without the realm.
 - **The queue buttons beside the minimap** tell your rating while the mouse is on them, with the rank and its sign from the game.
+- **The window after Enter** shows who is still missing by its tiles alone, without a line of text below them.
+- **Colour sets** are all named the same way: Red-green blind and Blue-yellow blind.
 - **Turn off Slide UI:** a button in the settings under Profiles puts everything back as it was before: your addons, the layout of Edit Mode, the action bars and the settings of the game. Press it before you delete the addon.
 - **The first window is shorter.** New action bars are the ones most players know: two rows, and one at the right edge that appears under the mouse. It no longer asks how many alerts you want; you choose that in the settings under Combat, Ability alerts.
 - **Edit Mode or macros full?** Slide UI says so before you start and what to do about it. It never deletes a layout or a macro of yours.

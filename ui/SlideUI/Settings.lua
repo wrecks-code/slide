@@ -966,7 +966,7 @@ local function buildLook(on)
     heading(on, "Colours")
     owns(on, "colors", ns.applyColors)
     pictures(on, "colorSet", "Colour set", "Where a colour tells something, a sign or a word says the same.", {{"standard", "Standard", colorsOf("standard"), "Full colour vision"},
-        {"redgreen", "Deuteranopia", colorsOf("redgreen"), "And protanopia"}, {"blueyellow", "Tritanopia", colorsOf("blueyellow"), "Blue and yellow"},
+        {"redgreen", "Red-green blind", colorsOf("redgreen"), "Deutan and protan"}, {"blueyellow", "Blue-yellow blind", colorsOf("blueyellow"), "Tritan"},
         {"strong", "High contrast", colorsOf("strong"), "Bright on dark"}}, 66, function()
         ns.saved.colors = {}
         ns.applyColors()
@@ -1801,7 +1801,7 @@ end
 
 -- What pages were called before, or what else people look for, so the search still finds them.
 local ONCE = {cursor = "mouse pointer find lost circle", profiles = "restart setup welcome first login reset uninstall remove disable turn off", calls = "calls weakauras hints notifications rotation press fewer more", blocks = "blocks", control = "cc and cooldowns middle of the screen stunned crowd control on me healer", guard = "middle of the screen", running = "cc and cooldowns middle of the screen your cooldowns", match = "match info middle of the screen", score = "battleground predict", foes = "battleground enemy list", enemies = "enemy frames", party = "player vs. player", raid = "battleground team", errors = "bugs lua", macros = "fading and macros", owned = "who has it alts", calm = "dimming resting city fade out of combat", bars = "fade fading bars", denied = "not ready yet cooldown", everyday = "buffs and loot auto accept",
-    sorting = "frame order tab framesort healer tank first middle last", arena = "arena hide", queue = "queue", fps = "time clock ping queue", gear = "gear check", others = ns.forever and "zygor bigwigs guide arrow boss timers" or "zygor guide arrow", windows = "move scale resize game windows drag", app = "recording phone"}
+    sorting = "frame order tab framesort healer tank first middle last", arena = "arena hide", queue = "queue", fps = "time clock ping queue", gear = "gear check", others = ns.forever and "zygor bigwigs guide arrow boss timers" or "zygor guide arrow", windows = "move scale resize game windows drag", look = "colour color blind colorblind deuteranopia protanopia tritanopia", app = "recording phone"}
 
 local before -- what the last reset of a page took away
 local results, search, nav

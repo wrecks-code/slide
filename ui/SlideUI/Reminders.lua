@@ -1527,7 +1527,7 @@ local function drawWaiting(queue)
         local inRow = math.min(shown - row * BESIDE, BESIDE)
         field:SetSize(size, size)
         field.tick:SetSize(size * 0.62, size * 0.62)
-        field:SetPoint("CENTER", waiting, "TOP", ((i - 1) % BESIDE - (inRow - 1) / 2) * (size + 6), -222 - (row - (math.ceil(shown / BESIDE) - 1) / 2) * (size + 6))
+        field:SetPoint("CENTER", waiting, "TOP", ((i - 1) % BESIDE - (inRow - 1) / 2) * (size + 6), -234 - (row - (math.ceil(shown / BESIDE) - 1) / 2) * (size + 6))
         local is = list[i] == true
         field.lit:SetShown(is)
         field.tick:SetShown(is)
@@ -1541,7 +1541,8 @@ local function drawWaiting(queue)
     for _, is in ipairs(list) do
         missing = missing + (is == true and 0 or 1)
     end
-    waiting.note:SetText(#list == 0 and "Waiting for the others" or missing == 0 and "Everybody is ready" or "Waiting for " .. missing .. " more")
+    -- The fields say it already, so words only without them.
+    waiting.note:SetText(shown > 0 and "" or #list == 0 and "Waiting for the others" or missing == 0 and "Everybody is ready" or "Waiting for " .. missing .. " more")
 end
 
 local readyDressed = false
