@@ -45,13 +45,9 @@ for _, frame in ipairs(allobjs) do
 end
 local pointed = false
 function fps:IsMouseOver() return pointed end
-local clock = {} -- the words of the clock, where pointing opens the ratings
-for _, one in ipairs(allobjs) do
-    if one.scripts.OnEnter and debug.getinfo(one.scripts.OnEnter).source:find("Middle.lua") then clock[#clock + 1] = one end
-end
 local holder
 local function slide() -- what makes room gets there
-    for _ = 1, 8 do
+    for _ = 1, 14 do
         tick(0.2)
         for _, one in ipairs(allobjs) do
             local step = one.shown and one.scripts.OnUpdate
@@ -64,11 +60,6 @@ local function slide() -- what makes room gets there
 end
 local function point(on)
     pointed = on
-    for _, one in ipairs(clock) do one.IsMouseOver = function() return false end end
-    if clock[1] then clock[1].scripts[on and "OnEnter" or "OnLeave"](clock[1]) end
-    for _ = 1, 40 do -- the ratings come and go
-        for _, one in ipairs(clock) do if one.scripts.OnUpdate then one.scripts.OnUpdate(one, 0.05) end end
-    end
     slide()
 end
 local function run(frame, times) for _ = 1, times or 20 do if frame.scripts.OnUpdate then frame.scripts.OnUpdate(frame, 0.05) end end end
@@ -235,11 +226,9 @@ W.applied = {8, 9} is("two of them", lines(), "dungeon:Activity 8:2 groups asked
 W.petq = {"queued", 60, GetTime() - 5} is("pets", lines():match("^pet:Pet Battle:%d+sec of ~1min") ~= nil, true) W.petq = nil
 is("nothing: nothing", lines(), "")
 
--- Nothing may lie on anything: clock with ratings, buttons, queue, wherever the clock stands.
+-- Nothing may lie on anything: clock, buttons, queue, wherever the clock stands.
 W.ratings = {[7] = {2240}, [1] = {1810}, [2] = {1755}, [9] = {2010}}
 W.q = {{"queued", "Warsong Gulch", false, "BATTLEGROUND"}}
-function C_CurrencyInfo.GetCurrencyInfo() return {quantity = 11500, maxQuantity = 15000, useTotalEarnedForMaxQty = true, totalEarned = 1200, iconFileID = 1} end
-local wrapped = 0 -- some of them have the ratings on a second line
 for _, place in ipairs({{"TOPLEFT", 20, -20}, {"TOPRIGHT", -20, -20}, {"BOTTOMLEFT", 20, 20}, {"BOTTOMRIGHT", -20, 20}, {"TOPLEFT", 500, -300}}) do
     ns.db.places.fps = {place[1], place[1], place[2], place[3]}
     fps.place()
@@ -249,16 +238,6 @@ for _, place in ipairs({{"TOPLEFT", 20, -20}, {"TOPRIGHT", -20, -20}, {"BOTTOMLE
     is("clock and buttons" .. at, apart(fps, holder), true)
     is("buttons and queue" .. at, visible(queue.body) and apart(holder, queue), true)
     is("clock and queue" .. at, apart(fps, queue), true)
-    for _, more in ipairs(allobjs) do
-        if more.deep and visible(more) then
-            wrapped = wrapped + (more.deep > 0 and place[2] == 20 and 1 or 0)
-            for _, text in ipairs(allobjs) do
-                if text.kind == "text" and text.parent.parent == more and visible(text) and (text.text or "") ~= "" then
-                    is(("rating %s apart"):format(text.text) .. at, apart(text, holder) and (apart(text, queue) or not visible(queue.body)), true)
-                end
-            end
-        end
-    end
     for _, frame in ipairs({holder, queue}) do
         local x, y, w, h = rect(frame)
         is("on the screen" .. at, x >= 0 and y >= 0 and x + w <= UW and y + h <= UH, true)
@@ -284,7 +263,6 @@ do
     is("without them at the clock", math.abs(rect(holder) - 16.5) < 0.01, true)
     point(false) Boss1TargetFrame, VehicleSeatIndicator = nil, nil
 end
-is("ratings on two lines were among them", wrapped > 0, not FOREVER)
 -- all buttons there are, and a dungeon with a long name: no wider than the queue
 if not FOREVER then
     ns.db.places.fps = nil fps.place()
@@ -319,19 +297,43 @@ if not FOREVER then
     dungeon.scripts.OnLeave(dungeon)
     GetLFGDungeonInfo, group = name, 0
 end
--- ratings that always stay: the queue has its place below them
-ns.db.places.fps, ns.db.fpsMore = {"TOPLEFT", "TOPLEFT", 500, -300}, "always" fps.place() point(false) tick(2)
-is("beside ratings that stay", visible(queue.body) and apart(queue, fps), true)
-is("and below their second line", (function()
-    local _, low, _, high = rect(queue)
-    return select(2, rect(fps)) - low - high >= 12 + select(1, ns.clockDepth()) - 0.01
-end)(), true)
-ns.db.fpsMore = "hover"
 -- moved elsewhere the queue has nothing to give way to
 ns.db.places.fps, ns.db.places.queue = nil, {"BOTTOMLEFT", "BOTTOMLEFT", 900, 300} fps.place() queue.place()
 point(true) is("a queue you moved stays", visible(queue.body) and visible(holder), true) point(false)
 ns.db.places.queue = nil queue.place()
 
+-- It goes the way it came, one after the other, and to another place it glides without coming anew.
+do
+    ns.db.places.fps = nil fps.place() W.q = {} tick(1) slide()
+    local first, last = button("Finder"), button("Finder")
+    if not FOREVER then first = button("Shuffle") end
+    local function step(times) for _ = 1, times do holder.scripts.OnUpdate(holder, 0.02) end end
+    local function art(of) for _, one in ipairs(allobjs) do if one.parent == of and one.kind ~= "tex" and one.kind ~= "text" and one.w == of.w then return one end end end
+    local function shows(of) return math.floor(art(of).alpha * 100 + 0.5) end
+    local function top() local _, y, _, h = rect(holder) return math.floor(y + h + 0.5) end
+    pointed = true tick(0.1) is("they come", visible(holder) and shows(last), 0) step(30) is("and are there", shows(first) .. " " .. shows(last), "100 100")
+    pointed = false for _ = 1, 4 do tick(0.1) end is("the mouse gone: still whole", visible(holder) and shows(last), 100)
+    step(4) is("the last goes first", shows(last) < 100 and (FOREVER or shows(first) == 100), true)
+    local half = shows(last) pointed = true tick(0.1) step(1) is("back with the mouse: from where they are", shows(last) >= half, true) step(30)
+    pointed = false for _ = 1, 4 do tick(0.1) end step(30) is("then they are gone", visible(holder), false)
+    -- into a queue and out again
+    pointed = true tick(0.1) step(30) local high = top()
+    W.q = {{"queued", "Warsong Gulch", false, "BATTLEGROUND"}} ns.updateQueue() tick(0.1)
+    is("queued: at first where it was", top(), high) step(5) local between = top() step(30) local low = top()
+    is("then it glides down", between < high and between > low and shows(first) == 100, true)
+    pointed = false W.menus = nil Menu.GetManager():OpenMenu(holder) for _ = 1, 20 do tick(0.1) end step(30) is("the menu of the queue is open: it stays", visible(holder) and shows(last), 100)
+    Menu.GetManager().GetOpenMenu = function() end W.q = {} ns.updateQueue() tick(0.1)
+    is("out of the queue: nothing jumps", top() .. " " .. shows(first), low .. " 100") step(3) is("the line goes first", top(), low)
+    local least = 100 for _ = 1, 30 do step(1) least = math.min(least, shows(first), shows(last)) end
+    is("it glides up, all the time there", top() .. " " .. least, high .. " 100")
+    for _ = 1, 12 do tick(0.1) end step(30) is("and goes", visible(holder), false)
+    W.menus = nil
+    -- the mouse leaves just as the queue ends: the row gets to its place first
+    pointed = true tick(0.1) step(30) W.q = {{"queued", "Warsong Gulch", false, "BATTLEGROUND"}} ns.updateQueue() tick(0.1) step(30)
+    pointed = false W.q = {} ns.updateQueue() for _ = 1, 5 do tick(0.1) step(3) end
+    is("first to its place, then away", visible(holder) and shows(first) .. " " .. shows(last), "100 100")
+    for _ = 1, 12 do tick(0.1) end step(30) is("then away", visible(holder), false)
+end
 -- never in a fight or in edit mode
 ns.db.places.fps = nil fps.place()
 point(true) send("PLAYER_REGEN_DISABLED") is("gone in fights", visible(holder), false)

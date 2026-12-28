@@ -1,4 +1,4 @@
--- The world map: areas not explored yet are there as well, only darker, and where you and the mouse are stands below.
+-- The world map: areas not explored yet are there as well, only darker, and where you and the mouse are stands in the title.
 local _, ns = ...
 local readable = ns.readable
 local DARK = 0.6
@@ -170,20 +170,30 @@ local function newPlaces(map)
     return draw
 end
 
+-- In the title, on both sides of its words: the corners of the map itself belong to the game, and it puts more there every patch.
+local BESIDE, SIGN = 16, 14 -- from the words, and the signs of you and the mouse
 local function newCoords(map)
-    local frame = CreateFrame("Frame", nil, map.ScrollContainer)
-    frame:SetFrameStrata("HIGH")
-    frame:SetSize(1, 1)
-    frame:SetPoint("BOTTOMLEFT", 10, 10)
-    local me, mouse = ns.text(frame, 14, "text", "OUTLINE"), ns.text(frame, 14, "soft", "OUTLINE")
-    me:SetPoint("BOTTOMLEFT")
-    mouse:SetPoint("BOTTOMLEFT", 100, 0)
+    local bar = map.BorderFrame.TitleContainer
+    local title = bar.TitleText
+    local frame = CreateFrame("Frame", nil, bar)
+    frame:SetAllPoints()
+    local function newText(sign, side)
+        local text = ns.text(frame, 13, "text", "OUTLINE")
+        text.sign = ns.sign(frame, sign, SIGN, "soft")
+        text.sign:SetPoint("RIGHT", text, "LEFT", -4, 0)
+        text.side = side
+        return text
+    end
+    local me, mouse = newText("person", -1), newText("clicks", 1)
     local function draw(text, x, y)
         x, y = readable(x), readable(y)
         local inside = x and y and x > 0 and x < 1 and y > 0 and y < 1
         text:SetText(inside and ("%.1f  %.1f"):format(x * 100, y * 100) or "")
+        text.sign:SetShown(inside == true)
+        local away = title:GetStringWidth() / 2 + BESIDE
+        text:SetPoint(text.side < 0 and "RIGHT" or "LEFT", title, "CENTER", text.side * away + (text.side > 0 and SIGN + 4 or 0), 0)
     end
-    -- The game has the same numbers at the same place.
+    -- The game has the same numbers on the map.
     local old
     for _, overlay in ipairs(map.overlayFrames or {}) do
         old = overlay.CursorCoords and overlay.PlayerCoords and overlay or old
@@ -204,79 +214,7 @@ local function newCoords(map)
         if on and map.ScrollContainer:IsMouseOver() then
             draw(mouse, map:GetNormalizedCursorPosition())
         else
-            mouse:SetText("")
-        end
-    end)
-end
-
--- The wheel goes on where the game's own zoom ends: in to the zone under the mouse, out to the map around it.
--- The game opens the map itself, so nothing of its window gets ours. After it has handled the wheel, hence the scale from before.
--- The game jumps from one step to the next. Here the picture glides there, out of the point under the mouse: an animation is
--- only seen, so the map itself stays untouched.
-local ZONE, PAUSE, GLIDE = 3, 0.3, 0.22 -- Enum.UIMapType.Zone, seconds until the next map, and for the way there
-local NEXT = 1.25 -- how much larger or smaller the next map starts
-local function newGlide(map)
-    local canvas = map:GetCanvas()
-    local group = canvas:CreateAnimationGroup()
-    local size, light, from = group:CreateAnimation("Scale"), group:CreateAnimation("Alpha"), 1
-    for _, part in ipairs({size, light}) do
-        part:SetDuration(GLIDE)
-        part:SetSmoothing("OUT")
-    end
-    light:SetToAlpha(1)
-    size:SetScaleTo(1, 1)
-    return function(ratio, alpha)
-        local still = group:IsPlaying() and from + (1 - from) * size:GetSmoothProgress() or 1 -- on its way: from where it is
-        from = still * ratio
-        local x, y = 0.5, 0.5
-        if readable(map.ScrollContainer:IsMouseOver()) == true then
-            x, y = map:GetNormalizedCursorPosition()
-        end
-        group:Stop()
-        size:SetOrigin("TOPLEFT", x * canvas:GetWidth(), -y * canvas:GetHeight())
-        size:SetScaleFrom(from, from)
-        light:SetFromAlpha(alpha or 1)
-        group:Play()
-    end
-end
-
-local function zoomOn(map)
-    local inside, changed, way = map.ScrollContainer, 0, nil
-    local glide = newGlide(map)
-    local scale, before, at = map:GetCanvasScale(), nil, nil
-    hooksecurefunc(map, "OnCanvasScaleChanged", function()
-        before, scale, at = scale, map:GetCanvasScale(), GetTime()
-    end)
-    hooksecurefunc(map, "OnMapChanged", function()
-        if way and GetTime() - changed < 1 then
-            glide(way > 0 and 1 / NEXT or NEXT, 0.3)
-        end
-        way = nil
-    end)
-    inside:HookScript("OnMouseWheel", function(_, turn)
-        local id, now = map:GetMapID(), GetTime()
-        local about = id and C_Map.GetMapInfo(id)
-        if ns.db.mapWheel and at == now and before and before ~= scale then
-            glide(before / scale)
-            at = nil
-            if turn < 0 or not about or about.mapType >= ZONE then
-                return
-            end
-        end
-        if not about or now - changed < PAUSE or not ns.db.mapWheel or InCombatLockdown() then
-            return
-        end
-        local to
-        if turn < 0 then
-            to = inside:IsAtMinZoom() and about.parentMapID
-        elseif about.mapType < ZONE or inside:IsAtMaxZoom() then
-            local x, y = map:GetNormalizedCursorPosition()
-            local under = x and y and C_Map.GetMapInfoAtPosition(id, x, y)
-            to = under and under.mapID
-        end
-        if to and to > 0 and to ~= id then
-            changed, way = now, turn
-            C_Map.OpenWorldMap(to)
+            draw(mouse)
         end
     end)
 end
@@ -297,7 +235,6 @@ local function start()
     end
     watch(WorldMapFrame)
     newCoords(WorldMapFrame)
-    zoomOn(WorldMapFrame)
     local drawPlaces = newPlaces(WorldMapFrame)
     WorldMapFrame:HookScript("OnShow", function()
         watch(WorldMapFrame)
@@ -333,9 +270,8 @@ local function page(on)
     else
         kit.toggle(on, "mapPlaces", "Portals", "Point at one to see where it goes. Some only open with a quest.")
     end
-    kit.toggle(on, "mapWheel", "Zoom through all maps", "Turn the wheel over a zone to glide into it, and back to see the map around it.")
-    kit.toggle(on, "mapNumbers", "Show coordinates", "Shows your position and that of the mouse.")
+    kit.toggle(on, "mapNumbers", "Show coordinates", "Your position and that of the mouse, beside the title.")
     kit.toggle(on, "mapFade", "Fade while you move")
 end
 
-ns.module({key = "map", name = "World map", text = "Unexplored areas, coordinates, and the wheel zooms into every zone.", default = false, start = start, page = page})
+ns.module({key = "map", name = "World map", text = "Unexplored areas, your coordinates, and what the game leaves out.", default = false, start = start, page = page})

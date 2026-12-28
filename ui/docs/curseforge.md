@@ -36,7 +36,7 @@ Goes into "Source code" of the editor there, all in one line.
 <p>Your interrupt lights up next to a cast you can stop. Arena numbers, spec icons, target marker and size are up to you.</p>
 <p><img src="https://media.forgecdn.net/attachments/2520/664/nameplates-jpg.jpg" alt="Two nameplates in an arena" width="800"></p>
 <h2>Action bars</h2>
-<p>Three finished layouts, one of them for 12-button mice. Or build your own.</p>
+<p>Two finished layouts, one of them for 12-button mice. Or build your own.</p>
 <p><img src="https://media.forgecdn.net/attachments/2520/667/action-bars-jpg.jpg" alt="Action bars with labels" width="800"></p>
 <h2>Alerts and cooldowns</h2>
 <p>What matters right now, next to your character. You choose what shows and for which abilities.</p>

@@ -311,7 +311,8 @@ local CLOCK = "|cff8f949f%s|r " -- in front of each line, quieter than all that 
 
 -- Every line goes by its own age, so a busy channel doesn't keep all the others. Whispers have a time of their own.
 local FADING = 1.5 -- seconds from there to gone
-local moving = false -- something in the chat is on its way
+local moving, quick = false, false -- something in the chat is on its way, and something comes: that has to be smooth
+local due = math.huge -- when the next line starts to go
 local function fadeLines(frame, window)
     local now = GetTime()
     for i, line in ipairs(frame.visibleLines) do
@@ -322,6 +323,9 @@ local function fadeLines(frame, window)
             local own = math.min(1, math.max(0, 1 - (now - math.max(info.timestamp + stay, window.awake)) / FADING))
             local alpha = window.cut[line] and 0 or not ns.db.chatFades and 1 or math.max(own, window.open)
             moving = moving or alpha > 0 and alpha < 1
+            if own == 1 then
+                due = math.min(due, math.max(info.timestamp + stay, window.awake))
+            end
             line:SetAlpha(alpha)
             if window.bands[i] then
                 window.bands[i]:SetAlpha(alpha)
@@ -528,11 +532,9 @@ local function showStroke(window, front)
 end
 -- What is on a tab. With many of them a person has only the first name there: "Hakke" for "Hakke Atshi" or "Hakke-Everlook".
 local function showName(window)
-    local name = window.tab.Text:GetText()
+    local name = window.log and "Log" or window.tab.Text:GetText()
     local whole = window.short and readable(name)
-    if whole and window.log then
-        name = "Log"
-    elseif whole and window.person and not whole:find("|", 1, true) then
+    if whole and window.person and not whole:find("|", 1, true) then
         name = whole:match("^[^%s%-]+") or name
     end
     window.name:SetText(name)
@@ -1113,6 +1115,7 @@ local function step(frame, window, passed, typing)
     frame.FontStringContainer:SetAlpha(window.shown)
     window.panel:SetAlpha(window.hover * BACK)
     moving = moving or window.open ~= wasOpen or window.shown ~= wasShown or window.hover ~= wasHover
+    quick = quick or window.open > wasOpen or window.shown > wasShown or window.hover > wasHover
     window.newestButton:SetShown(not gone and not frame:AtBottom())
     if window.marks then
         window.marks:SetAlpha(window.shown)
@@ -1147,8 +1150,18 @@ local function stepTab(frame, window, hover, gone)
     window.friend:SetShown(isFriend(frame) == true)
 end
 
+-- All docked windows are one to the eye: the one that comes to the front goes on where the last one was, so the sheet behind them
+-- stays.
+local leading
+local function lead(window)
+    for _, key in ipairs(leading and leading ~= window and {"open", "shown", "hover", "held", "awake"} or {}) do
+        window[key] = leading[key]
+    end
+    leading = window
+end
+
 local function update(passed)
-    moving = false
+    moving, quick, due = false, false, math.huge
     local docked, typing = 0, false
     -- In the game's classic chat style the box of the first window writes for all of them.
     for frame in pairs(windows) do
@@ -1165,8 +1178,12 @@ local function update(passed)
                 window.copyButton:Hide()
             end
         else
+            local inBar = frame.isDocked or channelOf(frame)
+            if inBar then
+                lead(window)
+            end
             step(frame, window, passed, typing)
-            if frame.isDocked or channelOf(frame) then
+            if inBar then
                 docked = math.max(docked, window.hover)
             end
         end
@@ -1180,19 +1197,23 @@ local function update(passed)
     end
 end
 
--- Whether the mouse is on the chat or you type.
+-- Whether you type or the mouse is on the chat.
 local function isUsed()
+    local over = false
     for frame in pairs(windows) do
-        if isTyping(frame) or frame:IsVisible() and readable(frame:IsMouseOver(ABOVE + tabRows * TAB_ROW, -34, -SIDE, SIDE)) == true then
-            return true
+        if isTyping(frame) then
+            return "typing"
         end
+        over = over or frame:IsVisible() and readable(frame:IsMouseOver(ABOVE + tabRows * TAB_ROW, -34, -SIDE, SIDE)) == true and "over"
     end
-    return false
+    return over
 end
 
 function ns.hideChat(hide)
+    local before = moving or hidden ~= (hide == true)
     hidden = hide == true
     update(0)
+    moving = moving or before -- called again and again in a round: what is on its way goes on
 end
 
 local function newFont()
@@ -1443,6 +1464,7 @@ local function start()
         end)
     end
     hooksecurefunc("FCF_SelectDockFrame", function() showChannel(nil) end)
+    hooksecurefunc("FCFDock_SelectWindow", function() ns.hideChat(hidden) end) -- drawn at once, not with the next look
     -- Whispers: the game says when one came and when it was answered. What it notes on the tab differs from version to version.
     hooksecurefunc("FCF_StartAlertFlash", function(frame)
         if windows[frame] and not isFront(frame) then
@@ -1488,9 +1510,9 @@ local function start()
     local clock, since, rested, used = CreateFrame("Frame"), 0, 0, false
     clock:SetScript("OnUpdate", function(_, passed)
         since, rested = since + passed, rested + passed
-        if since > 0.04 then
+        if quick or since > ((moving or used) and 0.04 or 0.1) then
             local now = isUsed()
-            if moving or now ~= used or rested > 0.2 then
+            if moving or now ~= used or rested > 0.5 or GetTime() >= due then
                 update(since)
                 rested, used = 0, now
             end

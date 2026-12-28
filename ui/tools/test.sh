@@ -77,6 +77,28 @@ done
 for game in CLASS=HUNTER FOREVER=1; do
     { env "$game" luajit "$here/sim.lua" "$addon" "$here/queues.lua" 2>&1 || echo "FAIL queues $game broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/queues_$game" &
 done
+{ CLASS=HUNTER luajit "$here/sim.lua" "$addon" "$here/stuck.lua" 2>&1 || echo "FAIL stuck broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/stuck" &
+{ FOREVER=1 CLASS=WARLOCK luajit "$here/sim.lua" "$addon" "$here/stuck.lua" 2>&1 || echo "FAIL stuck broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/stuck_forever" &
+{ luajit "$here/sim.lua" "$addon" "$here/drawer.lua" 2>&1 || echo "FAIL drawer broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/drawer" &
+{ FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/drawer.lua" 2>&1 || echo "FAIL drawer broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/drawer_forever" &
+{ luajit "$here/sim.lua" "$addon" "$here/measure.lua" 2>&1 || echo "FAIL measure broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/measure" &
+{ FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/measure.lua" 2>&1 || echo "FAIL measure broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/measure_forever" &
+{ luajit "$here/sim.lua" "$addon" "$here/plates.lua" 2>&1 || echo "FAIL plates broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/plates" &
+{ FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/plates.lua" 2>&1 || echo "FAIL plates broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/plates_forever" &
+{ luajit "$here/sim.lua" "$addon" "$here/healthtext.lua" 2>&1 || echo "FAIL health text broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/healthtext" &
+{ FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/healthtext.lua" 2>&1 || echo "FAIL health text broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/healthtext_forever" &
+{ MOTION=1 luajit "$here/sim.lua" "$addon" "$here/motion.lua" 2>&1 || echo "FAIL motion broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/motion" &
+{ MOTION=1 FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/motion.lua" 2>&1 || echo "FAIL motion broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/motion_forever" &
+{ luajit "$here/sim.lua" "$addon" "$here/tooltip.lua" 2>&1 || echo "FAIL tooltip broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/tooltip" &
+{ FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/tooltip.lua" 2>&1 || echo "FAIL tooltip broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/tooltip_forever" &
+{ luajit "$here/sim.lua" "$addon" "$here/tracker.lua" 2>&1 || echo "FAIL tracker broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/tracker" &
+{ FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/tracker.lua" 2>&1 || echo "FAIL tracker broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/tracker_forever" &
+{ luajit "$here/sim.lua" "$addon" "$here/overview.lua" 2>&1 || echo "FAIL overview broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/overview" &
+{ FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/overview.lua" 2>&1 || echo "FAIL overview broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/overview_forever" &
+{ luajit "$here/sim.lua" "$addon" "$here/search.lua" 2>&1 || echo "FAIL search broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/search" &
+{ FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/search.lua" 2>&1 || echo "FAIL search broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/search_forever" &
+{ luajit "$here/sim.lua" "$addon" "$here/order.lua" 2>&1 || echo "FAIL order broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/order" &
+{ FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/order.lua" 2>&1 || echo "FAIL order broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/order_forever" &
 { luajit "$here/sim.lua" "$addon" "$here/meter.lua" 2>&1 || echo "FAIL the damage meter broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/meter" &
 { CLASS=PRIEST luajit "$here/sim.lua" "$addon" "$here/raid.lua" 2>&1 || echo "FAIL raid broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/raid" &
 { FOREVER=1 CLASS=PRIEST luajit "$here/sim.lua" "$addon" "$here/raid.lua" 2>&1 || echo "FAIL Forever raid broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/raid_forever" &
@@ -93,7 +115,7 @@ for place in arena pvp party none; do
 done
 { python3 "$here/targets.py" --test 2>&1 || echo "FAIL the target table broke off"; } | grep "^FAIL" > "$parts/targets" &
 # Other screens and interface sizes: what lies where, and once drawn, because only that finds words that run into each other.
-for part in 1 2 3 4 5; do
+for part in 1 2 3 4 5 6; do
     { PART=$part CLASS=WARLOCK luajit "$here/sim.lua" "$addon" "$here/screens.lua" 2>&1 || echo "FAIL screens $part broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/screens_part$part" &
     { PART=$part FOREVER=1 CLASS=WARLOCK luajit "$here/sim.lua" "$addon" "$here/screens.lua" 2>&1 || echo "FAIL Forever screens $part broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/screens_forever$part" &
 done

@@ -8,7 +8,7 @@ local PRIVATE = {"addonsOff", "replaced", "retired", "seen", "dummy", "testing",
     "autoLoot", "windows", "baseSeconds", "ownHelp", "ownView"}
 -- What was changed once and is done. Without them the next login would do it again, over what came with the text.
 local DONE = {}
-for _, key in ipairs({"whole", "trades", "teamed", "raidLines", "calmer", "queueMoved", "castMoved", "platesStay", "oneCall",
+for _, key in ipairs({"whole", "trades", "teamed", "raidLines", "calmer", "queueMoved", "castMoved", "platesStay", "oneCall", "faintEdge",
         "soloQueues", "split", "parted", "queueApart", "guardians", "bothChats"}) do
     DONE[key] = true
 end
@@ -25,6 +25,12 @@ local function takeApart(saved)
             end
         end
         saved[old] = nil
+    end
+    for _, key in ipairs({"player", "target", "focus", "party", "enemies"}) do -- a switch until 0.8.2
+        if saved[key .. "Percent"] == false then
+            saved[key .. "Health"] = "off"
+        end
+        saved[key .. "Percent"] = nil
     end
     if type(saved.chatClock) == "boolean" then
         saved.chatClock = saved.chatClock and "short" or "off"

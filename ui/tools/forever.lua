@@ -459,7 +459,18 @@ do
     UnitIsPlayer, UnitGUID, C_TooltipInfo.GetUnit = player, own, nil
 end
 
--- What is missing before a fight.
+-- What is missing before a fight. The picture is one thing, the button to click lies on it.
+local function asker(word)
+    for _, o in ipairs(allobjs) do
+        if o.word and o.icon and visible(o) and o.word.text == word then
+            for _, button in ipairs(allobjs) do
+                if button ~= o and button.parent == o.parent and button.attr and visible(button) and button.pts.TOPLEFT and button.pts.TOPLEFT[3] == o.pts.TOPLEFT[3] then
+                    return button
+                end
+            end
+        end
+    end
+end
 local function needs()
     play()
     local words = {}
@@ -475,7 +486,7 @@ do
     is("nothing missing", needs(), class == "HUNTER" and "0" or "")
     W.known = {[6673] = true, [1459] = true, [1243] = true, [687] = true, [1126] = true, [13165] = true, [324] = true}
     local buff = ({MAGE = 1, PRIEST = 1, WARLOCK = 1, DRUID = 1, HUNTER = 1, SHAMAN = 1, WARRIOR = 1})[class]
-    is("a buff is missing", needs(), (buff and "Buff" or "") .. (class == "HUNTER" and " 0" or ""))
+    is("a buff is missing", needs(), (class == "HUNTER" and "0 " or "") .. (buff and "Buff" or "")) -- what was there keeps its place
     W.worn = 10
     is("worn gear", needs():match("%d+%%"), "10%")
     send("Needs", "PLAYER_REGEN_DISABLED") -- comes just before the lock
@@ -490,10 +501,9 @@ end
 do
     local function click(word)
         play()
-        for _, o in ipairs(allobjs) do
-            if o.word and o.icon and visible(o) and o.word.text == word then
-                return o.attr.spell or o.attr.item, o.attr["target-slot"]
-            end
+        local o = asker(word)
+        if o then
+            return o.attr.spell or o.attr.item, o.attr["target-slot"]
         end
     end
     local function all(...)
@@ -622,10 +632,8 @@ do
     end
     local function drink()
         play()
-        for _, o in ipairs(allobjs) do
-            if o.word and o.icon and visible(o) and o.word.text == "Drink" then return o.attr.macrotext end
-        end
-        return nil
+        local o = asker("Drink")
+        return o and o.attr.macrotext
     end
     local function key()
         SlideUIEat.scripts.PreClick(SlideUIEat)
@@ -724,6 +732,14 @@ is("menu and bags can be seen, the game's experience can't: it has a line of its
 ns.db.everydayCorners = true
 play()
 is("hidden if you want that, the menu only turns faint", MicroMenuContainer.alpha .. " " .. BagsBar.alpha, "0.4 0")
+do -- else they fade with the bars, but never as far as that nobody finds the menu
+    local when, to = ns.saved.fadeWhen, ns.saved.fadeTo
+    ns.saved.everydayCorners, ns.saved.fadeWhen, ns.saved.fadeTo = false, "rest", 0.25
+    play()
+    is("faint with the bars", MicroMenuContainer.alpha .. " " .. BagsBar.alpha, "0.4 0.25")
+    ns.saved.everydayCorners, ns.saved.fadeWhen, ns.saved.fadeTo = true, when, to
+    play()
+end
 W.over = MicroMenuContainer
 play()
 is("the menu comes with the mouse", MicroMenuContainer.alpha, 1)
@@ -1138,6 +1154,8 @@ do
     local canvas = CreateFrame("Frame", nil, UIParent) canvas:SetSize(1000, 600)
     local map, zoom, here = CreateFrame("Frame", nil, UIParent), 1, 1434
     WorldMapFrame, map.ScrollContainer, map.BlackoutFrame = map, CreateFrame("Frame", nil, map), CreateFrame("Frame", nil, map)
+    map.BorderFrame = {TitleContainer = CreateFrame("Frame", nil, map)}
+    map.BorderFrame.TitleContainer.TitleText = map:CreateFontString()
     function map:GetCanvas() return canvas end
     function map:GetCanvasScale() return zoom end
     function map:GetMapID() return here end

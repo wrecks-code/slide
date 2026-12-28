@@ -375,7 +375,7 @@ do
     local function walk()
         new({true, false, false, false, false, true, false})
         local many, seen = #SlideUIStage.asks.choices, {}
-        is("steps: first only two buttons, no question", finds("Quick start") ~= nil and finds("Customize") ~= nil and finds("Classic") == nil and finds("Next") == nil and finds("Back"), nil)
+        is("steps: first only two buttons, no question", finds("Quick start") ~= nil and finds("Customize") ~= nil and finds("Standard") == nil and finds("Next") == nil and finds("Back"), nil)
         click("Customize")
         for i = 1, many do
             seen[i] = SlideUIStage.title.text
@@ -383,14 +383,14 @@ do
             is("steps: goes on, the last one starts", (finds("Next") ~= nil) == (i < many) and (finds("Start") ~= nil) == (i == many), true)
             if i < many then click("Next") end
         end
-        is("steps: one after the other", table.concat(seen, ", "), "Action bars, How much you see" .. (ns.forever and "" or ", Icons that say what to press"))
+        is("steps: one after the other", table.concat(seen, ", "), "Action bars, How much you see" .. (ns.forever and "" or ", Combat alerts"))
         for _ = 1, many do click("Back") end
         is("steps: and back to the first page", finds("Quick start") ~= nil and SlideUIStage.brand.shown and finds("Back"), nil)
-        click("Customize") click("Three rows")
-        is("steps: the small picture follows", SlideUIStage.now().bars, "three")
+        click("Customize") click("12-button mouse")
+        is("steps: the small picture follows", SlideUIStage.now().bars, "mouse")
         for _ = 2, many do click("Next") end
         click("Start") SlideUIStage:Hide()
-        is("steps: chosen on the way, kept at the end", ns.barShape(), "three")
+        is("steps: chosen on the way, kept at the end", ns.barShape(), "mouse")
     end
     local function again() SlideUIStage:Hide() ns.setUp(true) end
     local press = click
@@ -407,6 +407,8 @@ do
         press(word)
     end
     local function go() SlideUIStage.turn(0) press("Quick start") SlideUIStage:Hide() end
+    -- Rows alone are only there for whoever has them from before.
+    local function rowsOnly() SlideUIStage:Hide() ns.setBarShape("three") again() go() end
     local rows = {}
     new({true, false, false, false, false, true, false})
     local function bare(yes) W.bare = yes end
@@ -415,7 +417,7 @@ do
     new({true, false, false, false, false, true, false})
     ns.barBare = function(name) if (name == "MultiBarRight" or name == "MultiBarLeft") and W.sideBare then return true elseif W.bare ~= nil and name == "MultiBarBottomRight" then return W.bare end return barBare(name) end
     W.sideBare = true
-    is("bars: the classic ones are chosen, and nothing fades", chosen(1) .. ", " .. ns.saved.fadeWhen, "Classic, never")
+    is("bars: the classic ones are chosen, and nothing fades", chosen(1) .. ", " .. ns.saved.fadeWhen, "Standard, never")
     go()
     is("three rows, and the fourth and fifth bar on", ns.barShape() .. toggles(), "classic1111")
     local _, other = stand(5)
@@ -424,25 +426,24 @@ do
     is("upright at the right edge", how .. at.point .. at.relativeTo .. at.offsetX, "1x12RIGHTUIParent-4")
     is("all of them can be seen from the start", ns.saved.fadeMultiBarRight + ns.saved.fadeMultiBarLeft, 2)
     is("what stands at the edge makes room", ns.edgeTaken(), 65.8)
-    again() is("chosen again", chosen(1), "Classic") click("Three rows") go()
+    again() is("chosen again", chosen(1), "Standard") is("rows alone are no longer offered", finds("Three rows"), nil) rowsOnly()
     is("three rows: the edge is free again", ns.barShape() .. toggles() .. ns.edgeTaken() * 10 .. ns.saved.fadeMultiBarRight, "three110001")
-    again() click("Classic") go()
+    again() click("Standard") go()
     is("and back", ns.barShape() .. toggles() .. ns.edgeTaken() * 10 .. ns.saved.fadeMultiBarRight, "classic11116581")
     ns.saved.fadeMultiBarLeft, ns.saved.fadeMultiBarRight = 0, 0
-    again() click("Three rows") go() again() click("Classic") go()
+    rowsOnly() again() click("Standard") go()
     is("hidden by hand: so it comes back", ns.saved.fadeMultiBarLeft + ns.saved.fadeMultiBarRight, 0)
     ns.saved.fadeMultiBarLeft, ns.saved.fadeMultiBarRight = 1, 1
     W.sideBare = nil
     new({true, false, false, false, false, true, false})
-    click("Three rows")
-    go()
+    rowsOnly()
     for i = 1, 3 do local how, at = stand(i) rows[i] = how .. " " .. math.floor(at.offsetY) end
     is("three rows of twelve, one above the other", table.concat(rows, ", "), "1x12 48, 1x12 86, 1x12 124")
     is("only what you need is on", toggles(), "1100")
     is("it knows what stands", ns.barShape(), "three")
     is("the fifth bar is no longer hidden", ns.saved.fadeMultiBarLeft, 1)
     is("two rows are no longer offered", finds("Two rows"), nil)
-    for old, name in pairs({two = "Two rows", modern = "Two rows and one", sides = "Two rows and two"}) do
+    for old, name in pairs({three = "Three rows", two = "Two rows", modern = "Two rows and one", sides = "Two rows and two"}) do
         SlideUIStage:Hide()
         ns.setBarShape(old)
         SlideUIProfiles.ready = nil
@@ -452,6 +453,23 @@ do
     again() click("12-button mouse") go()
     is("blocks for the mouse, all five bars", ns.barShape() .. toggles() .. stand(1) .. " " .. stand(3), "mouse11112x4 4x3")
     is("Shift and Ctrl beside it", stand(4), "3x4")
+    -- A bar you hide is still seen in the pictures of your order, faint, and in full where you would get it back.
+    local function faint() -- the parts of the small screen and of the pictures below it that are faint
+        local tiles, mini = 0, 0
+        for _, o in ipairs(allobjs) do
+            if visible(o) and math.abs((o.alpha or 1) - ns.FAINT) < 0.01 then
+                if o.bar then tiles = tiles + 1 elseif o.kind == "Frame" and o.parent and o.parent.parent and o.points and not o.text and #(o.children or {}) == 0 then mini = mini + 1 end
+            end
+        end
+        return tiles, mini
+    end
+    again() SlideUIStage.turn(1) for _ = 1, 60 do SlideUIStage.scripts.OnUpdate(SlideUIStage, 0.05) end
+    is("nothing hidden, nothing faint", faint(), 0)
+    ns.saved.fadeMultiBarLeft = 0
+    again() SlideUIStage.turn(1) for _ = 1, 60 do SlideUIStage.scripts.OnUpdate(SlideUIStage, 0.05) end
+    is("the block you hide is faint in its picture", faint(), 1)
+    picture(SlideUIStage, "setupblocks")
+    SlideUIStage:Hide() ns.saved.fadeMultiBarLeft = 1
     for _, system in ipairs(W.layouts.layouts[1].systems) do if system.system == 0 and system.systemIndex == 1 then system.settings[5].value = 10 end end
     ns.setOn("blocks", true)
     again()
@@ -463,9 +481,9 @@ do
             local x, _, w = rect(tiles[i])
             inside, last = inside and tiles[i].shown and x >= left + 32 and x + w <= left + wide - 32 and (not last or x >= last + 6) and w >= 0.8 * 126, x + w
         end
-        is("all cards beside each other, all inside", inside and #SlideUIStage.asks.choices[1].list >= 4, true)
+        is("all cards beside each other, all inside", inside and #SlideUIStage.asks.choices[1].list >= 3, true)
     end
-    click("Three rows") go()
+    rowsOnly()
     is("rows switch the blocks off", ns.barShape() .. tostring(ns.isOn("blocks")), "threefalse")
     again() click("My own") go()
     is("and your own comes back as it was", ns.barShape() .. tostring(ns.isOn("blocks")) .. W.layouts.layouts[1].systems[1].settings[5].value, "owntrue10")
@@ -473,11 +491,11 @@ do
     is("no other choice, nothing changes", ns.barShape() .. tostring(ns.isOn("blocks")), "owntrue")
     ns.setOn("blocks", false)
     new({true, true, true, true, false, true, false})
-    click("Three rows") go()
+    rowsOnly()
     is("bars you had on stay, beside the rows", toggles() .. stand(4) .. " " .. stand(5), "11113x4 3x4")
     new({true, false, false, false, false, true, false})
     -- "Classic" was two rows once.
-    click("Three rows") go()
+    rowsOnly()
     ns.setBarShape("sides")
     SlideUIProfiles.bars, SlideUIProfiles.barsKept, SlideUIProfiles.classicThree = "classic", {classic = {systems = {}}}, nil
     ns.nameLayout()
@@ -613,10 +631,10 @@ do
         again() click("Show all") go()
         is("view: everything", ns.viewNow() .. ns.saved.mapZone .. ns.saved.mapTools .. tostring(ns.saved.chatFades) .. tostring(ns.saved.chatTabs), "allalwaysalwaysfalsetrue")
         again() click("Minimal") go()
-        is("view: little", ns.viewNow() .. ns.saved.fadeWhen .. ns.saved.fadeTo .. ns.saved.barKeys .. ns.saved.fadeMultiBarRight .. tostring(ns.saved.chatFades), "fewrest0.25hover0true")
+        is("view: little", ns.viewNow() .. ns.saved.fadeWhen .. ns.saved.fadeTo .. ns.saved.barKeys .. ns.saved.fadeMultiBarRight .. tostring(ns.saved.chatFades), "fewrest0.25hover1true")
         again() click("12-button mouse") go()
         is("view: blocks keep all their bars", ns.viewNow() .. ns.saved.fadeMultiBarRight, "few1")
-        again() click("Three rows") go()
+        again() click("Standard") go()
         is("view: still little with rows again", ns.viewNow(), "few")
         ns.saved.barKeys = "always"
         is("view: one thing by hand is your own", ns.viewNow(), "own")

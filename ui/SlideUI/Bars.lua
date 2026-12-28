@@ -312,8 +312,9 @@ function ns.light(key, spell, who, dim)
             if not light then
                 -- As faint as its bar: on a hidden bar nothing shines.
                 local cover = CreateFrame("Frame", nil, UIParent)
-                light = CreateFrame("Frame", nil, cover)
-                light.cover = cover
+                local place = CreateFrame("Frame", nil, cover)
+                light = CreateFrame("Frame", nil, place)
+                light.cover, light.place = cover, place
                 light:SetFrameStrata(button:GetFrameStrata())
                 light:SetFrameLevel(button:GetFrameLevel() + 20)
                 light:SetAllPoints(button)
@@ -328,7 +329,7 @@ function ns.light(key, spell, who, dim)
             if dim then
                 dim(light, light.inner)
             end
-            light:Show()
+            ns.come(light.place, true)
         end
     end
 end
@@ -336,7 +337,7 @@ end
 function ns.endLights()
     for id, light in pairs(lights) do
         if not asked[id] then
-            light:Hide()
+            ns.come(light.place, false)
         end
     end
 end
@@ -376,6 +377,11 @@ local function isCalm()
     return ns.db.fadeWhen == "rest" or ns.db.fadeWhen == "city" and IsResting()
 end
 
+-- How visible action bars are right now while the mouse is elsewhere.
+function ns.barsFaint()
+    return isCalm() and ns.db.fadeBars and ns.db.fadeTo or 1
+end
+
 local function overBlock()
     for _, bar in ipairs(FADING) do
         local frame = _G[bar[1]]
@@ -398,7 +404,7 @@ local function goalOf(name, away)
     elseif name == "PetActionBar" and ns.db.petBarFade and (ns.inFight() or select(2, IsInInstance()) == "arena") then
         return ns.db.petBarFight
     end
-    return math.min(ns.db["fade" .. name] or 1, away and ns.db.fadeBars and ns.db.fadeTo or 1)
+    return math.max(math.min(ns.db["fade" .. name] or 1, away and ns.barsFaint() or 1), ns.isShowing() and ns.FAINT or 0)
 end
 
 local function overMeter()
@@ -482,7 +488,7 @@ local function aim()
     send("BuffFrame", buffs)
     send("DebuffFrame", buffs)
 end
-C_Timer.NewTicker(0.1, function()
+ns.every(0.1, function()
     noteFight()
     aim()
 end)
@@ -502,13 +508,30 @@ function ns.barsBottom()
     return lowest or 45
 end
 
+-- How far they reach to the right of the middle, not counting those at a side of the screen.
+function ns.barsRight()
+    local middle, right = UIParent:GetWidth() / 2, 0
+    for _, name in ipairs(BARS) do
+        for number = 1, 12 do
+            local button = _G[name .. number]
+            if button and button:IsVisible() then
+                local left, low, wide = ns.rectOf(button)
+                if left and low < UIParent:GetHeight() / 4 and math.abs(left + wide / 2 - middle) < middle * 0.6 then
+                    right = math.max(right, left + wide - middle)
+                end
+            end
+        end
+    end
+    return right
+end
+
 -- One that edit mode hides still says it is shown. The pet bar comes and goes with the pet.
 function ns.barThere(name)
     local bar = _G[name]
     return name == "PetActionBar" or bar ~= nil and bar:IsShown() and bar.visibility ~= "Hidden"
 end
 ns.FADING = FADING
-ns.module({key = "macros", name = "Macro builder", text = "Pick a spell and who it should hit, then drag it onto a bar.",
+ns.module({key = "macros", name = "Macro builder", sign = "lists", text = "Pick a spell and who it should hit, then drag it onto a bar.",
     start = function() ns.startMacros() end, page = function(on) ns.macroPage(on) end})
 
 function ns.updateBars()

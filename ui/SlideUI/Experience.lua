@@ -170,7 +170,7 @@ local function start()
         events:RegisterEvent(event)
     end
     events:SetScript("OnEvent", update)
-    C_Timer.NewTicker(1, place)
+    ns.every(1, place)
     ns.frameGroups.experience = {update = update}
     update()
 end

@@ -524,6 +524,8 @@ local function update()
         each(drawBlock)
     elseif sample then
         drawSamples()
+    else
+        number({})
     end
 end
 group.update = update
@@ -601,7 +603,7 @@ local function start()
             end)
         end
     end)
-    C_Timer.NewTicker(0.25, function()
+    ns.every(0.25, function()
         each(function(block)
             drawView(block)
             if (readable(UnitIsVisible(block.unit)) == false) ~= block.away then

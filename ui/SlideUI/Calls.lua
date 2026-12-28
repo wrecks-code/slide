@@ -332,10 +332,9 @@ if setup then
     end
 
     local function drawSetup(first, alone, silence)
-        setup:SetShown(first or alone or silence)
-        stun:SetShown(first)
-        trap:SetShown(alone)
-        sting:SetShown(silence)
+        ns.come(stun, first)
+        ns.come(trap, alone)
+        ns.come(sting, silence)
     end
 
     -- Right after the gates nobody stuns the healer: in 310 rounds of a hunter one in six of these stuns came within 15 seconds,
@@ -354,15 +353,19 @@ if setup then
     local went, sounded = false, 0
     function updateSetup(sample)
         local now = GetTime()
-        stun.number:SetText(sample and 1 or healer or "?")
-        sting.number:SetText(healer or "?")
+        local number = sample and 1 or healer
+        if number then -- else what is just leaving would change
+            stun.number:SetText(number)
+            sting.number:SetText(number)
+        end
         if not kit.trap then
             local unit = healer and enemies[healer]
             local spell = not sample and ns.db.setup and unit and readable(HasFullControl()) ~= false and (pick(mine.lock) or burstUntil and now < burstUntil and pick(mine.follow))
             local go = steady("setup", spell, spell and inRange(spell, unit) and not isWorn(unit))
             drawSetup(false, false, sample and ns.db.setup or go)
-            sting.texture:SetTexture(C_Spell.GetSpellTexture(spell or (kit.lock or kit.follow)[1]))
-            sting.number:SetText(sample and 1 or healer or "?")
+            if spell or sample then
+                sting.texture:SetTexture(C_Spell.GetSpellTexture(spell or (kit.lock or kit.follow)[1]))
+            end
             if go then
                 ns.light("setup", spell, healer)
                 if not went and now - sounded > 5 then
@@ -420,9 +423,12 @@ local BAR = 84
 local kick = ns.anchor("kick", "Casts to kick", 202, -62, 130, 3 * 34)
 local kickRows = {}
 for i = 1, 3 do
-    local row = CreateFrame("Frame", nil, kick.body)
-    row:SetSize(130, 30)
-    row:SetPoint("TOPLEFT", 0, -(i - 1) * 34 - 2)
+    local place = CreateFrame("Frame", nil, kick.body) -- comes and goes, while the game decides about what is in it
+    place:SetSize(130, 30)
+    place:SetPoint("TOPLEFT", 0, -(i - 1) * 34 - 2)
+    local row = CreateFrame("Frame", nil, place)
+    row:SetAllPoints()
+    row.place = place
     row.open = CreateFrame("Frame", nil, row)
     row.open:SetAllPoints()
     row.icon = ns.icon(row.open, 28)
@@ -465,14 +471,14 @@ local function updateKick(sample)
     for number, row in ipairs(kickRows) do
         local unit = enemies[number]
         if sample then
-            row:SetShown(number == 1)
+            ns.come(row.place, number == 1)
             row:SetAlpha(1)
             row.open:SetAlpha(1)
             row.icon.texture:SetTexture(C_Spell.GetSpellTexture(2061))
             row.bar:SetMinMaxValues(0, 1)
             row.bar:SetValue(0.6)
         else
-            row:SetShown(on and unit ~= nil and readable(C_Spell.IsSpellInRange(spell, unit)) ~= false and drawCast(row, unit))
+            ns.come(row.place, on and unit ~= nil and readable(C_Spell.IsSpellInRange(spell, unit)) ~= false and drawCast(row, unit))
         end
     end
 end
@@ -494,8 +500,12 @@ for i in ipairs(TEAM) do
     row.mate:SetPoint("LEFT", 2, 0)
     row.scatter = {}
     for number = 1, 3 do
-        row.scatter[number] = spellIcon(row.early, PEEL, kit.peel[1])
+        local place = CreateFrame("Frame", nil, row.early)
+        place:SetSize(PEEL, PEEL)
+        row.scatter[number] = spellIcon(place, PEEL, kit.peel[1])
+        row.scatter[number]:SetPoint("CENTER")
         row.scatter[number].number:SetText(number)
+        row.scatter[number].place = place
     end
     row.binding = spellIcon(row.low, PEEL, BINDING)
     row.binding:SetPoint("LEFT", 32, 0)
@@ -509,14 +519,16 @@ local function drawPeel(row, unit, sample)
     local early = sample and 1 or lowAlpha(unit, HELP + EARLY)
     row.low:SetAlpha(low)
     row.early:SetAlpha(early)
-    local x, scatter = 32, pick(mine.peel)
+    local x, scatter = 32, pick(mine.peel) -- each enemy has a place of its own, so nothing moves when one goes out of range
     for number, frame in ipairs(row.scatter) do
         local enemy = enemies[number]
         local on = sample and number == 2 or not sample and scatter ~= nil and number ~= healer and enemy ~= nil and inRange(scatter, enemy)
-        frame:SetShown(on)
-        if on then
-            frame:SetPoint("LEFT", x, 0)
+        ns.come(frame.place, on)
+        if sample and on or not sample and scatter and enemy ~= nil and number ~= healer then
+            frame.place:SetPoint("LEFT", x, 0)
             x = x + PEEL + 6
+        end
+        if on then
             frame.texture:SetTexture(C_Spell.GetSpellTexture(scatter or kit.peel[1]))
             if sample then
                 frame:SetAlpha(1)
@@ -534,7 +546,7 @@ local function drawPeel(row, unit, sample)
     end
     -- Binding Shot shares its diminishing returns with Intimidation, so only when that is gone anyway.
     local binding = kit.trap and not sample and not scatter and ready(BINDING) and not ready(INTIMIDATION)
-    row.binding:SetShown(binding == true)
+    ns.come(row.binding, binding)
     if binding then
         x = x + PEEL + 6
         ns.light("peel" .. unit, BINDING, "any", dim)
@@ -546,9 +558,11 @@ local function drawPeel(row, unit, sample)
             guard = entry[1]
         end
     end
-    row.guard:SetShown(guard and true or false)
-    row.guard.texture:SetTexture(guard and C_Spell.GetSpellTexture(guard))
-    row.guard:SetPoint("LEFT", x, 0)
+    if guard then
+        row.guard.texture:SetTexture(C_Spell.GetSpellTexture(guard))
+        ns.slide(row.guard, "LEFT", x)
+    end
+    ns.come(row.guard, guard)
     if guard and not sample then
         ns.light("peel" .. unit, guard, unit, dim)
     end
@@ -654,8 +668,10 @@ end
 for place, i in ipairs(inOrder) do
     local defence = kit.defend[i]
     guards[defence[1]] = not defence.heal
-    local frame = spellIcon(layer(LAYER.defend - 5 * place, defend), 40, defence[1])
+    local own = layer(LAYER.defend - 5 * place, defend) -- comes and goes, while your health decides about the icon in it
+    local frame = spellIcon(own, 40, defence[1])
     frame:SetPoint("CENTER", 0, 4)
+    frame.place = own
     defences[i] = frame
 end
 for place, i in ipairs(inOrder) do
@@ -708,7 +724,7 @@ end
 -- have pressed: ready and with control over your character for a while in the last seconds.
 local LOOK_BACK, ENOUGH, STILL = 5, 1, 12 -- seconds
 local ticks, still = {}, layer(LAYER.defend + 5, call.body)
-still:Hide()
+ns.come(still, false, true)
 still.icons = {}
 for i, defence in ipairs(kit.defend) do
     still.icons[i] = spellIcon(still, 40, defence[1])
@@ -756,7 +772,7 @@ local function showStill(sample)
     end
     wipe(ticks)
     still.till = GetTime() + STILL
-    still:SetShown(#found > 0)
+    ns.come(still, #found > 0)
     return #found
 end
 
@@ -785,7 +801,7 @@ local function updateDefend(sample)
         local defence = kit.defend[i]
         local spell, percent = defence[1], DEFEND - defence[2]
         local shown = on and percent > covered and able(defence) and (defence.heal or GetTime() >= guardedUntil)
-        defences[i]:SetShown(sample and i == 1 and on and not (setup and ns.db.setup) or not sample and shown)
+        ns.come(defences[i].place, sample and i == 1 and on and not (setup and ns.db.setup) or not sample and shown)
         if sample then
             defences[i]:SetAlpha(1)
         elseif shown then
@@ -934,7 +950,7 @@ local function showResult(spell, gone)
     end
     result.cross:SetShown(#gone == 0)
     result.left = LOOK
-    result:Show()
+    ns.come(result, true)
     tranq:Show()
     call:Show()
 end
@@ -973,12 +989,13 @@ end
 if result then
     result.left = 0
     result:SetScript("OnUpdate", function(_, passed)
-        if not result:IsShown() then
-            return
-        end
         result.left = result.left - passed
         if result.left <= 0 then
-            result:Hide()
+            ns.come(result, false)
+        end
+    end)
+    result:SetScript("OnHide", function()
+        if not result.there then
             ns.updateCalls()
         end
     end)
@@ -1046,8 +1063,8 @@ driver:SetScript("OnUpdate", function(_, elapsed)
     end
     sinceTick = 0
     local asked = isAsked()
-    if still:IsShown() and GetTime() >= still.till then
-        still:Hide()
+    if still.there and GetTime() >= still.till then
+        ns.come(still, false)
     end
     if sinceFind >= (practicing() and 0.2 or 1) then
         sinceFind = 0
@@ -1084,9 +1101,10 @@ function ns.updateCalls()
         findEnemies()
         update(false)
     else
-        for _, frame in pairs({call, kick, peel, still}) do
+        for _, frame in pairs({call, kick, peel}) do
             frame:Hide()
         end
+        ns.come(still, false, true)
         for _, gates in ipairs({bursts, prizes, free}) do
             for _, gate in ipairs(gates) do
                 switch(gate.container, false)
@@ -1157,7 +1175,7 @@ events:SetScript("OnEvent", function(_, event, first, second, spell, sentSpell)
         wipe(pressed)
         wipe(calm)
         wipe(ticks)
-        still:Hide()
+        ns.come(still, false, true)
         -- On login, after a reload and in arenas practice is over.
         if first or second or select(2, IsInInstance()) == "arena" then
             ns.db.practice = false

@@ -548,7 +548,7 @@ local function startTop()
         keepClear()
         update()
     end)
-    C_Timer.NewTicker(0.5, update)
+    ns.every(0.5, update)
     updates[#updates + 1] = update
     update()
 end
@@ -626,16 +626,18 @@ local function startReady()
             end
         end
     end)
-    C_Timer.NewTicker(0.25, update)
+    ns.every(0.25, update)
     updates[#updates + 1] = update
     update()
 end
 
 local function startControl()
     local anchor = newAnchor("control", "Crowd control on you", 0, -20, 64, 84)
-    local icon = ns.flatIcon(anchor.body, 64)
+    local all = CreateFrame("Frame", nil, anchor.body)
+    all:SetAllPoints()
+    local icon = ns.flatIcon(all, 64)
     icon:SetPoint("TOP")
-    local kind = ns.text(anchor.body, 16, "text", "OUTLINE")
+    local kind = ns.text(all, 16, "text", "OUTLINE")
     kind:SetPoint("TOP", icon, "BOTTOM", 0, -4)
 
     local function update()
@@ -644,14 +646,14 @@ local function startControl()
             icon.cooldown:SetCooldown(GetTime(), 6)
             kind:SetText("Stunned")
             kind:SetShown(ns.db.controlWord)
-            anchor.body:Show()
+            ns.come(all, true)
             return
         end
         local count = readable(C_LossOfControl.GetActiveLossOfControlDataCount()) or 0
         local data = count > 0 and C_LossOfControl.GetActiveLossOfControlData(1)
         -- Most roots leave you able to act. What it is may be secret, then it shows: better a root too many than a stun missed.
         local show = data and readable(data.displayType) ~= 0 and (ns.db.controlRoots or readable(data.locType) ~= "ROOT")
-        anchor.body:SetShown(show == true)
+        ns.come(all, show)
         if show then
             icon.art:SetTexture(data.iconTexture)
             kind:SetText(data.displayText)
@@ -929,10 +931,10 @@ local function startRunning()
     update()
 end
 
--- What holds your healer, as big as what holds you and right beside it. What it is stays secret, so the game fills it.
+-- What holds your healer, as big as what holds you and right beside it, on the side of your team. What it is stays secret, so the game fills it.
 local function startHealerHeld()
-    local anchor = newAnchor("healerheld", "Crowd control on your healer", 92, -20, 60, 60)
-    local row = ns.auras(anchor.body, 60, "RIGHT", {{filter = "HARMFUL|CROWD_CONTROL", count = 1, healer = true}})
+    local anchor = newAnchor("healerheld", "Crowd control on your healer", -92, -20, 60, 60)
+    local row = ns.auras(anchor.body, 60, "LEFT", {{filter = "HARMFUL|CROWD_CONTROL", count = 1, healer = true}})
     row:SetPoint("TOPLEFT")
     row:SetSize(60, 60)
     local sample = ns.flatIcon(anchor.body, 60)
@@ -962,20 +964,20 @@ local function startHealerHeld()
     end
     sample:Hide()
     row:Watch(nil)
-    C_Timer.NewTicker(0.5, update) -- mates and their roles come in late, and change with every round of a shuffle
+    ns.every(0.5, update) -- mates and their roles come in late, and change with every round of a shuffle
     updates[#updates + 1] = update
     update()
 end
 
 -- Your protections with the seconds they last, beside you.
 local function startGuard()
-    local anchor = newAnchor("guard", "Your defensives", -92, -20, 85, 40)
-    local row = ns.auras(anchor.body, 40, "LEFT", {{filter = "HELPFUL|BIG_DEFENSIVE", count = 1, lit = true}, {filter = "HELPFUL|EXTERNAL_DEFENSIVE|!BIG_DEFENSIVE", count = 1, lit = true},
+    local anchor = newAnchor("guard", "Your defensives", 92, -20, 85, 40)
+    local row = ns.auras(anchor.body, 40, "RIGHT", {{filter = "HELPFUL|BIG_DEFENSIVE", count = 1, lit = true}, {filter = "HELPFUL|EXTERNAL_DEFENSIVE|!BIG_DEFENSIVE", count = 1, lit = true},
         {filter = "HELPFUL|!BIG_DEFENSIVE|!EXTERNAL_DEFENSIVE", count = 1, spells = ns.spells("friends"), lit = true}})
-    row:SetPoint("TOPRIGHT")
+    row:SetPoint("TOPLEFT")
     row:SetSize(85, 40)
     local sample = ns.flatIcon(anchor.body, 40)
-    sample:SetPoint("RIGHT")
+    sample:SetPoint("LEFT")
     sample.art:SetTexture(C_Spell.GetSpellTexture(ns.forever and 871 or 186265))
     ns.runningGlow(sample)
     local function update()
@@ -1065,19 +1067,19 @@ function ns.startPetHeld()
     local function update()
         if ns.isSample("petheld") then
             watch(nil)
-            icon:Show()
+            ns.come(icon, true)
             icon.art:SetTexture(C_Spell.GetSpellTexture(408))
             ns.setSign(badge.sign, "pet")
-            badge:Show()
+            ns.come(badge, true)
             return
         end
         local exists = UnitExists("pet") and not readable(UnitIsDead("pet"))
         local count = exists and readable(C_LossOfControl.GetActiveLossOfControlDataCountByUnit("pet")) or 0
         local data = count > 0 and C_LossOfControl.GetActiveLossOfControlDataByUnit("pet", 1)
         local saying = untilTime and GetTime() < untilTime
-        icon:SetShown(data ~= nil and data ~= false or saying == true)
+        ns.come(icon, data or saying)
         watch(exists and not data and not saying and "pet" or nil)
-        badge:SetShown(icon:IsShown())
+        ns.come(badge, icon.there)
         if data then
             icon.art:SetTexture(data.iconTexture)
             ns.setSign(badge.sign, "pet")
@@ -1126,7 +1128,7 @@ function ns.startPetHeld()
             end
         end
     end)
-    C_Timer.NewTicker(0.1, update)
+    ns.every(0.1, update)
     updates[#updates + 1] = update
     update()
 end
@@ -1144,17 +1146,17 @@ local function startCombat()
     sign:SetPoint("CENTER")
     note:Hide()
     local moment = note:CreateAnimationGroup()
-    for order, step in ipairs({{0, 1, 0.12, 0}, {1, 0, 0.5, 0.9}}) do
+    local fades = {}
+    for order, step in ipairs({{0, 1, 0}, {1, 0, 0.9}}) do
         local fade = moment:CreateAnimation("Alpha")
         fade:SetOrder(order)
         fade:SetFromAlpha(step[1])
         fade:SetToAlpha(step[2])
-        fade:SetDuration(step[3])
-        fade:SetStartDelay(step[4])
+        fade:SetStartDelay(step[3])
+        fades[order] = fade
     end
     local grow = moment:CreateAnimation("Scale")
     grow:SetOrder(1)
-    grow:SetScaleFrom(1.5, 1.5)
     grow:SetScaleTo(1, 1)
     grow:SetDuration(0.16)
     grow:SetSmoothing("OUT")
@@ -1172,6 +1174,11 @@ local function startCombat()
         end
     end)
     local function say(fighting)
+        local large = ns.db.alertMotion == "pop" and 1.5 or 1
+        grow:SetScaleFrom(large, large)
+        for i, fade in ipairs(fades) do
+            fade:SetDuration((ns.db.alertMotion == "off" or i == 1 and large > 1) and 0.01 or i == 1 and 0.12 or 0.5)
+        end
         moment:Stop()
         ns.setSign(sign, fighting and "all_pvp" or "calmed")
         note.fighting = fighting
@@ -1210,7 +1217,7 @@ local function startDenied()
 
     local function update()
         local sample = ns.isSample("denied")
-        icon:SetShown(sample or GetTime() < untilTime)
+        ns.come(icon, sample or GetTime() < untilTime)
         if sample then
             icon.art:SetTexture(C_Spell.GetSpellTexture(ns.forever and ns.PRESS[1] or 187650))
             icon.cooldown:Clear()
@@ -1301,8 +1308,8 @@ ns.module({key = "match", name = "Arena info", text = "Countdown to the start, w
         xpcall(start, geterrorhandler())
     end
 end})
--- A ring around the mouse. Shaken, it comes from far outside.
-local TURNS, SHAKE, FAR, COMES = 5, 0.8, 40, 0.7 -- turns of the mouse in how many seconds, pixels between two, seconds
+-- A ring around the mouse. Shaken, it comes from far outside: once, and for a moment after it no shaking counts.
+local TURNS, SHAKE, FAR, COMES, RESTS = 5, 0.8, 40, 0.7, 1 -- turns of the mouse in how many seconds, pixels between two, seconds
 local function startCursor()
     local ring = CreateFrame("Frame", "SlideUICursor", UIParent)
     ring:SetSize(1, 1)
@@ -1317,13 +1324,15 @@ local function startCursor()
         picture:SetTexelSnappingBias(0)
         pictures[i] = picture
     end
+    local atX, atY -- where the ring was put last
     local function fit()
         for _, picture in ipairs(pictures) do
             picture:SetSize(ns.db.cursorSize / 0.88, ns.db.cursorSize / 0.88) -- the line isn't quite at the edge
         end
+        atX = nil
     end
 
-    local edge, way, turns, found = nil, 0, {}, nil
+    local edge, way, turns, found, lit, waited = nil, 0, {}, nil, true, 0
     local function shaken(x, now)
         edge = edge or x
         local moved = x - edge
@@ -1338,16 +1347,28 @@ local function startCursor()
         return false
     end
     local driver = CreateFrame("Frame", nil, UIParent)
-    driver:SetScript("OnUpdate", function()
+    driver:SetScript("OnUpdate", function(_, passed)
+        waited = waited + passed
+        if not lit and waited < 0.03 then -- enough to notice a shake
+            return
+        end
+        waited = 0
         local x, y = GetCursorPosition()
         local now, when = GetTime(), ns.db.cursorWhen
-        if shaken(x, now) and ns.db.cursorShake and not (found and now - found < COMES) then
+        if found and now - found < COMES + RESTS then
+            wipe(turns)
+        end
+        if shaken(x, now) and ns.db.cursorShake then
             found = now
         end
         local left = found and 1 - (now - found) / COMES or 0
-        local on = left > 0 or ns.isSample("cursor") or when == "always" or when == "fight" and InCombatLockdown()
-        ring:SetShown(on and not IsMouselooking()) -- the game hides the mouse while you turn with it
-        if on then
+        local on = left > 0 or when == "always" or when == "fight" and InCombatLockdown() or ns.isSample("cursor")
+        if on or lit then
+            lit = on
+            ring:SetShown(on and not IsMouselooking()) -- the game hides the mouse while you turn with it
+        end
+        if on and not (left == 0 and x == atX and y == atY) then
+            atX, atY = left == 0 and x or nil, y
             ring:SetScale(1 + 5 * math.max(left, 0) ^ 2)
             local scale = ring:GetEffectiveScale()
             local big = ns.db.cursorSize * scale * select(2, GetPhysicalScreenSize()) / 768 > 200
@@ -1389,149 +1410,6 @@ local function clockTime()
     return ("%02d:%02d"):format(hour, minute), DAYS[C_DateAndTime.GetCurrentCalendarTime().weekday]
 end
 
--- Point at the line and it goes on: your ratings with the game's own signs of the ranks, then conquest and honor, in the same letters.
--- What isn't there is left out.
-local RATED = {{7, "shuffle"}, {9, "blitz"}, {1, "2v2"}, {2, "3v3"}} -- the game's numbers for them
-local COINS = {"CONQUEST_CURRENCY_ID", "HONOR_CURRENCY_ID", CONQUEST_CURRENCY_ID = "conquest", HONOR_CURRENCY_ID = "honor"}
-local function pvpNumbers()
-    local list = {}
-    for _, bracket in ipairs(ns.db.fpsRatings and RATED or {}) do
-        local now, _, _, _, _, _, _, _, _, tier = GetPersonalRatedInfo(bracket[1])
-        now, tier = readable(now) or 0, readable(tier)
-        if now > 0 then
-            local info = tier and C_PvP.GetPvpTierInfo(tier)
-            list[#list + 1] = {info and info.tierIconID, now, bracket[2]}
-        end
-    end
-    for _, key in ipairs(ns.db.fpsCoins and COINS or {}) do
-        local info = C_CurrencyInfo.GetCurrencyInfo(Constants.CurrencyConsts[key])
-        if info then
-            -- Honor has a limit of what you can hold, conquest one of what you can earn so far.
-            local most, word = info.maxQuantity, COINS[key]
-            local left = most - (info.useTotalEarnedForMaxQty and info.totalEarned or info.quantity)
-            if most > 0 and info.useTotalEarnedForMaxQty and left > 0 then
-                word = word .. ", " .. BreakUpLargeNumbers(left) .. " to earn"
-            elseif most > 0 and not info.useTotalEarnedForMaxQty and left <= 0 then
-                word = word .. ", full"
-            end
-            list[#list + 1] = {info.iconFileID, BreakUpLargeNumbers(info.quantity), word, true}
-        end
-    end
-    return list
-end
-
--- They slide in one after the other behind the last word of the line, or in front of the line where it stands at the right. What
--- would reach the rounds in the middle of the top goes below: the currencies in a line of their own.
-local SIGN, SLIDES, AFTER, MIDDLE = 18, 0.2, 0.04, 180
-local function newMore(body, last, gap, high)
-    local more, parts, way, on = CreateFrame("Frame", nil, body), {}, 0, false
-    more.deep = 0 -- how far below the first line it reaches
-    more:SetSize(1, high)
-    more:Hide()
-    local function part(i)
-        local one = parts[i]
-        if not one then
-            one = CreateFrame("Frame", nil, more)
-            one:SetHeight(high)
-            one.sign = one:CreateTexture(nil, "ARTWORK")
-            one.sign:SetSize(SIGN, SIGN)
-            one.sign:SetPoint("LEFT")
-            one.number = ns.text(one, 16, "text", "OUTLINE")
-            one.word = ns.text(one, 12, "soft", "OUTLINE")
-            one.word:SetPoint("BOTTOMLEFT", one.number, "BOTTOMRIGHT", 4, 1)
-            parts[i] = one
-        end
-        return one
-    end
-    local function place()
-        for i, one in ipairs(parts) do
-            local done = 1 - (1 - math.min(math.max((way - (i - 1) * AFTER) / SLIDES, 0), 1)) ^ 3
-            one:SetAlpha(done)
-            one:SetPoint("LEFT", more, "LEFT", one.x - 12 * (1 - done), one.y)
-        end
-    end
-    function more.fill()
-        local list = pvpNumbers()
-        local scale, middle = body:GetEffectiveScale() / UIParent:GetEffectiveScale(), UIParent:GetWidth() / 2
-        local left, _, width = ns.rectOf(body)
-        local right = left + width
-        local front = left + width / 2 > middle
-        local room = math.abs((front and left or right) - middle) - (IsInInstance() and MIDDLE or 0)
-        room = room > 0 and room / scale or (front and left or UIParent:GetWidth() - right) / scale
-        local all, lines = 0, {{width = 0}}
-        for i, what in ipairs(list) do
-            local one = part(i)
-            one.sign:SetShown(what[1] ~= nil)
-            one.sign:SetTexture(what[1])
-            if what[4] then -- the frame drawn around the icons of currencies
-                one.sign:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-            else
-                one.sign:SetTexCoord(0, 1, 0, 1)
-            end
-            one.number:ClearAllPoints()
-            one.number:SetPoint("LEFT", what[1] and SIGN + 5 or 0, 0)
-            one.number:SetText(what[2])
-            one.word:SetText(what[3])
-            one.long, one.coin = (what[1] and SIGN + 5 or 0) + one.number:GetStringWidth() + 4 + one.word:GetStringWidth(), what[4]
-            one:SetWidth(one.long)
-            one:Show()
-            all = all + one.long + (i > 1 and gap or 0)
-        end
-        for i = #list + 1, #parts do
-            parts[i]:Hide()
-        end
-        local wide = 1
-        for i = 1, #list do
-            local one, line = parts[i], lines[#lines]
-            if #line > 0 and (line.width + gap + one.long > room or all > room and one.coin and not line[#line].coin) then
-                line = {width = 0}
-                lines[#lines + 1] = line
-            end
-            one.x, one.y = line.width + (#line > 0 and gap or 0), -(#lines - 1) * (high + 6)
-            line[#line + 1], line.width = one, one.x + one.long
-            wide = math.max(wide, line.width)
-        end
-        for _, line in ipairs(front and lines or {}) do
-            for _, one in ipairs(line) do
-                one.x = one.x + wide - line.width
-            end
-        end
-        more.deep = (#lines - 1) * (high + 6) * scale
-        more:SetWidth(wide)
-        more:SetHitRectInsets(0, 0, 0, -(#lines - 1) * (high + 6))
-        more:ClearAllPoints()
-        if front then
-            more:SetPoint("RIGHT", body, "LEFT", -gap, 0)
-        else
-            local from, _, long = ns.rectOf(last)
-            more:SetPoint("LEFT", body, "LEFT", (from + long - left) / scale + gap, 0)
-        end
-        place()
-        ns.pushDown()
-    end
-    more:SetScript("OnUpdate", function(_, passed)
-        local whole = SLIDES + AFTER * #parts
-        local goal = on and whole or 0
-        if way ~= goal then
-            way = on and math.min(way + passed, whole) or math.max(way - passed * 2, 0)
-            place()
-        elseif not on then
-            more:Hide()
-            ns.pushDown()
-        end
-    end)
-    function more.turn(now)
-        if now then
-            on = true
-            more.fill()
-            more:Show()
-            ns.pushDown()
-        end
-        on = now
-    end
-    return more
-end
-
 -- Read once a second, on after every login unlike the game's own. Each part hangs on the end of the one before, so the gaps
 -- stay the same whatever the numbers are.
 local function startFrames()
@@ -1557,61 +1435,26 @@ local function startFrames()
         end, number, unit
     end
     local frames, first, unit = value("fps")
-    local ping, second, last = value("ms")
+    local ping, second = value("ms")
     second:SetPoint("BOTTOMLEFT", unit, "BOTTOMRIGHT", gap, -1)
     local update
-    local clock = CreateFrame("Button", nil, anchor.body)
-    clock:SetSize(74, height)
-    clock:SetPoint("LEFT")
-    clock.text = ns.text(clock, 16, "text", "OUTLINE")
-    clock.text:SetPoint("LEFT")
-    clock.day = ns.text(clock, 12, "soft", "OUTLINE")
-    clock.day:SetPoint("BOTTOMLEFT", clock.text, "BOTTOMRIGHT", 4, 1)
-    clock:SetScript("OnClick", ToggleTimeManager)
-    local more
-    if not ns.forever then -- has neither ratings nor these currencies
-        more = newMore(anchor.body, last, gap, height)
-        function anchor.depth()
-            return more:IsShown() and more.deep or 0
-        end
-        local pointed, asked = false, false
-        function more.look()
-            local always = ns.db.fpsMore == "always"
-            if always and not asked and ns.db.fpsRatings then
-                asked = true
-                RequestRatedInfo()
-            end
-            more.turn(always or pointed or ns.isSample("fps"))
-        end
-        local function point()
-            if ns.db.fpsRatings and not pointed then
-                RequestRatedInfo() -- the answer comes a moment later
-            end
-            pointed = true
-            more.look()
-        end
-        -- Over the numbers themselves they stay, so nothing goes away while you look at it.
-        local function leave()
-            pointed = measured:IsMouseOver() or clock:IsShown() and clock:IsMouseOver() or more:IsShown() and more:IsMouseOver()
-            more.look()
-        end
-        for _, part in ipairs({measured, more}) do
-            part:EnableMouseMotion(true)
-            part:SetMouseClickEnabled(false) -- a click still reaches the world
-        end
-        for _, part in ipairs({measured, clock, more}) do
-            part:SetScript("OnEnter", point)
-            part:SetScript("OnLeave", leave)
-        end
-        local news = CreateFrame("Frame")
-        news:RegisterEvent("PVP_RATED_STATS_UPDATE")
-        news:RegisterEvent("CURRENCY_DISPLAY_UPDATE")
-        news:SetScript("OnEvent", function()
-            if more:IsShown() then
-                more.fill()
-            end
-        end)
+    -- The time opens alarm and stopwatch, the day the calendar.
+    local clock = CreateFrame("Frame", nil, anchor.body)
+    clock:SetAllPoints()
+    local function word(size, color, lit, click)
+        local button = CreateFrame("Button", nil, clock)
+        button.text = ns.text(button, size, color, "OUTLINE")
+        button:SetPoint("TOPLEFT", button.text, -2, 2)
+        button:SetPoint("BOTTOMRIGHT", button.text, 2, -2)
+        button:SetScript("OnEnter", function() button.text:SetTextColor(unpack(ns.COLORS[lit])) end)
+        button:SetScript("OnLeave", function() button.text:SetTextColor(unpack(ns.COLORS[color])) end)
+        button:SetScript("OnClick", click)
+        return button.text
     end
+    clock.text = word(16, "text", "lightblue", ToggleTimeManager)
+    clock.text:SetPoint("LEFT", clock)
+    clock.day = word(12, "soft", "text", function() GameTimeFrame:Click() end)
+    clock.day:SetPoint("BOTTOMLEFT", clock.text, "BOTTOMRIGHT", 4, 1)
     ns.frameGroups.fps = {update = function() update() end}
     function update()
         frames(math.floor(GetFramerate() + 0.5))
@@ -1627,18 +1470,10 @@ local function startFrames()
         else
             first:SetPoint("LEFT")
         end
-        if more then
-            more.look()
-        end
     end
-    C_Timer.NewTicker(1, update)
+    ns.every(1, update)
     update()
 end
 ns.module({key = "fps", name = "FPS, time and queues", text = "FPS, ping and the time. Below them your queues and the buttons for them.", start = startFrames, page = function(on)
-    ns.kit.toggle(on, "fpsClock", "Show the time", "Click it for alarm and stopwatch.")
-    ns.kit.toggle(on, "fpsRatings", "Show your ratings", "Your rating and rank in every bracket you played this season.")
-    ns.kit.toggle(on, "fpsCoins", "Show conquest and honor", "How much you have, and how much conquest you can still earn.")
-    if not ns.forever then
-        ns.kit.choice(on, "fpsMore", "When both show", "Mouse: only while you point at the numbers.", {{"always", "Always"}, {"hover", "Mouse"}})
-    end
+    ns.kit.toggle(on, "fpsClock", "Show the time", "Click the time for alarm and stopwatch, the day for the calendar.")
 end})

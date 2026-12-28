@@ -22,10 +22,10 @@ Slide UI replaces the standard World of Warcraft interface with one clean design
 |---|---|
 | **Unit frames** | You, target, focus, pet, party and raid, all in the same look, with shields and incoming heals. |
 | **Nameplates** | Shields, your debuffs, enemy casts, and a sign on quest enemies. Totems and a Psyfiend are icons, the ones to kill at once are big. |
-| **Action bars** | Three layouts, one of them for a mouse with 12 buttons. A small sign on each macro says whom it is for: mouseover, focus, a team mate or an enemy. Charges are lines, and keys can hide until the mouse is there. |
+| **Action bars** | Two layouts, one of them for a mouse with 12 buttons. A small sign on each macro says whom it is for: mouseover, focus, a team mate or an enemy. Charges are lines, and keys can hide until the mouse is there. |
 | **Alerts and cooldowns** | Procs, your running cooldowns and defensives, a spell that isn't ready yet, class resource, health, cast bar, crowd control on you and your healer. |
 | **Bags** | Everything in one window, sorted, with item levels. The bank too. |
-| **Minimap and world map** | A clean square minimap. On the world map the wheel zooms into every zone, and unexplored areas are there. |
+| **Minimap and world map** | A clean square minimap. The world map shows unexplored areas and your coordinates. |
 | **Chat** | Short lines, whispers and groups in tabs of their own. |
 | **Tooltips** | Spec, item level, PvP ratings, auction prices and item counts for all your characters. Each can be switched off. |
 | **More windows** | Auction house, gear check, teleports, and the game's damage meter in the same look. |
@@ -43,7 +43,7 @@ During a round the minimap, chat, tooltips and your own buffs step back. Each ha
 - **Mouse:** a ring around it in combat. Shake it, and a big one shows where it is.
 - **Click casting** (off by default): press a mouse button, the wheel or a key, choose what it does, and cast by clicking the frames of your team. If you use Clique, that works too.
 - **Macro builder:** pick a spell and who it should hit (target, mouseover, focus, cursor, you, in Retail also enemy 1 to 3 and team mate 1 and 2), tick what else it does, such as stopcasting, falling back to your target or Shift for your focus, and drag the finished macro onto a bar. You see its text, but never have to write any. The macro window of the game has a button that opens it.
-- **World map:** the wheel zooms from the world into a zone and back, portals and where they go in Retail, dungeon entrances, ships and zeppelins in WoW Forever.
+- **World map:** portals and where they go in Retail, dungeon entrances, ships and zeppelins in WoW Forever.
 - **Quest enemies:** a sword to kill, a bag to loot, an exclamation mark for anything else, on nameplates and in the tooltip, which also says how many you have.
 - **Your DoTs:** what they still take from an enemy is dark on its health bar, with a skull once that kills it. Only against creatures unless you want it in PvP, and only with English spell texts.
 - **NPC windows:** 1 to 9 choose and Space goes on. The number stands before each choice. Not in fights.
@@ -109,6 +109,7 @@ WOW="/path/to/World of Warcraft/_retail_" ./install.sh
 | `/slide test` | Everything on, the addons it replaces off. `/slide test off` undoes it. |
 | `/slide errors` | Addon errors |
 | `/slide cpu` | What the addon costs, measured while you play |
+| `/slide cpu parts` | Measures for a minute which part costs how much |
 | `/slide phone` | Phone alert on or off: *Slide Companion* on your phone rings when a queue is ready |
 
 Profiles can be kept per character or per specialization and shared as text, under General. The whole interface uses one font. It, the bars and the colours can be changed under Look, with two colour sets for colour blindness.

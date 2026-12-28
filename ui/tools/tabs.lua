@@ -12,7 +12,7 @@ ChatFrame1:SetSize(390, 150)
 for i = 3, 8 do _G["ChatFrame" .. i].isTemporary = true end
 dock.scrollFrame = CreateFrame("Frame", nil, dock)
 ChatFrame1.isStaticDocked, ChatFrame2.isStaticDocked = true, true
-local names = {"General", "Combat Log", "Gud Like", "Inquisidor Thar", "Bo", "Wielki Szutek"}
+local names = {"General", "Combat Log", "Gud Like", "Inquisidor Thar", "Thessa Bo", "Wielki Szutek"}
 local function lay(count)
     dock.DOCKED_CHAT_FRAMES = {}
     local last, sum, wide = nil, 0, {}
@@ -43,7 +43,7 @@ local free, sum = lay(4)
 is("a few have all the room", shown(4) .. " " .. free[1], "Inquisidor Thar " .. free[1])
 local wide
 wide, sum = lay(5)
-is("more of them move together", table.concat(wide, " ") .. " " .. shown(4), "63 89 67 107 31 Inquisidor Thar")
+is("more of them move together", table.concat(wide, " ") .. " " .. shown(4), "63 37 67 107 78 Inquisidor Thar")
 names[4], names[6] = "Hakke Atshi", "Dredge-Everlook"
 wide, sum = lay(6)
 is("even more: first names", shown(4) .. " " .. shown(6) .. " " .. shown(2) .. " " .. shown(1), "Hakke Dredge Log General")
@@ -55,7 +55,7 @@ names[4], names[7], names[8] = "Inquisidorinquisidor Tharolin", "Anotherlongname
 wide = lay(8)
 local function up(i) return select(2, rect(_G["ChatFrame" .. i .. "Tab"])) end
 is("too many: the rest stands in a row above", up(8) > up(1) and up(2) == up(1), true)
-is("with whole names", shown(7) .. ", " .. shown(2), "Anotherlongname One, Combat Log")
+is("with whole names", shown(7) .. ", " .. shown(2), "Anotherlongname One, Log")
 is("none beyond the edge of the text", (function()
     local x, _, w = rect(ChatFrame1)
     for i = 1, 8 do
@@ -102,3 +102,56 @@ local function onlyOn(i)
     return "good"
 end
 is("the stroke is on the first", onlyOn(1), "good")
+is("the combat log is only called Log", (function() lay(2) return shown(2) end)(), "Log")
+
+-- Another tab: the sheet behind the text stays, what stood there can be read at once.
+do
+    local mouse = ChatFrame1.IsMouseOver
+    local over = true
+    for i = 1, 8 do _G["ChatFrame" .. i].IsMouseOver = function() return over end end
+    lay(3)
+    local clock
+    for _, o in ipairs(allobjs) do
+        local f = o.scripts.OnUpdate
+        for i = 1, f and debug.getinfo(f).source:find("Chat.lua") and 12 or 0 do
+            if debug.getupvalue(f, i) == "rested" then clock = o end
+        end
+    end
+    local function sheet(i) -- how much of it is seen
+        for _, o in ipairs(allobjs) do
+            local at = o.parent == _G["ChatFrame" .. i] and o.kind ~= "tex" and o.pts and o.pts.BOTTOMRIGHT
+            for _, value in ipairs(at and {at[1], at[2], at[3], at[4], at[5]} or {}) do
+                if value == -6 then return o.alpha end
+            end
+        end
+    end
+    local function front(i)
+        for other = 1, 3 do _G["ChatFrame" .. other]:SetShown(other == i) end
+        FCF_SelectDockFrame(_G["ChatFrame" .. i])
+    end
+    front(1)
+    for _ = 1, 20 do clock.scripts.OnUpdate(clock, 0.05) end
+    local whole = sheet(1)
+    is("the sheet is there under the mouse", whole and whole > 0.5, true)
+    front(3)
+    is("another tab: it stays", sheet(3), whole)
+    is("the one before has none", sheet(1), 0)
+    front(2)
+    is("to the log as well", sheet(2), whole)
+    front(1)
+    is("and back", sheet(1), whole)
+    over = false
+    for _ = 1, 200 do clock.scripts.OnUpdate(clock, 0.05) tick(0.05) end
+    is("without the mouse it goes", sheet(1), 0)
+    front(3)
+    is("and another tab doesn't bring it", sheet(3), 0)
+    over = true
+    clock.scripts.OnUpdate(clock, 0.11)
+    local steps, last = 0, sheet(3) -- the largest of them
+    for _ = 1, 40 do
+        clock.scripts.OnUpdate(clock, 0.01)
+        steps, last = math.max(steps, sheet(3) - last), sheet(3)
+    end
+    is("it comes smoothly, with every picture", last > 0.8 and steps > 0 and steps < 0.05, true)
+    for i = 1, 8 do _G["ChatFrame" .. i].IsMouseOver = mouse end
+end

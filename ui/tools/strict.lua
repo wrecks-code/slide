@@ -140,3 +140,21 @@ local function no()
 end
 setmetatable(W.SECRET, {__add = no, __sub = no, __mul = no, __div = no, __mod = no, __unm = no, __concat = no, __lt = no, __le = no,
     __index = no, __newindex = no, __call = no})
+
+-- What ns.come lets come and go belongs to it alone: another alpha would be gone with the next picture (and a secret one lost), and
+-- whoever hides or shows it by hand gets a frame that never comes again.
+for _, name in ipairs({"SetAlpha", "SetAlphaFromBoolean", "Show", "Hide"}) do
+    local real = M[name]
+    M[name] = function(self, ...)
+        if self.there ~= nil then
+            local from = debug.getinfo(2, "Sl")
+            if from.source:find("sim.lua") then -- through SetShown
+                from = debug.getinfo(3, "Sl")
+            end
+            if from and from.source:find("SlideUI/") and not from.source:find("Theme.lua") then
+                print(("FAIL\t%s by hand on what ns.come moves: %s:%d"):format(name, from.source:match("[^/]+$"), from.currentline))
+            end
+        end
+        return real(self, ...)
+    end
+end

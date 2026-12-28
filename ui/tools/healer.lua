@@ -202,7 +202,7 @@ end
 is("focus frame", named and SlideUIFocus.watch, true)
 -- The preview follows the switch for the percent
 local function percent(on)
-    ns.saved.targetPercent = on
+    ns.saved.targetHealth = on and "hurt" or "off"
     ns.setPreview(true)
     local seen
     for _, o in ipairs(allobjs) do
@@ -217,7 +217,7 @@ ns.saved.editPlace = "world"
 is("preview with percent", percent(true), 1)
 is("preview without", percent(false), 0)
 ns.saved.editPlace = "arena"
-ns.saved.targetPercent = nil
+ns.saved.targetHealth = nil
 do
     local inst = W.inst
     W.inst = "arena"

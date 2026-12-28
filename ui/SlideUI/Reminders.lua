@@ -36,24 +36,24 @@ local DEFAULTS = {
     playerScale = 1, playerAlpha = 1, targetScale = 1, targetAlpha = 1, focusScale = 1, focusAlpha = 1, resourceScale = 1, resourceAlpha = 1,
     enemiesScale = 1, enemiesAlpha = 1, partyScale = 1, partyAlpha = 1,
     platesTarget = "both", platesGrow = true, platesSpec = true, platesScale = 1, platesMate = 1, platesPet = true, platesFriends = true, platesMateName = false, platesPetSize = 0.7, meterBack = 0, meterShort = true, mapTurns = false, mapPlaces = true, meterRound = true, platesShape = "square", platesCalm = "rogue", platesIcon = "spec", platesNumber = true, platesLong = 270, platesTop = 60, platesMineSize = 34, platesName = false, platesMine = true, platesHigh = 32,
-    enemiesReturns = "own", enemiesPercent = true, partyPercent = true, playerPercent = true, targetPercent = true, focusPercent = true, partyAttackers = "none", partySaves = true, enemiesBuffs = true, ownFont = true,
+    enemiesReturns = "own", enemiesHealth = "hurt", partyHealth = "hurt", playerHealth = "hurt", targetHealth = "hurt", focusHealth = "hurt", partyAttackers = "none", partySaves = true, enemiesBuffs = true, ownFont = true,
     gameMinionsArena = false, gameMinionsWorld = false, gameGuardiansArena = true, gameGuardiansWorld = false, gamePetsArena = false, gamePetsWorld = true,
     gameTotemsArena = true, gameTotemsWorld = true,
     gameRangeArena = 60, gameRangeWorld = 44, gameDamageArena = false, gameDamageWorld = true, gameDotsArena = false, gameDotsWorld = true, gameHealingArena = false, gameHealingWorld = false,
     bagsOpen = true, bagsCheapest = true, bagsSort = true, bagsNew = true, bagsBoxes = "new", bagsColumns = 12, bagsScale = 0.95, bagsAlpha = 1, bankColumns = 12, bankScale = 0.95, bankAlpha = 1,
-    glass = 0.8, tooltipGlass = 0.85, editPlace = "arena", newsPop = true, mapZone = "hover", mapTools = "hover", mapDay = "hover", fpsMore = "hover", fpsClock = true, fpsRatings = true, fpsCoins = true, queueSmall = true, mapCoords = "hover",
+    glass = 0.8, tooltipGlass = 0.85, editPlace = "arena", newsPop = true, mapZone = "hover", mapTools = "hover", mapDay = "hover", fpsClock = true, queueSmall = true, mapCoords = "hover",
     practice = false, buttonGlow = true, petBarFade = true, petBarFight = 0, hideMacroNames = true,
     barKeys = "always", barCharges = "dashes", blocksGap = 16, blocksWay = "columns", rowsGap = 4, blocksDown = ns.forever or false,
     blockMainActionBar = 1, blockMultiBarBottomLeft = 1, blockMultiBarBottomRight = 2, blockMultiBarRight = 3, blockMultiBarLeft = 4,
     blockMultiBar5 = 0, blockMultiBar6 = 0, blockMultiBar7 = 0, fadeMultiBarLeft = 1, fadeMultiBarRight = 1,
     textSize = 1, fadeWhen = "never", fadeTo = 0.5, fadeBars = true, fadeFrames = true, fadeMap = true, fadeBuffs = true, fadeMeter = true, controlWord = true, controlRoots = false,
     chatSize = 14, chatClock = "short", chatFriends = true, chatFades = true, chatTabs = false, chatFade = 10, castLong = 200, castHigh = 22, castName = true, castTime = true, castLate = true, castBatch = "all", teamOrder = "me healer tank damage", enemyHealer = 1, askHealer = true, cursorWhen = "fight", cursorShake = true, cursorSize = 52, castIcon = true, platesStar = true, tooltipLevel = true, tooltipRating = true, tooltipReturns = true, chatWhispers = "both", chatParty = "both", chatRaid = "both", chatInstance = "both", chatGuild = "both", chatLeaves = true, chatReminders = true,
-    mapNumbers = true, mapWheel = true, mapFade = false,
+    mapNumbers = true, mapFade = false,
     enemiesLong = 270, enemiesHigh = 56, enemiesName = true, partyOutside = true, raidOutside = true, partyLong = 270, partyHigh = 56, partyName = true,
     playerLong = 270, playerHigh = 56, playerName = false, targetLong = 270, targetHigh = 56, targetName = true, focusLong = 270, focusHigh = 56, focusName = true,
     playerIcon = true, targetIcon = true, focusIcon = true,
     dotsPvP = false,
-    colorSet = "standard", colors = {}, font = "manrope", barLook = "flat",
+    colorSet = "standard", colors = {}, font = "manrope", barLook = "flat", alertMotion = "fade",
     controlSound = "none", kickSound = "none",
     places = {},
     buildsBracket = "2v2",
@@ -127,6 +127,9 @@ function ns.editPlace()
     return "world"
 end
 local function isAt(key, place)
+    if key == "combat" and place == "arena" and ns.healerWindow then
+        return false -- it stands in the same place, and there never comes at the same time
+    end
     return PLACE_OF[key] == nil or PLACE_OF[key]:find(place, 1, true) ~= nil
 end
 local GRID = 60
@@ -785,7 +788,8 @@ local function updatePet()
     if db.pet and (unlocked or preview or shows("pet")) then
         state = "dead"
     end
-    petFrame:SetShown(state and true or false)
+    petFrame:SetShown(db.pet)
+    ns.come(petIcon, state)
     if state then
         local spell = SUMMON[class] or state == "dead" and REVIVE_PET or CALL_PET
         petIcon.texture:SetTexture(C_Spell.GetSpellTexture(spell))
@@ -908,38 +912,26 @@ end
 
 -- Procs: the game itself says which button lights up, for every spec.
 local MAX_PROCS, PROC_SIZE = 3, 46
-local procRow = {frame = anchor("procs", "Procs", 0, -95, MAX_PROCS * (PROC_SIZE + 6), PROC_SIZE), icons = {}, order = {}, at = {}} -- order: textures from left to right, at: [texture] = its icon
+local procRow = {frame = anchor("procs", "Procs", 0, -95, MAX_PROCS * (PROC_SIZE + 6), PROC_SIZE)}
 local glowing = {}
 local CHEETAH = 186257
--- A proc jumps in with a flash and then keeps shimmering.
-local function procIcon(body)
-    local frame = icon(body, PROC_SIZE)
-    frame.glow = ns.glow(frame)
-    local flash = ns.block(frame, "text", "OVERLAY")
+-- A proc comes in with a flash and then keeps shimmering.
+procRow.icons = ns.symbols(function()
+    local frame = CreateFrame("Frame", nil, procRow.frame.body)
+    frame:SetSize(PROC_SIZE, PROC_SIZE)
+    frame.icon = icon(frame, PROC_SIZE) -- whether you can press it may be secret, so that has an alpha of its own
+    frame.icon:SetPoint("CENTER")
+    ns.glow(frame.icon)
+    local flash = ns.block(frame.icon, "text", "OVERLAY")
     flash:SetAllPoints()
     flash:SetAlpha(0)
-    local jump = frame:CreateAnimationGroup()
-    local size = jump:CreateAnimation("Scale")
-    size:SetScaleFrom(1.6, 1.6)
-    size:SetScaleTo(1, 1)
-    size:SetDuration(0.2)
-    size:SetSmoothing("OUT")
-    local fade = flash:CreateAnimationGroup()
-    local light = fade:CreateAnimation("Alpha")
+    frame.flash = flash:CreateAnimationGroup()
+    local light = frame.flash:CreateAnimation("Alpha")
     light:SetFromAlpha(0.45) -- brighter, and for that moment nobody sees which spell it is
     light:SetToAlpha(0)
     light:SetDuration(0.4)
-    function frame.pop()
-        for _, group in ipairs({jump, fade}) do
-            group:Stop()
-            group:Play()
-        end
-    end
     return frame
-end
-for i = 1, MAX_PROCS do
-    procRow.icons[i] = procIcon(procRow.frame.body)
-end
+end, PROC_SIZE + 6, "CENTER")
 local onGlobal = {} -- [spell] = true while only the global cooldown runs
 
 -- A proc for a spell that still recovers is no help. Kill Command lights up under two ids, and only the one you know has a
@@ -1033,81 +1025,27 @@ local function drawBuffs(on)
     return buffRow ~= nil and on
 end
 
--- A symbol keeps its frame and its place in the row for as long as it is there. If the row gets longer or shorter the others glide
--- to their new places: a jump to the side looks like something new.
-local GLIDE = 0.15 -- seconds
-local glide = CreateFrame("Frame", nil, procRow.frame.body)
-glide:Hide()
-local function place(frame, x)
-    frame.x = x
-    frame:SetPoint("CENTER", procRow.frame.body, "CENTER", x, 0)
-end
-glide:SetScript("OnUpdate", function(_, elapsed)
-    local moving = false
-    for _, frame in ipairs(procRow.icons) do
-        if frame.left then
-            local part = math.min(elapsed / frame.left, 1)
-            place(frame, frame.x + (frame.to - frame.x) * part)
-            frame.left = part < 1 and frame.left - elapsed or nil
-            moving = moving or frame.left ~= nil
-        end
-    end
-    glide:SetShown(moving)
-end)
-
 local function drawProcs(shown, usable, kept)
     local row = procRow
-    row.frame:SetShown(#shown > 0 or kept or zoned("procs"))
-    local can, there, order, at, taken = {}, {}, {}, {}, {}
+    local can = {}
     for i, texture in ipairs(shown) do
-        can[texture], there[texture] = usable[i], true
+        can[texture] = usable[i]
     end
-    for _, texture in ipairs(row.order) do
-        if there[texture] then
-            order[#order + 1], at[texture] = texture, row.at[texture]
-            taken[at[texture]], there[texture] = true, nil
-        end
-    end
-    for _, texture in ipairs(shown) do
-        if there[texture] then
-            order[#order + 1], there[texture] = texture, nil
-        end
-    end
-    for i, texture in ipairs(order) do
-        local frame, new = at[texture], false
-        if not frame then
-            new = true
-            for _, other in ipairs(row.icons) do
-                if not frame and not taken[other] then
-                    frame = other
-                end
-            end
-            at[texture], taken[frame] = frame, true
-            frame.texture:SetTexture(texture)
-        end
+    row.frame:SetShown(db.procs or zoned("procs"))
+    row.icons.draw(shown, function(i, count)
+        return (kept and row.split and i - 0.4 or i - (count + 1) / 2) * (PROC_SIZE + 6)
+    end, function(frame, texture, new)
+        frame.icon.texture:SetTexture(texture)
         if type(can[texture]) == "nil" then
-            frame:SetAlpha(1)
+            frame.icon:SetAlpha(1)
         else
-            ns.alphaFrom(frame, can[texture], 1, 0) -- secret or not
+            ns.alphaFrom(frame.icon, can[texture], 1, 0) -- secret or not
         end
-        local x = (kept and row.split and i - 0.4 or i - (#order + 1) / 2) * (PROC_SIZE + 6)
-        frame:Show()
-        if new then
-            frame.to, frame.left = x, nil
-            place(frame, x)
-            frame.pop()
-        elseif frame.to ~= x then
-            frame.to, frame.left = x, GLIDE
-            glide:Show()
+        if new and db.alertMotion == "pop" then
+            frame.flash:Stop()
+            frame.flash:Play()
         end
-    end
-    for _, frame in ipairs(row.icons) do
-        if not taken[frame] then
-            frame:Hide()
-            frame.left = nil
-        end
-    end
-    row.order, row.at = order, at
+    end)
 end
 
 local function procSamples()
@@ -1219,10 +1157,6 @@ function ns.clockPlace()
     end
     return left, low, wide, high, left + wide / 2 > UIParent:GetWidth() / 2, low + high / 2 < UIParent:GetHeight() / 2
 end
--- How far the ratings beside them reach down where they need more than one line.
-function ns.clockDepth()
-    return anchors.fps and anchors.fps.depth and anchors.fps.depth() or 0
-end
 function ns.isOnClock()
     if anchors.fps then
         return anchors.fps:IsVisible() and readable(anchors.fps:IsMouseOver(4, -4, -4, 4)) == true
@@ -1238,7 +1172,6 @@ function ns.step(now, goal, passed)
     return now < goal and math.min(now + passed * PACE, goal) or math.max(now - passed * PACE, goal)
 end
 local AWAY, NEXT = 12, 10 -- from the clock, and from the queue to the buttons
-local down, goal = 0, 0 -- how far ratings on a second line push all of it down
 local function atClock()
     return db.queueSmall and not db.places.queue
 end
@@ -1251,12 +1184,12 @@ function queueFrame.home()
     if anchors.fps and onFoot then
         return "BOTTOM" .. side, anchors.fps, "TOP" .. side, 0, AWAY
     elseif anchors.fps then
-        return "TOP" .. side, anchors.fps, "BOTTOM" .. side, 0, -AWAY - down
+        return "TOP" .. side, anchors.fps, "BOTTOM" .. side, 0, -AWAY
     end
     return "TOPLEFT", UIParent, "TOPLEFT", 20, -20
 end
 function ns.isOnQueue(exactly) -- else with the phone beside it, and the way from the clock and to the buttons
-    local over = atClock() and queueFrame:IsVisible() and (exactly and queueFrame:IsMouseOver() or not exactly and queueFrame:IsMouseOver(16 + goal, -16, -6, 36))
+    local over = atClock() and queueFrame.waits and queueFrame:IsVisible() and (exactly and queueFrame:IsMouseOver() or not exactly and queueFrame:IsMouseOver(16, -16, -6, 36))
     return readable(over) == true
 end
 -- What the game may show below the clock: its frames for bosses and the seats of a vehicle. Returns the sides of one in this place.
@@ -1275,9 +1208,9 @@ end
 -- The place for the buttons (Join.lua): which corner of theirs, where on the screen, and how many lines of the queue are before them.
 function ns.belowClock(wide, high)
     local left, low, width, height, onRight, onFoot = ns.clockPlace()
-    local queue = atClock() and queueFrame:IsShown() and queueFrame:GetHeight() or 0
-    local used = queue > 0 and AWAY + queue + NEXT or goal > 0 and not onFoot and AWAY / 2 or AWAY
-    local x, y = onRight and left + width or left, onFoot and low + height + used or low - used - goal
+    local queue = atClock() and queueFrame.waits and queueFrame:GetHeight() or 0
+    local used = queue > 0 and AWAY + queue + NEXT or AWAY
+    local x, y = onRight and left + width or left, onFoot and low + height + used or low - used
     for _ = 1, #BELOW do
         local from, to = inTheWay(onRight and x - wide or x, onFoot and y or y - high, wide, high)
         if not from then
@@ -1286,26 +1219,6 @@ function ns.belowClock(wide, high)
         x = onRight and from - AWAY or to + AWAY
     end
     return (onFoot and "BOTTOM" or "TOP") .. (onRight and "RIGHT" or "LEFT"), x, y, queue
-end
-local pusher = CreateFrame("Frame")
-pusher:Hide()
-pusher:SetScript("OnUpdate", function(_, passed)
-    down = ns.step(down, goal, passed)
-    queueFrame.place()
-    pusher:SetShown(down ~= goal)
-end)
--- open: the buttons are there or gone again. While they are, nothing goes back up under the mouse. In the way of a frame of the game
--- the queue is away.
-local opened = false
-function ns.pushDown(open)
-    if open ~= nil then
-        opened = open
-    end
-    local deep = ns.clockDepth()
-    goal = opened and math.max(goal, deep) or deep
-    pusher:SetShown(down ~= goal)
-    local left, low, wide, high = rectOf(queueFrame)
-    queueFrame.body:SetShown(not (goal > 0 and atClock() and left and inTheWay(left, low + down - goal, wide, high)))
 end
 
 -- One sign for each kind, the same here, on the buttons and in the window that lets you in. The game calls Solo Shuffle and the
@@ -1499,9 +1412,30 @@ local function drawLine(i, queue)
     line.time:SetTextColor(unpack(ns.COLORS[(queue.state == "ready" or queue.state == "accepted") and "gold" or "text"]))
     line.track:SetShown(share ~= nil)
     line.bar:SetSize(math.max((LINE_WIDTH - LINE_SIGN) * (share or 0), 1), 3)
-    line:Show()
+    if not line:IsShown() or line.leaving then
+        if not line.leaving then
+            ns.glide(line, 0)
+        end
+        line.leaving = nil
+        line:Show()
+    end
+    ns.glide(line, 1)
 end
 
+-- One you no longer wait in fades, then the buttons below take its place.
+local function dropLine(line)
+    if line:IsShown() and not line.leaving then
+        line.leaving = true
+        ns.glide(line, 0, 0.12)
+        C_Timer.After(0.15, function()
+            if line.leaving then
+                line.leaving = nil
+                line:Hide()
+                queueFrame:SetShown(queueFrame.waits)
+            end
+        end)
+    end
+end
 
 -- Between accepting and entering, the game no longer counts it as a queue that is ready or waiting.
 local gathering -- {accepted, total, roles, ends} while the players confirm
@@ -1939,11 +1873,12 @@ local function updateQueue()
         queueRows[i]:Hide()
     end
     for i = small and #list + 1 or 1, #queueLines do
-        queueLines[i]:Hide()
+        dropLine(queueLines[i])
     end
     queuePanel:SetShown(not small)
     ns.updatePhone()
-    queueFrame:SetShown(#list > 0)
+    queueFrame.waits = #list > 0
+    queueFrame:SetShown(queueFrame.waits or small and queueLines[1] ~= nil and queueLines[1].leaving == true)
     local rows = math.max(#list, 1)
     queueFrame.fit(small and LINE_WIDTH or ROW_WIDTH + 2 * PADDING, small and rows * LINE_HEIGHT or rows * ROW_HEIGHT + PADDING)
     if spot ~= queueFrame.spot then
@@ -2072,7 +2007,8 @@ function ns.apply()
             frame:SetFrameStrata(unlocked and "HIGH" or frame.strata or "LOW")
             frame:EnableMouse(unlocked or leadsOn(key) or zoned(key))
             frame:EnableMouseWheel(unlocked)
-            local away = isAway(key)
+            -- The preview shows one kind of place, and what belongs to another one is not there.
+            local away = isAway(key) or preview and isElsewhere(key) and not zoned(key)
             frame.body:SetShown(not away)
             if away then
                 frame:EnableMouse(false)
@@ -2354,6 +2290,13 @@ events:SetScript("OnEvent", function(self, event, spell)
             end
         end
         saved.bothChats = true
+        -- Once, 28 December: with Minimal the bars at the edge, bags and experience are faint like all the rest, no longer gone.
+        if not saved.faintEdge then
+            if saved.fadeWhen == "rest" and saved.fadeTo == 0.25 and saved.barKeys == "hover" and saved.fadeMultiBarRight == 0 and saved.fadeMultiBarLeft == 0 and saved.everydayCorners then
+                saved.fadeMultiBarRight, saved.fadeMultiBarLeft, saved.everydayCorners = 1, 1, false
+            end
+            saved.faintEdge = true
+        end
         if type(saved.partyAttackers) == "boolean" then
             saved.partyAttackers = saved.partyAttackers and "numbers" or "none"
         end
@@ -2379,10 +2322,11 @@ events:SetScript("OnEvent", function(self, event, spell)
                 "SPELL_UPDATE_USABLE", "PLAYER_TARGET_CHANGED"}) do
             self:RegisterEvent(name)
         end
-        C_Timer.NewTicker(0.25, updatePet)
-        C_Timer.NewTicker(1, updateQueue)
-        C_Timer.NewTicker(10, ns.checkTesting)
+        ns.every(0.25, updatePet)
+        ns.every(1, updateQueue)
+        ns.every(10, ns.checkTesting)
         ns.watchCost()
+        ns.watchHitches()
         updateQueue()
         local health = CreateFrame("Frame")
         for _, name in ipairs({"UNIT_HEALTH", "UNIT_MAXHEALTH"}) do

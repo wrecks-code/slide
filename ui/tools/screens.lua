@@ -47,7 +47,8 @@ do
     local all = {}
     for system = 0, 28 do
         for index = 0, 13 do
-            all[#all + 1] = {system = system, systemIndex = index, anchorInfo = {relativeTo = "none"}, settings = system == 8 and {{setting = 0, value = 4}, {setting = 1, value = 0}} or {}}
+            all[#all + 1] = {system = system, systemIndex = index, anchorInfo = {relativeTo = "none"}, settings = system == 8 and {{setting = 0, value = 4}, {setting = 1, value = 0}} or system == 22 and {{setting = 12, value = 50}}
+                or system == 0 and {{setting = 0, value = 0}, {setting = 1, value = 1}, {setting = 2, value = 12}, {setting = 3, value = 5}} or {}}
         end
     end
     EditModePresetLayoutManager.GetCopyOfPresetLayouts = function()
@@ -62,6 +63,7 @@ for _, module in ipairs(ns.modules()) do
     SlideUISettings.modules[module.key] = module.key ~= "map" -- needs a window that only tests.lua builds
 end
 W.names = {player = "Tessa", target = "Tarkas", focus = "Wildorn"}
+FrameSortApi = nil -- beside it there is no healer selection
 fire("PLAYER_LOGIN")
 -- Everything on at once, whether it is at first or not.
 for _, key in ipairs({"health", "lowWarning", "energy", "healerheld", "setup", "kick", "peel", "defend", "flag", "say", "playerName"}) do
@@ -79,16 +81,16 @@ UIParent:SetAlpha(1) -- unseen until the first question is answered
 local INSTANCE, BATTLE = {world = true, dungeon = true, raid = true}, {arena = true, pvp = true}
 local PARTS = {
     ["8:0"] = {"Chat", 389, 120}, ["13:0"] = {"Menu", 250, 30}, ["14:0"] = {"Bags", 156, 36}, ["23:0"] = {"Damage meter", 280, 157},
-    ["0:12"] = {"Bar of the pet", 318, 30}, ["12:0"] = {"Quests", 235, 400, in_ = INSTANCE}, ["6:3"] = {"Their defensives on you", 110, 36},
+    ["0:12"] = {"Bar of the pet", 318, 30}, ["12:0"] = {"Quests", 260, 400, in_ = INSTANCE}, ["6:3"] = {"Their defensives on you", 110, 36},
     ["0:13"] = {"Bar of whom you control", 62, 30}, ["3:6"] = {"Boss frames", 149, 325, {30, 0, 144, 325}, in_ = INSTANCE},
     ["4:0"] = {"Boss energy", 250, 58, in_ = INSTANCE}, ["5:0"] = {"Large button", 256, 120, {102, 30, 52, 112}, in_ = {world = true, dungeon = true, raid = true, pvp = true}},
     ["7:0"] = {"Somebody who talks", 570, 155, in_ = INSTANCE}, ["9:0"] = {"Out of the vehicle", 32, 32}, ["18:0"] = {"Seats", 128, 128, in_ = {world = true, dungeon = true, raid = true, pvp = true}},
-    ["22:1"] = {"What the boss does next", 256, 300, in_ = {dungeon = true, raid = true}}, ["24:0"] = {"Raid warning", 460, 90},
+    ["22:1"] = {"What the boss does next", 256, 300, in_ = {dungeon = true, raid = true}}, ["24:0"] = {"Raid warning", 460, 90, in_ = {world = true, dungeon = true, raid = true, pvp = true}},
 }
 local places = {}
 -- shape: how the action bars stand. The pet bar is shown above them.
 local function readPlaces(shape)
-    SlideUIProfiles.bars, W.layouts = shape, {activeLayout = 1, layouts = {}}
+    SlideUIProfiles.bars, SlideUIProfiles.edge, W.layouts = shape, shape == "classic" and 2 or nil, {activeLayout = 1, layouts = {}}
     ns.takeLook()
     wipe(places)
     for _, one in ipairs(W.layouts.layouts[1].systems) do
@@ -96,6 +98,9 @@ local function readPlaces(shape)
         local at = one.anchorInfo
         if part and at.relativeTo == "UIParent" then
             local wide = one.system == 8 and one.settings[1].value * 100 + one.settings[2].value or part[2]
+            for _, setting in ipairs(part[1] == "What the boss does next" and one.settings or {}) do
+                wide = setting.setting == 12 and 32 + 224 * (50 + setting.value) / 100 or wide -- the icon keeps its size
+            end
             places[part[1]] = {at, wide, part[3], part[4], part.in_}
         end
         if one.system == 0 and one.systemIndex == 12 then
@@ -111,6 +116,14 @@ local function readPlaces(shape)
     -- With every bar the shape has.
     places["Action bars"] = shape == "mouse" and {{point = "BOTTOMLEFT", relativePoint = "BOTTOM", offsetX = -190, offsetY = 48}, 615, 150}
         or {{point = "BOTTOM", relativePoint = "BOTTOM", offsetX = 0, offsetY = 48.6}, 772, 113}
+    places["Bars at the edge"] = nil
+    for _, one in ipairs(shape == "classic" and W.layouts.layouts[1].systems or {}) do
+        if one.system == 0 and one.systemIndex == 4 then -- the fifth bar is on its left
+            local at = one.anchorInfo
+            places["Bars at the edge"] = {{point = "RIGHT", relativePoint = "RIGHT", offsetX = -4, offsetY = at.point == "RIGHT" and at.offsetY or UH / 2 + at.offsetY - 224.8}, 74, 449.6}
+        end
+    end
+    places["The eighth bar"] = shape == "classic" and {{point = "BOTTOMLEFT", relativePoint = "BOTTOM", offsetX = 394, offsetY = 8}, 76, 227} or nil
     ns.placeAll()
 end
 readPlaces("three")
@@ -170,7 +183,8 @@ local function shownAt(place)
     return all, keys
 end
 -- Open: only with the interface at its largest, where 768 units aren't high enough for everything.
-local OPEN = {["cast Bar of the pet"] = true, ["buffs Bar of the pet"] = true, ["dungeon focus running"] = true, ["pvp focus running"] = true, ["raid focus running"] = true, ["world focus running"] = true,
+local OPEN = {["arena control healer"] = true, ["arena guard healer"] = true, ["arena healer healerheld"] = true, ["arena healer kick"] = true, ["arena healer pet"] = true, ["arena healer petheld"] = true,
+    ["cast Bar of the pet"] = true, ["buffs Bar of the pet"] = true, ["dungeon focus running"] = true, ["pvp focus running"] = true, ["raid focus running"] = true, ["world focus running"] = true,
     ["Action bars Chat"] = true, ["Action bars Damage meter"] = true, ["Action bars Quests"] = true,
     ["focus Quests"] = true, ["raid petheld raid"] = true, ["Damage meter Quests"] = true, ["raid Their defensives on you"] = true, ["versus Damage meter"] = true, ["focus Damage meter"] = true, ["target Quests"] = true, ["buffs Chat"] = true, ["pvp petheld raid"] = true}
 -- What may lie on each other, as it never shows at the same time. Everything else is a mistake, on every screen.
@@ -257,6 +271,8 @@ local BRIEF = {["Bar of whom you control"] = true, ["Boss frames"] = true, ["Bos
 local MAY = {
     ["combat Somebody who talks"] = true, ["countdown Somebody who talks"] = true, -- both for a moment, and ours in front
     ["needs Somebody who talks"] = true, -- ours goes as long as somebody talks: Needs.lua
+    -- Those two measure what is really there, not how large it could be (below: "loot").
+    ["rolls Action bars"] = true, ["rolls The eighth bar"] = true, ["tooltip Damage meter"] = true, ["tooltip The eighth bar"] = true, ["rolls Damage meter"] = true, ["rolls Quests"] = true,
 }
 -- The parts of the game among themselves, wherever they are at the same time.
 local function gameAlone(name)
@@ -311,7 +327,7 @@ local function drawn()
     local parts = {}
     for key in pairs(ns.elements()) do
         local frame = ns.elementFrame(key)
-        if frame then frame.belongs = not ON_TOP[key] and ns.isSample(key) and key or nil end
+        if frame then frame.belongs = (not ON_TOP[key] or key == "rolls" or key == "tooltip") and ns.isSample(key) and key or nil end
     end
     for _, o in ipairs(allobjs) do
         if (o.kind == "tex" or o.kind == "text") and visible(o) and (o.solid or not o.cleared) and not faint(o) then
@@ -334,7 +350,8 @@ local function said(one)
     return ("%s %d,%d %dx%d"):format(tostring(o.text or o.file or o.atlas or o.id):gsub("^.*[\\/]", ""), one[1], one[2], one[3], one[4])
 end
 local function besideDrawn(name)
-    ns.setPreview(true)
+    ns.showPreview()
+    SlideUIStrip.belongs = "strip" -- the line that says it is one
     tick(1) -- what edit mode showed before is gone
     local stops = {}
     for _, place in ipairs(PLACES) do
@@ -356,7 +373,7 @@ local function besideDrawn(name)
         for i, key in ipairs(keys) do
             for part, about in pairs(places) do
                 local box = {placeOf(part)}
-                for _, one in ipairs(key ~= "chat" and (not about[5] or about[5][place]) and key ~= "joinlow" and not MAY[key .. " " .. part] and parts[key] or {}) do
+                for _, one in ipairs(key ~= "chat" and key ~= "strip" and (not about[5] or about[5][place]) and key ~= "joinlow" and not MAY[key .. " " .. part] and parts[key] or {}) do
                     if lies(one, box) then
                         is(name .. ", preview " .. place .. ": " .. key .. " (" .. said(one) .. ") on the game's " .. part, "on each other", "apart")
                         break
@@ -374,6 +391,38 @@ local function besideDrawn(name)
                 if hit then
                     is(name .. ", preview " .. place .. ": " .. key .. " and " .. keys[j] .. " (" .. hit .. ")", "on each other", "apart")
                 end
+            end
+        end
+    end
+    ns.endPreview()
+end
+
+-- In the preview whatever shows says its name under the mouse and leads to its page, and nothing does that where nothing is seen.
+local function answers()
+    ns.setPreview(true)
+    for _, place in ipairs(PLACES) do
+        ns.setEditPlace(place)
+        tick(0.6)
+        local seen = {}
+        for key in pairs(ns.elements()) do
+            local frame = ns.elementFrame(key)
+            if frame then frame.belongs = key end
+        end
+        for _, o in ipairs(allobjs) do
+            if (o.kind == "tex" or o.kind == "text") and visible(o) and (o.solid or not o.cleared) and not faint(o) then
+                local key, up = ownerOf(o), o.parent
+                while key and up and up ~= UIParent do
+                    if up == ns.elementFrame(key).handle or up == ns.elementFrame(key).tag then key = nil break end
+                    up = up.parent
+                end
+                if key and not (o.kind == "text" and (o.text or "") == "") then seen[key] = true end
+            end
+        end
+        for key in pairs(ns.elements()) do
+            local frame = ns.elementFrame(key)
+            local live = frame:IsMouseEnabled() and visible(frame)
+            if live ~= (seen[key] == true) then
+                is("preview " .. place .. ": " .. key .. (live and " answers to the mouse and shows nothing" or " shows and does not answer to the mouse"), false, true)
             end
         end
     end
@@ -424,9 +473,14 @@ if shots then
     svg(file .. "settings.svg", K)
     SlideUIWindow:Hide()
     W.names.party1, W.names.party2 = "Ann", "Bo"
-    ns.setPreview(true)
-    svg(file .. "preview.svg", K)
-    ns.setPreview(false)
+    ns.setEditPlace("world")
+    ns.showPreview()
+    for _, place in ipairs(PLACES) do
+        ns.setEditPlace(place)
+        tick(1)
+        svg(file .. "preview_" .. place .. ".svg", K)
+    end
+    ns.endPreview()
     ns.ask({title = ns.NAME, line = "Welcome, Tessa", list = {{"Details", 1, on = true}}, listName = "Choose which addons stay on", action = {"Start"}, other = {"Not now"}})
     for _ = 1, 40 do SlideUIStage.scripts.OnUpdate(SlideUIStage, 0.05) end
     SlideUIStage:SetAlpha(1)
@@ -436,6 +490,29 @@ if shots then
 end
 
 through(OURS, look)
+through(OURS, answers)
+through(OURS, function()
+    local loot, tip, button = ns.elementFrame("rolls"), ns.elementFrame("tooltip"), ActionButton12
+    local function clear()
+        ns.apply()
+        local x, y = rect(loot)
+        local bx, by, bw, bh = rect(button)
+        local tx, ty, tw, th = rect(tip)
+        return not lies({x, y, 280, 270}, {bx, by, bw, bh}) and not lies({x, y, 280, 270}, {tx, ty, tw, th}), x
+    end
+    ns.setPreview(true)
+    local free, first = clear()
+    is("loot: beside the bars", free and first < UW / 2 + 260, true)
+    local points = {button:GetPoint(1)}
+    for _, at in ipairs({260, 320, 400}) do
+        button:ClearAllPoints()
+        button:SetPoint("BOTTOM", UIParent, "BOTTOM", at, 48)
+        is("loot: never on a bar that reaches " .. at, (clear()), true)
+    end
+    button:ClearAllPoints()
+    button:SetPoint(unpack(points))
+    ns.setPreview(false)
+end)
 if W.forever then -- with a tracked faction there are two lines below the bars
     W.faction = {factionID = 5, name = "Ironforge", reaction = 5, currentStanding = 10, currentReactionThreshold = 0, nextReactionThreshold = 100}
     through(OURS, look)
@@ -488,7 +565,95 @@ for _, size in ipairs((PART or 5) == 5 and SOME or {}) do
         for _, check in ipairs({look, besideGame, gameAlone, besideDrawn}) do check(name .. " with a mouse") end
     end)
 end
+for _, size in ipairs((PART or 6) == 6 and SOME or {}) do
+    through(size, function(name)
+        readPlaces("classic")
+        for _, check in ipairs({look, besideGame, gameAlone, besideDrawn}) do check(name .. " with every bar") end
+    end)
+end
 through(OURS, function() readPlaces("three") end)
+
+-- From one order of the bars to another, there and back, and once you have been in edit mode, where the game writes every place down as
+-- counted from the upper left: the quests never lie on the bars at the edge, and are back at their place without them.
+for _, size in ipairs((PART or 9) == 9 and {OURS, {2560, 1600, 0.8}} or {}) do
+    through(size, function(name)
+        local function system(number, index)
+            for _, one in ipairs(W.layouts.layouts[1].systems) do
+                if one.system == number and one.systemIndex == index then return one end
+            end
+        end
+        local function shares(point)
+            return point:find("LEFT") and 0 or point:find("RIGHT") and 1 or 0.5, point:find("TOP") and 0 or point:find("BOTTOM") and 1 or 0.5
+        end
+        local function corner(one, wide, high) -- of the upper left one, from that of the screen
+            local at = one.anchorInfo
+            local x, y = shares(at.relativePoint)
+            local across, down = shares(at.point)
+            return at.offsetX + x * UW - across * wide, at.offsetY - y * UH + down * high
+        end
+        local function asTheGameWrites()
+            for _, one in ipairs(W.layouts.layouts[1].systems) do
+                if (one.system == 12 or one.system == 22 and one.systemIndex == 1) and one.anchorInfo.relativeTo == "UIParent" then
+                    local x, y = corner(one, one.system == 12 and 260 or 256, one.system == 12 and 400 or 300)
+                    one.anchorInfo = {point = "TOPLEFT", relativeTo = "UIParent", relativePoint = "TOPLEFT", offsetX = x, offsetY = y}
+                end
+            end
+        end
+        local BARS = {three = 0, mouse = 0, modern = 1, sides = 2, classic = 2} -- at the edge
+        local function free(what, shape)
+            local x = corner(system(12, 0), 260, 400)
+            local bars = UW - 4 - BARS[shape] * 37.8
+            is(name .. ", " .. what .. ": the quests beside the bars", x + 260 <= (BARS[shape] > 0 and bars or UW) - 2, true)
+            return UW - x
+        end
+        local function level(what, shape) -- the first picture of the list as high as the first button beside it
+            local _, top = corner(system(12, 0), 260, 400)
+            local first = BARS[shape] > 0 and select(2, corner(system(0, 4), 36, 449.6))
+            is(name .. ", " .. what .. ": the quests begin as high as the bars", math.abs(top - (first and first + 6 or -211)) < 0.1, true)
+        end
+        for from in pairs(BARS) do
+            for to in pairs(BARS) do
+                for _, edited in ipairs({false, true}) do
+                    readPlaces("three")
+                    SlideUIProfiles.barsKept = nil
+                    ns.setBarShape(from)
+                    if edited then asTheGameWrites() end
+                    local what = from .. " to " .. to .. (edited and " after edit mode" or "")
+                    local before = free(what .. " at first", from)
+                    ns.setBarShape(to)
+                    if edited then asTheGameWrites() end
+                    local there = free(what, to)
+                    is(name .. ", " .. what .. ": at their place", math.abs(there - (BARS[to] == 0 and 277.4 or 260 + 10 + BARS[to] * 37.8)) < 0.1, true)
+                    level(what, to)
+                    ns.setBarShape(from)
+                    is(name .. ", " .. what .. " and back", math.abs(free(what .. " and back", from) - before) < 0.1, true)
+                end
+            end
+        end
+        -- Somewhere else by hand: it stays there, and only goes aside where the bars would be on it.
+        for _, one in ipairs({{UW - 700, -300, UW - 700}, {UW - 300, -300, UW - 345.6}, {UW - 300, -UH + 220, UW - 300}}) do
+            readPlaces("three")
+            SlideUIProfiles.barsKept = nil
+            system(12, 0).anchorInfo = {point = "TOPLEFT", relativeTo = "UIParent", relativePoint = "TOPLEFT", offsetX = one[1], offsetY = one[2]}
+            ns.setBarShape("classic")
+            local x, y = corner(system(12, 0), 260, 400)
+            is(name .. ", moved by hand: " .. one[1] .. " " .. one[2], math.abs(x - one[3]) < 0.1 and math.abs(y - one[2]) < 0.1, true)
+            ns.setBarShape("three")
+            is(name .. ", and as it was", math.abs(corner(system(12, 0), 260, 400) - one[1]) < 0.1, true)
+        end
+        -- Whoever has the bars there already: once, at the next login.
+        readPlaces("classic")
+        for _, taken in ipairs({0, 45.8, 65.8}) do
+            system(12, 0).anchorInfo = {point = "TOPLEFT", relativeTo = "UIParent", relativePoint = "TOPLEFT", offsetX = UW - 277.4 - taken, offsetY = -211}
+            SlideUIProfiles.questsLevel = nil
+            ns.nameLayout()
+            free("at the next login from " .. taken, "classic")
+            level("at the next login from " .. taken, "classic")
+        end
+        SlideUIProfiles.barsKept = nil
+        readPlaces("three")
+    end)
+end
 
 -- The interface size you choose in the game after the setup is yours: another character or specialization doesn't take it back.
 do

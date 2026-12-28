@@ -1033,6 +1033,30 @@ function ns.ring(frame, size)
     return ring
 end
 
+-- The same for a bare sign: art grows and gets that ring, with a dark edge. Returns keep(on): the ring stays, in light blue.
+function ns.ringed(button, art, size, grow)
+    local under, ring = ns.ring(art, size + 4), ns.ring(art, size + 2)
+    under:SetDrawLayer("BORDER")
+    ns.tint(under, ns.COLORS.dark)
+    local over, kept = false, false
+    local function light()
+        under:SetShown(over or kept)
+        ring:SetShown(over or kept)
+        ns.tint(ring, ns.COLORS[over and "text" or "lightblue"])
+    end
+    for event, on in pairs({OnEnter = true, OnLeave = false, OnHide = false}) do
+        button:HookScript(event, function()
+            over = on
+            light()
+        end)
+    end
+    ns.grows(button, grow or function(scale) art:SetScale(scale) end)
+    return function(on)
+        kept = on
+        light()
+    end
+end
+
 -- A round icon to pick, without a box around it. It stands in a place of its own size, so it grows from its middle.
 function ns.pickIcon(button, size)
     local place = CreateFrame("Frame", nil, button)

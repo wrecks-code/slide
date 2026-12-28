@@ -52,7 +52,8 @@ local REAGENTS = {
     ROGUE = {{{5140}, 1856, 3}},
     WARLOCK = {{{6265}, 693, 2}},
 }
-local anchor, buttons = nil, {}
+local anchor, buttons = nil, {} -- what is clicked, unseen, as only that can't change in a fight
+local pictures -- what is seen
 
 local function knows(spell)
     local name = C_Spell.GetSpellName(spell)
@@ -387,39 +388,60 @@ local function clear()
     for _, button in ipairs(buttons) do
         button:Hide()
     end
+    pictures.draw({})
+end
+
+local function placeOf(i, count)
+    return (MOST - count) * (SIZE + GAP) / 2 + (i - 1) * (SIZE + GAP)
 end
 
 local function update()
     if InCombatLockdown() then
         return
     end
-    local list = wanted()
-    local count = math.min(#list, MOST)
+    local names, named = {}, {}
+    for i, one in ipairs(wanted()) do
+        local name = tostring(one.icon)
+        while named[name] do
+            name = name .. "+" -- two with the same icon
+        end
+        if i <= MOST then
+            names[i], named[name] = name, one
+        end
+    end
+    names = pictures.draw(names, placeOf, function(picture, name)
+        picture.icon.art:SetTexture(named[name].icon)
+        picture.word:SetText(named[name].word)
+    end)
     for i, button in ipairs(buttons) do
-        local one = list[i]
+        local one = named[names[i]]
         if one then
-            button.icon.art:SetTexture(one.icon)
-            button.word:SetText(one.word)
             button.tip, button.does = one.tip, one.act ~= nil
             for _, name in ipairs(ACTS) do
                 button:SetAttribute(name, one.act and one.act[name] or nil)
             end
-            button:SetPoint("TOPLEFT", (MOST - count) * (SIZE + GAP) / 2 + (i - 1) * (SIZE + GAP), 0)
+            button:SetPoint("TOPLEFT", placeOf(i, #names), 0)
         end
         button:SetShown(one ~= nil)
         button:EnableMouse(not ns.isSample("needs"))
     end
 end
 
+local function newPicture()
+    local picture = CreateFrame("Frame", nil, anchor.body)
+    picture:SetSize(SIZE, SIZE)
+    picture.icon = ns.flatIcon(picture, SIZE)
+    picture.icon:SetAllPoints()
+    picture.icon.cooldown:Hide()
+    picture.word = ns.text(picture, 12, "text", "OUTLINE")
+    picture.word:SetPoint("TOP", picture, "BOTTOM", 0, -3)
+    return picture
+end
+
 local function newButton()
     local button = CreateFrame("Button", nil, anchor.body, "SecureActionButtonTemplate")
     button:SetSize(SIZE, SIZE)
     button:RegisterForClicks("LeftButtonDown", "LeftButtonUp")
-    button.icon = ns.flatIcon(button, SIZE)
-    button.icon:SetAllPoints()
-    button.icon.cooldown:Hide()
-    button.word = ns.text(button, 12, "text", "OUTLINE")
-    button.word:SetPoint("TOP", button, "BOTTOM", 0, -3)
     button:SetScript("OnEnter", function()
         GameTooltip:SetOwner(button, "ANCHOR_TOP", 0, 6)
         GameTooltip:AddLine(button.tip or "", 1, 1, 1)
@@ -437,6 +459,7 @@ ns.module({key = "needs", name = "Before the next fight", text = "Reminds you of
     anchor = ns.anchor("needs", "Before the next fight", 0, 270, MOST * (SIZE + GAP) - GAP, SIZE + 18, true)
     anchor.place()
     anchor.fit()
+    pictures = ns.symbols(newPicture, SIZE + GAP, "TOPLEFT")
     for i = 1, MOST do
         buttons[i] = newButton()
     end
@@ -451,7 +474,7 @@ ns.module({key = "needs", name = "Before the next fight", text = "Reminds you of
             update()
         end
     end)
-    C_Timer.NewTicker(1, update)
+    ns.every(1, update)
     ns.frameGroups.needs = {update = update}
 end, page = function(on)
     local kit = ns.kit

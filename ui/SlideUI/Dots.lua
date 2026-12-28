@@ -318,7 +318,7 @@ local function start()
         drawAll()
     end)
     local busy = false
-    C_Timer.NewTicker(EVERY, function()
+    ns.every(EVERY, function()
         if next(active) then
             busy = true
             doubt()

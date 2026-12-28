@@ -351,7 +351,7 @@ end
 ns.module({key = "meter", name = "Damage meter", text = "Changes the look of the game's own damage meter.", start = function()
     ns.startRounds()
     watchMeters()
-    C_Timer.NewTicker(0.2, watchMeters)
+    ns.every(0.2, watchMeters)
     C_Timer.After(6, seatMeter)
 end, page = function(on)
     ns.kit.inArenas(on, "hideMeter", "hidden, it keeps counting")
@@ -664,10 +664,11 @@ local SYSTEMS = {
 }
 
 -- How the bars stand, chosen in the setup. "mouse" is what SYSTEMS says: two bars for the keyboard as one block, then one of
--- three by four for each finger of a mouse with twelve buttons. "three" and "two" are plain rows of twelve on the same line above
--- the edge; further bars, if somebody has them on, stand left and right of the rows and are as high as they are. "classic" is three
--- rows and the fourth and fifth bar upright at the right edge of the screen. "two", "sides" with two rows and both bars at the edge,
--- and "modern" with only the fourth bar there, are no longer offered, but stay for whoever has them.
+-- three by four for each finger of a mouse with twelve buttons. "classic", for the player "Standard", is three
+-- rows of twelve and the fourth and fifth bar upright at the right edge of the screen, as the game has them. "three" and "two" are
+-- plain rows on the same line above the edge; further bars, if somebody has them on, stand left and right of the rows and are as high
+-- as they are. Those, "sides" with two rows and both bars at the edge, and "modern" with only the fourth bar there, are no longer
+-- offered, but stay for whoever has them.
 local LOW, LINE = 48.6, 37.8
 local function inRows(count)
     local side = "0=0 1=" .. count .. " 2=12 3=3 4=2 5=0 9=1"
@@ -690,6 +691,10 @@ for _, name in ipairs({"classic", "sides"}) do
     SHAPES[name][4] = SHAPES.modern[4]
     SHAPES[name][5] = {0, 5, {"RIGHT", "UIParent", "RIGHT", -4 - LINE, 0}, SHAPES.modern[4][4]}
 end
+-- With those two at the edge there is room beside the rows for whoever has the last three on as well.
+SHAPES.classic[6] = {0, 7, {"BOTTOMLEFT", "MainActionBar", "BOTTOMRIGHT", 8, 0}, "0=0 1=3 2=12 3=3 4=2 5=0 9=0"}
+table.insert(SHAPES.classic, {0, 6, {"BOTTOMRIGHT", "MainActionBar", "BOTTOMLEFT", -8, 0}, "0=0 1=3 2=12 3=3 4=2 5=0 9=0"})
+table.insert(SHAPES.classic, {0, 8, {"BOTTOMLEFT", "UIParent", "BOTTOM", 394, 8}, "0=1 1=2 2=12 3=3 4=2 5=0 9=0"})
 for _, one in ipairs(SHAPES.two) do
     for _, ours in ipairs(SYSTEMS) do
         if ours[1] == one[1] and ours[2] == one[2] then
@@ -720,19 +725,111 @@ local function putOurs(layout, only, from, place)
     end
 end
 
--- What stands at the right edge makes room for the bars there: the quests in the layout, unless somebody has moved them, and
--- our own things there by themselves (ns.edgeTaken).
-local BESIDE, QUESTS = 28, -277.4
+-- What stands at the right edge makes room for the bars there and begins as high as they do: the quests in the layout, our own
+-- things and Zygor's guide by themselves (ns.edgeTaken, ns.edgeFree, ns.edgeTop).
+local BESIDE, QUESTS, LIST = 28, -277.4, 260 -- the list is that wide with the lines below its headlines
 function ns.edgeTaken()
     return SlideUIProfiles.edge == 2 and BESIDE + LINE or SlideUIProfiles.edge and BESIDE or 0
 end
-local function moveQuests(layout)
+-- How far the bars reach in from the right edge, and a little air.
+local function reach(bars)
+    return bars > 0 and 4 + bars * LINE + 6 or 0
+end
+function ns.edgeFree()
+    return reach(SlideUIProfiles.edge == 2 and 2 or SlideUIProfiles.edge and 1 or 0)
+end
+-- Where we have put the list so far, from the right edge.
+local PUT = {QUESTS, QUESTS - BESIDE, QUESTS - BESIDE - LINE, QUESTS - BESIDE + 20, QUESTS - BESIDE - LINE + 20, -LIST - reach(1), -LIST - reach(2)}
+local function shareOf(point)
+    return point:find("LEFT") and 0 or point:find("RIGHT") and 1 or 0.5, point:find("TOP") and 0 or point:find("BOTTOM") and 1 or 0.5
+end
+-- Where something of the layout is, from the upper right corner. The game writes the same place in other words once you have been in
+-- edit mode.
+local function fromCorner(system, long, tall)
+    local at, wide, high = system.anchorInfo, UIParent:GetSize()
+    local toX, toY = shareOf(at.relativePoint)
+    local fromX, fromY = shareOf(at.point)
+    return at.offsetX + (toX - 1) * wide - fromX * long, at.offsetY - toY * high + fromY * tall
+end
+local function put(system, left, top, long, tall)
+    local x, y = fromCorner(system, long, tall)
+    if math.abs(x - left) < 0.5 and math.abs(y - top) < 0.5 then
+        return
+    end
+    system.anchorInfo = {point = "TOPLEFT", relativeTo = "UIParent", relativePoint = "TOPRIGHT", offsetX = left, offsetY = top}
+end
+-- On a narrow screen the list would reach your target that far down. There two bars at the edge begin higher, and what the boss does
+-- next is further left, with bars of 70 %, between the list and the raid warnings.
+local NARROW, TOP, HIGHER = 1640, 211, 209 -- TOP: of the list without bars beside it, HIGHER: of the bars
+local BUTTON, BAR, AIR = 36, 449.6, 6 -- a button, twelve below each other, and what is empty above the first picture of the list
+local NEXT, NEXT_LONG, SHORT, NEXT_SHORT = 232, 256, 20, 188 -- SHORT: 70 % as the layout writes it, 50 is all of it
+local function isClose()
+    return UIParent:GetWidth() < NARROW and SlideUIProfiles.edge == 2
+end
+-- How far below the upper edge of the screen the bars begin, or nil without any.
+function ns.edgeTop()
+    if not SlideUIProfiles.edge then
+        return nil
+    end
+    local first, wide, high = _G.MultiBarRightButton1, UIParent:GetSize()
+    if first and first:IsVisible() then
+        local left, low, _, tall = ns.rectOf(first)
+        if left and left > wide - 100 and low + tall > high / 2 then
+            return high - low - tall
+        end
+    end
+    return isClose() and HIGHER or (high - BAR) / 2
+end
+local function edgeTopIn(layout)
+    local high, close, top = UIParent:GetHeight(), isClose(), nil
     for _, system in ipairs(layout.systems) do
-        local at = system.system == 12 and system.anchorInfo
-        for _, taken in ipairs(at and at.relativePoint == "TOPRIGHT" and {0, BESIDE, BESIDE + LINE} or {}) do
-            if math.abs(at.offsetX - QUESTS + taken) < 0.5 then
-                at.offsetX = QUESTS - ns.edgeTaken()
-                break
+        if system.system == 0 and (system.systemIndex == 4 or system.systemIndex == 5) and system.anchorInfo.relativeTo == "UIParent" then
+            local left, y = fromCorner(system, BUTTON, BAR)
+            if left > -100 and (math.abs(y + (high - BAR) / 2) < 1 or math.abs(y + HIGHER) < 1) then -- else you have moved it
+                y = close and -HIGHER or -(high - BAR) / 2
+                put(system, left, y, BUTTON, BAR)
+            end
+            top = left > -100 and -y or top
+        end
+    end
+    return top or (high - BAR) / 2
+end
+-- before: where the list was the last time with this order of the bars.
+local function moveQuests(layout, before)
+    local free, wide, close = ns.edgeFree(), UIParent:GetWidth(), isClose()
+    local bars = free > 0 and edgeTopIn(layout)
+    local level = bars and math.max(bars - AIR, close and 0 or TOP) or TOP
+    local last = SlideUIProfiles.questsTop
+    for _, system in ipairs(layout.systems) do
+        local placed = system.anchorInfo.relativeTo == "UIParent" and not system.isInDefaultPosition -- else the game does it
+        if system.system == 12 and placed then
+            system.anchorInfo = CopyTable(before or system.anchorInfo)
+            local tall = 400
+            for _, setting in ipairs(system.settings) do
+                tall = setting.setting == 0 and 400 + setting.value * 10 or tall
+            end
+            local left, top = fromCorner(system, LIST, tall)
+            local goal, ours = free > 0 and -LIST - free or QUESTS, false
+            for _, x in ipairs(PUT) do
+                ours = ours or math.abs(left - x) < 1
+            end
+            if ours then
+                local usual = math.abs(top + TOP) < 1 or last and math.abs(top + last) < 1
+                put(system, goal, usual and -level or top, LIST, tall)
+                SlideUIProfiles.questsTop = usual and level or last
+            elseif bars and left > goal and -top < bars + BAR and -top + tall > bars then
+                put(system, goal, top, LIST, tall) -- you have put it there, but now it would be on the bars
+            end
+        elseif system.system == 22 and system.systemIndex == 1 and placed then
+            local left, top = fromCorner(system, NEXT_LONG, 300)
+            local usual, aside = NEXT - wide / 2, -LIST - free - 4 - NEXT_SHORT
+            if math.abs(left - usual) < 1 or math.abs(left - aside) < 1 then
+                put(system, close and aside or usual, top, NEXT_LONG, 300)
+                for _, setting in ipairs(system.settings) do
+                    if setting.setting == 12 and (setting.value == 50 or setting.value == SHORT) then
+                        setting.value = close and SHORT or 50
+                    end
+                end
             end
         end
     end
@@ -740,7 +837,7 @@ end
 
 -- On a narrow screen the chat ends where the fifth bar begins, left of the rows, and between a raid and that of your pet is no
 -- room for the energy of a boss. The width of the chat is written in two parts.
-local CHAT, LEFTMOST, NARROW = 389, 430, 1640
+local CHAT, LEFTMOST = 389, 430
 local function chatWidth(system)
     local wide = 0
     for _, setting in ipairs(system.settings) do
@@ -911,6 +1008,11 @@ function ns.nameLayout()
         end
         SlideUIProfiles.stancesMiddle = true
     end
+    if ours and SlideUIProfiles.edge and not SlideUIProfiles.questsLevel then
+        moveQuests(info.layouts[ours])
+        C_EditMode.SaveLayouts(info)
+        SlideUIProfiles.questsLevel = true
+    end
 end
 
 -- What the layout holds right now: "classic", "three", "mouse", the older "two", "sides" and "modern", or "own" for what somebody made of it. nil without our layout.
@@ -938,6 +1040,10 @@ function ns.barShape()
 end
 
 -- The next shape. The one before is kept as it was, with everything moved by hand, so trying one out takes nothing away.
+local ORDER = {"blocksWay"} -- which bar is in which block
+for _, name in ipairs({"MainActionBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight", "MultiBarLeft", "MultiBar5", "MultiBar6", "MultiBar7"}) do
+    ORDER[#ORDER + 1] = "block" .. name
+end
 function ns.setBarShape(shape)
     splitClassic()
     local info, ours = layouts()
@@ -964,16 +1070,27 @@ function ns.setBarShape(shape)
                 end
             end
         end
-        kept[before] = {systems = mine, blocks = ns.isOn("blocks"), last = ns.saved.fadeMultiBarLeft, fourth = ns.saved.fadeMultiBarRight, edge = edge}
+        local quests
+        for _, system in ipairs(layout.systems) do
+            quests = quests or system.system == 12 and not system.isInDefaultPosition and system.anchorInfo
+        end
+        kept[before] = {systems = mine, blocks = ns.isOn("blocks"), last = ns.saved.fadeMultiBarLeft, fourth = ns.saved.fadeMultiBarRight, edge = edge, quests = quests and CopyTable(quests)}
+        kept[before].order = {}
+        for _, key in ipairs(ORDER) do
+            kept[before].order[key] = ns.saved[key]
+        end
         if not again then
             putOurs(layout, nil, SHAPES[shape])
         end
-        moveQuests(layout)
+        moveQuests(layout, again and again.quests)
         C_EditMode.SaveLayouts(info)
     end
     local blocks = shape == "mouse"
     if again then
         blocks = again.blocks
+    end
+    for _, key in ipairs(blocks and ORDER or {}) do
+        ns.saved[key] = again and (again.order or ns.saved)[key] or not again and ns.DEFAULTS[key] or ns.saved[key]
     end
     if ns.isOn("blocks") ~= blocks then
         ns.setOn("blocks", blocks)
@@ -1032,7 +1149,7 @@ function ns.takeLook()
     elseif place then
         table.insert(info.layouts, place.at, newLayout(place.kind))
         fitLetters()
-        SlideUIProfiles.noGryphons, SlideUIProfiles.bagsLeft, SlideUIProfiles.freePlaces, SlideUIProfiles.stancesMiddle = true, true, true, true
+        SlideUIProfiles.noGryphons, SlideUIProfiles.bagsLeft, SlideUIProfiles.freePlaces, SlideUIProfiles.stancesMiddle, SlideUIProfiles.questsLevel = true, true, true, true, true
         C_EditMode.SaveLayouts(info)
         C_EditMode.OnLayoutAdded(place.at, true, false)
     else

@@ -5,7 +5,10 @@ local readable = ns.readable
 local WIDTH, HEIGHT, GAP, MOST = 190, 21, 4, 40
 local FEW = 15 -- more than that stand in a grid of small ones
 local SMALL, LOW, ACROSS = 64, 28, 5
-local RIGHT, TOP = 20, 206 -- below the minimap
+local RIGHT = 20
+local function topOf() -- below the minimap, or as high as the bars at the edge
+    return ns.edgeTop() or 206
+end
 local HEALER = 4 -- the role as the scoreboard has it
 
 local function inBattle()
@@ -118,7 +121,7 @@ local function startFlags()
             end
         end
     end
-    C_Timer.NewTicker(0.2, update)
+    ns.every(0.2, update)
     ns.frameGroups.flag = {update = update}
     update()
 end
@@ -202,7 +205,7 @@ local function startCalls()
             anchor.place()
         end
     end
-    C_Timer.NewTicker(0.5, update)
+    ns.every(0.5, update)
     ns.frameGroups.say = {update = function()
         ns.placeCalls()
         update()
@@ -214,7 +217,7 @@ end
 local function makeRoom()
     local bar = UIWidgetBelowMinimapContainerFrame
     local away = bar and ns.borrow(bar, function() return ns.db.versus and inBattle() end, function()
-        bar:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -RIGHT - WIDTH - 2 * RIGHT - ns.edgeTaken(), -TOP)
+        bar:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -RIGHT - WIDTH - 2 * RIGHT - ns.edgeTaken(), -topOf())
     end)
     return function()
         ns.hideQuests("battle", inBattle())
@@ -234,7 +237,7 @@ function ns.startFoes()
     local anchor = ns.anchor("versus", "Battleground enemies", 720, 40, WIDTH, FEW * (HEIGHT + GAP) - GAP)
     function anchor.home()
         local beside = UIParent:GetWidth() / 2 - 414 - WIDTH -- a narrow screen: just not on the frame of your target
-        return "TOPRIGHT", UIParent, "TOPRIGHT", -Clamp(beside, 4, RIGHT) - ns.edgeTaken(), -TOP
+        return "TOPRIGHT", UIParent, "TOPRIGHT", -Clamp(beside, 4, RIGHT) - ns.edgeTaken(), -topOf()
     end
     anchor.place()
     anchor.fit()
@@ -367,14 +370,14 @@ function ns.startFoes()
             fill()
         end
     end)
-    C_Timer.NewTicker(0.25, function()
+    ns.every(0.25, function()
         for name in pairs(near) do
             if byName[name] then
                 drawHealth(byName[name])
             end
         end
     end)
-    C_Timer.NewTicker(5, function()
+    ns.every(5, function()
         if inBattle() then
             RequestBattlefieldScoreData()
         end

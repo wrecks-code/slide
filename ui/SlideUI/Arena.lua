@@ -210,7 +210,7 @@ local function updateBlinks()
         end
     end
 end
-C_Timer.NewTicker(0.2, function()
+ns.every(0.2, function()
     if ns.db then
         updateBlinks()
     end
@@ -223,7 +223,7 @@ events:RegisterEvent("PLAYER_TARGET_CHANGED")
 events:SetScript("OnEvent", ns.updateArena)
 ChatFrame1EditBox:HookScript("OnEditFocusGained", ns.updateArena)
 ChatFrame1EditBox:HookScript("OnEditFocusLost", ns.updateArena)
-C_Timer.NewTicker(1, function()
+ns.every(1, function()
     if ns.db and (next(gone) or mapHidden or select(2, IsInInstance()) == "arena") then
         ns.updateArena()
     end

@@ -86,8 +86,10 @@ local function alignZygor()
         return -- your map is somewhere else
     end
     local master = it.Frame:GetParent()
-    local x = at[4] + (mapLeft + mapWide + EDGE - left - wide) / master:GetScale()
-    local y = at[5] + (mapLow - BAR_ROOM - low - high) / master:GetScale()
+    local right = math.min(mapLeft + mapWide + EDGE, UIParent:GetWidth() - ns.edgeFree()) -- beside the bars at the edge, if they are there
+    local x = at[4] + (right - left - wide) / master:GetScale()
+    local top = math.min(mapLow - BAR_ROOM, UIParent:GetHeight() - (ns.edgeTop() or 0)) -- and as high as they are
+    local y = at[5] + (top - low - high) / master:GetScale()
     if math.abs(x - at[4]) < 1 and math.abs(y - at[5]) < 1 then
         SlideUIProfiles.aligned = {at[4], at[5]}
         return
@@ -287,11 +289,11 @@ local function start()
         media:Register("statusbar", BAR, "Interface\\AddOns\\SlideUI\\flat")
     end
     SlideUIProfiles.fitted, SlideUIProfiles.othersKnown = nil, nil -- from the first day of this
-    C_Timer.NewTicker(0.5, function()
+    ns.every(0.5, function()
         clearZygor()
         clearQuests()
     end)
-    C_Timer.NewTicker(5, function()
+    ns.every(5, function()
         ns.fitOthers()
         alignZygor()
     end)

@@ -299,7 +299,7 @@ end
 
 function ns.overBags(anchor, shown)
     if BagsBar and #onBags == 0 then
-        C_Timer.NewTicker(0.25, clearBags)
+        ns.every(0.25, clearBags)
     end
     onBags[#onBags + 1] = {anchor = anchor, shown = shown}
 end
@@ -351,7 +351,8 @@ local function dressBags()
     top:SetScript("OnEvent", count)
 end
 
--- If you want that, the bag bar and experience only show with the mouse on them. The menu stays faint: nobody finds what isn't there.
+-- They fade with the action bars. If you want that, the bag bar and experience only show with the mouse on them. The menu stays faint:
+-- nobody finds what isn't there.
 local LINGER, MENU = 0.1, 0.4
 local function fadeCorners()
     local corners = {}
@@ -378,12 +379,15 @@ local function fadeCorners()
         end
         elapsed, since, moving = moving and since or math.min(since, 0.02), 0, false
         local editing = EditModeManagerFrame and EditModeManagerFrame:IsShown()
+        local faint = ns.barsFaint()
         for _, corner in ipairs(corners) do
-            local shows = editing or not (covered and corner.frame == BagsBar) and (not ns.db.everydayCorners or (corner.frame == BagsBar and bagBar() or corner.frame):IsMouseOver())
+            local gone = covered and corner.frame == BagsBar or ns.ownExperience(corner.frame)
+            local shows = editing or not gone and (not ns.db.everydayCorners and faint == 1 or (corner.frame == BagsBar and bagBar() or corner.frame):IsMouseOver())
             corner.left = shows and not ns.ownExperience(corner.frame) and LINGER or corner.left - elapsed
-            moving = moving or corner.left > 0 or corner.alpha > corner.low
-            local step = (corner.left > 0 and 1 or -1) * elapsed / ns.FADE
-            corner.alpha = Clamp(corner.alpha + step, corner.low, 1)
+            local low = gone and 0 or math.max(corner.low, ns.db.everydayCorners and 0 or faint, ns.isShowing() and ns.FAINT or 0)
+            local goal = corner.left > 0 and 1 or low
+            corner.alpha = corner.alpha + Clamp(goal - corner.alpha, -elapsed / ns.FADE, elapsed / ns.FADE)
+            moving = moving or corner.alpha ~= goal or corner.left > 0 and corner.left < LINGER
             if corner.frame:GetAlpha() ~= corner.alpha then
                 corner.frame:SetAlpha(corner.alpha)
             end
@@ -405,16 +409,48 @@ local function autoLoot()
 end
 
 -- Need or greed and "You receive" come where the action bars of the game would end, which is on top of ours. They grow upwards
--- beside the bars, small enough that four of them stay below the target.
-local POPUP = 0.7
+-- beside the bars, small enough that four of them stay below the target. Where the bars reach too far, above meter and tooltip.
+local POPUP, METER = 0.7, 306 -- METER: how much the damage meter takes at the right
+-- One made up, for the preview.
+local function newRoll(parent)
+    local roll = ns.box(CreateFrame("Frame", nil, parent), "panel")
+    roll:SetPoint("BOTTOM")
+    roll:SetSize(280, 62)
+    local icon = ns.flatIcon(roll, 42)
+    icon:SetPoint("LEFT", 10, 0)
+    icon.art:SetTexture("Interface\\Icons\\INV_Sword_39")
+    local name, choice = ns.text(roll, 14), ns.text(roll, 12, "soft")
+    name:SetPoint("TOPLEFT", icon, "TOPRIGHT", 10, -3)
+    name:SetText("Blade of the first dawn")
+    name:SetTextColor(0.78, 0.47, 1)
+    choice:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT", 10, 4)
+    choice:SetText("Need     Greed     Pass")
+    return roll
+end
 local function placeRolls()
     local anchor = ns.anchor("rolls", "Loot", 0, 0, 280, 300)
     function anchor.home()
-        return "BOTTOM", UIParent, "BOTTOM", 392, ns.barsBottom()
+        local half = 140 * ns.db.rollsScale
+        local x = math.max(392, ns.barsRight() + 8 + half)
+        if x + half > UIParent:GetWidth() / 2 - METER then
+            local right, low = ns.tooltipSpot()
+            return "BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", right, low + 98
+        end
+        return "BOTTOM", UIParent, "BOTTOM", x, ns.barsBottom()
     end
-    local fit, busy = anchor.fit, false
+    local fit, busy, sample = anchor.fit, false, nil
     function anchor.fit(...)
         fit(...)
+        local on = ns.isSample("rolls") and not ns.isUnlocked()
+        sample = sample or on and newRoll(anchor.body)
+        if sample then
+            sample:SetShown(on)
+            anchor.place()
+        end
+        -- Four of them would fit, one is there.
+        local free = on and anchor:GetHeight() - sample:GetHeight() * anchor.body:GetScale() or 0
+        anchor:SetHitRectInsets(0, 0, free, 0)
+        anchor.handle:SetPoint("TOPLEFT", 0, -free)
         for i = 1, NUM_GROUP_LOOT_FRAMES or 4 do
             local roll = _G["GroupLootFrame" .. i]
             if roll then
@@ -458,7 +494,7 @@ end
 -- Some can only be left after a moment, and a ride in a vehicle not at all.
 local TRIES = 6
 local function noFilm()
-    C_Timer.NewTicker(0.5, function(ticker)
+    ns.every(0.5, function(ticker)
         if ns.watching() then
             ns.skipFilm()
         else
@@ -583,13 +619,357 @@ local function dressList(list)
     end
 end
 
+-- What stands in it besides quests: the stage of a dungeon, raid, scenario or delve, a key with its time, proving grounds, a quest that
+-- comes by itself, timers, spells and items. The words and icons stay, their art gives way to a shade that runs out to the right. The game
+-- puts new pictures into the same textures with every kind of scenario, and shows and hides them, so only their alpha is ours.
+local seen = setmetatable({}, {__mode = "k"}) -- what is dressed already, as the game's frames better get no field of ours
+local function isNew(frame)
+    local new = frame ~= nil and not seen[frame]
+    if new then
+        seen[frame] = true
+    end
+    return new
+end
+
+-- moves: an animation of the game brings the alpha back, so the picture itself goes.
+local function clear(frame, keep, moves)
+    for _, region in ipairs({frame:GetRegions()}) do
+        if region:GetObjectType() == "Texture" and not (keep and tContains(keep, region)) then
+            region:SetAlpha(0)
+            if moves then
+                region:SetTexture(nil)
+            end
+        end
+    end
+end
+
+local function newShade(frame, on, left, top, right, bottom)
+    local shade = CreateFrame("Frame", nil, frame)
+    shade:SetFrameLevel(math.max(frame:GetFrameLevel() - 1, 0))
+    shade:SetPoint("TOPLEFT", on, left, top)
+    shade:SetPoint("BOTTOMRIGHT", on, right, bottom)
+    local dark = shade:CreateTexture(nil, "BACKGROUND")
+    dark:SetAllPoints()
+    dark:SetColorTexture(1, 1, 1)
+    dark:SetGradient("HORIZONTAL", CreateColor(0.02, 0.03, 0.05, 0.8), CreateColor(0.02, 0.03, 0.05, 0))
+    local line = ns.block(shade, "lightblue", "BORDER")
+    line:SetPoint("TOPLEFT")
+    line:SetPoint("BOTTOMLEFT")
+    line:SetWidth(2)
+    return shade
+end
+
+local function flatBar(bar, color)
+    clear(bar, {bar:GetStatusBarTexture()})
+    ns.surface(bar)
+    if color then
+        bar:SetStatusBarColor(unpack(ns.COLORS[color]))
+    end
+    local edge = {}
+    ns.back(edge, bar)
+    edge.rim:ClearAllPoints()
+    edge.rim:SetPoint("TOPLEFT", -2, 2)
+    edge.rim:SetPoint("BOTTOMRIGHT", 2, -2)
+end
+
+local function flatIcon(button, icon)
+    for _, art in ipairs({button:GetNormalTexture(), button:GetPushedTexture()}) do
+        art:SetAlpha(0)
+    end
+    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    ns.rim(button, icon)
+end
+
+-- A button with a list that opens beside it: the powers of Torghast and the challenges of a delve.
+local function dressPowers(button)
+    if not isNew(button) then
+        return
+    end
+    local arrow = button.Arrow
+    clear(button, {arrow})
+    if button.ThemeOverlay then
+        hooksecurefunc(button.ThemeOverlay, "SetVertexColor", function(self) self:SetAlpha(0) end)
+    end
+    local on = newShade(button, button, 14, -6, -14, 6)
+    button:HookScript("OnEnter", function() on:SetAlpha(1) end)
+    button:HookScript("OnLeave", function() on:SetAlpha(0.8) end)
+    on:SetAlpha(0.8)
+    if button.List then
+        clear(button.List)
+        ns.glassBehind(button.List)
+    end
+end
+
+-- A bar the game shows for a while and then somewhere else again, where it has to be its own: seen[bar](false) gives it back.
+local BARE = {"BG", "BGLeft", "BGRight", "BGCenter", "BorderLeft", "BorderRight", "BorderCenter", "BackgroundGlow", "BarBackground", "LeftLine", "RightLine"}
+local function lend(widget, bar, from, to)
+    if isNew(bar) then
+        local edge = {}
+        ns.back(edge, bar)
+        for piece, out in pairs({[edge.rim] = 2, [edge.back] = 1}) do
+            piece:ClearAllPoints()
+            piece:SetPoint("TOPLEFT", from or bar, -out, out)
+            piece:SetPoint("BOTTOMRIGHT", to or bar, out, -out)
+        end
+        seen[bar] = function(flat)
+            for _, key in ipairs(BARE) do
+                if bar[key] then
+                    bar[key]:SetAlpha(flat and 0 or 1)
+                end
+            end
+            edge.rim:SetShown(flat)
+            edge.back:SetShown(flat)
+        end
+        hooksecurefunc(widget, "OnReset", function() seen[bar](false) end)
+    end
+    seen[bar](true)
+end
+
+-- What the game builds from pieces of its own: headers in delves and many scenarios, bars with a number or a time, the points of two
+-- sides, a base being taken. It fills them anew with every change. What is a picture and no bar stays as it is.
+local function dressWidget(widget)
+    if widget.HeaderText and widget.Frame then
+        if isNew(widget) then
+            newShade(widget, widget.Frame, 4, -4, -4, 4)
+            if widget.TimerBar then
+                flatBar(widget.TimerBar)
+            end
+            local function again()
+                clear(widget) -- a new colour may bring the alpha back
+                widget.HeaderText:SetTextColor(unpack(ns.COLORS.text))
+                if widget.TimerBar then
+                    ns.surface(widget.TimerBar)
+                    widget.TimerBar:SetStatusBarColor(unpack(ns.COLORS.lightblue))
+                end
+            end
+            hooksecurefunc(widget, "Setup", again)
+            again()
+        end
+    elseif widget.LeftBar and widget.LeftBar.BorderCenter then
+        lend(widget, widget.LeftBar)
+        lend(widget, widget.RightBar)
+    elseif widget.BarBackground and widget.NeutralBar then
+        lend(widget, widget, widget.LeftBar, widget.RightBar)
+    elseif widget.Bar and widget.Bar.BorderCenter then
+        lend(widget, widget.Bar)
+    end
+end
+
+local function dressWidgets(container)
+    if container and isNew(container) then
+        local function all()
+            for _, widget in pairs(container.widgetFrames or {}) do
+                dressWidget(widget)
+            end
+        end
+        hooksecurefunc(container, "UpdateWidgetLayout", all)
+        all()
+    end
+end
+
+local function dressStage(stage)
+    stage.GlowTexture:SetTexture(nil)
+    local shade = newShade(stage, stage, 4, -6, 32, 10)
+    local function again()
+        clear(stage)
+        shade:SetShown(stage.NormalBG:IsShown())
+        for _, text in ipairs({stage.Stage, stage.CompleteLabel, stage.Name}) do
+            text:SetTextColor(unpack(ns.COLORS.text))
+        end
+    end
+    hooksecurefunc(stage, "UpdateStageBlock", again)
+    hooksecurefunc(stage, "UpdateWidgetRegistration", again)
+    again()
+    dressWidgets(stage.WidgetContainer)
+end
+
+local function dressKey(key)
+    clear(key)
+    newShade(key, key, 14, -10, 0, 0)
+    flatBar(key.StatusBar, "lightblue")
+    key.Level:SetTextColor(unpack(ns.COLORS.text))
+    local function affixes()
+        for affix in key.affixPool:EnumerateActive() do
+            if isNew(affix) then
+                affix.Border:SetAlpha(0)
+                ns.rounded({affix.Portrait}, true)
+                local ring = ns.ring(affix, 24)
+                ns.tint(ring, ns.COLORS.edge)
+                ring:Show()
+            end
+        end
+    end
+    hooksecurefunc(key, "SetUpAffixes", affixes)
+    affixes()
+    -- The key goes up by three with two fifths of the time left, by two with one fifth. The bar runs empty to the left.
+    local bar, goals = key.StatusBar, {{0.4, "+3"}, {0.2, "+2"}}
+    local over = CreateFrame("Frame", nil, bar)
+    over:SetAllPoints()
+    for _, goal in ipairs(goals) do
+        local mark = ns.block(over, "dark", "OVERLAY")
+        mark:SetSize(2, bar:GetHeight())
+        mark:SetPoint("LEFT", bar:GetWidth() * goal[1] - 1, 0)
+    end
+    local text = ns.text(key, 12, "text", "OUTLINE")
+    text:SetPoint("BOTTOMLEFT", key.TimeLeft, "BOTTOMRIGHT", 10, 1)
+    local function chest(_, elapsed)
+        local most = ns.readable(key.timeLimit)
+        elapsed = ns.readable(elapsed)
+        local now
+        for _, goal in ipairs(most and elapsed and goals or {}) do
+            local left = math.floor(most - elapsed - most * goal[1])
+            if left >= 0 then
+                now = ("%s  %d:%02d"):format(goal[2], left / 60, left % 60)
+                break
+            end
+        end
+        text:SetText(now or "")
+    end
+    hooksecurefunc(key, "UpdateTime", chest)
+end
+
+local function dressGrounds(grounds)
+    clear(grounds, {grounds.MedalIcon})
+    clear(grounds.CountdownAnimFrame, nil, true)
+    newShade(grounds, grounds, -1, -4, 32, 4)
+    flatBar(grounds.StatusBar, "lightblue")
+    for _, text in ipairs({grounds.WaveLabel, grounds.ScoreLabel}) do
+        text:SetTextColor(unpack(ns.COLORS.text))
+    end
+end
+
+local function dressRewards(toast)
+    if isNew(toast) then
+        clear(toast, nil, true)
+    end
+end
+
+local function dressParts(list)
+    if list.GetTimerBar then
+        local function timers()
+            for _, timer in pairs(list.usedTimerBars or {}) do
+                if isNew(timer) then
+                    flatBar(timer.Bar, "lightblue")
+                end
+            end
+        end
+        hooksecurefunc(list, "GetTimerBar", timers)
+        timers()
+    end
+    if list.GetRightEdgeFrame then
+        local function items()
+            for _, button in pairs(list.usedRightEdgeFrames or {}) do
+                if button.icon and button.Glow and isNew(button) then
+                    flatIcon(button, button.icon)
+                end
+            end
+        end
+        hooksecurefunc(list, "GetRightEdgeFrame", items)
+        items()
+    end
+    if list.LayoutBlock then
+        hooksecurefunc(list, "LayoutBlock", function(_, block)
+            local quest = block.Contents
+            if quest and quest.QuestIconBg and isNew(block) then
+                clear(quest, {quest.Exclamation, quest.QuestionMark, quest.Shine, quest.IconShine})
+                newShade(quest, quest, 14, -4, 0, 4)
+            end
+        end)
+    end
+    if list.AddSpells and list.spellFramePool then
+        hooksecurefunc(list, "AddSpells", function()
+            for spell in list.spellFramePool:EnumerateActive() do
+                if isNew(spell) then
+                    flatIcon(spell.SpellButton, spell.SpellButton.Icon)
+                end
+            end
+        end)
+    end
+    for key, dress in pairs({StageBlock = dressStage, ChallengeModeBlock = dressKey, ProvingGroundsBlock = dressGrounds}) do
+        if list[key] then
+            xpcall(dress, geterrorhandler(), list[key])
+        end
+    end
+    for _, key in ipairs({"TopWidgetContainerBlock", "BottomWidgetContainerBlock"}) do
+        dressWidgets(list[key] and list[key].WidgetContainer)
+    end
+    for _, key in ipairs({"MawBuffsBlock", "TieredEntranceTraitsBlock"}) do
+        if list[key] then
+            dressPowers(list[key].Container)
+            local stats = list[key].CharacterStatsBlock
+            if stats then
+                clear(stats)
+                clear(stats.ScrollShadows)
+                newShade(stats, stats.BG, 4, -4, -4, 4)
+            end
+        end
+    end
+end
+
+-- WoW Forever has a window of its own for quests that run out of time.
+local function dressTimes()
+    clear(QuestTimerFrame.Header)
+    QuestTimerFrame.Border:SetAlpha(0)
+    newShade(QuestTimerFrame, QuestTimerFrame, 0, -4, 0, 4)
+end
+
+-- The same bars at the top of the screen, below the minimap and above your buttons, and the lines of a world quest or a new level,
+-- which are gold.
+local function blueLine(line)
+    line:SetDesaturated(true)
+    hooksecurefunc(line, "SetVertexColor", function(_, r, g, b)
+        if r == 1 and g == 1 and b == 1 then
+            line:SetVertexColor(unpack(ns.COLORS.lightblue))
+        end
+    end)
+    line:SetVertexColor(1, 1, 1)
+end
+
+local function dressEvents()
+    for _, container in ipairs({UIWidgetTopCenterContainerFrame or false, UIWidgetBelowMinimapContainerFrame or false, UIWidgetPowerBarContainerFrame or false}) do
+        if container and container.UpdateWidgetLayout then
+            dressWidgets(container)
+        end
+    end
+    local banner, toast = ObjectiveTrackerTopBannerFrame, EventToastManagerFrame
+    if banner then
+        clear(banner, {banner.BlackBar, banner.UpLine, banner.DownLine}, true)
+        blueLine(banner.UpLine)
+        blueLine(banner.DownLine)
+        banner.Title:SetTextColor(unpack(ns.COLORS.text))
+    end
+    if toast and toast.GLine then
+        blueLine(toast.GLine)
+        blueLine(toast.GLine2)
+    end
+end
+
 local function dressQuests()
     dressList(ObjectiveTrackerFrame)
+    local function whole(list)
+        if list and list.Header and isNew(list) then
+            dressList(list)
+            dressParts(list)
+        end
+    end
     for _, list in ipairs(ObjectiveTrackerFrame.modules or {}) do
-        dressList(list)
+        whole(list)
     end
     if ObjectiveTrackerFrame.AddModule then
-        hooksecurefunc(ObjectiveTrackerFrame, "AddModule", function(_, list) dressList(list) end)
+        hooksecurefunc(ObjectiveTrackerFrame, "AddModule", function(_, list) whole(list) end)
+    end
+    if ScenarioRewardsFrame then
+        dressRewards(ScenarioRewardsFrame)
+    end
+    if ObjectiveTrackerManager then
+        hooksecurefunc(ObjectiveTrackerManager, "ShowRewardsToast", function(self)
+            for toast in self.rewardsToastPool and self.rewardsToastPool:EnumerateActive() or pairs({}) do
+                dressRewards(toast)
+            end
+        end)
+    end
+    if QuestTimerFrame then
+        dressTimes()
     end
 end
 
@@ -682,6 +1062,7 @@ local function start()
         dressMenu()
         dressBags()
         xpcall(dressQuests, geterrorhandler())
+        xpcall(dressEvents, geterrorhandler())
         xpcall(dressSpecials, geterrorhandler())
     end
     xpcall(stackSpecials, geterrorhandler())
@@ -697,7 +1078,7 @@ local function start()
     group.update()
     ns.frameGroups.everyday = group
     if C_AddOns.IsAddOnLoaded("Chattynator") then
-        C_Timer.NewTicker(1, placeChat)
+        ns.every(1, placeChat)
     end
     ObjectiveTrackerFrame.Header.Background:SetAlpha(0)
     local events = CreateFrame("Frame")
@@ -752,5 +1133,5 @@ ns.module({key = "auras", name = "Buffs and debuffs", text = "The look of your b
         flatBuffs(frame)
     end
     placeBuffs()
-    C_Timer.NewTicker(0.25, placeBuffs)
+    ns.every(0.25, placeBuffs)
 end})

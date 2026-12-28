@@ -5,6 +5,7 @@ local _, ns = ...
 local readable = ns.readable
 local SLOW, DEBUFF, MATE, CAST = 32, 38, 52, 28
 local SWEEP = 0.2
+local NEW_FOR, WHO, PARTS = 3, 5, 10 -- sweeps: how long a plate is new, how often who it is gets looked at, how often all its parts
 local OVER = 100 -- frame levels between what is summoned and the players
 
 local spare = {player = {}, pet = {}, mate = {}, mine = {}, none = {}}
@@ -12,6 +13,7 @@ local attached = {} -- [the game's plate] = {frame, unit, kind}
 local plateOf = {} -- [unit] = the game's plate
 local hidden = {} -- [frame on a plate that isn't ours] = its alpha before
 local loose = {} -- [part of a hidden frame that ignored its alpha] = that frame
+local ignoring = setmetatable({}, {__mode = "k"}) -- [frame of the game's plate] = {[part that ever ignored its alpha] = true}
 local hooked = {}
 local known = {} -- [the game's plate that once had ours] = true
 local samples
@@ -506,6 +508,7 @@ local function isWaiting()
     return state and state ~= Enum.PvPMatchState.Engaged or false
 end
 
+local ALONE = {}
 local function identifyMate(entry)
     local frame, unit = entry.frame, entry.unit
     frame:SetShown(not isWaiting())
@@ -514,7 +517,7 @@ local function identifyMate(entry)
     end
     frame.star:SetShown(entry.friend and ns.db.platesStar)
     local healer = readable(UnitGroupRolesAssigned(unit)) == "HEALER"
-    for _, mate in ipairs(ns.team()) do
+    for _, mate in ipairs(GetNumGroupMembers() > 0 and ns.team() or ALONE) do
         if mate.unit ~= "player" and ns.sameUnit(unit, mate.unit) then
             unit, healer = mate.unit, healer or mate.healer == true
             local spec = ns.partySpec and ns.partySpec(unit)
@@ -557,6 +560,28 @@ local function drawSummoned(entry)
     frame:SetShown(target or readable(C_NamePlateManager.IsNamePlateUnitBehindCamera(unit)) ~= true)
 end
 
+-- What can change within a moment. The rest of identify() stays as it is for longer.
+local function follow(entry)
+    local frame, unit = entry.frame, entry.unit
+    if entry.kind == "pet" then
+        drawSummoned(entry)
+    elseif entry.kind == "player" then
+        frame.lock:Draw(ns.sameUnit(unit, "target") and "target" or nil)
+        if readable(UnitIsPlayer(unit)) == false then
+            ns.unitColor(frame.bar.fill, unit) -- it may have turned on you
+        end
+        frame.sure:Draw(unit)
+        local calm = frame.calm:IsShown()
+        drawCalm(frame, unit)
+        if calm ~= frame.calm:IsShown() then
+            placeArrows(frame)
+        end
+        if ns.forever then
+            ns.drawThreat(frame, unit)
+        end
+    end
+end
+
 local function identify(entry)
     local frame, unit = entry.frame, entry.unit
     if entry.kind == "none" then
@@ -586,7 +611,7 @@ local function identify(entry)
     -- Creatures have a class too, but nobody cares.
     if readable(UnitIsPlayer(unit)) == false then
         frame.icon:Hide()
-        ns.unitColor(frame.bar.fill, unit) -- it may have turned on you
+        ns.unitColor(frame.bar.fill, unit)
     else
         ns.specIcon(frame.icon, unit, index)
     end
@@ -629,17 +654,19 @@ local function drawHealth(entry)
     end
 end
 
-local function drawTarget()
+local SIZES = {mate = "platesMate", mine = "platesPetSize", player = "platesScale"}
+local function drawTarget(new) -- new: only this one
     local target, focus = C_NamePlate.GetNamePlateForUnit("target"), C_NamePlate.GetNamePlateForUnit("focus")
-    for plate, entry in pairs(attached) do
+    for plate, entry in pairs(new or attached) do
         entry.frame.target:SetShown(plate == target)
         entry.frame.focus:SetAlpha(plate == focus and 1 or 0)
         if entry.frame.around then
             entry.frame.around:SetShown(entry.frame.icon:IsShown() and ns.db.platesSpec) -- no empty box where there is no icon
         end
-        local size = ns.db[({mate = "platesMate", mine = "platesPetSize", player = "platesScale"})[entry.kind]]
-        if size then
-            entry.frame:SetScale(768 / 1440 * size * (plate == target and ns.db.platesGrow and 1.25 or 1))
+        local size = SIZES[entry.kind] and 768 / 1440 * ns.db[SIZES[entry.kind]] * (plate == target and ns.db.platesGrow and 1.25 or 1)
+        if size and size ~= entry.size then -- all its words are drawn anew with every size
+            entry.size = size
+            entry.frame:SetScale(size)
         end
         if entry.kind == "pet" then
             drawSummoned(entry)
@@ -674,10 +701,11 @@ local function drawUnit(entry)
 end
 
 -- Some parts of the game's plate ignore the alpha of the whole. Aura containers are left alone, their buttons are off limits.
--- Runs five times a second for every plate, so without a table for each list.
+-- Going through all parts is the most expensive thing here (measured: a third of the whole addon), so that is only done now and
+-- then. Which ones ignored it is remembered for the next time the game uses that plate.
 local function tieOne(part, owner)
     if readable(part:IsIgnoringParentAlpha()) then
-        loose[part] = owner
+        loose[part], ignoring[owner][part] = owner, true
         part:SetIgnoreParentAlpha(false)
     end
 end
@@ -704,7 +732,7 @@ function tieChildren(owner, depth, ...)
 end
 
 -- Everything on the plate that isn't ours: the game's own and what other addons put there.
-local function quietAll(plate, entry, ...)
+local function quietAll(plate, entry, all, ...)
     for i = 1, select("#", ...) do
         local frame = select(i, ...)
         if frame ~= entry.frame and frame:CanBeAccessedInContext() then
@@ -723,7 +751,14 @@ local function quietAll(plate, entry, ...)
                         end
                     end)
                 end
-                pcall(tieDown, frame, frame, 3)
+                if all or not ignoring[frame] then
+                    ignoring[frame] = ignoring[frame] or {}
+                    pcall(tieDown, frame, frame, 3)
+                else
+                    for part in pairs(ignoring[frame]) do
+                        tieOne(part, frame)
+                    end
+                end
             end
             frame:SetAlpha(0)
         end
@@ -733,9 +768,9 @@ end
 function ns.plateAlpha(frame)
     return hidden[frame] or frame:GetAlpha()
 end
-local function quiet(plate, entry)
+local function quiet(plate, entry, all)
     known[plate] = true
-    quietAll(plate, entry, plate:GetChildren())
+    quietAll(plate, entry, all, plate:GetChildren())
 end
 
 -- Leaving an arena, the game may keep plates whose unit is gone: they stand still in the middle of the screen, with an empty bar.
@@ -787,6 +822,7 @@ local function remove(unit)
     giveBack()
 end
 
+local turn = 0 -- the slow looks at the plates are spread, so they never fall into one frame
 local function add(unit)
     remove(unit)
     local plate, kind = C_NamePlate.GetNamePlateForUnit(unit), kindOf(unit)
@@ -795,7 +831,8 @@ local function add(unit)
         return
     end
     local frame = take(kind)
-    local entry = {frame = frame, unit = unit, kind = kind}
+    turn = turn + 1
+    local entry = {frame = frame, unit = unit, kind = kind, turn = turn, sweeps = 0}
     plateOf[unit], attached[plate] = plate, entry
     frame:SetScale(768 / 1440 * ns.db[kind == "mate" and "platesMate" or kind == "mine" and "platesPetSize" or "platesScale"])
     frame:SetParent(plate)
@@ -813,10 +850,11 @@ local function add(unit)
     quiet(plate, entry) -- first, so whatever goes wrong below never leaves the game's bar in the picture
     frame:Show()
     xpcall(drawUnit, geterrorhandler(), entry)
-    drawTarget()
+    drawTarget({[plate] = entry})
 end
 
 -- Right after an arena the game still calls strangers enemies, so what a unit is gets checked again and again.
+-- In turns, what is new each time.
 local there = {}
 local function recheck()
     wipe(there)
@@ -825,7 +863,8 @@ local function recheck()
         if unit then
             there[plate] = true
             local entry = attached[plate]
-            if (entry and entry.kind) ~= kindOf(unit) or entry and entry.unit ~= unit then
+            local due = not entry or entry.unit ~= unit or entry.sweeps < NEW_FOR or (entry.sweeps + entry.turn) % 2 == 0
+            if due and ((entry and entry.kind) ~= kindOf(unit) or entry and entry.unit ~= unit) then
                 if entry then
                     remove(entry.unit)
                 end
@@ -1131,17 +1170,19 @@ local function start()
         end
     end)
     -- Other addons draw onto a plate whenever they like, and FrameSort may change the order.
-    C_Timer.NewTicker(SWEEP, function()
+    -- New plates are looked at whole each time, the others in turns, in arenas more often.
+    ns.every(SWEEP, function()
         xpcall(recheck, geterrorhandler())
-        for plate, entry in pairs(attached) do
-            xpcall(quiet, geterrorhandler(), plate, entry)
-        end
-        for _, entry in pairs(attached) do -- one that fails must not keep the others from it
-            xpcall(identify, geterrorhandler(), entry)
+        local arena = select(2, IsInInstance()) == "arena"
+        for plate, entry in pairs(attached) do -- one that fails must not keep the others from it
+            entry.sweeps = entry.sweeps + 1
+            local new, place = entry.sweeps <= NEW_FOR, entry.sweeps + entry.turn
+            xpcall(quiet, geterrorhandler(), plate, entry, new or place % PARTS == 0)
+            xpcall((new or place % (arena and 2 or WHO) == 0) and identify or follow, geterrorhandler(), entry)
         end
         giveBack()
     end)
-    C_Timer.NewTicker(0.2, function()
+    ns.every(0.2, function()
         for _, entry in pairs(attached) do
             if entry.kind == "player" then
                 entry.frame.immune:Hold(ns.db.platesImmune and ns.untouchable(entry.unit))
@@ -1153,7 +1194,7 @@ local function start()
         end
     end)
     if ns.forever and ns.class == "HUNTER" then
-        C_Timer.NewTicker(0.2, function()
+        ns.every(0.2, function()
             local target = C_NamePlate.GetNamePlateForUnit("target")
             for plate, entry in pairs(attached) do
                 if entry.frame.near then

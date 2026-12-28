@@ -9,9 +9,10 @@ local SIZE, GAP, APART, SIGN = 32, 4, 10, 25 -- APART: between the groups
 local BELOW, NAME, NOTE = 7, 16, 15 -- from the ring to the name, and how high the two lines are
 local WIDE = 326 -- as wide as the queue at most, beside it is a place of the game
 local EDGE = 4 -- words keep that from the edge of the screen
-local STAYS = 3 -- tenths of a second the row stays when the mouse slips off
+local STAYS, LONGER = 3, 10 -- tenths of a second the row stays when the mouse slips off, and more after a menu or a change of place
 local AIR = (SIZE - SIGN) / 2 -- around each sign, so that the first one stands right below the time
 local SOON = 0.03 -- one sign after the other
+local MOVE, WAIT = 0.25, 0.1 -- seconds to a new place, and until the line of the queue has gone from there
 -- casual, rated: the page with its row, rated with the game's number for the rating. clicks: the game's own button instead.
 local BRACKETS = {
     {key = "Shuffle", sign = "shuffle", name = "Solo Shuffle", short = "Shuffle", part = "RatedSoloShuffle", kind = "RATEDSHUFFLE", rated = 7},
@@ -133,23 +134,7 @@ local function newSign(button, key)
     art:SetSize(SIZE, SIZE)
     art:SetPoint("CENTER")
     ns.edgedPicture(art, key, SIGN):SetPoint("CENTER")
-    local under, ring = ns.ring(art, SIZE + 4), ns.ring(art, SIZE + 2)
-    under:SetDrawLayer("BORDER")
-    ns.tint(under, ns.COLORS.dark)
-    local over = false
-    function button.light(on)
-        if on ~= nil then
-            over = on
-        end
-        local lit = over or button.waits == true
-        under:SetShown(lit)
-        ring:SetShown(lit)
-        ns.tint(ring, ns.COLORS[over and "text" or "lightblue"])
-    end
-    button:HookScript("OnEnter", function() button.light(true) end)
-    button:HookScript("OnLeave", function() button.light(false) end)
-    button:HookScript("OnHide", function() button.light(false) end)
-    ns.grows(button, function(scale) art:SetScale(scale) end)
+    button.keep = ns.ringed(button, art, SIZE)
     return art
 end
 
@@ -191,7 +176,7 @@ local function start()
     words.note = ns.text(words, 12, "soft", "OUTLINE")
     words.note:SetWordWrap(false)
     ns.glide(words, 0)
-    local count, why, start = 0, nil, 0 -- start: where the row begins on the screen
+    local count, why, start, leaving = 0, nil, 0, false -- start: where the row begins on the screen
     local function centre(text, x, y)
         local half = text:GetStringWidth() / 2
         x = math.min(math.max(start + x, EDGE + half), UIParent:GetWidth() - EDGE - half) - start
@@ -200,7 +185,7 @@ local function start()
     end
     function write()
         local bracket, hint = open, why or ns.isOnQueue(true) and "Right click: leave the queue"
-        if not bracket and not hint then
+        if leaving or not bracket and not hint then
             ns.glide(words, 0)
             return
         end
@@ -216,7 +201,14 @@ local function start()
         ns.glide(words, 1)
     end
 
-    local since = 0
+    -- They come one after the other and go the same way back. To another place the whole row glides.
+    local since, path, update = 0, nil, nil
+    local side, x, y, atX, atY, lines
+    local function put(left, low)
+        atX, atY = left, low
+        holder:ClearAllPoints()
+        holder:SetPoint(side, UIParent, "BOTTOMLEFT", left, low)
+    end
     local function come()
         for _, bracket in ipairs(BRACKETS) do
             local button = bracket.button
@@ -230,25 +222,31 @@ local function start()
         since = 0
         come()
     end)
-    holder:SetScript("OnHide", function() open = nil end)
-    local side, x, y, goal -- where the row stands, and how high it is going to
-    local function put()
-        holder:ClearAllPoints()
-        holder:SetPoint(side, UIParent, "BOTTOMLEFT", x, y)
-    end
+    holder:SetScript("OnHide", function() open, leaving, path = nil, false, nil end)
     holder:SetScript("OnUpdate", function(_, passed)
-        if since < ns.FADE + SOON * #BRACKETS then
+        local whole = ns.FADE + SOON * math.max(count - 1, 0)
+        if leaving then
+            since = math.min(since, whole) - passed
+            come()
+        elseif since < whole then
             since = since + passed
             come()
         end
-        if y ~= goal and not InCombatLockdown() then
-            y = ns.step(y, goal, passed)
-            put()
+        if path then
+            path.past = path.past + passed
+            local way = math.min(math.max(path.past / MOVE, 0), 1)
+            local done = 1 - (1 - way) ^ 3
+            put(path.x + (x - path.x) * done, path.y + (y - path.y) * done)
+            path = way < 1 and path or nil
+        end
+        if leaving and since <= 0 then
+            holder:Hide()
+            update()
         end
     end)
 
     -- Those there is a use for right now, and those you wait for.
-    local function update()
+    function update()
         if InCombatLockdown() then
             return
         end
@@ -259,7 +257,7 @@ local function start()
             local fit, waits = fits(bracket), isQueued(bracket, kinds)
             local button = bracket.button
             button.waits = waits
-            button.light()
+            button.keep(waits)
             local on = free and (waits or (grown or not bracket.rated) and ns.db["join" .. bracket.key] and fit) or false
             local works = not waits and (fit or bracket.rated) and (free or not bracket.clicks)
             button:SetAttribute("macrotext", works and macroFor(bracket) or "") -- for its key too
@@ -284,24 +282,28 @@ local function start()
         write()
     end
 
-    -- Below the clock or below the queue. Placed by numbers: hung on those, they could no longer be moved in a fight. It makes room
-    -- for ratings that come beside the clock; when a queue comes or goes it appears anew, as that one takes its place.
-    local lines
+    -- Below the clock or below the queue. Placed by numbers: hung on those, they could no longer be moved in a fight.
+    local wasOver, gone = false, 0
     local function seat()
         local place, left, low, now = ns.belowClock(holder:GetWidth(), holder:GetHeight())
         left = left + (place:find("LEFT") and -AIR or AIR)
-        local still = holder:IsShown() and side == place and x == left and lines == now
-        side, x, goal, lines = place, left, low, now
+        local glides = holder:IsShown() and side == place
+        local still = glides and x == left and y == low
+        local after = lines and now < lines and -WAIT or 0
+        side, x, y, lines = place, left, low, now
         start = place:find("LEFT") and left or left - holder:GetWidth()
-        if not still then
-            since, y = 0, goal
-            come()
-            put()
-            write()
+        if still then
+            return
+        elseif glides then
+            path = {x = atX, y = atY, past = after}
+            gone = math.min(gone, STAYS - LONGER) -- so it is seen where it went
+        else
+            path = nil
+            put(x, y)
         end
+        write()
     end
 
-    local wasOver, gone = false, 0
     local function look()
         if InCombatLockdown() then
             return
@@ -318,17 +320,19 @@ local function start()
         wasOver = near
         -- From the clock down to the row and all around it, so nothing goes while you are on your way.
         local over = near or there and holder:IsShown() and readable(holder:IsMouseOver(16, -16, -12, 12)) == true
-        gone = over and 0 or gone + 1
-        over = there and (count > 0 or why ~= nil) and (over or holder:IsShown() and gone < STAYS)
-        ns.pushDown(over)
-        if over then
-            seat()
+        if holder:IsShown() and not leaving and Menu.GetManager():GetOpenMenu() then -- that of the queue
+            gone = STAYS - LONGER
+        else
+            gone = over and math.min(gone, 0) or gone + 1
         end
-        if over ~= holder:IsShown() then
-            holder:SetShown(over)
-            if not over then
-                update()
-            end
+        over = there and (count > 0 or why ~= nil) and (over or holder:IsShown() and gone < STAYS)
+        if over then
+            leaving = false
+            seat()
+            holder:Show()
+        elseif holder:IsShown() and not leaving then
+            leaving = true
+            write()
         end
         if over and not open then
             write() -- the hint comes and goes with the queue below the mouse
@@ -345,14 +349,13 @@ local function start()
     events:SetScript("OnEvent", function(_, event)
         if event == "PLAYER_REGEN_DISABLED" then
             holder:Hide()
-            ns.pushDown(false)
             return
         elseif event == "PLAYER_ENTERING_WORLD" and not ns.forever then
             RequestLFDPlayerLockInfo() -- so a key works before the row was ever seen
         end
         update()
     end)
-    C_Timer.NewTicker(0.1, look)
+    ns.every(0.1, look)
     if not ns.forever then
         hooksecurefunc("HonorFrame_SetTypeInternal", update)
     end

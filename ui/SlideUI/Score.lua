@@ -301,7 +301,7 @@ local function start()
             base.place()
         end
     end
-    C_Timer.NewTicker(1, update)
+    ns.every(1, update)
     ns.frameGroups.score = {update = function()
         stood = nil
         update()

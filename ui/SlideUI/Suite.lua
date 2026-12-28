@@ -125,6 +125,12 @@ function ns.inUse(key)
     return module ~= nil and (not module.wanted or module.wanted()) and ns.isOn(key)
 end
 
+-- There in any case, whether it has something to do or not: no switch, and never shown as off.
+function ns.stands(key)
+    local stands = byKey[key] and byKey[key].stands
+    return stands ~= nil and not given[key] and stands()
+end
+
 function ns.setOn(key, on)
     if byKey[key].set then
         byKey[key].set(on)
@@ -362,30 +368,42 @@ local function ownScene(parent)
 end
 
 ns.scenes = {}
+-- A bar you hide until the mouse is on it is faint in the pictures of your order, or it looks as if it was missing.
+local function isHidden(shape, bar, now)
+    return shape == (now or ns.barShape()) and ns.saved["fade" .. bar] == 0
+end
 -- The bars come in one after the other, then a few of their buttons are pressed.
 local PRESSED = {2, 7, 4, 9, 3, 11}
 function ns.scenes.bars(shape)
     return function(parent)
         local scene, groups = newScene(parent), {}
         if shape == "mouse" then
-            groups = {newKeys(scene, 4, 2, -30, 7 + 2 * KEYS), newKeys(scene, 4, 2, -30, 7), newKeys(scene, 3, 4, 2, 7), newKeys(scene, 3, 4, 32, 7)}
+            groups = {newKeys(scene, 4, 2, -36, 7 + 2 * KEYS), newKeys(scene, 4, 2, -36, 7), newKeys(scene, 3, 4, -8, 7), newKeys(scene, 3, 4, 16, 7), newKeys(scene, 3, 4, 40, 7)}
+            groups[4].bar, groups[5].bar = "MultiBarRight", "MultiBarLeft"
         elseif shape == "modern" or shape == "classic" or shape == "sides" then
             local both = shape ~= "modern"
             for i = 1, shape == "classic" and 3 or 2 do
                 groups[i] = newKeys(scene, 11, 1, -8, 7 + (i - 1) * KEYS)
             end
-            groups[#groups + 1] = newKeys(scene, both and 2 or 1, CLASSIC_LONG, both and 46 or 50, 7)
+            if shape == "classic" then
+                groups[4], groups[5] = newKeys(scene, 1, CLASSIC_LONG, 49.75, 7), newKeys(scene, 1, CLASSIC_LONG, 42.25, 7)
+                groups[4].bar, groups[5].bar = "MultiBarRight", "MultiBarLeft"
+            else
+                groups[3] = newKeys(scene, both and 2 or 1, CLASSIC_LONG, both and 46 or 50, 7)
+            end
         else
             for i = 1, shape == "two" and 2 or 3 do
                 groups[i] = newKeys(scene, 12, 1, 0, 7 + (i - 1) * KEYS)
             end
         end
         local pointer = (shape == "modern" or shape == "sides") and ns.sign(scene, "sorting", 15, "text")
+        local now
         function scene.play(time)
             time = time and time % 3.4
+            now = time and now or ns.barShape() or "" -- not with every picture, the game copies all layouts for it
             for i, keys in ipairs(groups) do
                 local part = time and way(time, 0.1 + (i - 1) * 0.2, 0.45) or 1
-                keys:SetAlpha(part)
+                keys:SetAlpha(part * (keys.bar and isHidden(shape, keys.bar, now) and ns.FAINT or 1))
                 if pointer and i == 3 then -- waits for the mouse
                     local near = time and way(time, 1.3, 0.4) or 0
                     keys:SetAlpha(part * (0.25 + 0.75 * near))
@@ -426,18 +444,16 @@ function ns.scenes.much(view)
             bar:SetSize(wide, high)
             bar:SetPoint("TOPLEFT", x, y)
         end
-        local map, chat, team = group(big, 46, 18), group(big, -54, -12), group(big, -54, 22)
+        local map, chat, team = group(big, 46, 15), group(big, -54, -12), group(big, -22, 4)
         line(map, -7, 7, 14, 14, "soft")
         for i = 0, 2 do
             line(chat, 0, -i * 5, ({26, 20, 24})[i + 1], 2, "text")
         end
-        for i = 0, 1 do
-            line(team, 0, -i * 8, 26, 5, "us")
-        end
-        local names, tabs = group(small, 46, 18), group(small, -54, -12)
-        line(names, -10, -9, 20, 2, "text")
+        line(team, 0, 0, 26, 5, "us")
+        local names, tabs = group(small, 46, 15), group(small, -54, -12)
+        line(names, -10, 11, 20, 2, "text") -- the zone above, the coordinates below
+        line(names, -3, -9, 10, 2, "text")
         for i = 0, 2 do
-            line(names, -12, 6 - i * 4, 2, 2, "text")
             line(tabs, i * 9, 5, 7, 2, "gold")
         end
         big[4] = newKeys(scene, 7, 2, 18, 5)
@@ -455,6 +471,44 @@ function ns.scenes.much(view)
             local to = time and time >= 2 and way(time, 1.9, 0.5) or 0
             pointer:SetPoint("CENTER", 14 + 34 * over - 88 * to, 2 + 10 * over - 26 * to)
             pointer:SetAlpha(time and view ~= "all" and way(time, 0.3, 0.3) - way(time, 3.6, 0.3) or 0)
+        end
+        scene.play(nil)
+        return scene
+    end
+end
+
+-- How an alert comes and goes: slower than the real ones, so there is something to see.
+function ns.scenes.comes(motion)
+    return function(parent)
+        local scene = newScene(parent)
+        local icon = CreateFrame("Frame", nil, scene)
+        icon:SetPoint("CENTER")
+        local art = ns.picture(icon, "procs", 26)
+        art:SetPoint("CENTER")
+        local edge = ns.outline(icon, "gold", 2)
+        edge:Show()
+        function scene.play(time)
+            time = time and time % 2.2
+            local there = 1
+            if time and motion == "off" then
+                there = time > 0.4 and time < 1.5 and 1 or 0
+            elseif time then
+                there = way(time, 0.4, 0.3) - way(time, 1.5, 0.35)
+            end
+            local size = 26
+            if motion == "pop" and time and time < 1.5 then
+                there = time > 0.4 and 1 or 0
+                local since = (time - 0.4) / 2
+                for _, step in ipairs(ns.POP) do
+                    if since >= 0 and since < step[3] then
+                        size = 26 * (step[1] + (step[2] - step[1]) * since / step[3])
+                    end
+                    since = since - step[3]
+                end
+            end
+            icon:SetAlpha(there)
+            icon:SetSize(size, size)
+            art:SetSize(size, size)
         end
         scene.play(nil)
         return scene
@@ -508,7 +562,7 @@ function ns.scenes.help(much)
 end
 
 -- A small screen that shows all the choices together. draw(now): now = {bars, help, you, mate, healer}, the last three = the places of you and both healers, what changed comes in anew.
-local MINI_WIDE, MINI_HIGH = 444, 250
+local MINI_WIDE, MINI_HIGH, MAP = 444, 250, 42
 local function newMini(parent)
     local mini = ns.box(CreateFrame("Frame", nil, parent), "panel")
     mini:SetSize(MINI_WIDE, MINI_HIGH)
@@ -521,8 +575,9 @@ local function newMini(parent)
         parts[name], order[#order + 1] = frame, frame
         return frame
     end
-    local function bar(frame, x, y, wide, high, color)
-        local block = ns.block(frame, color)
+    -- layer: what lies below something else says so, on one layer the game draws in an order of its own.
+    local function bar(frame, x, y, wide, high, color, layer)
+        local block = ns.block(frame, color, layer)
         block:SetSize(wide, high)
         block:SetPoint("TOPLEFT", x, -y)
         return block
@@ -532,7 +587,7 @@ local function newMini(parent)
         local frame, rows, high = part(name), {}, 18
         for i = 1, #people do
             local y = 58 + (i - 1) * 25
-            local row = {back = bar(frame, x, y, 98, high, "dark"), art = frame:CreateTexture(nil, "ARTWORK")}
+            local row = {back = bar(frame, x, y, 98, high, "dark", "BACKGROUND"), art = frame:CreateTexture(nil, "ARTWORK")}
             row.art:SetSize(high, high)
             row.art:SetPoint("TOPLEFT", x, -y)
             row.fill = frame:CreateTexture(nil, "ARTWORK")
@@ -577,7 +632,7 @@ local function newMini(parent)
         local mate = {class = "WARRIOR", spec = 71, name = "Dredge", health = 0.6}
         newTeam("team", 28, {you, {is = "healer", class = "SHAMAN", spec = 264, name = "Healer", health = 0.85}, mate,
             heals = {you, mate, {class = "HUNTER", spec = 253, name = "Tessa", health = 0.85}}})
-        local foes, rows = newTeam("foes", MINI_WIDE - 152, {{is = "healer", class = "PRIEST", spec = 257, name = "Healer", health = 0.9},
+        local foes, rows = newTeam("foes", MINI_WIDE - 160, {{is = "healer", class = "PRIEST", spec = 257, name = "Healer", health = 0.9},
             {class = "PALADIN", spec = 70, name = "Grodan", health = 0.55}, {class = "DRUID", spec = 102, name = "Thessa", health = 1}})
         for i, row in ipairs(rows) do
             local number = ns.text(foes, 12)
@@ -585,25 +640,70 @@ local function newMini(parent)
             number:SetText(i)
         end
     end
-    -- What shows without the mouse only for whoever wants to see everything.
+    -- Everything stands where it stands on the screen. What shows without the mouse only for whoever wants to see everything lies in
+    -- small[name of its part].
     local small = {}
-    local function detail(frame, words, size, x, y, side)
-        local text = ns.text(frame, size, "soft")
-        text:SetPoint(side or "TOPLEFT", mini, side or "TOPLEFT", x, -y)
-        text:SetText(words)
-        small[#small + 1] = text
+    local function details(name)
+        small[name] = CreateFrame("Frame", nil, parts[name])
+        small[name]:SetAllPoints()
+        return small[name]
     end
+    local function words(frame, text, x, y, side, color)
+        local line = ns.text(frame, 10, color)
+        line:SetPoint(side or "TOPLEFT", mini, side or "TOPLEFT", x, -y)
+        line:SetText(text)
+        return line
+    end
+    words(part("clock"), "20:15   135 fps", 8, 7)
     local map = ns.box(CreateFrame("Frame", nil, part("map")), "raised")
-    map:SetSize(44, 44)
-    map:SetPoint("TOPRIGHT", mini, -8, -8)
+    map:SetSize(MAP, MAP)
+    map:SetPoint("TOPRIGHT", mini, -8, -19)
     ns.picture(map, "minimap", 18):SetPoint("CENTER")
-    detail(parts.map, ns.forever and "Goldshire" or "Dornogal", 10, -58, 9, "TOPRIGHT")
-    detail(parts.map, "42, 57", 10, -58, 23, "TOPRIGHT")
-    detail(part("chat"), "General   Guild   Log", 10, 14, 176)
-    for i, words in ipairs({"Selwyn: Dungeon?", "Morrak: One minute.", "Tessa: On my way."}) do
-        local text = ns.text(parts.chat, 10)
-        text:SetPoint("TOPLEFT", mini, 14, -178 - i * 14)
-        text:SetText(words)
+    local zone = ns.text(details("map"), 10)
+    zone:SetPoint("BOTTOM", map, "TOP", 0, 2)
+    zone:SetText(ns.forever and "Goldshire" or "Dornogal")
+    words(small.map, "42, 57", -8, 21 + MAP, "TOPRIGHT")
+    for corner, sign in pairs({TOPLEFT = "calendar", BOTTOMLEFT = "dots"}) do
+        ns.picture(small.map, sign, 11):SetPoint(corner, map, corner == "TOPLEFT" and 2 or 3, corner == "TOPLEFT" and -2 or 1)
+    end
+    local quests = part("quests")
+    local list = CreateFrame("Frame", nil, quests)
+    list:SetSize(1, 1)
+    for i, text in ipairs({"Quests", "A new threat", "4/8 Boars slain"}) do
+        local line = ns.text(list, 10, i == 1 and "gold" or i == 3 and "soft" or "text")
+        line:SetPoint("TOPRIGHT", 0, -(i - 1) * 13)
+        line:SetText(text)
+    end
+    local you = part("you")
+    local class = you:CreateTexture(nil, "ARTWORK")
+    class:SetSize(16, 16)
+    class:SetPoint("TOPLEFT", 92, -148)
+    class:SetAtlas("classicon-" .. ns.class:lower())
+    class:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    bar(you, 109, 148, 64, 16, "dark", "BACKGROUND")
+    local mine = bar(you, 109, 148, 64, 16, "us")
+    mine:SetColorTexture(ns.classShade(ns.class))
+    local name = ns.text(you, 10, "text", "OUTLINE")
+    name:SetPoint("LEFT", mine, 5, 0)
+    name:SetText("You")
+    local bags = part("bags")
+    ns.picture(bags, "bags", 13):SetPoint("BOTTOMRIGHT", mini, -7, 3)
+    words(bags, "38", -24, 236, "TOPRIGHT")
+    local meter = part("meter")
+    words(meter, "Damage", MINI_WIDE - 92, 187)
+    for i, one in ipairs({{"HUNTER", "Tessa", 84}, {"MAGE", "Morrak", 62}, {"PRIEST", "Selwyn", 30}}) do
+        local y = 188 + i * 12
+        bar(meter, MINI_WIDE - 92, y, 84, 11, "dark", "BACKGROUND")
+        bar(meter, MINI_WIDE - 92, y, one[3], 11, "us"):SetColorTexture(ns.classShade(one[1]))
+        local who = ns.text(meter, 9, "text", "OUTLINE")
+        who:SetPoint("LEFT", mini, "TOPLEFT", MINI_WIDE - 89, -y - 5.5)
+        who:SetText(one[2])
+    end
+    part("chat")
+    words(details("chat"), "General   Guild   Log", 14, 178)
+    local said = {}
+    for i, text in ipairs({"Selwyn: Dungeon?", "Morrak: One minute.", "Tessa: On my way."}) do
+        said[i] = words(parts.chat, text, 14, 178 + i * 14)
     end
     local help, icons = part("help"), {}
     for much, keys in pairs(CALLS) do
@@ -623,7 +723,7 @@ local function newMini(parent)
     -- With what really lies on your bars: slots = where the numbers of each row begin.
     local bars, shapes = part("bars"), {}
     local function key(holder, x, y, size, texture)
-        bar(holder, x, y, size, size, "calm"):SetAlpha(0.45)
+        bar(holder, x, y, size, size, "calm", "BACKGROUND"):SetAlpha(0.45)
         if texture then
             local art = holder:CreateTexture(nil, "OVERLAY")
             art:SetPoint("TOPLEFT", x, -y)
@@ -635,7 +735,8 @@ local function newMini(parent)
     local function onSlot(slot)
         return C_ActionBar.HasAction(slot) and ns.readable(C_ActionBar.GetActionTexture(slot)) or nil
     end
-    local function keys(shape, columns, rows, x, y, slots)
+    local sides = {} -- {shape, frame, the bar on it}
+    local function keys(shape, columns, rows, x, y, slots, side)
         local holder = shapes[shape] or CreateFrame("Frame", nil, bars)
         shapes[shape] = holder
         holder:SetAllPoints()
@@ -644,6 +745,11 @@ local function newMini(parent)
             holder.edge:SetAllPoints()
             holder = holder.edge
         end
+        if side then
+            holder = CreateFrame("Frame", nil, holder)
+            holder:SetAllPoints()
+            sides[#sides + 1] = {shape, holder, side}
+        end
         for i = 0, columns * rows - 1 do
             key(holder, x + i % columns * 13, y + math.floor(i / columns) * 13, 12, onSlot(slots[math.floor(i / 12) + 1] + i % 12))
         end
@@ -651,22 +757,22 @@ local function newMini(parent)
     local middle = MINI_WIDE / 2
     local cast = part("cast")
     key(cast, middle - 58, 168, 12, onSlot(1) or onSlot(2))
-    bar(cast, middle - 45, 168, 103, 12, "dark")
+    bar(cast, middle - 45, 168, 103, 12, "dark", "BACKGROUND")
     local fill = bar(cast, middle - 45, 168, 60, 12, "cast")
-    fill:SetDrawLayer("OVERLAY")
     keys("modern", 12, 2, middle - 77.5, 216, {61, 1})
-    keys("modern", 1, 9, MINI_WIDE - 20, 62, {25})
+    keys("modern", 1, 8, MINI_WIDE - 20, 80, {25})
     keys("classic", 12, 3, middle - 77.5, 203, {49, 61, 1})
     keys("sides", 12, 2, middle - 77.5, 216, {61, 1})
     for _, shape in ipairs({"classic", "sides"}) do
-        keys(shape, 1, 9, MINI_WIDE - 20, 62, {25})
-        keys(shape, 1, 9, MINI_WIDE - 33, 62, {37})
+        keys(shape, 1, 8, MINI_WIDE - 20, 80, {25}, "MultiBarRight")
+        keys(shape, 1, 8, MINI_WIDE - 33, 80, {37}, "MultiBarLeft")
     end
     keys("three", 12, 3, middle - 77.5, 203, {49, 61, 1})
     keys("two", 12, 2, middle - 77.5, 216, {61, 1})
     keys("mouse", 4, 4, middle - 70.5, 190, {1, 61})
     keys("mouse", 3, 4, middle - 14.5, 190, {49})
-    keys("mouse", 3, 4, middle + 28.5, 190, {25})
+    keys("mouse", 3, 4, middle + 28.5, 190, {25}, "MultiBarRight")
+    keys("mouse", 3, 4, middle + 71.5, 190, {37}, "MultiBarLeft")
     -- Your own: as they stand on your screen right now.
     shapes.own = CreateFrame("Frame", nil, bars)
     shapes.own:SetAllPoints()
@@ -698,9 +804,24 @@ local function newMini(parent)
         words:SetText("Your own bars")
     end
 
+    -- Under the mouse everything comes back: it goes from one to the next and shows it.
+    local top = CreateFrame("Frame", nil, mini)
+    top:SetAllPoints()
+    top:SetFrameLevel(mini:GetFrameLevel() + 40)
+    local pointer = top:CreateTexture(nil, "OVERLAY")
+    pointer:SetTexture("Interface\\CURSOR\\Point")
+    pointer:SetSize(20, 20)
+    local SPOTS = {map = {MINI_WIDE - 40, 32}, chat = {110, 200}, bars = {middle + 10, 222}, you = {140, 156}, bags = {MINI_WIDE - 20, 234}}
+    local TOUR = {balanced = {"map", "chat"}, few = {"map", "bars", "you", "bags"}}
+    local WAITS, GOES, STAYS = 0.9, 0.5, 1.3 -- seconds before the first, from one to the next, and on it
+    local toured = 0
     local OF = {bars = "bars", help = "help", you = "team", mate = "team", healer = "foes"}
-    local FIGHT = {foes = true, help = true, cast = true}
+    local FIGHT, REST = {foes = true, help = true, cast = true, team = true}, {quests = true, you = true, meter = true, bags = true}
+    local STAYS_ON = {clock = 1, quests = 1, chat = 1} -- with little on the screen, everything else is faint
     function mini.draw(now)
+        if shown.much ~= now.much or shown.calm ~= now.calm then
+            toured = 0
+        end
         for key, name in pairs(OF) do
             if shown[key] ~= nil and shown[key] ~= now[key] and parts[name] then
                 parts[name].from = time
@@ -715,16 +836,13 @@ local function newMini(parent)
         -- How much you see is asked where nothing happens, everything else in a fight.
         local few = now.much == "few"
         for name, frame in pairs(parts) do
-            frame.goal = now.calm and (FIGHT[name] and 0 or few and 0.3) or 1
+            frame.goal = (now.calm and FIGHT or REST)[name] and 0 or now.calm and few and (STAYS_ON[name] or 0.3) or 1
         end
-        for _, text in ipairs(small) do
-            text:SetShown(now.much == "all")
+        for _, side in ipairs(sides) do -- the rows get theirs back with another answer to how much you see, blocks don't
+            local stays = side[1] == "mouse" or not now.much or now.much == "own" or now.much == ns.viewNow()
+            side[2]:SetAlpha(stays and isHidden(side[1], side[3]) and ns.FAINT or 1)
         end
-        for _, holder in pairs(shapes) do
-            if holder.edge then
-                holder.edge:SetShown(not (few and now.calm))
-            end
-        end
+        list:SetPoint("TOPRIGHT", mini, shapes[now.bars] and shapes[now.bars].edge and -42 or -8, -82)
         if parts.foes then
             parts.team.mark({you = now.you, healer = now.mate})
             parts.foes.mark({healer = now.healer})
@@ -738,14 +856,38 @@ local function newMini(parent)
         end
     end
     function mini.play(passed)
-        time = time + passed
+        time, toured = time + passed, toured + passed
         fill:SetWidth(math.max(103 * (time % 2.2 / 2.2), 0.1))
+        local tour, on = shown.calm and TOUR[shown.much], nil
+        pointer:SetShown(tour ~= nil and tour ~= false)
+        if tour then
+            local since = math.max(toured - WAITS, 0)
+            local at = math.floor(since / (GOES + STAYS))
+            local from, to = SPOTS[tour[(at - 1) % #tour + 1]], SPOTS[tour[at % #tour + 1]]
+            if at == 0 then
+                from = {middle, 120}
+            end
+            local part = way(since % (GOES + STAYS), 0, GOES)
+            on = part > 0.7 and tour[at % #tour + 1]
+            pointer:SetPoint("TOPLEFT", from[1] + (to[1] - from[1]) * part, -from[2] - (to[2] - from[2]) * part)
+            pointer:SetAlpha(way(toured, WAITS - 0.4, 0.4))
+        end
         for _, frame in ipairs(order) do
-            local there = way(time, frame.from, 0.4)
+            local there, goal = way(time, frame.from, 0.4), on and parts[on] == frame and 1 or frame.goal or 1
             frame:SetPoint("TOPLEFT", 0, -8 * (1 - there))
-            frame.now = frame.now or frame.goal or 1
-            frame.now = frame.now + Clamp((frame.goal or 1) - frame.now, -passed * 4, passed * 4)
+            frame.now = frame.now or goal
+            frame.now = frame.now + Clamp(goal - frame.now, -passed * 4, passed * 4)
             frame:SetAlpha(there * frame.now)
+        end
+        for i, line in ipairs(said) do -- old lines go, the newest is still there
+            local goal = shown.calm and shown.much ~= "all" and on ~= "chat" and ({0, 0.4})[i] or 1
+            line.now = (line.now or goal) + Clamp(goal - (line.now or goal), -passed * 4, passed * 4)
+            line:SetAlpha(line.now)
+        end
+        for name, frame in pairs(small) do
+            local goal = (shown.much == "all" or on == name) and 1 or 0
+            frame.now = (frame.now or goal) + Clamp(goal - (frame.now or goal), -passed * 4, passed * 4)
+            frame:SetAlpha(frame.now)
         end
     end
     return mini
@@ -1003,6 +1145,9 @@ local function buildStage()
                     tile.scene:SetParent(tile.place)
                     tile.scene:SetPoint("CENTER", tile.place)
                     tile.scene:Show()
+                    if row.over ~= tile then
+                        tile.scene.play(nil) -- a bar may have been hidden since
+                    end
                     shape(tile, flat)
                     tile:SetSize(wide - 10, high)
                     tile:SetPoint("TOPLEFT", (place - 1) * wide, -head)
@@ -1350,14 +1495,19 @@ local strip
 -- What belongs to the game can't lead to its settings by itself: bars, chat, minimap, buffs. In the preview a pane lies over each of
 -- them, seen only under the mouse, and any button on it opens the page. {frame, page, name}
 local doors
+-- What you only want to see under the mouse. The preview shows it faint, or nobody would find it.
+local CORNERS = {BagsBar = true, MainStatusTrackingBarContainer = true}
+local function hides(name)
+    return CORNERS[name] and ns.isOn("everyday") and ns.db.everydayCorners or type(name) == "string" and ns.saved["fade" .. name] == 0
+end
 local function newDoors()
     local list = {{"ChatFrame1", "chat", "Chat", 34}, {"Minimap", "minimap", "Minimap"}, {"BuffFrame", "minimap", "Buffs"}, {"DebuffFrame", "minimap", "Debuffs"},
         {"MicroMenu", "actionbars", "Menu"}, {"BagsBar", "actionbars", "Bag bar"}, {"MainStatusTrackingBarContainer", "experience", "Experience"}, {"DamageMeter", "meter", "Damage meter"}}
     for _, bar in ipairs(ns.FADING) do
         list[#list + 1] = {bar[1], "actionbars", bar[2]}
     end
-    for i = 1, 2 do
-        list[#list + 1] = {function() return ns.plateSample and ns.plateSample(i) end, "plates", "Nameplates"}
+    for which, name in pairs({"Enemy nameplate", "Enemy nameplate", mate = "Friendly nameplate", mine = "Nameplate of your pet"}) do
+        list[#list + 1] = {function() return ns.plateSample and ns.plateSample(which) end, "plates", name}
     end
     doors = {}
     for i, one in ipairs(list) do
@@ -1373,12 +1523,14 @@ local function newDoors()
         ns.box(tag, "dark", "lightblue")
         local label = ns.text(tag, 12)
         label:SetPoint("CENTER")
-        label:SetText(one[3])
-        tag:SetSize(label:GetStringWidth() + 14, 19)
         tag:SetPoint("BOTTOM", door, "TOP", 0, 3)
         tag:SetClampedToScreen(true)
         door.edge:Hide()
-        door:SetScript("OnEnter", function() door.edge:Show() end)
+        door:SetScript("OnEnter", function()
+            label:SetText(one[3] .. (hides(one[1]) and ", only shows under the mouse" or ""))
+            tag:SetSize(label:GetStringWidth() + 14, 19)
+            door.edge:Show()
+        end)
         door:SetScript("OnLeave", function() door.edge:Hide() end)
         door:SetScript("OnMouseDown", function() ns.openPart(one[2]) end)
         door.of, door.page, door.above = one[1], one[2], one[4] or 0
@@ -1408,7 +1560,7 @@ function ns.fitDoors(open)
     end
     for _, door in ipairs(doors or {}) do
         local frame = type(door.of) == "function" and door.of() or _G[door.of]
-        local there = open and not InCombatLockdown() and showsThere(frame) and not absent[door.page] and not given[door.page]
+        local there = open and not InCombatLockdown() and (showsThere(frame) or hides(door.of) and frame ~= nil and frame:IsVisible()) and not absent[door.page] and not given[door.page]
         door:SetShown(there == true)
         if there then
             door:ClearAllPoints()
@@ -1465,7 +1617,11 @@ function ns.showPreview()
         strip.players:SetPoint("LEFT", last, "RIGHT", 9, 0)
         strip.players:SetText("players")
         strip:SetSize(x + 12 + 64, 80)
-        strip:SetPoint("CENTER", 0, 124) -- the one gap in the middle of every place: above it scores and flags, below it your own spells
+        strip:SetPoint("CENTER", 0, ns.forever and 124 or 65) -- the one gap in every place: above it scores, flags and the healer selection, below it your own spells
+        ns.draggable(strip, function(point, left, top)
+            strip:ClearAllPoints()
+            strip:SetPoint(point, UIParent, point, left, top)
+        end)
         strip:RegisterEvent("PLAYER_REGEN_DISABLED")
         strip:SetScript("OnEvent", function() strip:Hide() end)
         strip:SetScript("OnHide", function()
@@ -1496,15 +1652,18 @@ local function sayReady()
     table.insert(UISpecialFrames, "SlideUICard")
     ns.closeSign(ns.button(done, "", 26, 26, function() done:Hide() end)):SetPoint("TOPRIGHT", -10, -10)
     local go = CreateFrame("Button", nil, done)
-    ns.shine(go, 250, 46)
-    go:SetPoint("BOTTOM", 0, 62)
-    go.label:SetText("Preview")
-    go.label:SetPoint("CENTER", 14, 0)
-    ns.sign(go.front, "eye", 22):SetPoint("RIGHT", go.label, "LEFT", -7, 0)
-    go:SetScript("OnClick", function()
+    ns.shine(go, 170, 46)
+    go:SetPoint("BOTTOM", 93, 62)
+    go.label:SetText("Done")
+    go:SetScript("OnClick", function() done:Hide() end)
+    -- Only for whoever is curious: nothing is left to do.
+    local look = ns.button(done, "Preview", 170, 46, function()
         done:Hide()
         ns.showPreview()
     end)
+    look:SetPoint("BOTTOM", -93, 62)
+    look.label:SetPoint("CENTER", 13, 0)
+    ns.sign(look, "eye", 20, "soft"):SetPoint("RIGHT", look.label, "LEFT", -7, 0)
     ns.brandName(done, 80):SetPoint("TOP", 0, -34)
     local line = ns.text(done, 16, "soft")
     line:SetPoint("CENTER", done, "TOP", 12, -150)
@@ -2045,12 +2204,12 @@ end
 local helpChosen -- in the window, for ns.everything after it
 
 -- How much you see while nothing happens. What only shows under the mouse has a switch on its own page, one of these sets them all.
-local VIEW = {"fadeWhen", "barKeys", "petBarFight", "fadeMultiBarRight", "fadeMultiBarLeft", "everydayCorners", "mapTools", "mapZone", "mapCoords", "mapDay", "chatTabs", "chatFades", "fpsMore"}
+local VIEW = {"fadeWhen", "barKeys", "petBarFight", "fadeMultiBarRight", "fadeMultiBarLeft", "everydayCorners", "mapTools", "mapZone", "mapCoords", "mapDay", "chatTabs", "chatFades"}
 local LESS = {"fadeTo", "fadeBars", "fadeFrames", "fadeMap", "fadeBuffs", "fadeMeter"} -- only counts while something fades
 local SEEN = {
-    all = {barKeys = "always", petBarFight = 1, mapTools = "always", mapZone = "always", mapCoords = "always", mapDay = "always", chatTabs = true, chatFades = false, fpsMore = "always"},
+    all = {barKeys = "always", petBarFight = 1, mapTools = "always", mapZone = "always", mapCoords = "always", mapDay = "always", chatTabs = true, chatFades = false},
     balanced = {},
-    few = {fadeWhen = "rest", barKeys = "hover", fadeMultiBarRight = 0, fadeMultiBarLeft = 0, everydayCorners = true,
+    few = {fadeWhen = "rest", barKeys = "hover",
         fadeTo = 0.25, fadeBars = true, fadeFrames = true, fadeMap = true, fadeBuffs = true, fadeMeter = true},
 }
 local function viewOf(value)
@@ -2142,12 +2301,12 @@ local function newOption(kind, value, label, words)
     return {label, words, value == "own" and ownScene or ns.scenes[kind](value), value = value}
 end
 local BAR_SHAPES = {
-    newOption("bars", "classic", "Classic", "Three rows, and two at the right edge."),
-    newOption("bars", "three", "Three rows", "Twelve buttons in each row."),
+    newOption("bars", "classic", "Standard", "As in the game itself: three rows, and two at the right edge."),
     newOption("bars", "mouse", "12-button mouse", "For a mouse with twelve buttons on its side."),
 }
 -- Only for whoever has them already.
 local FORMER_BARS = {
+    three = newOption("bars", "three", "Three rows", "Twelve buttons in each row."),
     modern = newOption("bars", "modern", "Two rows and one", "Two rows, and one at the right edge that appears under the mouse."),
     sides = newOption("bars", "sides", "Two rows and two", "Two rows, and two at the right edge that appear under the mouse."),
     two = newOption("bars", "two", "Two rows", "Twelve buttons in each row."),
@@ -2155,13 +2314,13 @@ local FORMER_BARS = {
 local MY_BARS = newOption("bars", "own", "My own", OWN)
 ns.VIEWS = {
     newOption("much", "all", "Show all", "Everything is always there. Nothing fades or hides."),
-    newOption("much", "balanced", "Balanced", "Nothing fades but old chat lines. Map buttons and chat tabs show under the mouse."),
-    newOption("much", "few", "Minimal", "Out of combat, bars, frames, map and buffs fade until you point at them."),
+    newOption("much", "balanced", "Balanced", "Map buttons and chat tabs show under the mouse. Old chat lines fade."),
+    newOption("much", "few", "Minimal", "Out of combat, most of it fades until you point at it."),
     newOption("much", "own", "My own", OWN),
 }
 local MUCH = {
     newOption("help", "none", "No alerts", "No icons. You still see casts, crowd control and cooldowns."),
-    newOption("help", "main", "Important alerts", "An icon pops up when to use a proc, a defensive or your stun."),
+    newOption("help", "main", "Important alerts", "An icon shows when it is time for a proc, a defensive or your stun."),
     newOption("help", "more", "All alerts", "Also when to kick, dispel or use your trinket."),
 }
 local MY_HELP = newOption("help", "own", "My own", OWN)
@@ -2173,14 +2332,45 @@ local function placeOf(list, value)
     end
 end
 
--- What a new player would really want in another way, everything else is on its page.
-local function choices()
+local function barChoices()
     local shape, bars = ns.barShape(), {unpack(BAR_SHAPES)}
     local at = shape or SlideUIProfiles.bars or "classic" -- what most know, and every bar you may have something on is there
     if shape == "own" or ns.keptBars() then
         bars[#bars + 1] = MY_BARS
     end
     bars[#bars + 1] = FORMER_BARS[at]
+    return bars, at, shape
+end
+-- The same on the page of the bars, for whoever only wants to change that.
+function ns.barOrders(on)
+    local bars = barChoices()
+    if not tContains(bars, MY_BARS) then
+        bars[#bars + 1] = MY_BARS
+    end
+    local tiles = {}
+    for i, one in ipairs(bars) do
+        tiles[i] = {one.value, one[1], one[3]}
+    end
+    local now
+    ns.kit.control(function() now = ns.barShape() end)
+    ns.kit.pictures(on, "bars", "Order of the bars", "Bars you have moved by hand are kept as My own.", tiles, 58, nil, {
+        now = function() return now end,
+        can = function(value) return now ~= nil and (value ~= "own" or now == "own" or ns.keptBars()) end,
+        set = function(value)
+            if value == now then
+                return
+            end
+            ns.ask({title = bars[placeOf(bars, value)][1], line = "The game needs a reload for it.", action = {"Reload", function()
+                ns.setBarShape(value)
+                fitCharacter()
+                SlideUIProfiles.ready = "bars"
+            end, reload = true}, other = {"Not now"}})
+        end})
+end
+
+-- What a new player would really want in another way, everything else is on its page.
+local function choices()
+    local bars, at, shape = barChoices()
     helpChosen = nil
     local rows = {
         {key = "bars", title = "Action bars", list = bars, at = placeOf(bars, at), fresh = shape == nil, call = function(i) ns.setBarShape(bars[i].value) end},
@@ -2201,7 +2391,7 @@ local function choices()
     if help == "own" or ns.saved.ownHelp then
         much[#much + 1] = MY_HELP
     end
-    rows[3] = {key = "help", title = "Icons that say what to press", list = much, at = placeOf(much, help), fresh = true, call = function(i)
+    rows[3] = {key = "help", title = "Combat alerts", list = much, at = placeOf(much, help), fresh = true, call = function(i)
         if help == "own" then
             ns.saved.ownHelp = now
         end
@@ -2261,7 +2451,9 @@ function ns.setUp(again)
     if told then
         all.ready = nil
         if arrived() then
-            sayReady()
+            if told ~= "bars" then
+                sayReady()
+            end
         elseif told ~= "again" then
             ns.ask({
                 alone = true, title = "Almost there", line = "The game needs one more reload for the layout.",
@@ -2606,7 +2798,7 @@ function ns.askParts()
     if ticker or askParts() then
         return
     end
-    ticker = C_Timer.NewTicker(2, function()
+    ticker = ns.every(2, function()
         if askParts() then
             ticker:Cancel()
             ticker = nil
@@ -2679,7 +2871,7 @@ local function greet()
             UIParent:SetAlpha(1)
         end
     end
-    ticker = C_Timer.NewTicker(0.1, function()
+    ticker = ns.every(0.1, function()
         ticks = ticks + 1
         local open = stage and stage:IsShown()
         if covered or open then
@@ -3032,6 +3224,8 @@ end)
 screen:RegisterEvent("UI_SCALE_CHANGED")
 screen:RegisterEvent("DISPLAY_SIZE_CHANGED")
 
+local measuring = false
+
 -- What the addon costs, noted while you play: SlideUIProfiles.cost[place], milliseconds per frame and memory in MB.
 -- Per place the newest session counts. /slide cpu says it in the chat.
 local ME, EVERY = "SlideUI", 5
@@ -3056,7 +3250,7 @@ function ns.watchCost()
     SlideUIProfiles.cost = costs
     local slow = C_AddOnProfiler.GetAddOnMetric(ME, Metric.CountTimeOver5Ms)
     local before = false
-    C_Timer.NewTicker(EVERY, function()
+    ns.every(EVERY, function()
         if not C_AddOnProfiler.IsEnabled() then
             return
         end
@@ -3093,6 +3287,133 @@ function ns.watchCost()
         list[#list + 1] = placeNow() .. (" %.1f"):format(GetAddOnMemoryUsage(ME) / 1024)
         if #list > 40 then
             table.remove(list, 2) -- the first stays, to see whether it grows
+        end
+    end)
+end
+
+-- Pictures that took far too long, and whose fault it was: SlideUIProfiles.hitches, the last of them. Milliseconds of the picture,
+-- of ours in it and of all addons, seconds since the last fight ended, and Lua memory before and after, as cleaning it up halts too.
+local LONG, TIMES, KEPT = 0.06, 3, 60
+function ns.watchHitches()
+    local Metric = Enum.AddOnProfilerMetric
+    local usual, quiet, left, looked, memory, long, ours, all = 0.01, GetTime() + 10, nil, 0, 0, nil, 0, 0
+    local watch = CreateFrame("Frame")
+    for _, event in ipairs({"PLAYER_REGEN_ENABLED", "LOADING_SCREEN_ENABLED", "LOADING_SCREEN_DISABLED"}) do
+        watch:RegisterEvent(event)
+    end
+    watch:SetScript("OnEvent", function(_, event)
+        if event == "PLAYER_REGEN_ENABLED" then
+            left = GetTime()
+        else
+            quiet = GetTime() + (event == "LOADING_SCREEN_ENABLED" and 600 or 5)
+        end
+    end)
+    watch:SetScript("OnUpdate", function(_, passed)
+        local now = GetTime()
+        if long then -- the game's own clock for addons may be a picture late
+            ours = math.max(ours, C_AddOnProfiler.GetAddOnMetric(ME, Metric.LastTime))
+            all = math.max(all, C_AddOnProfiler.GetOverallMetric(Metric.LastTime))
+            local list = SlideUIProfiles.hitches or {}
+            SlideUIProfiles.hitches = list
+            list[#list + 1] = long:format(ours, all)
+            if #list > KEPT then
+                table.remove(list, 1)
+            end
+            long = nil
+        end
+        if passed > LONG and passed > TIMES * usual and now > quiet and C_AddOnProfiler.IsEnabled() then
+            ours, all = C_AddOnProfiler.GetAddOnMetric(ME, Metric.LastTime), C_AddOnProfiler.GetOverallMetric(Metric.LastTime)
+            long = ("%s %s%s: %d ms, ours %%.1f, addons %%.1f, memory %d > %d"):format(date("%d.%m. %H:%M:%S"),
+                placeNow() .. (settingUp() and ", settings" or "") .. (measuring and ", measuring" or ""),
+                left and now - left < 30 and (", %.1f s after a fight"):format(now - left) or "", passed * 1000, memory / 1024, collectgarbage("count") / 1024)
+        end
+        usual = usual + (math.min(passed, 0.2) - usual) * 0.05
+        looked = looked + passed
+        if looked > 0.5 then
+            looked, memory = 0, collectgarbage("count")
+        end
+    end)
+end
+
+-- What each part costs, for a minute of play: SlideUIProfiles.costParts, per place in the code how often it ran in a second and the
+-- milliseconds it took of each second. Scripts of our own plain frames are timed as they run. What repeats is called ten times more.
+-- What hangs on functions of the game is only in the whole.
+local MINUTE, AGAIN = 60, 10
+function ns.measureParts()
+    if measuring then
+        return
+    end
+    measuring = true
+    local parts, wrapped, began = {}, {}, GetTime()
+    local function note(key, took, times)
+        local part = parts[key] or {calls = 0, took = 0}
+        parts[key] = part
+        part.calls, part.took = part.calls + (times or 1), part.took + took
+    end
+    local frame = EnumerateFrames()
+    while frame do
+        if not frame:IsForbidden() and frame:GetObjectType() == "Frame" and not frame:IsProtected() then
+            local where = ns.readable(frame:GetSourceLocation())
+            local file, line = (type(where) == "string" and where or ""):match("AddOns[/\\]SlideUI[/\\]([%w_]+)%.lua[^%d]*(%d+)")
+            where = file and file .. ":" .. line
+            for _, kind in ipairs(where and {"OnUpdate", "OnEvent"} or {}) do
+                local call = frame:GetScript(kind)
+                if call then
+                    local function timed(self, what, ...)
+                        local start = debugprofilestop()
+                        call(self, what, ...)
+                        note(where .. " " .. (kind == "OnEvent" and what or kind), debugprofilestop() - start)
+                    end
+                    frame:SetScript(kind, timed)
+                    wrapped[#wrapped + 1] = {frame, kind, timed, call}
+                end
+            end
+        end
+        frame = EnumerateFrames(frame)
+    end
+    -- One each time, so that none of it can be felt.
+    local queue = {}
+    for where, one in pairs(ns.repeating) do
+        if not (one.ticker.IsCancelled and one.ticker:IsCancelled()) then
+            for _ = 1, AGAIN do
+                queue[#queue + 1] = {where, one}
+            end
+        end
+    end
+    local pace = C_Timer.NewTicker(0.05, function()
+        local where, one = unpack(table.remove(queue) or {})
+        if where then
+            local start = debugprofilestop()
+            one.call(one.ticker)
+            note(where .. " repeats", (debugprofilestop() - start) * MINUTE / one.seconds / AGAIN, MINUTE / one.seconds / AGAIN)
+        end
+    end)
+    local whole, count = 0, 0
+    local watch = C_Timer.NewTicker(1, function()
+        whole, count = whole + C_AddOnProfiler.GetAddOnMetric(ME, Enum.AddOnProfilerMetric.RecentAverageTime) * GetFramerate(), count + 1
+    end)
+    ns.tell("Measuring for a minute", "Just play on. At the end the game halts for a moment.")
+    C_Timer.After(MINUTE, function()
+        pace:Cancel()
+        watch:Cancel()
+        for _, one in ipairs(wrapped) do
+            if one[1]:GetScript(one[2]) == one[3] then
+                one[1]:SetScript(one[2], one[4])
+            end
+        end
+        local lasted, list, sum = GetTime() - began, {}, 0
+        for key, part in pairs(parts) do
+            list[#list + 1] = {part = key, times = part.calls / lasted, took = part.took / lasted}
+            sum = sum + part.took / lasted
+        end
+        table.sort(list, function(a, b) return a.took > b.took end)
+        collectgarbage()
+        UpdateAddOnMemoryUsage()
+        SlideUIProfiles.costParts = {place = placeNow(), at = time(), fps = GetFramerate(), whole = whole / math.max(count, 1), parts = sum, memory = GetAddOnMemoryUsage(ME) / 1024, list = list}
+        measuring = false
+        ns.tell("Measured", ("%.1f ms of each second, %.1f MB"):format(whole / math.max(count, 1), SlideUIProfiles.costParts.memory))
+        for i = 1, math.min(5, #list) do
+            ns.tell(list[i].part, ("%.2f ms, %d times"):format(list[i].took, list[i].times))
         end
     end)
 end

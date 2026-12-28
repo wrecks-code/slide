@@ -286,7 +286,7 @@ end
 local STEP, HEAD, CHOICE, NONE = 112, 54, 96, 34
 -- The specs of the enemies, until one is clicked or the gates open.
 local function newWindow(changed)
-    local anchor = ns.anchor("healer", "Healer selection", 0, 240 - (HEAD + CHOICE + NONE) / 2, 3 * STEP + 24, HEAD + CHOICE + NONE, true)
+    local anchor = ns.anchor("healer", "Healer selection", 0, 253 - (HEAD + CHOICE + NONE) / 2, 3 * STEP + 24, HEAD + CHOICE + NONE, true)
     anchor.strata = "HIGH"
     anchor.place()
     anchor.fit()
@@ -326,7 +326,7 @@ local function newWindow(changed)
         button.name = button.icon.word
         button.name:SetWidth(STEP - 8)
         button:SetScript("OnClick", function()
-            if not ns.isSample("sorting") then
+            if not ns.isSample("healer") then
                 ns.markedHealer = unit
                 window.closed = true
                 changed()
@@ -353,7 +353,7 @@ end
 
 local SAMPLE = {{257, "Holy"}, {70, "Retribution"}, {102, "Balance"}}
 local function drawWindow(window)
-    local sample, state = ns.isSample("sorting"), matchState()
+    local sample, state = ns.isSample("healer"), matchState()
     local states = Enum.PvPMatchState
     local known = GetNumArenaOpponentSpecs()
     clearBanners(select(2, IsInInstance()) == "arena" and (C_PvP.IsSoloShuffle() and ns.isOn("match")
@@ -1273,7 +1273,7 @@ local function start()
         changed()
     end)
     local stood
-    C_Timer.NewTicker(1, function()
+    ns.every(1, function()
         askSpecs()
         if markSure(window) then
             changed()

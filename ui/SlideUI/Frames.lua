@@ -201,18 +201,24 @@ function ns.unitBlock(name, parent, own, key)
     block.name = ns.text(words, 19, "text", "OUTLINE")
     block.name:SetPoint("LEFT", 13, 0)
     local extra = 0 -- how much wider than the 270 the texts were made for
-    block.name:SetWidth(175)
     block.name:SetJustifyH("LEFT")
+    local function fitName()
+        local how, sign = ns.saved[key .. "Health"], block.healer:IsShown()
+        local width = how == "both" and (sign and 109 or 135) or (block.pointed or how == "number") and 135 or sign and 150 or 175
+        block.name:SetWidth(width + extra)
+    end
     block.healer = ns.healerSign(words, 26)
     block.healer:SetPoint("LEFT", 9, 0)
     function block.setHealer(on)
         block.healer:SetShown(on)
         block.name:SetPoint("LEFT", on and 39 or 13, 0)
-        block.name:SetWidth((on and 150 or 175) + extra)
+        fitName()
     end
     block.setHealer(false)
     block.number = ns.text(words, 25, "text", "OUTLINE")
     block.number:SetPoint("RIGHT", -12, 0)
+    block.exact = ns.text(words, 15, "text", "OUTLINE")
+    block.exact:SetPoint("RIGHT", block.number, "LEFT", -8, 0)
     block.dead = ns.text(words, 19, "soft", "OUTLINE")
     block.dead:SetPoint("RIGHT", -12, 0)
     block.dead:SetText("Dead")
@@ -226,7 +232,7 @@ function ns.unitBlock(name, parent, own, key)
     -- Under the mouse the health itself instead of the percentage.
     local function point(on)
         block.pointed = on
-        block.name:SetWidth((on and 135 or block.isHealer and 150 or 175) + extra)
+        fitName()
         if block.unit and not ns.isSample() and readable(UnitExists(block.unit)) then
             ns.drawHealth(block)
         end
@@ -278,6 +284,35 @@ function ns.unitTip(click, calm) -- calm: not in fights
     click:HookScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
+-- The health in words, on: what has the number, and beside it the exact one if there is room for both. Under the mouse always the
+-- exact one. unit: nil for a sample. Health may be secret: only handed on, never looked at.
+function ns.healthText(on, key, unit, percent)
+    local how = ns.saved[key .. "Health"]
+    local both = how == "both" and on.exact ~= nil
+    local alone = not both and (how == "number" or on.pointed == true)
+    local health = unit and UnitHealth or function() return percent * 4850 end
+    if alone then
+        on.number:SetText(ns.short(health(unit)))
+    else
+        on.number:SetFormattedText("%.0f", percent)
+    end
+    if on.exact then
+        on.exact:SetShown(both)
+        if both then
+            on.exact:SetText(ns.short(health(unit)))
+        end
+    end
+    if alone or how == "percent" or how == "both" then
+        on.number:SetAlpha(1)
+    elseif how == "off" then
+        on.number:SetAlpha(0)
+    elseif unit then
+        on.number:SetAlpha(UnitHealthPercent(unit, true, notFullCurve()))
+    else
+        on.number:SetAlpha(percent < 100 and 1 or 0)
+    end
+end
+
 -- One narrow bar with a click: a pet below its owner, the target's target.
 function ns.unitLine(name, unit, parent, width, height, key)
     local click = CreateFrame("Button", name, parent, "SecureUnitButtonTemplate")
@@ -315,13 +350,10 @@ function ns.unitLine(name, unit, parent, width, height, key)
         end
         local health = UnitHealthPercent(unit, true, CurveConstants.ScaleTo100)
         bar.fill:SetValue(health)
-        if bar.pointed then
-            bar.number:SetText(ns.short(UnitHealth(unit)))
-        else
-            bar.number:SetFormattedText("%.0f", health)
+        ns.healthText(bar, key, unit, health)
+        if unit == "pet" and not bar.pointed and ns.saved[key .. "Health"] == "hurt" and not ns.inFight() then
+            bar.number:SetAlpha(0)
         end
-        local quiet = not ns.saved[key .. "Percent"] or unit == "pet" and not ns.inFight()
-        bar.number:SetAlpha(bar.pointed and 1 or quiet and 0 or UnitHealthPercent(unit, true, notFullCurve()))
     end
     local function point(on)
         bar.pointed = on
@@ -441,12 +473,12 @@ local function drawHealth(block)
     local dead = readable(UnitIsDeadOrGhost(unit)) == true
     local health = UnitHealthPercent(unit, true, CurveConstants.ScaleTo100)
     block.bar.fill:SetValue(health)
-    if block.pointed then
-        block.number:SetText(ns.short(UnitHealth(unit)))
+    if dead then
+        block.number:SetAlpha(0)
+        block.exact:Hide()
     else
-        block.number:SetFormattedText("%.0f", health)
+        ns.healthText(block, block.key, unit, health)
     end
-    block.number:SetAlpha(dead and 0 or block.pointed and 1 or not ns.saved[block.key .. "Percent"] and 0 or UnitHealthPercent(unit, true, notFullCurve()))
     block.dead:SetShown(dead)
     block.low:SetAlpha(block.own and ns.db.partyLow and not dead and ns.lowAlpha(unit, ns.db.lowPercent) or 0)
     ns.drawShield(block, unit)
@@ -787,8 +819,7 @@ local function drawSample(group)
         block.bar.fill:SetStatusBarColor(ns.classShade(data.class))
         block.bar.fill:SetValue(data.health)
         block.name:SetText(data.name)
-        block.number:SetText(data.health)
-        block.number:SetAlpha(data.health < 100 and ns.saved[group.key .. "Percent"] and 1 or 0)
+        ns.healthText(block, group.key, nil, data.health)
         block.dead:Hide()
         block.shield:SetMinMaxValues(0, 1)
         block.shield:SetValue(data.shield or 0)
@@ -899,8 +930,7 @@ local function placePet(group, sample)
             line.click:Show()
             line.fill:SetStatusBarColor(ns.classShade(SAMPLES.party[1].class))
             line.fill:SetValue(64)
-            line.number:SetText(64)
-            line.number:SetAlpha(ns.saved.partyPercent and 1 or 0)
+            ns.healthText(line, "party", nil, 64)
         else
             RegisterUnitWatch(line.click)
         end
@@ -1162,7 +1192,7 @@ local function start(key, title, own)
     end
     ns.unitEvents(UNIT_EVENTS, own and (ns.forever and {"party1", "party2", "party3", "party4"} or {"player", "party1", "party2", "party3", "party4", "pet"}) or {"arena1", "arena2", "arena3", "target"}, hear)
     events:SetScript("OnEvent", hear)
-    C_Timer.NewTicker(TICK, function()
+    ns.every(TICK, function()
         hideOld(group)
         assign(group)
         if not own then
@@ -1237,6 +1267,9 @@ function ns.drawLockouts()
     end
 end
 
+ns.HEALTH = {"Health text", "Hurt: hidden at full health.",
+    {{"off", "Off"}, {"hurt", "Hurt"}, {"percent", "86%"}, {"number", "412K"}, {"both", "Both"}}}
+
 -- The settings of party and arena frames.
 function ns.framePage(key)
     return function(on)
@@ -1246,7 +1279,7 @@ function ns.framePage(key)
         end
         kit.slider(on, key .. "Long", "Width", 180, 400, 10, kit.pixels)
         kit.slider(on, key .. "High", "Height", 40, 72, 2, kit.pixels, "Changes after you reload the interface.")
-        local shows = {{key .. "Name", "names", "Names"}, {key .. "Percent", "percent", "Health", "In percent. Point at a frame to see the exact number."}}
+        local shows = {{key .. "Name", "names", "Names"}}
         if key == "party" then
             tAppendAll(shows, {{"partyLow", "health", "Blink when low", (ns.forever and "" or "Yours blinks too. ") .. "The limit is set under Alerts and cooldowns > Health."},
                 {"partySaves", "guard", "Defensives", "Lit icons beside a team mate, such as Divine Shield."}})
@@ -1259,6 +1292,7 @@ function ns.framePage(key)
         end
         kit.heading(on, "What it shows")
         kit.tiles(on, shows)
+        kit.choice(on, key .. "Health", unpack(ns.HEALTH))
         if key == "party" then
             if not ns.forever then
                 local function drawn(way)

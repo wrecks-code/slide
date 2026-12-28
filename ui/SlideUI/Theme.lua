@@ -1,6 +1,17 @@
 -- The look: flat dark blocks with a grey rim. In fights a light blue for your side, orange for the enemy, gold for what needs a
 -- hand. In windows the blue of the sign (brand/README.md) for buttons and for what is on or chosen.
 local _, ns = ...
+
+-- Everything that is done again and again goes through here, so /slide cpu parts can say what each costs. By the line that asked.
+ns.repeating = {}
+function ns.every(seconds, call, times)
+    local ticker = C_Timer.NewTicker(seconds, call, times)
+    local where = debugstack(2, 1, 0):match("([%w_]+%.lua[^%d]*%d+)")
+    if where then
+        ns.repeating[where:gsub("%.lua[^%d]*", ":")] = {call = call, seconds = seconds, ticker = ticker}
+    end
+    return ticker
+end
 -- WoW Forever runs the same interface with classic classes: Forever.lua has what differs.
 ns.forever = WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
 local FOLDER = "Interface\\AddOns\\SlideUI\\"
@@ -191,6 +202,7 @@ end
 
 -- Everything comes and goes at one pace.
 ns.FADE = 0.2
+ns.FAINT = 0.4 -- what is only there under the mouse, in the preview
 local gliding, driver = {}, CreateFrame("Frame")
 driver:Hide()
 driver:SetScript("OnUpdate", function(_, passed)
@@ -217,6 +229,174 @@ function ns.glide(region, goal, pace)
     elseif not gliding[region] then
         region:SetAlpha(goal) -- the game may have changed it
     end
+end
+
+-- What tells you something in a fight comes and goes like this, as chosen on the page Look: "fade", "pop" (all there at once, too
+-- large, and jumps into its size) or "off". Coming is quick, as it has to be seen at once. Asked for again and again, only a change does something: frame.there
+-- is what was asked for last, while it leaves it is still shown. The frame's alpha is used up by this: a secret one belongs on a frame
+-- inside it. at once: without any of it.
+local COMES, GOES = 0.1, 0.15
+ns.POP = {{1.5, 0.92, 0.12}, {0.92, 1, 0.08}} -- from which size to which, in how many seconds
+local coming, mover = {}, CreateFrame("Frame") -- [frame] = how much of it is seen
+mover:Hide()
+mover:SetScript("OnUpdate", function(_, passed)
+    local gone = {}
+    for frame, seen in pairs(coming) do
+        seen = frame.there and math.min(seen + passed / COMES, 1) or math.max(seen - passed / GOES, 0)
+        coming[frame] = seen > 0 and seen < 1 and seen or nil
+        if seen == 0 then
+            gone[#gone + 1] = frame
+        else
+            frame:SetAlpha(seen)
+        end
+    end
+    mover:SetShown(next(coming) ~= nil)
+    for _, frame in ipairs(gone) do -- only now, as hiding one may ask for others
+        frame:Hide()
+        frame:SetAlpha(1)
+    end
+end)
+local function pop(frame) -- the frame has to be shown: what is hidden plays nothing
+    if not frame.popping then
+        frame.popping = frame:CreateAnimationGroup()
+        for order, step in ipairs(ns.POP) do
+            local size = frame.popping:CreateAnimation("Scale")
+            size:SetOrder(order)
+            size:SetScaleFrom(step[1], step[1])
+            size:SetScaleTo(step[2], step[2])
+            size:SetDuration(step[3])
+        end
+    end
+    frame.popping:Stop()
+    frame.popping:Play()
+end
+function ns.come(frame, on, atOnce)
+    on = on and true or false
+    if frame.there == on and not (atOnce and coming[frame]) then
+        return
+    end
+    local new = frame.there == nil
+    frame.there = on
+    if atOnce or ns.db.alertMotion == "off" or not on and (new or not frame:IsVisible()) then
+        coming[frame] = nil
+        frame:SetAlpha(1)
+        frame:SetShown(on)
+        return
+    end
+    if on and ns.db.alertMotion == "pop" then
+        local leaving = coming[frame]
+        coming[frame] = nil
+        frame:SetAlpha(1)
+        frame:SetShown(true)
+        if not leaving then
+            pop(frame)
+        end
+        return
+    end
+    coming[frame] = coming[frame] or on and 0 or 1
+    frame:SetAlpha(coming[frame])
+    frame:SetShown(true)
+    mover:Show()
+end
+
+-- What stands in a row glides to its new place, a jump would look like something new. x: from the point of its parent. wait: until what
+-- has gone makes room. What isn't there yet is put there at once, or comes along from where a new one would have stood before.
+local GLIDES = 0.15
+local sliding, slider = {}, CreateFrame("Frame") -- [frame] = {point, where it is, where it goes, seconds left, seconds to wait}
+local places = setmetatable({}, {__mode = "k"})
+slider:Hide()
+slider:SetScript("OnUpdate", function(_, passed)
+    for frame, way in pairs(sliding) do
+        local now = math.max(passed - way.wait, 0)
+        way.wait = math.max(way.wait - passed, 0)
+        local part = math.min(now / way.left, 1)
+        way.x, way.left = way.x + (way.to - way.x) * part, way.left - now
+        if part == 1 then
+            way.x, sliding[frame] = way.to, nil
+        end
+        frame:SetPoint(way.point, way.x, 0)
+    end
+    slider:SetShown(next(sliding) ~= nil)
+end)
+function ns.slide(frame, point, x, wait, from)
+    local way = places[frame]
+    if not way then
+        way = {point = point}
+        places[frame] = way
+    end
+    if not frame.there then
+        way.x, way.to = from or x, from or x
+        sliding[frame] = nil
+        frame:SetPoint(point, way.x, 0)
+    end
+    if way.to ~= x then
+        way.to, way.left, way.wait = x, GLIDES, wait and ns.db.alertMotion ~= "off" and GOES or 0
+        sliding[frame] = way
+        slider:Show()
+    end
+end
+-- A row of symbols, each with a frame of its own for as long as it is there. make() builds one. draw(names, xOf, fill): what there is,
+-- xOf(i, count) where, fill(frame, name, new) what it shows. They keep their order, new ones come last. What goes leaves its place
+-- first, then the others close up. A new one comes in beside the last one, or in place of what is leaving if nothing stays, so nothing
+-- lies on anything else while they make room.
+-- Returns the names in their order.
+function ns.symbols(make, step, point)
+    local row, order, at, names = {frames = {}}, {}, {}, {}
+    local function take(name)
+        local empty
+        for _, frame in ipairs(row.frames) do
+            if not frame.there and names[frame] == name and frame:IsShown() then
+                return frame, false -- it was just leaving
+            end
+            empty = empty or not frame.there and not frame:IsShown() and frame
+        end
+        if not empty then
+            empty = make()
+            ns.come(empty, false)
+            row.frames[#row.frames + 1] = empty
+        end
+        names[empty] = name
+        return empty, true
+    end
+    function row.draw(wanted, xOf, fill)
+        local there, list, held = {}, {}, {}
+        for _, name in ipairs(wanted) do
+            there[name] = true
+        end
+        for _, name in ipairs(order) do
+            if there[name] then
+                list[#list + 1], held[name], there[name] = name, at[name], nil
+            else
+                ns.come(at[name], false)
+            end
+        end
+        for _, name in ipairs(wanted) do
+            if there[name] then
+                list[#list + 1], there[name] = name, nil
+            end
+        end
+        local leaving, last -- leaving: where the first of them stands
+        for _, frame in ipairs(row.frames) do
+            if not frame.there and frame:IsShown() then
+                leaving = math.min(leaving or math.huge, places[frame].x)
+            end
+        end
+        for i, name in ipairs(list) do
+            local frame, new = held[name], false
+            local from = not frame and (last and last + step or i == 1 and leaving) or nil
+            if not frame then
+                frame, new = take(name)
+                held[name] = frame
+            end
+            ns.slide(frame, point, xOf(i, #list), leaving, from)
+            last = (from or frame.there) and places[frame].x or nil
+            ns.come(frame, true)
+            fill(frame, name, new)
+        end
+        order, at = list, held
+        return list
+    end
+    return row
 end
 
 -- After a change of size, so the rims stay two pixels.
@@ -362,7 +542,7 @@ function ns.block(frame, color, layer)
 end
 
 -- Icons in one picture, 16 across and 8 down, drawn by tools/icons.py in this order. Below them the same once more in colour.
-local SIGNS = "all_general all_pvp all_group all_world all_combat all_screen all_windows all_bars all_frames look calm edit profiles share game errors enemies party raid score match calls builds arena sorting queue join recording phone needs learning middle denied combat procs health resource pet lists units plates castbar auras minimap experience fps meter windows map chat bags tooltip owned auction actionbars macros blocks bars everyday gear teleports others search move eye reload sort close dots play check professions apart nearby undo add trash off vendor warband github down won lost control guard running about crowd shuffle blitz two three power healer friend calmed replay bnet far clicks talk quest film blur names number percent music person book talents scroll help tank aggro dungeon epic brawl"
+local SIGNS = "all_general all_pvp all_group all_world all_combat all_screen all_windows all_bars all_frames look calm edit profiles share game errors enemies party raid score match calls builds arena sorting queue join recording phone needs learning middle denied combat procs health resource pet lists units plates castbar auras minimap experience fps meter windows map chat bags tooltip owned auction actionbars macros blocks bars everyday gear teleports others search move eye reload sort close dots play check professions apart nearby undo add trash off vendor warband github down won lost control guard running about crowd shuffle blitz two three power healer friend calmed replay bnet far clicks talk quest film blur names number percent music person book talents scroll help tank aggro dungeon epic brawl calendar more"
 local signAt, signs = {}, 0
 for key in SIGNS:gmatch("%S+") do
     signAt[key], signs = signs, signs + 1

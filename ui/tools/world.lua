@@ -95,6 +95,25 @@ do -- under the minimap
     is("its menu can be clicked", border.MenuSettingsButton:GetFrameLevel() > 513 and border.Toolbar:GetFrameLevel() > 513, true)
     border.TitleBar:SetFrameLevel(4) border.MenuSettingsButton:SetFrameLevel(5) tick(6)
     is("untouched where it is right", border.MenuSettingsButton:GetFrameLevel(), 5)
+    -- With bars at the right edge it stands beside them and begins as high as their first button, wherever that is.
+    local keep, first, before = SlideUIProfiles.edge, MultiBarRightButton1, ns.rectOf
+    MultiBarRightButton1 = {IsVisible = function() return true end}
+    local above = 255
+    ns.rectOf = function(f)
+        if f == MultiBarRightButton1 then return wide - 40, high - above - 36, 36, 36 end
+        return before(f)
+    end
+    SlideUIProfiles.edge = 2
+    for _, one in ipairs({255, 209, 300}) do
+        above = one tick(6)
+        left, low, width, height = ns.rectOf(ZGV.Frame)
+        is("as high as the bars at the edge, but not beside your debuffs, " .. one, math.abs(high - math.max(one, 246) - (low + height)) < 0.01, true)
+        is("and beside them, " .. one, math.abs(left + width - (wide - 85.6)) < 0.01, true)
+    end
+    SlideUIProfiles.edge, MultiBarRightButton1, ns.rectOf = keep, first, before
+    tick(6)
+    left, low, width, height = ns.rectOf(ZGV.Frame)
+    is("back under the minimap without them", math.abs(high - 182 - (low + height) - 64) < 0.01 and math.abs(left + width - (wide - 18)) < 0.01, true)
     Minimap.IsVisible, ns.rectOf, ZGV.Frame.IsVisible = vis, rectOf, nil
 end
 ours.frame_anchor[4] = 77 tick(6)

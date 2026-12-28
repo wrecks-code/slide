@@ -7,7 +7,7 @@ if not ns.forever then
 end
 
 -- Settings that say nothing there, left out of the pages.
-ns.lacks = {platesIcon = true, meterRound = true, fpsRatings = true, fpsCoins = true, fpsMore = true,
+ns.lacks = {platesIcon = true, meterRound = true,
     partyAttackers = true}
 
 local LISTS = {

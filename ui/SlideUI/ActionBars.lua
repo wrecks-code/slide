@@ -214,8 +214,10 @@ local function isGrey(button)
     return readable(usable) == false and readable(poor) == false
 end
 
+local checked = {} -- [button] = true while the game marks it: only those can lose that without a word
 local function drawActive(button)
     local on = button:GetChecked()
+    checked[button] = (issecretvalue(on) or on) and true or nil
     if not issecretvalue(on) and on and (isCast(button) or isGrey(button)) then
         on = false
     end
@@ -321,8 +323,10 @@ local function start()
     end
     ns.updateBars()
     -- What ends is often cleared by the game itself, without a call that could be hooked.
-    C_Timer.NewTicker(0.15, function()
-        for button in pairs(marks) do
+    local runs = 0
+    ns.every(0.15, function()
+        runs = runs + 1
+        for button in pairs(runs % 7 == 0 and marks or checked) do -- now and then all, should one begin unheard
             drawActive(button)
         end
     end)
@@ -374,11 +378,8 @@ local function sampleMouse(frame)
 end
 
 local function page(on)
-    ns.kit.button(ns.kit.row(on, "Order of the bars", "Classic, three rows, or blocks for a mouse with twelve buttons."), "Choose", 68, 26, function()
-        SlideUIWindow:Hide()
-        ns.setUp(true)
-    end):SetPoint("RIGHT")
-    -- The same switches as those of each bar on the page beside this one, which only is there while Slide UI puts the bars together.
+    ns.kit.elsewhere(on, "Order of the bars", "Rows, or blocks for a mouse with twelve buttons.", "blocks")
+    -- The same switches as those of each bar on the page beside this one.
     local row = ns.kit.row(on, SlideUIProfiles.edge and "Hide the bars at the right edge" or "Hide the fourth and fifth bar", "They show when the mouse is on them.")
     ns.kit.owns(on, "fadeMultiBarRight")
     ns.kit.owns(on, "fadeMultiBarLeft")

@@ -143,12 +143,36 @@ end
 
 -- The game puts its bars back whenever one comes or goes, without an event for it.
 local function start()
-    C_Timer.NewTicker(0.5, ns.placeBlocks)
+    ns.every(0.5, ns.placeBlocks)
 end
 
 -- What stands where, as a picture: a box for each column or row with its bars. A click picks a bar, a pull puts it elsewhere.
+-- Plain rows stand where the layout has them, without this module, and are shown as what they are. The first change by hand makes
+-- them an order of your own, which the module then keeps.
 local HIGH, SPACE, ELSE = 172, 8, 44
 local picked = "MainActionBar"
+local ROWS = {two = 2, modern = 2, sides = 2, three = 3, classic = 3}
+local UPWARDS = {"MainActionBar", "MultiBarBottomLeft", "MultiBarBottomRight"}
+local plain -- [bar] = its row, while the module has nothing to do
+local function readOrder()
+    local shape = not ns.isOn("blocks") and ns.barShape()
+    plain = shape and shape ~= "mouse" and {} or nil
+    for i = 1, plain and ROWS[shape] or 0 do
+        plain[UPWARDS[i]] = ROWS[shape] + 1 - i
+    end
+end
+local function takeOver()
+    if plain then
+        for _, name in ipairs(NAMES) do
+            ns.saved["block" .. name] = plain[name] or 0
+        end
+        ns.saved.blocksWay, plain = "rows", nil
+        ns.setOn("blocks", true)
+    end
+end
+local function wayNow()
+    return plain and "rows" or ns.saved.blocksWay
+end
 local function named(name)
     for _, bar in ipairs(ns.FADING) do
         if bar[1] == name then
@@ -157,7 +181,14 @@ local function named(name)
     end
 end
 local function placeOf(name)
-    return ns.saved["block" .. name] or 0
+    return plain and (plain[name] or 0) or not plain and ns.saved["block" .. name] or 0
+end
+local function putInto(name, number)
+    if number ~= placeOf(name) then
+        takeOver()
+        ns.saved["block" .. name] = number
+    end
+    ns.kit.changed()
 end
 local function picture(on)
     local wide, boxes, chips, held = on.content:GetWidth(), {}, {}, nil
@@ -207,15 +238,15 @@ local function picture(on)
             if held then
                 held = nil
                 chip:StopMovingOrSizing()
-                ns.saved["block" .. name] = boxUnderMouse() or ns.saved["block" .. name]
-                ns.kit.changed()
+                putInto(name, boxUnderMouse() or placeOf(name))
             end
         end)
         chips[name] = chip
         return chip
     end
     ns.kit.control(function()
-        local rows, inside = ns.saved.blocksWay == "rows", {[0] = {}, {}, {}, {}, {}}
+        readOrder()
+        local rows, inside = wayNow() == "rows", {[0] = {}, {}, {}, {}, {}}
         for _, bar in ipairs(ns.FADING) do
             local list = inside[placeOf(bar[1])]
             list[#list + 1] = bar[1]
@@ -283,8 +314,7 @@ local function oneBar(on)
     local place = kit.row(on, "Place", "Or drag it in the picture above.", 280)
     for number = 0, BLOCKS do
         local pick = ns.button(place, number == 0 and "On its own" or tostring(number), number == 0 and 82 or 34, 26, function()
-            ns.saved["block" .. picked] = number
-            kit.changed()
+            putInto(picked, number)
         end)
         pick:SetPoint("RIGHT", (number - BLOCKS) * 40, 0)
         kit.control(function() ns.lit(pick, placeOf(picked) == number) end)
@@ -334,8 +364,11 @@ end
 
 local function page(on)
     local kit = ns.kit
+    ns.barOrders(on)
     picture(on)
     oneBar(on)
+    on = kit.sheet(on.page)
+    kit.control(function() on.folded = plain ~= nil end) -- all of it is only for bars this module puts together
     kit.heading(on, "All bars")
     kit.pictures(on, "blocksWay", "Order on the screen", "Always centred. How many buttons a bar has is set in the game's edit mode.", {
         {"columns", "Side by side", boxesIn({{-36, 0}, {0, 0}, {36, 0}}, 32, 24)},
@@ -346,4 +379,5 @@ local function page(on)
     kit.slider(on, "rowsGap", "Space between rows", 0, 40, 1, kit.pixels)
 end
 
-ns.module({key = "blocks", name = "Action bar layout", text = "Puts your action bars together in the middle of the screen.", default = false, start = start, page = page})
+ns.module({key = "blocks", name = "Action bar layout", text = "How your action bars stand, and which of them hide.", default = false, start = start, page = page,
+    stands = function() return ns.barShape() ~= nil end})

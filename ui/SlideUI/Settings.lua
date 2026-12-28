@@ -1,6 +1,6 @@
 -- The settings window, opened with /slide. Built on first use.
 local _, ns = ...
-local WIDTH, HEIGHT, SIDE, TOP_LINE, FOOT, ROW = 860, 700, 252, 108, 58, 52
+local WIDTH, HEIGHT, SIDE, TOP_LINE, FOOT, ROW = 860, 738, 252, 108, 58, 52
 local window, pages, controls = nil, {}, {}
 local current
 local index = {} -- everything the search finds: {name, hint, words, scroll, sheet, y, frame}
@@ -29,6 +29,7 @@ local SHORT = {party = "Party", raid = "Raid", enemies = "Arena", actionbars = "
 if ns.forever then
     table.insert(PAGES, #PAGES, {"World", "all_world", {"needs", "learning", "professions"}})
 end
+local FIRST = "overview" -- what the window opens on, above the groups
 local LAST = {"everyday", "macros", "profiles", "about"} -- below the groups, in none of them
 -- What belongs to another page stands there, with a switch of its own if it is a module.
 local GUESTS = {tooltip = {"owned"}, fps = {"queue", "join"}, everyday = {"windows", "gear", "teleports", "spellqueue"}, app = {"recording", "phone"}, profiles = {"share"}, plates = {"dots"}}
@@ -380,13 +381,16 @@ local function slider(on, key, name, low, high, step, format, hint)
     dial(row(on, name, hint, 300), function() return ns.saved[key] end, function(value) ns.db[key] = value end, low, high, step, format, 0, 220, 58)
 end
 
-local function choice(on, key, name, hint, options, picked, width)
-    ns.allowed[key] = options
-    if ns.lacks and ns.lacks[key] then
-        return
+local function choice(on, key, name, hint, options, picked, width, now) -- now: says which key the row is for at the moment
+    if not now then
+        ns.allowed[key] = options
+        if ns.lacks and ns.lacks[key] then
+            return
+        end
+        owns(on, key)
+        specs[key] = {name = name, options = options, picked = picked}
     end
-    owns(on, key)
-    specs[key] = {name = name, options = options, picked = picked}
+    now = now or function() return key end
     width = width or 68
     local frame = row(on, name, hint, #options * (width + 6) + 10)
     local entry = index[#index]
@@ -395,14 +399,14 @@ local function choice(on, key, name, hint, options, picked, width)
     end
     for i, option in ipairs(options) do
         local pick = button(frame, option[2], width, 26, function()
-            ns.db[key] = option[1]
+            ns.db[now()] = option[1]
             changed()
             if picked then
                 picked(option[1])
             end
         end)
         pick:SetPoint("RIGHT", (i - #options) * (width + 6), 0)
-        controls[#controls + 1] = function() light(pick, ns.saved[key] == option[1]) end
+        controls[#controls + 1] = function() light(pick, ns.saved[now()] == option[1]) end
     end
 end
 
@@ -663,6 +667,16 @@ local function eachSlider(on, ending, name, low, high, step, format, hint)
     dial(row(on, name, hint, 300), function() return ns.saved[key()] end, function(value) ns.db[key()] = value end, low, high, step, format, 0, 220, 58)
 end
 
+local function eachChoice(on, ending, name, hint, options)
+    for _, part in ipairs(on.page.parts) do
+        local key = part[1] .. ending
+        owns(on, key)
+        ns.allowed[key] = options
+        specs[key] = {name = name, options = options}
+    end
+    choice(on, nil, name, hint, options, nil, nil, function() return on.page.chosen() .. ending end)
+end
+
 local function eachTiles(on, list)
     local shows = {}
     for i, one in ipairs(list) do
@@ -690,6 +704,9 @@ local function views(on, names)
     return unpack(sheets)
 end
 
+-- What comes and goes in a fight all does so in the same way, so its pages lead to that one setting.
+local COMING = {calls = true, procs = true, control = true, denied = true, pet = true, combat = true, needs = true}
+local elsewhere
 -- The same settings for everything that can be moved. More than one: choose which on top.
 local abouts = {} -- [key] = the module or card
 local function basics(on, key)
@@ -739,6 +756,9 @@ local function basics(on, key)
     controls[#controls + 1] = function()
         move:SetAlpha(ns.hasElement(page.chosen()) and ns.canUnlock() and 1 or 0.35)
         ns.usable(back, ns.saved.places[page.chosen()] ~= nil)
+    end
+    if COMING[key] then
+        elsewhere(on, "Animation", "Fade, pop or none, the same for all alerts.", "look", "Alert animation")
     end
 end
 
@@ -1097,6 +1117,8 @@ local function buildLook(on)
     toggle(on, "ownFont", "One font everywhere", "Also uses your font in the game's own windows. Turning it off needs a reload.")
     pictures(on, "barLook", "Look of bars", "Health, power and cast bars. Changes after you reload the interface.",
         {{"flat", "Flat", lookOf("flat")}, {"soft", "Soft", lookOf("soft")}})
+    pictures(on, "alertMotion", "Alert animation", "How icons for abilities, procs, crowd control and your pet appear. Point at one to see it.",
+        {{"fade", "Fade", ns.scenes.comes("fade")}, {"pop", "Pop", ns.scenes.comes("pop")}, {"off", "None", ns.scenes.comes("off")}}, 58)
     heading(on, "Colours")
     owns(on, "colors", ns.applyColors)
     pictures(on, "colorSet", "Colour set", "Where a colour tells something, a sign or a word says the same.", {{"standard", "Standard", colorsOf("standard"), "Full colour vision"},
@@ -1112,8 +1134,8 @@ local function buildLook(on)
     swatch(on, "fixed", "Casts you can't interrupt", "These also show a lock.")
 end
 
-local function elsewhere(on, name, hint, key)
-    button(row(on, name, hint), "Show", 68, 26, function() ns.openPage(key) end):SetPoint("RIGHT")
+function elsewhere(on, name, hint, key, setting) -- setting: down to that one
+    button(row(on, name, hint), "Show", 68, 26, function() ns.openPage(key, setting) end):SetPoint("RIGHT")
     table.remove(index)
 end
 
@@ -1210,26 +1232,138 @@ local function buildNews(on)
     end
 end
 
-local function buildAbout(on)
-    local version = C_AddOns.GetAddOnMetadata("SlideUI", "Version")
-    button(row(on, "Slide UI " .. version, "Made by wrecks-code."), "GitHub", 68, 26, function() ns.copyText("https://github.com/wrecks-code/slide", 80) end):SetPoint("RIGHT")
-    button(row(on, "Report a mistake or a wish", "Copies the address of the page for it, to open in your browser."), "Copy", 68, 26, function() ns.copyText("https://github.com/wrecks-code/slide/issues/new/choose", 80) end):SetPoint("RIGHT")
-    button(row(on, "Run the setup again", "The questions from your first login. Nothing changes until you agree."), "Start", 68, 26, function()
-        if IsInInstance() or InCombatLockdown() then
-            ns.tell("The setup can't start now", "Not in combat, arenas, battlegrounds or dungeons.")
-            return
+-- Big buttons with a picture that grows under the mouse. list: {sign, name, a few words, click, when it can't be used}.
+local function doors(on, list, inRow, HIGH)
+    local wide, big = (on.content:GetWidth() + 8) / inRow, HIGH > 110
+    for i, one in ipairs(list) do
+        local tile = button(on.content, one[2], wide - 8, HIGH, one[4])
+        tile:SetPoint("TOPLEFT", (i - 1) % inRow * wide, -on.y - 8 - math.floor((i - 1) / inRow) * (HIGH + 8))
+        tile.label:ClearAllPoints()
+        tile.label:SetPoint("BOTTOM", 0, big and 38 or 31)
+        local size = big and 44 or one[1] == "github" and 32 or 36
+        local picture = one[1] == "github" and ns.sign(tile, "github", size) or ns.picture(tile, one[1], size)
+        picture:SetPoint("CENTER", tile, "TOP", 0, big and -42 or -31)
+        ns.grows(tile, function(scale) picture:SetSize(size * scale, size * scale) end)
+        local words = ns.text(tile, 12, "soft")
+        words:SetPoint("BOTTOM", 0, big and 18 or 12)
+        words:SetText(one[3])
+        if one[5] then
+            controls[#controls + 1] = function() tile:SetAlpha(one[5]() and 0.4 or 1) end
         end
+    end
+    on.y = on.y + math.ceil(#list / inRow) * (HIGH + 8) + 8
+    on.content:SetHeight(on.y)
+end
+
+local function beginSetup()
+    if IsInInstance() or InCombatLockdown() then
+        ns.tell("The setup can't start now", "Not in combat, arenas, battlegrounds or dungeons.")
+        return
+    end
+    window:Hide()
+    ns.setUp(true)
+end
+
+local function bindKeys()
+    if ns.canUnlock() then
         window:Hide()
-        ns.setUp(true)
-    end):SetPoint("RIGHT", 0, 0)
-    button(row(on, "Turn off Slide UI", "Brings back everything as it was before. Do this before you delete the addon.", 100), "Turn off", 78, 26, function()
+        window.binding = true
+        QuickKeybindFrame:Show()
+    end
+end
+
+local function busy()
+    return not ns.canUnlock()
+end
+
+-- What the window opens on: what people come for, in their words, and how to find the rest.
+local function buildOverview(on)
+    local function to(key)
+        return function() ns.openPage(key) end
+    end
+    doors(on, {
+        {"eye", "See everything", "Preview: as in a fight", function()
+            if not InCombatLockdown() then
+                window:Hide()
+            end
+            ns.showPreview()
+        end, InCombatLockdown},
+        {"move", "Move things", "Edit mode: drag them", function()
+            ns.setUnlocked(true)
+            refresh()
+        end, busy},
+        {"macros", "Set your keys", "Point at a button, press a key", bindKeys, busy},
+        {"calm", "See more or less", "All, balanced or minimal", to("calm")},
+        {"look", "Change the look", "Font, colours and bars", to("look")},
+        {"lists", "Make a macro", "Pick a spell and who it hits", to("macros")},
+    }, 3, 130)
+    on.y = on.y + 10
+    local function know(sign, words)
+        ns.picture(on.content, sign, 24):SetPoint("TOPLEFT", 4, -on.y - 6)
+        local text = ns.text(on.content, 13, "soft")
+        text:SetPoint("LEFT", on.content, "TOPLEFT", 42, -on.y - 18)
+        text:SetText(words)
+        on.y = on.y + 36
+    end
+    know("search", "Looking for something? Type it into the search on the top left.")
+    know("all_general", "The switch beside a name in the list turns that part on or off.")
+    on.content:SetHeight(on.y)
+end
+
+-- Who made it, with the address to copy: no addon can open a browser.
+local function newMaker(parent, words, size)
+    local by = CreateFrame("Button", nil, parent)
+    by.name = ns.text(by, size, "soft")
+    by.name:SetPoint("LEFT")
+    by.name:SetText(words)
+    by.sign = ns.sign(by, "github", size + 2, "soft")
+    by.sign:SetPoint("LEFT", by.name, "RIGHT", 6, 0)
+    by:SetSize(by.name:GetStringWidth() + size + 8, 18)
+    local function brighten(on)
+        by.name:SetTextColor(unpack(ns.COLORS[on and "text" or "soft"]))
+        ns.tint(by.sign, ns.COLORS[on and "text" or "soft"])
+    end
+    by:SetScript("OnEnter", function() brighten(true) end)
+    by:SetScript("OnLeave", function() brighten(false) end)
+    by:SetScript("OnClick", function() ns.copyText("https://github.com/wrecks-code", 80) end)
+    return by
+end
+
+local PROJECT = "https://github.com/wrecks-code/slide"
+local function buildAbout(on)
+    local name = ns.brandName(on.content, 84)
+    name:SetPoint("TOP", 0, -14)
+    local version = ns.text(on.content, 14)
+    version:SetPoint("TOP", 0, -112)
+    version:SetText("Version " .. C_AddOns.GetAddOnMetadata("SlideUI", "Version") .. (ns.forever and " for WoW Forever" or " for Retail"))
+    newMaker(on.content, "Made by wrecks-code", 13):SetPoint("TOP", 0, -131)
+    on.y = 162
+    local function address(url)
+        return function() ns.copyText(url, 80) end
+    end
+    doors(on, {
+        {"everyday", "What's new", "In short", function() ns.openPage("news") end},
+        {"all_screen", "Website", "Copy address", address("https://wrecks-code.github.io/slide/")},
+        {"github", "GitHub", "Copy address", address(PROJECT)},
+        {"chat", "Mistake or wish", "Copy address", address(PROJECT .. "/issues/new/choose")},
+    }, 4, 100)
+    on.y = on.y + 6
+    local function line(sign, title, hint, label, width, click)
+        local frame = row(on, title, hint, 144)
+        ns.picture(frame, sign, 26):SetPoint("LEFT", 2, 0)
+        frame.label:SetPoint("TOPLEFT", 44, -8)
+        frame.note:SetPoint("TOPLEFT", 44, -28)
+        button(frame, label, width, 26, click):SetPoint("RIGHT")
+    end
+    line("calls", "Run the setup again", "The questions from your first login. Nothing changes until you agree.", "Start", 78, beginSetup)
+    line("denied", "Turn off Slide UI", "Brings back everything as it was. Do this before you delete it.", "Turn off", 78, function()
         if IsInInstance() or InCombatLockdown() then
             ns.tell("Not possible right now", "Not in combat, arenas, battlegrounds or dungeons.")
             return
         end
         window:Hide()
         ns.askTurnOff()
-    end):SetPoint("RIGHT", 0, 0)
+    end)
 end
 
 local function buildProfiles(on)
@@ -1462,11 +1596,11 @@ local LINE, HEAD, TOP, LOW = 24, 28, 92, 164
 local editBar, reopen
 -- What the panel of an element offers beside size, opacity and texts. The rest is on its page.
 local QUICK = {
-    player = {"playerLong", "playerIcon", "playerName", "playerPercent"}, target = {"targetLong", "targetIcon", "targetName", "targetPercent"}, focus = {"focusLong", "focusIcon", "focusName", "focusPercent"},
-    party = {"partyLong", "partyName", "partyPercent"}, enemies = {"enemiesLong", "enemiesName", "enemiesPercent"},
+    player = {"playerLong", "playerIcon", "playerName", "playerHealth"}, target = {"targetLong", "targetIcon", "targetName", "targetHealth"}, focus = {"focusLong", "focusIcon", "focusName", "focusHealth"},
+    party = {"partyLong", "partyName", "partyHealth"}, enemies = {"enemiesLong", "enemiesName", "enemiesHealth"},
     health = {"energy"}, low = {"lowPercent"}, control = {"controlSound"}, cast = {"castLong", "castHigh", "castName"},
     setup = {"trapSound"}, kick = {"kickSound"}, nearby = {"nearbySound", "nearbyWeak"}, pet = {"petSound"}, queue = {"queueSmall", "queueSound"}, procs = {"ignored"},
-    fps = {"fpsClock", "fpsRatings", "fpsCoins"}, minimap = {"mapTools", "mapZone", "mapCoords", ns.forever and "mapDay" or nil}, bags = {"bagsColumns", "bagsNew", "bagsBoxes", "bagsSort", "bagsOpen"}, bank = {"bankColumns"},
+    fps = {"fpsClock"}, minimap = {"mapTools", "mapZone", "mapCoords", ns.forever and "mapDay" or nil}, bags = {"bagsColumns", "bagsNew", "bagsBoxes", "bagsSort", "bagsOpen"}, bank = {"bankColumns"},
 }
 
 -- Everything edit mode can change as it was when it opened.
@@ -1965,9 +2099,10 @@ ns.module({key = "procs", name = "Procs", text = "An icon pops up when a spell o
 ns.module({key = "arena", name = "Clean arenas", text = "Takes away what distracts you while you are in an arena.", page = buildArena,
     switches = {"hideMap", "hideChat", "hideMeter", "quietTooltip", "petNames", "muteDialog", "hideBuffs", "hideOwnFrame", "hideTargetAuras"}})
 -- For the pages of modules that live in files of their own.
-ns.kit = {pictures = pictures, order = order, each = each, eachSlider = eachSlider, eachTiles = eachTiles, views = views, elsewhere = elsewhere, changed = changed, refresh = refresh, tell = tell, tiles = tiles, inArenas = inArenas, control = function(control) controls[#controls + 1] = control end, spells = spells, owns = owns, switch = switch, heading = heading, row = row, button = button, iconed = iconed, toggle = toggle, dial = dial, slider = slider, choice = choice, percent = percent, pixels = kitPixels, sounds = SOUNDS}
+ns.kit = {sheet = sheet, pictures = pictures, order = order, each = each, eachSlider = eachSlider, eachChoice = eachChoice, eachTiles = eachTiles, views = views, elsewhere = elsewhere, changed = changed, refresh = refresh, tell = tell, tiles = tiles, inArenas = inArenas, control = function(control) controls[#controls + 1] = control end, spells = spells, owns = owns, switch = switch, heading = heading, row = row, button = button, iconed = iconed, toggle = toggle, dial = dial, slider = slider, choice = choice, percent = percent, pixels = kitPixels, sounds = SOUNDS}
 
 CARDS = {
+    overview = {name = "Overview", sign = "teleports", text = "What do you want to do?", page = buildOverview},
     look = {name = "Look", text = "Font, bar style, colours and how see-through the panels are.", page = buildLook},
     calm = {name = "Visibility", text = "See everything all the time, or only what you need right now.", page = buildCalm},
     about = {name = "About", text = "Version, help, the setup, and turning Slide UI off.", page = buildAbout},
@@ -1975,7 +2110,7 @@ CARDS = {
     app = {name = "Slide Replay app", sign = "replay", text = "What the addon does for the app Slide Replay on your PC."},
     share = {name = "Export and import", text = "Copy your settings as text to share them, or paste someone else's.", page = buildShare},
     news = {name = "What's new", sign = "everyday", text = "Version " .. ns.news.version .. " in short.", page = buildNews},
-    macrohelp = {name = "Macro syntax", sign = "macros", text = "For macros you write yourself: what the words mean, and examples to copy.", page = function(on) ns.macroHelp(on) end},
+    macrohelp = {name = "Macro syntax", sign = "lists", text = "For macros you write yourself: what the words mean, and examples to copy.", page = function(on) ns.macroHelp(on) end},
 }
 function ns.signOf(key)
     return CARDS[key] and CARDS[key].sign or key
@@ -2054,7 +2189,7 @@ local function fill(scroll)
             for _, guest in ipairs(guests(scroll.key)) do
                 on = on or ns.isOn(guest.key)
             end
-            scroll.content:SetAlpha(on and 1 or 0.7)
+            scroll.content:SetAlpha((on or ns.stands(scroll.key)) and 1 or 0.7)
         end
     end
 end
@@ -2074,7 +2209,7 @@ function ns.fillPage(key)
 end
 
 -- What pages were called before, or what else people look for, so the search still finds them.
-local ONCE = {calm = "preset minimal everything hide show mouseover fade", clicks = "clique clickcasting heal healing mouseover hovercast bind mouse button wheel key", cursor = "mouse pointer find lost circle", about = "restart setup welcome first login reset uninstall remove disable turn off", calls = "calls weakauras hints notifications rotation press fewer more", blocks = "blocks", control = "cc and cooldowns middle of the screen stunned crowd control on me healer", guard = "middle of the screen", running = "cc and cooldowns middle of the screen your cooldowns", match = "match info middle of the screen", score = "battleground predict", foes = "battleground enemy list", enemies = "enemy frames", party = "player vs. player", raid = "battleground team", errors = "bugs lua", macros = "fading and macros", owned = "who has it alts", calm = "dimming resting city fade out of combat", bars = "fade fading bars", denied = "not ready yet cooldown", everyday = "buffs and loot auto accept",
+local ONCE = {overview = "help how start guide tutorial home", calm = "preset minimal everything hide show mouseover fade", clicks = "clique clickcasting heal healing mouseover hovercast bind mouse button wheel key", cursor = "mouse pointer find lost circle", about = "restart setup welcome first login reset uninstall remove disable turn off", calls = "calls weakauras hints notifications rotation press fewer more", blocks = "blocks", control = "cc and cooldowns middle of the screen stunned crowd control on me healer", guard = "middle of the screen", running = "cc and cooldowns middle of the screen your cooldowns", match = "match info middle of the screen", score = "battleground predict", foes = "battleground enemy list", enemies = "enemy frames", party = "player vs. player", raid = "battleground team", errors = "bugs lua", macros = "fading and macros", owned = "who has it alts", calm = "dimming resting city fade out of combat", bars = "fade fading bars", denied = "not ready yet cooldown", everyday = "buffs and loot auto accept",
     sorting = "frame order tab framesort healer tank first middle last", arena = "arena hide", queue = "queue", fps = "time clock ping queue buttons join shuffle blitz arena battleground dungeon raid group finder lfg", gear = "gear check", others = ns.forever and "zygor bigwigs guide arrow boss timers" or "zygor guide arrow", windows = "move scale resize game windows drag", spellqueue = "latency lag window key press early", look = "colour color blind colorblind deuteranopia protanopia tritanopia", app = "recording phone"}
 
 local before -- what the last reset of a page took away
@@ -2136,29 +2271,163 @@ function showZones()
     xpcall(ns.showZones, geterrorhandler(), on and current or nil, on and on() or nil)
 end
 
--- The search looks at names, hints, choices and the page they are on. Every word has to be there, or what is meant by it.
-local MEANT = {transparency = "opacity", alpha = "opacity", dim = "fade", dimming = "fade", scale = "size", font = "text", clock = "time", bg = "battleground",
-    cc = "control", move = "position", unlock = "position", kick = "interrupt", castbar = "cast bar", hotkey = "key", hotkeys = "key", absorb = "shield", dispel = "debuffs", hp = "health", cd = "cooldown", rested = "experience",
-    aggro = "threat", dps = "damage meter", details = "damage meter", recount = "damage meter", sarena = "arena frames", gladius = "arena frames", bartender = "action bar", plater = "nameplates", talents = "best players", loadout = "best players",
-    debuff = "debuffs", nameplate = "nameplates", map = "minimap", color = "background"}
+-- The search looks at names, hints, choices and the page they are on. Every word has to be there, or what is meant by it: what
+-- somebody types on the left, the words we have for it on the right. The first letters are enough.
+local MEANT = {transparency = "opacity|see-through", transparent = "opacity|see-through", alpha = "opacity", dim = "fade", dimming = "fade", invisible = "hide|fade", scale = "size", bigger = "size", smaller = "size", font = "text",
+    clock = "time", timestamp = "time", bg = "battleground", bgs = "battleground", cc = "control", stun = "control", move = "position", unlock = "position", anchor = "position", drag = "position", kick = "interrupt",
+    castbar = "cast bar", hotkey = "key", hotkeys = "key", binding = "key", bindings = "key", absorb = "shield", dispel = "debuffs", hp = "health", life = "health", cd = "cooldown", cds = "cooldown", rested = "experience", xp = "experience",
+    aggro = "threat|attacks", dps = "damage meter", details = "damage meter", recount = "damage meter", skada = "damage meter", sarena = "arena frames", gladius = "arena frames", bartender = "action bar", dominos = "action bar",
+    plater = "nameplates", platynator = "nameplates", weakauras = "alerts", omnibar = "interrupt", bagnon = "bags", adibags = "bags", baganator = "bags", auctionator = "auction", mapster = "world map", prat = "chat", clique = "click casting",
+    healbot = "click casting", vuhdo = "raid frames|click casting", grid = "raid frames", cell = "raid frames", talents = "best players", loadout = "best players", debuff = "debuffs", dots = "debuffs", nameplate = "nameplates",
+    map = "minimap", color = "colour", colors = "colour", theme = "colour|look", skin = "look", dark = "background", border = "look", texture = "look of bars", animation = "alert animation", animate = "alert animation", animated = "alert animation",
+    motion = "alert animation", transition = "alert animation", audio = "sound", mute = "sound|volume", warning = "alert", notification = "alert", inventory = "bags", vendor = "merchant", junk = "grey", ah = "auction", stacks = "charges",
+    enemies = "enemy", friends = "friend", friendly = "friend", teammate = "team mate", coords = "coordinates", ilvl = "item level", dr = "dr", diminishing = "dr", portrait = "icon", range = "range|distance", zoom = "zoom", spacing = "space between", padding = "space between",
+    disable = "turn off|hide", uninstall = "turn off", lag = "latency", ms = "latency|ping", combat = "combat|fight", raidframes = "raid frames", minimal = "minimal", whisper = "whispers", percent = "health text", percentage = "health text", value = "health text|prices"}
+-- What else a setting is looked for by, for those whose own words don't say it.
+local ALSO = {["Alert animation"] = "animations effects appear disappear pop up flash blink speed procs", ["Fade things"] = "opacity hide out of combat", ["How visible they stay"] = "opacity amount", ["Look of bars"] = "texture statusbar style gradient theme health bar",
+    ["Panel background"] = "opacity see-through dark window glass", ["Text size everywhere"] = "font bigger smaller", ["Colour set"] = "theme colours", ["Camera distance"] = "zoom max", ["Render scale"] = "performance graphics", ["Spell effects"] = "particle density performance graphics fps",
+    ["Damage numbers"] = "floating scrolling combat text", ["Nameplate range"] = "distance", ["Keybinds on the buttons"] = "hotkeys keybindings text", ["Names of macros"] = "macro text", ["Glow on the spell to press now"] = "highlight proc", ["Hide bag bar and experience"] = "xp micro bagbar",
+    ["Slide UI look for the rest"] = "micro menu tracker objectives skin", ["Order of the bars"] = "layout rows position setup standard twelve button mouse switch change", ["Charges of a spell"] = "stacks count", ["Auto repair"] = "vendor armor durability", ["Sell junk"] = "vendor trash gray autosell", ["Faster loot"] = "autoloot auto quick",
+    ["Easy delete"] = "destroy confirm item", ["Auto quests"] = "accept turn in", ["Skip dialogs"] = "gossip npc talk", ["Skip cinematics"] = "movie cutscene video", ["Auto accept"] = "invite summon resurrect party", ["Hide errors"] = "text out of range not ready", ["No screen glow"] = "bloom death effect",
+    ["Teleports"] = "portals dungeon", ["Show the time"] = "timestamps", ["Shorter and calmer"] = "filter spam clean", ["Whispers go to"] = "tabs dm private", ["Friends button"] = "social battle.net", ["Show buttons"] = "addon icons", ["Rotate minimap"] = "turn north", ["Show zone name"] = "location area",
+    ["Health text"] = "numbers percent hp value", ["Icon"] = "portrait face", ["Your debuffs"] = "dots auras", ["Out of range"] = "distance opacity", ["Dispel"] = "cleanse decurse magic curse poison disease", ["Roles"] = "tank healer icon", ["Boss debuffs"] = "auras mechanics",
+    ["Who attacks a team mate"] = "targeted threat focus", ["DR icons"] = "diminishing returns", ["DR"] = "diminishing returns", ["Smart Tab targeting"] = "tabtarget next enemy", ["Flag carriers"] = "fc efc", ["Calls"] = "inc incoming", ["Auto release"] = "spirit ghost graveyard",
+    ["Bag slots per row"] = "columns width", ["Bank slots per row"] = "columns width", ["Sort bags automatically"] = "cleanup order", ["Auction prices"] = "value worth", ["Show who has it"] = "count warband", ["One per specialization"] = "spec character switch", ["Export and import"] = "share string copy backup",
+    ["Run the setup again"] = "wizard install", ["Position"] = "place lock", ["Size"] = "scale bigger smaller large small", ["Width"] = "size wide long", ["Height"] = "size high tall", ["Show focus, mana or energy"] = "resource power", ["Short numbers"] = "format abbreviate",
+    ["Time in the queue"] = "timer wait", ["Class icon"] = "friendly", ["Your target"] = "highlight arrow border", ["Low health warning"] = "screen flash red", ["Spell name"] = "text", ["Seconds left"] = "timer text"}
+-- They say nothing about what is looked for.
+local IDLE = {the = true, a = true, an = true, to = true, ["and"] = true, ["or"] = true, of = true, how = true, i = true, my = true, can = true, ["do"] = true, does = true, is = true, where = true, change = true, setting = true, settings = true, option = true, options = true}
+local EVERYWHERE = {Size = true, Opacity = true, ["Text size"] = true, Position = true} -- on so many pages that they come last
 local MOST = 60
 
+-- The word without its ending: animations, fading, colored.
+local function stem(word)
+    for _, ending in ipairs(#word > 4 and {"ing", "ies", "ed", "s"} or {}) do
+        if #word - #ending > 2 and word:sub(-#ending) == ending and word:sub(-2) ~= "ss" then
+            return word:sub(1, -#ending - 1)
+        end
+    end
+    return word
+end
+
+-- Whether one letter too many, too few, wrong or in the wrong place makes one word of the other.
+local function isTypo(a, b)
+    if math.abs(#a - #b) > 1 then
+        return false
+    end
+    local from = 1
+    while from <= #a and a:byte(from) == b:byte(from) do
+        from = from + 1
+    end
+    return a:sub(from + 1) == b:sub(from + 1) or a:sub(from + 1) == b:sub(from) or a:sub(from) == b:sub(from + 1)
+        or a:sub(from + 2) == b:sub(from + 2) and a:sub(from, from) == b:sub(from + 1, from + 1) and a:sub(from + 1, from + 1) == b:sub(from, from)
+end
+
+local function starts(text, word) -- at the beginning of any word in it
+    return (" " .. text):find("[ %(/%-]" .. word:gsub("%p", "%%%0")) ~= nil
+end
+
+-- How far an entry is from a word: 0 is its name, nil not at all.
+local function away(entry, word, meant)
+    if starts(entry.low, word) then
+        return entry.low:find(word, 1, true) == 1 and 0 or 1
+    end
+    for _, other in ipairs(meant) do
+        if starts(entry.low, other) then
+            return entry.low == other and 1 or 2
+        end
+    end
+    if starts(entry.also, word) then
+        return 2.5
+    elseif entry.low:find(word, 1, true) then
+        return 3
+    end
+    for _, other in ipairs(meant) do
+        if starts(entry.also, other) then
+            return 3.5
+        end
+    end
+    if entry.all:find(word, 1, true) then
+        return 4
+    end
+    for _, other in ipairs(meant) do
+        if entry.all:find(other, 1, true) then
+            return 4.5
+        end
+    end
+end
+
+local known -- [word] = true: all there is to find, for what is mistyped
+local function prepareSearch()
+    known = known or {}
+    for _, entry in ipairs(index) do
+        if not entry.all then
+            entry.low, entry.also = entry.name:lower(), ((entry.words or "") .. " " .. (ALSO[entry.name] or "")):lower()
+            entry.all = table.concat({entry.low, entry.hint or "", entry.also, entry.scroll.about.name, entry.scroll.group}, " "):lower()
+            for word in entry.all:gmatch("%a%a%a%a+") do
+                known[word] = true
+            end
+        end
+    end
+    for word in pairs(MEANT) do
+        known[word] = true
+    end
+end
+
+local function meaningOf(word)
+    local list, short = {}, stem(word)
+    if short ~= word then
+        list[1] = short
+    end
+    for typed, words in pairs(MEANT) do
+        if typed == word or typed == short or #word > 3 and typed:find(word, 1, true) == 1 then
+            for one in words:gmatch("[^|]+") do
+                list[#list + 1] = one
+            end
+        end
+    end
+    return list
+end
+
+-- Returns what fits best first, and whether every word was found. If nothing has them all: what has the most.
 local function find(typed)
-    local words, found = {}, {}
+    prepareSearch()
+    local words, found, most = {}, {}, 1
     for word in typed:lower():gmatch("%S+") do
-        words[#words + 1] = word
+        words[#words + 1] = not IDLE[word] and {word, meaningOf(word)} or nil
+    end
+    if #words == 0 then
+        words[1] = {typed:lower(), {}}
+    end
+    local whole = ""
+    for _, one in ipairs(words) do
+        whole = whole .. (whole == "" and "" or " ") .. one[1]
+    end
+    for _, one in ipairs(words) do
+        local there = false
+        for _, entry in ipairs(index) do
+            there = there or away(entry, one[1], one[2]) ~= nil
+        end
+        for word in pairs(not there and #one[1] > 3 and known or {}) do
+            if isTypo(one[1], word) then
+                one[2][#one[2] + 1] = word
+                tAppendAll(one[2], meaningOf(word))
+            end
+        end
     end
     for place, entry in ipairs(index) do
-        local name = entry.name:lower()
-        local all = table.concat({name, entry.hint or "", entry.words or "", entry.scroll.about.name, entry.scroll.group}, " "):lower()
-        local fits, rank = #words > 0, 0
-        for _, word in ipairs(words) do
-            local other = MEANT[word]
-            fits = fits and (all:find(word, 1, true) or other and all:find(other, 1, true)) ~= nil
-            rank = rank + (name:find(word, 1, true) == 1 and 0 or name:find(word, 1, true) and 1 or 2)
+        local fits, rank = 0, 0
+        for _, one in ipairs(words) do
+            local far = away(entry, one[1], one[2])
+            fits, rank = fits + (far and 1 or 0), rank + (far or 0)
         end
-        if fits then
-            found[#found + 1] = {entry = entry, rank = rank + (entry.frame and 0.5 or 0), place = place}
+        if fits >= most then
+            if fits > most then
+                most = fits
+                wipe(found)
+            end
+            rank = rank + (entry.low == whole and -2 or entry.low:find(whole, 1, true) and -1 or 0) + (EVERYWHERE[entry.name] and 1.5 or entry.frame and 0.25 or 0) + #entry.low * 0.004
+            found[#found + 1] = {entry = entry, rank = rank, place = place}
         end
     end
     table.sort(found, function(a, b)
@@ -2167,7 +2436,7 @@ local function find(typed)
         end
         return a.place < b.place
     end)
-    return found
+    return found, most == #words
 end
 
 -- To the page of a setting, down to it, and a light on it for a moment.
@@ -2197,7 +2466,7 @@ local function newResults()
     results = page("results")
     pages.results = nil
     results:Hide()
-    local lines, found = {}, {}
+    local lines, found, all = {}, {}, true
     local LINE = 46
     local function layoutResults()
         results.content:SetHeight(math.max(math.min(#found, MOST) * LINE, 1))
@@ -2220,7 +2489,7 @@ local function newResults()
         for _, scroll in pairs(pages) do
             scroll:Hide()
         end
-        found = find(typed)
+        found, all = find(typed)
         for i = 1, math.min(#found, MOST) do
             local line = lines[i]
             if not line then
@@ -2252,7 +2521,7 @@ local function newResults()
         end
         window.title:SetText("Search")
         ns.setSign(window.badge, "search")
-        window.note:SetText(#found == 0 and "Nothing found." or #found == 1 and "1 result" or #found .. " results")
+        window.note:SetText(#found == 0 and "Nothing found." or not all and "Nothing has all of these words. The closest:" or #found == 1 and "1 result" or #found .. " results")
         results:SetVerticalScroll(0)
         results:Show()
         layoutResults()
@@ -2327,21 +2596,7 @@ function build()
     table.insert(UISpecialFrames, "SlideUIWindow")
 
     ns.brandName(window, 36):SetPoint("TOPLEFT", 18, -15)
-    local by = CreateFrame("Button", nil, window)
-    by.name = ns.text(by, 12, "soft")
-    by.name:SetPoint("LEFT")
-    by.name:SetText("by wrecks-code")
-    by.sign = ns.sign(by, "github", 14, "soft")
-    by.sign:SetPoint("LEFT", by.name, "RIGHT", 6, 0)
-    by:SetSize(by.name:GetStringWidth() + 20, 18)
-    by:SetPoint("BOTTOMLEFT", 18, 11)
-    local function brighten(on)
-        by.name:SetTextColor(unpack(ns.COLORS[on and "text" or "soft"]))
-        ns.tint(by.sign, ns.COLORS[on and "text" or "soft"])
-    end
-    by:SetScript("OnEnter", function() brighten(true) end)
-    by:SetScript("OnLeave", function() brighten(false) end)
-    by:SetScript("OnClick", function() ns.copyText("https://github.com/wrecks-code", 80) end) -- no addon can open a browser
+    newMaker(window, "by wrecks-code", 12):SetPoint("BOTTOMLEFT", 18, 11)
     local version = ns.text(window, 12, "soft")
     version:SetPoint("BOTTOMLEFT", 18, 32)
     version:SetText("Version " .. C_AddOns.GetAddOnMetadata("SlideUI", "Version"))
@@ -2449,8 +2704,10 @@ function build()
             search:SetText("")
             open(scroll.key)
         end)
+        local flip
         if scroll.module then
-            switch(frame, function() return ns.isOn(scroll.key) end, function(value) ns.setOn(scroll.key, value) end, true):SetPoint("RIGHT", -14, 0)
+            flip = switch(frame, function() return ns.isOn(scroll.key) end, function(value) ns.setOn(scroll.key, value) end, true)
+            flip:SetPoint("RIGHT", -14, 0)
         end
         local back, stroke = ns.block(frame, "deepblue", "BACKGROUND"), ns.stroke(frame, 206, frame:GetHeight() - 1)
         back:SetAllPoints()
@@ -2458,7 +2715,11 @@ function build()
         stroke:SetPoint("LEFT")
         controls[#controls + 1] = function()
             local on = (current == scroll.key or above(current) == scroll.key) and not results:IsShown()
-            local away = scroll.module ~= nil and not ns.isOn(scroll.key)
+            local always = ns.stands(scroll.key)
+            local away = scroll.module ~= nil and not ns.isOn(scroll.key) and not always
+            if flip then
+                flip:SetShown(not always)
+            end
             back:SetShown(on)
             stroke:SetShown(on)
             icon.colored = not on -- white on the blue
@@ -2487,6 +2748,7 @@ function build()
         end
         scroll.line = newLine(scroll, group == "")
     end
+    add(FIRST, "")
     for i, about in ipairs(PAGES) do
         local inside = {}
         for _, key in ipairs(about[3]) do
@@ -2520,6 +2782,8 @@ function build()
                 y = y + line:GetHeight()
             end
         end
+        put(pages[FIRST].line, true)
+        y = y + 6
         for _, group in ipairs(groups) do
             local opened = not group.head or group.name == unfolded
             if group.head then
@@ -2557,13 +2821,7 @@ function build()
     end)
     move:SetPoint("LEFT", show, "RIGHT", 10, 0)
     -- The game's own way to bind keys: point at a button and press one. The settings come back afterwards.
-    local bind = button(window, "Quick keybind", 146, 30, function()
-        if ns.canUnlock() then
-            window:Hide()
-            window.binding = true
-            QuickKeybindFrame:Show()
-        end
-    end)
+    local bind = button(window, "Quick keybind", 146, 30, bindKeys)
     bind:SetPoint("LEFT", move, "RIGHT", 10, 0)
     QuickKeybindFrame:HookScript("OnHide", function()
         if window.binding then
@@ -2596,17 +2854,22 @@ function build()
         search:SetText("")
         showZones()
     end)
-    open("look")
+    open(FIRST)
 end
 
 -- Out of edit mode, to the page of a module.
-function ns.openPage(key)
+function ns.openPage(key, setting)
     ns.setUnlocked(false)
     if not window then
         build()
     end
     window:Show()
     open(key)
+    for _, entry in ipairs(setting and index or {}) do
+        if entry.name == setting and entry.scroll == pages[key] then
+            show(entry)
+        end
+    end
 end
 
 -- From a click in the preview: the page of that very thing.
@@ -2738,6 +3001,8 @@ function ns.registerSettings()
             ns.showErrors()
         elseif word == "cpu" then
             ns.sayCost()
+        elseif word == "cpu parts" then
+            ns.measureParts()
         elseif word == "phone" then
             ns.togglePhone()
             refresh()

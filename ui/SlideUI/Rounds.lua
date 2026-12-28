@@ -335,5 +335,5 @@ function ns.startRounds()
             update()
         end
     end)
-    C_Timer.NewTicker(0.5, update)
+    ns.every(0.5, update)
 end
