@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2219" height="1248"><rect width="100%" height="100%" fill="#5b5648"/><filter id="grey"><feColorMatrix type="saturate" values="0"/></filter>
+<rect x="776.8" y="449.3" width="665.6" height="287.0" fill="rgb(14,15,18)" opacity="1.00"/>
+<g opacity="1.00"><mask id="m49" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="995.1" y="536.6" width="228.8" height="12.5"><svg x="995.1" y="536.6" width="228.8" height="12.5" overflow="hidden"><image x="-0.0" y="-0.0" width="228.8" height="12.5" preserveAspectRatio="none" xlink:href="stroke.png"/></svg></mask><rect x="995.1" y="536.6" width="228.8" height="12.5" fill="rgb(46,107,255)" mask="url(#m49)"/></g>
+<rect x="776.8" y="449.3" width="665.6" height="1.7" fill="rgb(48,52,59)" opacity="1.00"/>
+<rect x="776.8" y="734.6" width="665.6" height="1.7" fill="rgb(48,52,59)" opacity="1.00"/>
+<rect x="776.8" y="449.3" width="1.7" height="287.0" fill="rgb(48,52,59)" opacity="1.00"/>
+<rect x="1440.6" y="449.3" width="1.7" height="287.0" fill="rgb(48,52,59)" opacity="1.00"/>
+<text x="1019.4" y="521.2" font-family="Manrope" font-weight="600" font-size="29.1" fill="rgb(235,237,241)" opacity="1.00" textLength="180.3">Almost there</text>
+<text x="920.9" y="583.2" font-family="Manrope" font-weight="600" font-size="16.6" fill="rgb(163,169,181)" opacity="1.00" textLength="377.2">The game needs one more reload for the layout.</text>
+<text x="1109.5" y="711.0" font-family="Manrope" font-weight="600" font-size="13.5" fill="rgb(163,169,181)" opacity="1.00" textLength="0.0"></text>
+<rect x="951.5" y="626.1" width="316.2" height="54.1" fill="rgb(46,107,255)" opacity="0.01"/>
+<rect x="949.4" y="624.0" width="320.3" height="58.2" fill="rgb(46,107,255)" opacity="0.01"/>
+<rect x="947.3" y="621.9" width="324.5" height="62.4" fill="rgb(46,107,255)" opacity="0.01"/>
+<rect x="945.2" y="619.8" width="328.6" height="66.6" fill="rgb(46,107,255)" opacity="0.01"/>
+<rect x="943.1" y="617.8" width="332.8" height="70.7" fill="rgb(46,107,255)" opacity="0.01"/>
+<rect x="941.1" y="615.7" width="337.0" height="74.9" fill="rgb(46,107,255)" opacity="0.01"/>
+<rect x="939.0" y="613.6" width="341.1" height="79.0" fill="rgb(46,107,255)" opacity="0.01"/>
+<rect x="936.9" y="611.5" width="345.3" height="83.2" fill="rgb(46,107,255)" opacity="0.01"/>
+<rect x="934.8" y="609.4" width="349.4" height="87.4" fill="rgb(46,107,255)" opacity="0.01"/>
+<rect x="932.8" y="607.4" width="353.6" height="91.5" fill="rgb(46,107,255)" opacity="0.01"/>
+<rect x="930.7" y="605.3" width="357.8" height="95.7" fill="rgb(46,107,255)" opacity="0.01"/>
+<rect x="928.6" y="603.2" width="361.9" height="99.8" fill="rgb(46,107,255)" opacity="0.01"/>
+<text x="1363.9" y="711.3" font-family="Manrope" font-weight="600" font-size="13.5" fill="rgb(163,169,181)" opacity="1.00" textLength="53.5">Not now</text>
+<rect x="953.6" y="628.2" width="312.0" height="49.9" fill="rgb(46,107,255)" opacity="1.00"/>
+<rect x="953.6" y="628.2" width="312.0" height="1.7" fill="rgb(46,107,255)" opacity="1.00"/>
+<rect x="953.6" y="676.3" width="312.0" height="1.7" fill="rgb(46,107,255)" opacity="1.00"/>
+<rect x="953.6" y="628.2" width="1.7" height="49.9" fill="rgb(46,107,255)" opacity="1.00"/>
+<rect x="1263.8" y="628.2" width="1.7" height="49.9" fill="rgb(46,107,255)" opacity="1.00"/>
+<rect x="953.6" y="628.2" width="312.0" height="49.9" fill="rgb(255,255,255)" opacity="0.00"/>
+<g opacity="1.00"><mask id="m50" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="1064.8" y="641.7" width="22.9" height="22.9"><svg x="1064.8" y="641.7" width="22.9" height="22.9" overflow="hidden"><image x="-22.9" y="-91.5" width="366.1" height="366.1" preserveAspectRatio="none" xlink:href="signs.png"/></svg></mask><rect x="1064.8" y="641.7" width="22.9" height="22.9" fill="rgb(235,237,241)" mask="url(#m50)"/></g>
+<text x="1092.9" y="658.4" font-family="Manrope" font-weight="600" font-size="17.7" fill="rgb(235,237,241)" opacity="1.00" textLength="58.3">Reload</text>
+</svg>

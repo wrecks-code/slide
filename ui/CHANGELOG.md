@@ -1,5 +1,9 @@
 # What is new in Slide UI
 
+## Next
+
+- **The first window is wide now instead of high.** Its questions stand in two columns, and there is room around it on every screen. Before, its upper edge could be cut off.
+
 ## 0.8.1
 
 - **New: keep the addon you like best.** You prefer BetterBlizzPlates, Leatrix Maps or another addon for one thing? Tick it in the first window under "Choose which addons stay on": that part of Slide UI goes off, everything else works as usual.

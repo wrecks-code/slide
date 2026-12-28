@@ -171,12 +171,29 @@ local function windows(name)
     SlideUIWindow:Hide()
     local many = {}
     for i = 1, 60 do many[i] = {"Addon " .. i, 1, on = true} end
+    -- With air on every side: as big as the screen isn't enough, and neither is the size without the place.
+    local function fits(what)
+        local own = SlideUIStage:GetScale()
+        local _, _, _, x, y = SlideUIStage:GetPoint(1)
+        local side = UW * US / 2 - (math.abs(x) + SlideUIStage:GetWidth() / 2) * own
+        local over = UH * US / 2 - (math.abs(y) + SlideUIStage:GetHeight() / 2) * own
+        is(name .. ", " .. what .. " has air around it", math.min(side, over) >= 20 * US, true)
+    end
     for _, open in ipairs({false, true}) do
         ns.ask({title = ns.NAME, line = "Welcome, Tessa", list = many, listName = "Choose which addons stay on", action = {"Set up and play"}, other = {"Not now"}})
         SlideUIStage.lay(open)
-        local width, height = SlideUIStage:GetWidth() * SlideUIStage:GetScale(), SlideUIStage:GetHeight() * SlideUIStage:GetScale()
-        is(name .. ", the first window is on the screen", width <= UW * US and height <= UH * US, true)
+        fits("a long list")
         SlideUIStage:Hide()
+        for _, shape in ipairs({"modern", "own"}) do
+            local before = ns.barShape
+            ns.barShape = function() return shape end
+            ns.welcome(function() end)
+            ns.barShape = before
+            SlideUIStage.lay(open)
+            fits("the first window (" .. shape .. ")")
+            SlideUIStage:Hide()
+            UIParent:Show()
+        end
     end
 end
 

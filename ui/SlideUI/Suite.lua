@@ -290,8 +290,10 @@ local FONT_USERS = {"BasicMinimap", "BattlegroundWinConditions", "BetterBlizzFra
 -- action = {label, call(option on), reload = true}, alone = everything else is hidden meanwhile
 -- choices = {{title, list = {{label, words, picture}, ...}, at = what is chosen, fresh = nothing of it is set yet, call(which one)}, ...}: instead
 -- of the facts, a row of pictures for each. Called with the action if something else was clicked, or if it is fresh.
--- flat = true: low rows with an icon and a name. half = true: two of them beside each other. back = true: comes back after a fight, as those that are alone do.
+-- flat = true: low rows with an icon and a name. half = true: two of them beside each other. side = 1 or 2: in the left or right column,
+-- 0 = below both. back = true: comes back after a fight, as those that are alone do.
 local WIDE, SIDE, COLUMNS, ROW, HIGH_ROW, MOST, LONGEST, CHOICE, FLAT = 640, 44, 3, 26, 40, 10, 300, 126, 72
+local RIGHT, APART, PART, AIR = 460, 36, 34, 24 -- the right column, what is between the two, a line with a name over a row, around it all
 local function nameOfPlayer()
     local name = ns.fullName("player") or UnitName("player")
     local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[ns.class]
@@ -636,12 +638,14 @@ local function buildStage()
     -- A row for each thing to choose: what it is, what the chosen one does, and a picture of each. One is always chosen.
     stage.choices, stage.picked = {}, {}
     -- What there is room for between the edges: four pictures beside each other, with a fifth the window gets wider.
-    function stage.inside()
-        local most = 4
+    function stage.inside(side)
+        local most, columns = 4, false
         for _, choice in ipairs(stage.asks.choices or {}) do
-            most = math.max(most, #choice.list)
+            columns = columns or choice.side ~= nil
+            most = choice.side ~= 2 and math.max(most, #choice.list) or most
         end
-        return (WIDE - 2 * SIDE + 10) / 4 * most - 10
+        local left = (WIDE - 2 * SIDE + 10) / 4 * most - 10
+        return side == 2 and RIGHT or side == nil and columns and left + APART + RIGHT or left
     end
     function stage.newChoice(number)
         local row = CreateFrame("Frame", nil, stage)
@@ -672,11 +676,15 @@ local function buildStage()
             end)
             row.tiles[i] = tile
         end
-        local function shape(tile, flat)
+        local function shape(tile, flat, half)
             tile.label:ClearAllPoints()
             tile.place:ClearAllPoints()
             tile.label:SetJustifyH(flat and "LEFT" or "CENTER")
-            if flat then
+            if half then
+                tile.place:SetSize(24, 24)
+                tile.place:SetPoint("CENTER", -9, 0)
+                tile.label:SetPoint("LEFT", tile.place, "RIGHT", 9, 0)
+            elseif flat then
                 tile.place:SetSize(24, 24)
                 tile.place:SetPoint("LEFT", 12, 0)
                 tile.label:SetPoint("LEFT", tile.place, "RIGHT", 10, 0)
@@ -688,9 +696,10 @@ local function buildStage()
             end
         end
         function row.draw()
-            local list, flat, half = stage.asks.choices[number].list, stage.asks.choices[number].flat, stage.asks.choices[number].half
-            local inside = half and stage.inside() / 2 - 12 or stage.inside()
-            local wide, high = (inside + 10) / #list, flat and FLAT or CHOICE
+            local choice = stage.asks.choices[number]
+            local list, flat, half = choice.list, choice.flat, choice.half
+            local inside = half and stage.inside(choice.side) / 2 - 12 or stage.inside(choice.side)
+            local wide, high = (inside + 10) / #list, flat and (choice.side and CHOICE - PART or FLAT) or CHOICE
             row:SetSize(inside, high)
             for place, tile in ipairs(row.tiles) do
                 local one, on = list[place], place == stage.picked[number]
@@ -705,7 +714,7 @@ local function buildStage()
                     tile.scene:SetParent(tile.place)
                     tile.scene:SetPoint("CENTER", tile.place)
                     tile.scene:Show()
-                    shape(tile, flat)
+                    shape(tile, flat, half)
                     tile:SetSize(wide - 10, high - 28)
                     tile:SetPoint("TOPLEFT", (place - 1) * wide, -28)
                     tile.label:SetText(one[1])
@@ -739,7 +748,6 @@ local function buildStage()
     stage.show = link(13, function() stage.lay(not stage.open) end)
     stage.show.label:SetPoint("RIGHT")
     ns.sign(stage.show, "lists", 18, "soft"):SetPoint("LEFT")
-    stage.show:SetPoint("BOTTOMLEFT", 24, 16)
     stage.other = link(13, function()
         local call = stage.asks.other[2]
         stage:Hide()
@@ -748,7 +756,6 @@ local function buildStage()
         end
     end)
     stage.other.label:SetPoint("RIGHT")
-    stage.other:SetPoint("BOTTOMRIGHT", -24, 16)
 
     stage.ruler = ns.text(stage, 13) -- never seen, only measures
     stage.ruler:Hide()
@@ -830,7 +837,7 @@ local function buildStage()
             end
         end
         -- As many beside each other as their names have room for. Many addons make it wider before they make it higher.
-        local inside = WIDE - 2 * SIDE
+        local inside = asks.choices and stage.inside() or WIDE - 2 * SIDE
         local fit = math.max(1, math.min(COLUMNS, math.floor(inside / math.min(long, LONGEST))))
         local columns = math.min(math.max(math.ceil(count / MOST), fit), 6)
         local step = math.max(inside / columns, math.min(math.max(long, inside / COLUMNS), LONGEST))
@@ -841,21 +848,28 @@ local function buildStage()
             row:SetShown(not open and asks.choices ~= nil and asks.choices[i] ~= nil)
         end
         stage.part:Hide()
-        for i in ipairs(not open and asks.choices or {}) do
-            local half, second = asks.choices[i].half, asks.choices[i].half and (asks.choices[i - 1] or {}).half
-            if asks.choices[i].part then -- something new begins: a line and its name
-                y = y + 4
-                stage.part:SetPoint("TOPLEFT", SIDE, -y)
-                stage.part:SetPoint("TOPRIGHT", -SIDE, -y)
-                stage.part.name:SetText(asks.choices[i].part)
+        local low = {y, y} -- how far down each column goes
+        for i, choice in ipairs(not open and asks.choices or {}) do
+            local side, row = choice.side, stage.choices[i]
+            local half, second = choice.half, choice.half and (asks.choices[i - 1] or {}).half
+            local middle = side == 1 and (stage.inside(1) - stage.inside()) / 2 or side == 2 and (stage.inside() - RIGHT) / 2 or 0
+            local top = side and side > 0 and low[side] or math.max(low[1], low[2])
+            if choice.part then -- something new begins: a line and its name
+                stage.part:SetWidth(stage.inside(side))
+                stage.part:SetPoint("TOP", middle, -top)
+                stage.part.name:SetText(choice.part)
                 stage.part:Show()
-                y = y + 30
+                top = top + PART
             end
-            stage.choices[i]:SetPoint("TOP", half and (second and 1 or -1) * (stage.inside() / 4 + 6) or 0, -y)
+            row:SetPoint("TOP", middle + (half and (second and 1 or -1) * (stage.inside(side) / 4 + 6) or 0), -top)
             if not half or second then
-                y = y + stage.choices[i]:GetHeight() + (asks.choices[i].flat and 16 or 18)
+                top = top + row:GetHeight() + (side and 24 or choice.flat and 16 or 18)
+            end
+            for column = 1, 2 do
+                low[column] = (not side or side == 0 or side == column) and top or low[column]
             end
         end
+        y = math.max(low[1], low[2])
         -- Closed, only what you would miss is there.
         local words = {open and "Tick what you want to keep" or "Slide UI doesn't replace these. Tick what you want to keep", "Slide UI replaces these. Tick one to keep it, then that part of Slide UI goes off"}
         for i, heading in ipairs(stage.headings) do
@@ -896,13 +910,20 @@ local function buildStage()
         stage.go:SetPoint("TOP", 0, -y)
         stage.option:ClearAllPoints()
         stage.option:SetPoint("TOP", 0, -y - 64)
-        stage:SetPoint("CENTER", UIParent, "CENTER", 0, open and 0 or 30)
         local high = y + (asks.option and 146 or 104)
         stage.note:SetPoint("TOP", 0, (asks.option and 50 or 36) - high)
         high = high + (asks.note and stage.note:GetStringHeight() + (asks.option and 14 or 28) or 0)
+        -- In two columns there is room beside the last line for what stands in the corners.
+        local columns = stage.inside() > WIDE and asks.note
+        local edge, low = columns and SIDE or 24, columns and 36 or 16
+        high = high - (columns and 24 or 0)
+        stage.show:SetPoint("BOTTOMLEFT", edge, low)
+        stage.other:SetPoint("BOTTOMRIGHT", -edge, low)
         stage:SetSize(wide, high)
-        -- A long list on a small screen gets smaller, so the button never leaves it.
-        stage:SetScale(UIParent:GetEffectiveScale() * math.min(1, (UIParent:GetWidth() - 20) / wide, (UIParent:GetHeight() - 20) / high))
+        -- Some air around it on every screen: it gets smaller for that, and sits a little above the middle only if there is room.
+        local small = math.min(1, (UIParent:GetWidth() - 2 * AIR) / wide, (UIParent:GetHeight() - 2 * AIR) / high)
+        stage:SetScale(UIParent:GetEffectiveScale() * small)
+        stage:SetPoint("CENTER", UIParent, "CENTER", 0, math.min(30, math.max(UIParent:GetHeight() / small / 2 - high / 2 - AIR / small, 0)))
         for i, fact in ipairs(stage.facts) do
             fact:SetPoint("TOPLEFT", wide / 2 - TILE / 2 + (i - 2) * 170, stage.brand:IsShown() and -226 or -166)
         end
@@ -1702,7 +1723,7 @@ local function placeMe(place)
     end
     ns.saved.teamOrder = table.concat(words, " ")
 end
-local PLACES = {newOption("place", 1, "1", "Number 1 in arenas"), newOption("place", 2, "2", "Number 2 in arenas"), newOption("place", 3, "3", "Number 3 in arenas")}
+local PLACES = {newOption("place", 1, "1", "Number 1"), newOption("place", 2, "2", "Number 2"), newOption("place", 3, "3", "Number 3")}
 local MY_PLACES = {newOption("place", 1, "1", "At the top"), newOption("place", 2, "2", "In the middle"), newOption("place", 3, "3", "At the bottom")}
 
 -- What most players want in their own way, everything else is on its page.
@@ -1720,9 +1741,9 @@ local function choices()
     end
     helpChosen = nil
     local rows = {
-        {title = "Action bars", list = bars, at = placeOf(bars, shape or firstBars()), fresh = shape == nil, call = function(i) ns.setBarShape(bars[i].value) end},
-        {title = "Fade the interface", list = FADES, at = placeOf(FADES, ns.saved.fadeWhen), call = function(i) ns.saved.fadeWhen = FADES[i].value end},
-        {title = "Help in fights", list = much, at = placeOf(much, help), fresh = true, call = function(i)
+        {title = "Action bars", side = 1, list = bars, at = placeOf(bars, shape or firstBars()), fresh = shape == nil, call = function(i) ns.setBarShape(bars[i].value) end},
+        {title = "Fade the interface", side = 2, list = FADES, at = placeOf(FADES, ns.saved.fadeWhen), call = function(i) ns.saved.fadeWhen = FADES[i].value end},
+        {title = "Help in fights", side = ns.forever and 0 or 1, list = much, at = placeOf(much, help), fresh = true, call = function(i)
             if help == "own" then
                 ns.saved.ownHelp = now
             end
@@ -1731,8 +1752,8 @@ local function choices()
         end},
     }
     if not ns.forever then
-        rows[4] = {part = "Your order in arenas", title = "Enemy healer", list = PLACES, at = ns.saved.enemyHealer, flat = true, half = true, call = function(i) ns.saved.enemyHealer = i end}
-        rows[5] = {title = "You in your team", list = MY_PLACES, at = ns.ownPlace(), flat = true, half = true, call = placeMe}
+        rows[4] = {part = "Your order in arenas", title = "Enemy healer", side = 2, list = PLACES, at = ns.saved.enemyHealer, flat = true, half = true, call = function(i) ns.saved.enemyHealer = i end}
+        rows[5] = {title = "You in your team", side = 2, list = MY_PLACES, at = ns.ownPlace(), flat = true, half = true, call = placeMe}
     end
     return rows
 end
