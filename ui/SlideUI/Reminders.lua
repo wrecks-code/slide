@@ -34,7 +34,7 @@ local DEFAULTS = {
     playerScale = 1, playerAlpha = 1, targetScale = 1, targetAlpha = 1, focusScale = 1, focusAlpha = 1, resourceScale = 1, resourceAlpha = 1,
     enemiesScale = 1, enemiesAlpha = 1, partyScale = 1, partyAlpha = 1,
     platesTarget = "both", platesGrow = true, platesSpec = true, platesScale = 1, platesMate = 1, platesPet = true, platesFriends = true, platesPetSize = 0.7, meterBack = 0, meterShort = true, mapTurns = false, mapPlaces = true, meterRound = true, platesShape = "square", platesCalm = "rogue", platesIcon = "spec", platesNumber = true, platesLong = 270, platesTop = 60, platesMineSize = 34, platesName = false, platesMine = true, platesHigh = 32,
-    enemiesReturns = "own", enemiesPercent = true, partyPercent = true, unitsPercent = true, partyAttackers = false, partySaves = true, enemiesBuffs = true, ownFont = true,
+    enemiesReturns = "own", enemiesPercent = true, partyPercent = true, unitsPercent = true, partyAttackers = "none", partySaves = true, enemiesBuffs = true, ownFont = true,
     gameMinionsArena = false, gameMinionsWorld = false, gameGuardiansArena = true, gameGuardiansWorld = false, gamePetsArena = false, gamePetsWorld = true,
     gameTotemsArena = true, gameTotemsWorld = true, gameQueueFits = true,
     gameRangeArena = 60, gameRangeWorld = 44, gameDamageArena = false, gameDamageWorld = true, gameDotsArena = false, gameDotsWorld = true, gameHealingArena = false, gameHealingWorld = false,
@@ -2080,6 +2080,9 @@ events:SetScript("OnEvent", function(self, event, spell)
             end
         end
         saved.bothChats = true
+        if type(saved.partyAttackers) == "boolean" then
+            saved.partyAttackers = saved.partyAttackers and "numbers" or "none"
+        end
         if saved.actionKeys == false then
             saved.barKeys = "never"
         end

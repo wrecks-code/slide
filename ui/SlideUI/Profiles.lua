@@ -236,6 +236,9 @@ function ns.readProfile(text)
     end
     for key, value in pairs(from) do
         local known = ns.DEFAULTS[key]
+        if key == "partyAttackers" and type(value) == "boolean" then -- a switch until 0.8.1
+            value = value and "numbers" or "none"
+        end
         if type(key) ~= "string" or tContains(PRIVATE, key) then
             known = nil
         elseif DONE[key] then

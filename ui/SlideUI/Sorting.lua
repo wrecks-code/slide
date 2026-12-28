@@ -900,7 +900,7 @@ function ns.macroPage(on)
         spells[i] = spell
     end
 
-    local second, everywhere, arenas = ns.headline(content, 18), ns.text(content, 13, "soft"), ns.text(content, 13, "soft")
+    local second, everywhere, arenas = ns.text(content, 20), ns.text(content, 13, "soft"), ns.text(content, 13, "soft")
     second:SetText("2. Who should it hit?")
     for i, who in ipairs(WHO) do
         people[i] = newWho(content, who, function()
@@ -915,7 +915,7 @@ function ns.macroPage(on)
     last:EnableMouse(true)
     last:SetWidth(whole)
     ns.block(last, "panel", "BACKGROUND"):SetAllPoints()
-    local third = ns.headline(last, 18)
+    local third = ns.text(last, 20)
     third:SetPoint("TOPLEFT", 0, -14)
     -- For those who write their own. Out of the way of everybody else.
     local help = CreateFrame("Button", nil, last)

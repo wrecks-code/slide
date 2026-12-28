@@ -400,7 +400,7 @@ local function newBlock(group, row)
             icon:Hide()
             block.tendSamples[i] = icon
         end
-        -- The numbers of the enemies that have this mate as their target.
+        -- The enemies that have this mate as their target, as their numbers or as the icons of their specs.
         block.attackers = {}
         for i = 1, 3 do
             local tab = ns.box(CreateFrame("Frame", nil, view), "dark")
@@ -411,6 +411,11 @@ local function newBlock(group, row)
             number:SetPoint("CENTER")
             number:SetText(i)
             tab:SetAlpha(0)
+            tab.icon = ns.flatIcon(view, 26)
+            tab.icon:SetPoint("CENTER", tab)
+            tab.icon:SetFrameLevel(tab:GetFrameLevel())
+            tab.icon.cooldown:Hide()
+            tab.icon:SetAlpha(0)
             block.attackers[i] = tab
         end
     else
@@ -490,14 +495,18 @@ ns.drawTarget = drawTarget
 
 -- A healer behind a mate is no news, so only the others count.
 local function drawAttackers(block)
-    local on = ns.saved.partyAttackers and select(2, IsInInstance()) == "arena"
+    local way = ns.saved.partyAttackers
+    local on = way ~= "none" and select(2, IsInInstance()) == "arena"
     local enemies = on and ns.enemies() or {}
     for i, tab in ipairs(block.attackers) do
         local enemy = enemies[i]
+        tab:SetAlpha(0)
+        tab.icon:SetAlpha(0)
         if enemy and not enemy.healer and not unseen[enemy.unit] and UnitExists(enemy.unit) then
-            ns.showIfTargets(tab, enemy.unit, block.unit)
-        else
-            tab:SetAlpha(0)
+            if way == "icons" then
+                ns.specIcon(tab.icon, enemy.unit, tonumber(enemy.unit:match("%d+")))
+            end
+            ns.showIfTargets(way == "icons" and tab.icon or tab, enemy.unit, block.unit)
         end
     end
 end
@@ -718,7 +727,7 @@ local SAMPLES = {
     party = {
         {class = "HUNTER", spec = 253, name = "Tessa", health = 74, heal = 0.4, shield = 0.5, saves = {186265, 53480}},
         {class = "SHAMAN", spec = 264, name = "Morrak", health = 100, healer = true, mana = 82, control = 118, count = 4},
-        {class = "DEATHKNIGHT", spec = 251, name = "Dredge", health = 28, low = true, eaten = 0.3, attackers = {2, 3}, control = 408, count = 2},
+        {class = "DEATHKNIGHT", spec = 251, name = "Dredge", health = 28, low = true, eaten = 0.3, attacked = true, control = 408, count = 2},
     },
     enemies = {
         {class = "PRIEST", spec = 257, name = "Selwyn", health = 92, healer = true, mana = 72, focus = true, returns = {{"Incapacitate", false}, {"Stun", true}}},
@@ -756,6 +765,7 @@ end
 local function drawSample(group)
     local tended = group.own and healing() and TENDED[ns.class]
     local samples = sampleOrder(group.key)
+    local foes = group.own and not ns.forever and sampleOrder("enemies")
     for row, block in ipairs(group.blocks) do
         local data = samples[row]
         block.unit, block.index, block.isHealer = nil, nil, data.healer == true
@@ -804,7 +814,15 @@ local function drawSample(group)
                 icon.art:SetTexture(tended and C_Spell.GetSpellTexture(tended[i]))
             end
             for i, tab in ipairs(block.attackers) do
-                tab:SetAlpha(ns.saved.partyAttackers and data.attackers and tContains(data.attackers, i) and 1 or 0)
+                local foe, way = foes and foes[i], ns.saved.partyAttackers
+                local on = data.attacked and foe and not foe.healer
+                tab:SetAlpha(on and way == "numbers" and 1 or 0)
+                tab.icon:SetAlpha(on and way == "icons" and 1 or 0)
+                if foe then
+                    ns.noSpec(tab.icon)
+                    tab.icon:Show()
+                    ns.sampleIcon(tab.icon.art, foe.class, foe.spec)
+                end
             end
             for i, icon in ipairs(block.saveSamples) do
                 icon:SetShown(data.saves ~= nil and ns.saved.partySaves)
@@ -1192,8 +1210,7 @@ function ns.framePage(key)
         local shows = {{key .. "Name", "names", "Names"}, {key .. "Percent", "percent", "Health", "In percent. Point at a frame to see the exact number."}}
         if key == "party" then
             tAppendAll(shows, {{"partyLow", "health", "Blink when low", (ns.forever and "" or "Yours blinks too. ") .. "The limit is set under Alerts and cooldowns > Health."},
-                {"partySaves", "guard", "Defensives", "Lit icons beside a team mate, such as Divine Shield."},
-                {"partyAttackers", "enemies", "Who is targeted", "The numbers of the enemies targeting each team mate, without healers."}})
+                {"partySaves", "guard", "Defensives", "Lit icons beside a team mate, such as Divine Shield."}})
             if ns.forever then
                 shows[#shows + 1] = {"threat", "crowd", "Aggro", "Marks the group member being attacked. Also on nameplates and in raids."}
             end
@@ -1204,6 +1221,33 @@ function ns.framePage(key)
         kit.heading(on, "What it shows")
         kit.tiles(on, shows)
         if key == "party" then
+            if not ns.forever then
+                local function drawn(way)
+                    return function(frame)
+                        local bar = ns.block(frame, "calm")
+                        bar:SetSize(96, 22)
+                        bar:SetPoint("CENTER", 0, -6)
+                        for i, foe in ipairs({{"PALADIN", 70}, {"DRUID", 102}}) do
+                            local x = -40 + i * 28
+                            if way == "icons" then
+                                local icon = ns.flatIcon(frame, 24)
+                                icon:SetPoint("CENTER", bar, "TOPRIGHT", x - 28, 0)
+                                icon.cooldown:Hide()
+                                ns.sampleIcon(icon.art, foe[1], foe[2])
+                            elseif way == "numbers" then
+                                local box = ns.box(CreateFrame("Frame", nil, frame), "dark")
+                                box:SetSize(22, 18)
+                                box:SetPoint("CENTER", bar, "TOPRIGHT", x - 28, 0)
+                                local number = ns.text(box, 14)
+                                number:SetPoint("CENTER")
+                                number:SetText(i + 1)
+                            end
+                        end
+                    end
+                end
+                kit.pictures(on, "partyAttackers", "Who attacks a team mate", "On their frame in arenas. Healers are left out.",
+                    {{"none", "Off", drawn("none")}, {"numbers", "Numbers", drawn("numbers")}, {"icons", "Spec icons", drawn("icons")}}, 40)
+            end
             ns.orderPage(on, true)
             kit.spells(on, "friends", "Which defensives", (ns.forever and "" or "The big ones always count. ") .. "Add or remove some here.")
             kit.spells(on, "hots", "Which heals", "As a healer you see your own heals below each frame.")

@@ -30,7 +30,7 @@ do
 end
 click("Keep both")
 is("kept", W.addons.BugSack, 2)
-ns.saved.partyAttackers = true -- off for everybody new
+ns.saved.partyAttackers = "numbers" -- off for everybody new
 ns.startModules()
 is("asks once", finds("Keep both"), nil)
 W.inst, W.state = "arena", 3
@@ -120,6 +120,24 @@ local function tabs(top)
 end
 is("who is on Ann, without the healer", tabs(ann), "1")
 is("and on yourself", tabs(rowOf("Me")), "3")
+local function icons(top)
+    local count = 0
+    for _, o in ipairs(allobjs) do
+        if o.w == 26 and o.h == 26 and o.spec and under(o, top) and o.alpha == 1 and o.shown then
+            count = count + 1
+        end
+    end
+    return count
+end
+is("no icons beside the numbers", icons(ann), 0)
+ns.saved.partyAttackers = "icons"
+tick(1)
+is("as spec icons", icons(ann) .. icons(rowOf("Me")) .. tabs(ann), "11")
+ns.saved.partyAttackers = "none"
+tick(1)
+is("or not at all", icons(ann) .. tabs(ann), "0")
+ns.saved.partyAttackers = "numbers"
+tick(1)
 local function mark(top)
     for _, o in ipairs(allobjs) do
         if o.art and o.Draw and o.w == 24 and under(o, top) and o.shown then

@@ -222,7 +222,7 @@ local function sheet(scroll)
 end
 
 local function heading(on, title)
-    local text = ns.headline(on.content, 18)
+    local text = ns.text(on.content, 20)
     text:SetPoint("TOPLEFT", 0, -on.y - 18)
     text:SetText(title)
     on.y = on.y + 48

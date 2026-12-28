@@ -232,7 +232,7 @@ function ns.text(frame, size, color, outline)
     return text
 end
 
--- The painted letters of the name, only for our own titles: they have no letters but the English ones.
+-- The painted letters of the name, only for the one title on top of a window, everything below it is plain: they have no letters but the English ones.
 ns.BRUSH = FOLDER .. "slide-brush.ttf"
 function ns.headline(frame, size)
     local text = ns.text(frame, size)
