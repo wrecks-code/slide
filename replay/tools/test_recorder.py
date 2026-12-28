@@ -249,7 +249,15 @@ class Place:
 
     def settings(self, **chosen):
         (self.root / "data").mkdir(exist_ok=True)
-        (self.root / "data/settings.json").write_text(json.dumps(chosen))
+        # In one piece, as the app does it: what it reads half written it takes for damaged and puts aside.
+        draft = self.root / "data/settings.draft"
+        draft.write_text(json.dumps(chosen))
+        for _ in range(50):
+            try:
+                return draft.replace(self.root / "data/settings.json")
+            except PermissionError:  # Windows, while the app reads it
+                time.sleep(0.02)
+        raise RuntimeError("the settings can't be written")
 
     def recorder(self, starts=-20, **how):
         """What the next recorder does. It sees its first picture so many seconds after the gates."""
