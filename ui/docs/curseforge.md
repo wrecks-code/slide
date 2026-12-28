@@ -20,9 +20,9 @@ A complete WoW interface in one addon: unit frames, nameplates, action bars, bag
 
 Pictures stand in brackets: the file from `docs/gallery/` that belongs there.
 
-**Your whole interface in one addon. Install it, click once, play.**
+**Your UI is 40 addons held together by hope. Slide UI is one.**
 
-Slide UI replaces the standard World of Warcraft interface with one clean design. No pile of addons, no evening lost in settings.
+It replaces the standard World of Warcraft interface with one clean design: frames, nameplates, action bars, bags, map, chat and more. Install it, click once, play. No evening lost in settings.
 
 [1-arena.jpg]
 

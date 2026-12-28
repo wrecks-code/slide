@@ -2,7 +2,7 @@
 
 <picture><source media="(prefers-color-scheme: light)" srcset="../brand/name-ui-on-light.svg"><img src="../brand/name-ui.svg" width="420" alt="Slide UI"></picture>
 
-**Your whole World of Warcraft interface in one addon. Install it, click once, play.**
+**Your UI is 40 addons held together by hope. Slide UI is one.**
 
 Retail 12.1.7 · WoW Forever 1.60.1 · free · [GPL-3.0](SlideUI/LICENSE)
 
@@ -12,7 +12,7 @@ Retail 12.1.7 · WoW Forever 1.60.1 · free · [GPL-3.0](SlideUI/LICENSE)
 
 </div>
 
-Slide UI replaces the standard interface with one clean design: unit frames, nameplates, action bars, bags, map, chat and more. No pile of addons, no evening lost in settings. It is made with arena in mind and good everywhere: in fights it shows only what helps right now, and it fades when nothing happens.
+Slide UI replaces the standard World of Warcraft interface with one clean design: unit frames, nameplates, action bars, bags, map, chat and more. Install it, click once, play. No evening lost in settings. It is made with arena in mind and good everywhere: in fights it shows only what helps right now, and it fades when nothing happens.
 
 **Keep the addons you love.** Every part has its own switch. You like your own nameplates or your own bag addon better? Turn that part off in Slide UI, keep yours, and use the rest.
 
