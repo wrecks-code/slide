@@ -488,8 +488,12 @@ end
 
 local FRIEND = 18 -- the sign of a Battle.net friend
 local WIDEST, LONGEST, NARROW = 110, 160, 84 -- a tab whose name is secret, the longest of one, and the least before a second row
-local TAB_GAP, TAB_HIGH, TAB_ROW, TAB_SPACE = 22, 14, 26, 3 -- the name has half the gap on each side
+local TAB_GAP, TAB_HIGH, TAB_ROW = 22, 14, 28 -- the name has half the gap on each side
+local TAB_OUT = TAB_GAP / 2 -- the row starts this far left of the text, so that the first name stands right above it
+local BADGE, BADGE_ROOM = 16, 22 -- how many are unread
+local ABOVE = 6 -- from the text to the row of tabs
 local tabRows = 1
+local placeTabs
 local function dressTab(window, tab)
     clear(tab.Left, tab.Middle, tab.Right, tab.ActiveLeft, tab.ActiveMiddle, tab.ActiveRight, tab.HighlightLeft,
         tab.HighlightMiddle, tab.HighlightRight, tab.glow)
@@ -508,38 +512,67 @@ local function dressTab(window, tab)
     head:SetAllPoints(tab)
     head:SetFrameStrata("MEDIUM")
     window.head = head
-    -- A plate to click on, standing on the sheet. The one in front is lighter and has the line.
+    -- Only the name, in the bar on top of the sheet. The one in front has the blue line.
     window.plate = CreateFrame("Frame", nil, head)
     window.plate:SetFrameLevel(head:GetFrameLevel())
-    window.plate:SetPoint("BOTTOMLEFT", 0, 3)
-    window.plate:SetPoint("BOTTOMRIGHT", 0, 3)
-    window.plate:SetHeight(TAB_ROW - TAB_SPACE)
-    ns.box(window.plate)
-    window.lit = ns.block(window.plate, "text", "BORDER")
-    window.lit:SetAllPoints()
+    window.plate:SetHeight(TAB_ROW)
     window.name = ns.text(window.plate, 13, "text", "OUTLINE")
     window.name:SetHeight(TAB_HIGH)
     window.name:SetJustifyH("LEFT")
     window.name:SetPoint("LEFT", TAB_GAP / 2, 0)
     window.name:SetText(tab.Text:GetText())
-    -- Unread: a gold plate that breathes behind the name, until the tab is clicked.
-    window.glow = ns.block(window.plate, "gold", "BORDER")
-    window.glow:SetAllPoints()
-    window.glow:SetAlpha(0.4)
-    window.glow:Hide()
-    window.breath = window.glow:CreateAnimationGroup()
-    window.breath:SetLooping("BOUNCE")
-    local breath = window.breath:CreateAnimation("Alpha")
-    breath:SetFromAlpha(0.4)
-    breath:SetToAlpha(0.12)
-    breath:SetDuration(0.8)
+    -- Unread: how many, until the tab is clicked. It jumps once with each of them.
+    window.badge = CreateFrame("Frame", nil, window.plate)
+    window.badge:SetSize(BADGE, BADGE)
+    window.badge:SetPoint("LEFT", window.name, "RIGHT", BADGE_ROOM - BADGE, 0)
+    local round = window.badge:CreateTexture(nil, "ARTWORK")
+    round:SetTexture(ns.ROUND)
+    round:SetVertexColor(unpack(ns.COLORS.gold))
+    round:SetAllPoints()
+    window.count = ns.text(window.badge, 11, "dark")
+    window.count:SetPoint("CENTER")
+    window.badge:Hide()
+    window.jump = window.badge:CreateAnimationGroup()
+    local jump = window.jump:CreateAnimation("Scale")
+    jump:SetScaleFrom(1.5, 1.5)
+    jump:SetScaleTo(1, 1)
+    jump:SetDuration(0.3)
+    jump:SetSmoothing("OUT")
     window.friend = ns.picture(window.plate, "bnet", FRIEND)
     window.friend:SetPoint("RIGHT", window.name, "LEFT", -1, 0)
     window.friend:Hide()
-    window.line = ns.block(window.plate, "text")
-    window.line:SetHeight(2)
-    window.line:SetPoint("BOTTOMLEFT")
-    window.line:SetPoint("BOTTOMRIGHT")
+    window.line = ns.block(window.plate, "blue")
+    window.line:SetHeight(3)
+    window.line:SetPoint("BOTTOMLEFT", TAB_GAP / 2 - 4, 0)
+    window.line:SetPoint("BOTTOMRIGHT", 4 - TAB_GAP / 2, 0)
+end
+
+-- The sheet with the bar for the tabs on top, as high as there are rows. A window that was pulled out has a bar of its own, and
+-- the game puts its tab a little lower.
+local function fitBar(window, rows, low)
+    if window.rows == rows and window.low == low then
+        return
+    end
+    window.rows, window.low = rows, low
+    window.panel:SetPoint("TOPLEFT", -SIDE, ABOVE + rows * TAB_ROW)
+    window.bar:SetHeight(rows * TAB_ROW)
+    window.under:SetHeight(ns.px(window.panel, 2))
+    window.plate:SetPoint("BOTTOMLEFT", 0, low)
+    window.plate:SetPoint("BOTTOMRIGHT", 0, low)
+end
+
+local function setNews(window, count)
+    local before = window.news
+    window.news = count
+    window.count:SetText(count > 9 and "9+" or count)
+    window.badge:SetShown(count > 0)
+    if count > before then
+        window.jump:Stop()
+        window.jump:Play()
+    end
+    if (count > 0) ~= (before > 0) then
+        placeTabs(GENERAL_CHAT_DOCK)
+    end
 end
 
 -- The game forgets what was typed with every reload. Kept are commands of addons and /reload: chat is nobody's business on the
@@ -688,7 +721,6 @@ end
 
 -- Those windows are always there and listening, out of sight. The open one lies on top of General, its tab after the game's own.
 local AWAY = -3000
-local placeTabs
 local function placeChannels()
     for _, channel in ipairs(CHANNELS) do
         for frame, window in pairs(windows) do
@@ -722,7 +754,7 @@ end
 
 local function closeChannel(frame)
     tabbed[windows[frame].channel] = nil
-    windows[frame].news = false
+    setNews(windows[frame], 0)
     if showing == frame then
         showing = nil
     end
@@ -767,7 +799,7 @@ local function wishOf(window, sign)
     window.name:SetText(window.tab.Text:GetText())
     window.name:SetWidth(0)
     local width = readable(window.name:GetStringWidth())
-    return width and math.ceil(width) + TAB_GAP + sign or WIDEST, width == nil
+    return (width and math.ceil(width) + TAB_GAP + sign or WIDEST) + (window.news > 0 and BADGE_ROOM or 0), width == nil
 end
 
 -- The widest tab with which all of them fit: only the long ones get shorter.
@@ -782,15 +814,15 @@ local function capFor(wishes, room)
     end
 end
 
--- All tabs on top of the sheet, each as wide as its name. With too little room the long ones get shorter, and what still doesn't
--- fit goes into another row above. The game would scroll them, which leaves half of them out of sight.
+-- All tabs in the bar on top of the sheet, each as wide as its name. With too little room the long ones get shorter, and what
+-- still doesn't fit goes into another row above. The game would scroll them, which leaves half of them out of sight.
 function placeTabs(dock)
     if dock ~= GENERAL_CHAT_DOCK then
         return
     end
     placeChannels()
     local all, wishes = {}, {}
-    local room = readable(dock:GetWidth()) or 0
+    local room = (readable(dock:GetWidth()) or 0) + 2 * TAB_OUT
     local function add(frame, fixed)
         local window = windows[frame]
         local sign = isFriend(frame) and FRIEND or 0
@@ -811,12 +843,12 @@ function placeTabs(dock)
     end
     local left = room
     for _, one in ipairs(all) do
-        left = left - TAB_SPACE - (one.fixed and one.wish or 0)
+        left = left - (one.fixed and one.wish or 0)
         if not one.fixed then
             wishes[#wishes + 1] = one.wish
         end
     end
-    local cap = capFor(wishes, left + TAB_SPACE)
+    local cap = capFor(wishes, left)
     if cap and cap < NARROW then
         cap = nil -- unreadable: whole names in more rows
     end
@@ -833,13 +865,13 @@ function placeTabs(dock)
         local tab = window.tab
         tab:SetParent(dock) -- the game keeps most of them in a frame that cuts off
         tab:ClearAllPoints()
-        tab:SetPoint("BOTTOMLEFT", dock, "BOTTOMLEFT", x, row * TAB_ROW)
+        tab:SetPoint("BOTTOMLEFT", dock, "BOTTOMLEFT", x - TAB_OUT, row * TAB_ROW)
         tab:SetSize(width, TAB_ROW)
-        x = x + width + TAB_SPACE
+        x = x + width
         text:ClearAllPoints()
         text:SetPoint("LEFT", TAB_GAP / 2 + one.sign, 0)
         if width < one.wish or one.long or one.secret then
-            text:SetWidth(width - TAB_GAP - one.sign)
+            text:SetWidth(width - TAB_GAP - one.sign - (window.news > 0 and BADGE_ROOM or 0))
         end
     end
     tabRows = row + 1
@@ -863,7 +895,7 @@ end
 
 local function dress(frame)
     local name = frame:GetName()
-    local window = {bands = {}, cut = {}, awake = GetTime(), shown = 1, open = 0, hover = 0, held = 0, log = frame == ChatFrame2}
+    local window = {bands = {}, cut = {}, awake = GetTime(), shown = 1, open = 0, hover = 0, held = 0, news = 0, log = frame == ChatFrame2}
     windows[frame] = window
     for _, texture in ipairs(CHAT_FRAME_TEXTURES) do
         clear(_G[name .. texture])
@@ -879,12 +911,18 @@ local function dress(frame)
     panel:SetFixedFrameStrata(true)
     panel:SetFrameLevel(0)
     panel:SetFixedFrameLevel(true)
-    -- One quiet sheet under the text. The tabs stand on top of it.
-    panel:SetPoint("TOPLEFT", -SIDE, 6)
+    -- One quiet sheet under the text, with a lighter bar for the tabs on top.
     panel:SetPoint("BOTTOMRIGHT", SIDE, -6)
     ns.box(panel)
     panel:SetAlpha(0)
     window.panel = panel
+    window.bar = ns.block(panel, "text", "BORDER")
+    window.bar:SetAlpha(0.05)
+    window.bar:SetPoint("TOPLEFT")
+    window.bar:SetPoint("TOPRIGHT")
+    window.under = ns.block(panel, "edge")
+    window.under:SetPoint("BOTTOMLEFT", window.bar)
+    window.under:SetPoint("BOTTOMRIGHT", window.bar)
     -- Down to the newest line.
     local newest = CreateFrame("Button", nil, frame)
     newest:SetSize(30, 30)
@@ -953,7 +991,7 @@ local AFTER = 1.5 -- seconds all of it stays once the mouse has left, before it 
 local function step(frame, window, passed, typing)
     local wasOpen, wasShown, wasHover = window.open, window.shown, window.hover
     local sample = ns.isSample()
-    local over = readable(frame:IsMouseOver(6 + tabRows * TAB_ROW, -34, -SIDE, SIDE)) == true
+    local over = readable(frame:IsMouseOver(ABOVE + tabRows * TAB_ROW, -34, -SIDE, SIDE)) == true
     local gone = hidden and not typing
     local open = over or typing or sample or not frame:AtBottom()
     window.open = towards(window.open, open and 1 or 0, passed / ns.FADE)
@@ -988,8 +1026,10 @@ end
 -- A docked window that isn't in front is hidden, its tab is not.
 local function stepTab(frame, window, hover, gone)
     local front = isFront(frame)
-    window.news = window.news and not front
-    local news = window.news or readable(window.tab.alerting) == true
+    if window.news > 0 and (front or not window.tab:IsShown()) then -- read, or closed: the game uses the window again for others
+        setNews(window, 0)
+    end
+    local news = window.news > 0
     local alpha = gone and 0 or news and 1 or hover
     local tab, head = window.tab, window.head
     if head:GetParent() ~= tab:GetParent() then -- docked or pulled out
@@ -998,18 +1038,14 @@ local function stepTab(frame, window, hover, gone)
     end
     tab.Text:SetAlpha(0)
     local channel = channelOf(frame)
+    local inBar = frame.isDocked or channel
+    fitBar(window, inBar and tabRows or 1, inBar and 0 or 3)
     head:SetShown(tab:IsShown() and (not channel or tabbed[channel] == true))
     head:SetAlpha(alpha)
     window.name:SetText(tab.Text:GetText())
-    window.name:SetTextColor(unpack(ns.COLORS[(front or news) and "text" or "soft"]))
-    window.lit:SetAlpha(readable(tab:IsMouseOver()) == true and 0.2 or front and 0.12 or 0)
-    window.line:SetShown(front or news)
-    window.line:SetColorTexture(unpack(ns.COLORS[news and "gold" or "text"]))
+    window.name:SetTextColor(unpack(ns.COLORS[(front or news or readable(tab:IsMouseOver()) == true) and "text" or "soft"]))
+    window.line:SetShown(front)
     window.friend:SetShown(isFriend(frame) == true)
-    if news ~= window.glow:IsShown() then
-        window.glow:SetShown(news)
-        window.breath[news and "Play" or "Stop"](window.breath)
-    end
 end
 
 local function update(passed)
@@ -1044,7 +1080,7 @@ end
 -- Whether the mouse is on the chat or you type.
 local function isUsed()
     for frame in pairs(windows) do
-        if isTyping(frame) or frame:IsVisible() and readable(frame:IsMouseOver(6 + tabRows * TAB_ROW, -34, -SIDE, SIDE)) == true then
+        if isTyping(frame) or frame:IsVisible() and readable(frame:IsMouseOver(ABOVE + tabRows * TAB_ROW, -34, -SIDE, SIDE)) == true then
             return true
         end
     end
@@ -1211,14 +1247,16 @@ local function sayWindows(all, chosen)
     end)
 end
 
--- Somebody wrote: the tab is there from now on, and lit until it was looked at.
+-- Somebody wrote: the tab is there from now on, and says how many until it was looked at.
 local sentAt = 0
 local function noteChannel(key, who)
     for frame, window in pairs(windows) do
         if channelOf(frame) == key then
             who = readable(who)
             local mine = who and ns.isMe(who) or not who and GetTime() - sentAt < 1
-            window.news = window.news or not mine and not isFront(frame)
+            if not mine and not isFront(frame) then
+                setNews(window, window.news + 1)
+            end
             if not tabbed[key] then
                 tabbed[key] = true
                 placeTabs(GENERAL_CHAT_DOCK)
@@ -1231,7 +1269,7 @@ end
 local function leaveChannels()
     for _, channel in ipairs(CHANNELS) do
         for frame, window in pairs(windows) do
-            if ns.db.chatLeaves and tabbed[channel[1]] and channel[5] and channelOf(frame) == channel[1] and (ns.db[channel[3]] == "both" or not window.news and showing ~= frame) and not IsInGroup(channel[5]) then
+            if ns.db.chatLeaves and tabbed[channel[1]] and channel[5] and channelOf(frame) == channel[1] and (ns.db[channel[3]] == "both" or window.news == 0 and showing ~= frame) and not IsInGroup(channel[5]) then
                 closeChannel(frame)
             end
         end
@@ -1302,6 +1340,17 @@ local function start()
         end)
     end
     hooksecurefunc("FCF_SelectDockFrame", function() showChannel(nil) end)
+    -- Whispers: the game says when one came and when it was answered. What it notes on the tab differs from version to version.
+    hooksecurefunc("FCF_StartAlertFlash", function(frame)
+        if windows[frame] and not isFront(frame) then
+            setNews(windows[frame], windows[frame].news + 1)
+        end
+    end)
+    hooksecurefunc("FCF_StopAlertFlash", function(frame)
+        if windows[frame] then
+            setNews(windows[frame], 0)
+        end
+    end)
     C_Timer.After(3, function() sayWindows() end) -- the game's list of windows comes late
     dropLogBar()
     EventUtil.ContinueOnAddOnLoaded("Blizzard_CombatLog", dropLogBar)

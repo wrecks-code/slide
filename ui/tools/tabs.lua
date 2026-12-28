@@ -7,7 +7,7 @@ fire("PLAYER_LOGIN") fire("PLAYER_ENTERING_WORLD") tick(1)
 ns.setOn("chat", true) ns.startModules() tick(1)
 for i = 4, 8 do CHAT(i) end
 local dock = GENERAL_CHAT_DOCK
-dock:SetSize(430, 26)
+dock:SetSize(390, 26)
 dock.scrollFrame = CreateFrame("Frame", nil, dock)
 ChatFrame1.isStaticDocked, ChatFrame2.isStaticDocked = true, true
 local names = {"General", "Combat Log", "Gud Like", "Inquisidor Tharolin", "Bo", "Wielki Szutek"}
@@ -24,13 +24,13 @@ local function lay(count)
     FCF_OpenTemporaryWindow()
     for i = 1, count do
         wide[i] = _G["ChatFrame" .. i .. "Tab"].w
-        sum = sum + wide[i] + 1
+        sum = sum + wide[i]
     end
     return wide, sum
 end
 local free = lay(4)
 local wide, sum = lay(5)
-is("all fit", sum <= 430, true)
+is("all fit", sum <= 390 + 22, true)
 is("short ones stay whole", wide[5] < 60 and wide[1] == free[1] and wide[2] == free[2], true)
 is("long ones get shorter", wide[4] < free[4] and wide[4] > 84, true)
 names[7], names[8] = "Another Long Name", "One More Of Them"
@@ -41,7 +41,7 @@ is("none beyond the edge", (function()
     local x, _, w = rect(dock)
     for i = 1, 8 do
         local left, _, long = rect(_G["ChatFrame" .. i .. "Tab"])
-        if left < x or left + long > x + w + 1 then return false end
+        if left < x - 11 or left + long > x + w + 11 then return false end
     end
     return true
 end)(), true)

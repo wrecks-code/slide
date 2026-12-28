@@ -13,6 +13,8 @@
 - **You choose the abilities** the alerts ask for (settings, Ability alerts): take one out, or add one of your own. No reload needed.
 - **The world map zooms through all maps:** turn the wheel over a zone to open it, and back to see the map around it.
 - **Chat:** whispers and group messages have their own tab and stand in General as well. When you leave a group, its tab closes. Both can be changed under Chat.
+- **Chat tabs are one quiet bar now** on top of the chat, no longer a box each. The open one has a blue line. A yellow number says how many messages you haven't read, and those tabs stay on the screen when the rest fades.
+- **Fixed: a new whisper** no longer lit up its tab since the last patch of the game.
 - **Roots** no longer bring up the big icon for crowd control on you, as you can still cast. Switch them on under Crowd control.
 - **Nameplates:** the spec icon, the 1, 2, 3 and the larger health bar of your target can each be switched off. The cross of a healer stays.
 - **Bags:** currencies you pinned with "Show on Backpack" stand beside your gold. Point at one for the details.
