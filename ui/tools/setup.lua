@@ -364,7 +364,7 @@ do
     local function new(before)
         SlideUIStage:Hide()
         SlideUIProfiles.ready, SlideUIProfiles.setUp, SlideUIProfiles.everywhere, SlideUIProfiles.bars, SlideUIProfiles.barsKept, SlideUIProfiles.barsBefore = nil, nil, nil, nil, nil, nil
-        ns.saved.welcomed, ns.saved.modules, ns.saved.fadeWhen, ns.saved.fadeMultiBarLeft = nil, {}, "rest", 0
+        ns.saved.welcomed, ns.saved.modules, ns.saved.fadeWhen, ns.saved.fadeMultiBarLeft = nil, {}, ns.DEFAULTS.fadeWhen, 0
         ns.saved.setup, ns.saved.defend, ns.saved.kick, ns.saved.peel, ns.saved.tranq, ns.saved.cleanse = true, true, false, false, false, false
         W.layouts, W.toggles = {activeLayout = 1, layouts = {}}, before
         character("Player-1-V")
@@ -379,7 +379,7 @@ do
     local barBare = ns.barBare
     ns.barBare = function(name) if name == "MultiBarRight" and W.sideBare then return true elseif W.bare ~= nil and name == "MultiBarBottomRight" then return W.bare end return barBare(name) end
     W.sideBare = true
-    is("bars: the modern ones are chosen, and faint out of combat", chosen(1) .. ", " .. chosen(2), "Modern, Out of combat")
+    is("bars: the modern ones are chosen, and faint in cities", chosen(1) .. ", " .. chosen(2), "Modern, In cities and inns")
     go()
     is("two rows, and the fourth bar on", ns.barShape() .. toggles(), "modern1010")
     local how, at = stand(4)
@@ -443,13 +443,13 @@ do
         new({true, false, false, false, false, true, false})
         is("order: both 1 at first", chosen(4) .. chosen(5), "11")
         local ax, ay, aw = rect(SlideUIStage.choices[4]) local bx, by = rect(SlideUIStage.choices[5])
-        is("order: two questions beside each other", ay == by and ax + aw < bx, true)
+        is("order: you on the left, they on the right, as in the arena", ay == by and ax + aw < bx and SlideUIStage.choices[4].title.text .. ", " .. SlideUIStage.choices[5].title.text, "You in your team, Enemy healer")
         local function pick(row, i) SlideUIStage.choices[row].tiles[i].scripts.OnClick(SlideUIStage.choices[row].tiles[i]) end
-        pick(4, 3) pick(5, 2) go()
+        pick(5, 3) pick(4, 2) go()
         is("order: as chosen", ns.saved.enemyHealer .. " " .. ns.saved.teamOrder, "3 healer me tank damage")
-        again() is("order: and chosen the next time", chosen(4) .. chosen(5), "32") pick(5, 3) go()
+        again() is("order: and chosen the next time", chosen(5) .. chosen(4), "32") pick(4, 3) go()
         is("order: at the bottom", ns.saved.teamOrder, "healer tank damage me")
-        again() pick(5, 1) go() is("order: the others stay as they are", ns.saved.teamOrder, "me healer tank damage")
+        again() pick(4, 1) go() is("order: the others stay as they are", ns.saved.teamOrder, "me healer tank damage")
         ns.saved.enemyHealer = 1
     end
     -- How much tells you what to press.

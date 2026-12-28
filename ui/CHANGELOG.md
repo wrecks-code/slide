@@ -3,6 +3,8 @@
 ## Next
 
 - **The first window is wide now instead of high.** Its questions stand in two columns, and there is room around it on every screen. Before, its upper edge could be cut off.
+- **Your order in arenas** has you on the left and the enemy healer on the right, as in the arena itself.
+- **The interface fades in cities and inns** if you are new, no longer everywhere out of combat. Whoever has Slide UI already keeps what they have.
 
 ## 0.8.1
 

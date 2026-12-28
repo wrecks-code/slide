@@ -1752,8 +1752,8 @@ local function choices()
         end},
     }
     if not ns.forever then
-        rows[4] = {part = "Your order in arenas", title = "Enemy healer", side = 2, list = PLACES, at = ns.saved.enemyHealer, flat = true, half = true, call = function(i) ns.saved.enemyHealer = i end}
-        rows[5] = {title = "You in your team", side = 2, list = MY_PLACES, at = ns.ownPlace(), flat = true, half = true, call = placeMe}
+        rows[4] = {part = "Your order in arenas", title = "You in your team", side = 2, list = MY_PLACES, at = ns.ownPlace(), flat = true, half = true, call = placeMe}
+        rows[5] = {title = "Enemy healer", side = 2, list = PLACES, at = ns.saved.enemyHealer, flat = true, half = true, call = function(i) ns.saved.enemyHealer = i end}
     end
     return rows
 end

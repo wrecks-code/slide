@@ -44,7 +44,7 @@ local DEFAULTS = {
     barKeys = "hover", barCharges = "dashes", blocksGap = 16, blocksWay = "columns", rowsGap = 4, blocksDown = ns.forever or false,
     blockMainActionBar = 1, blockMultiBarBottomLeft = 1, blockMultiBarBottomRight = 2, blockMultiBarRight = 3, blockMultiBarLeft = 4,
     blockMultiBar5 = 0, blockMultiBar6 = 0, blockMultiBar7 = 0, fadeMultiBarLeft = 0, fadeMultiBarRight = 1,
-    textSize = 1, fadeWhen = "rest", fadeTo = 0.5, fadeBars = true, fadeFrames = true, fadeMap = true, fadeBuffs = true, fadeMeter = true, controlWord = true, controlRoots = false,
+    textSize = 1, fadeWhen = "city", fadeTo = 0.5, fadeBars = true, fadeFrames = true, fadeMap = true, fadeBuffs = true, fadeMeter = true, controlWord = true, controlRoots = false,
     chatSize = 14, chatFades = true, chatFade = 10, castLong = 200, castHigh = 22, castName = true, castTime = true, castLate = true, teamOrder = "me healer tank damage", enemyHealer = 1, askHealer = true, cursorWhen = "fight", cursorShake = true, cursorSize = 52, castIcon = true, platesStar = true, tooltipLevel = true, tooltipRating = true, tooltipReturns = true, chatWhispers = "both", chatParty = "both", chatRaid = "both", chatInstance = "both", chatGuild = "both", chatLeaves = true, chatReminders = true,
     mapNumbers = true, mapWheel = true, mapFade = false,
     enemiesLong = 270, enemiesHigh = 56, enemiesName = true, partyLong = 270, partyHigh = 56, partyName = true,

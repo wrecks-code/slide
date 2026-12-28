@@ -10,7 +10,7 @@ local db=SlideUISettings
 is("old settings are copied, not shared",db~=old and old.glass==nil and db.places.queue~=old.places.queue and old.places.queue[3],78)
 local function title(t) for _,o in ipairs(allobjs) do if o.fit and o.title==t then return visible(o.handle) end end end
 local function shown(t) return finds(t)~=nil end
-is("a little fainter outside fights",db.fadeWhen=="rest" and db.fadeTo==.5,true); db.fadeWhen="never" -- apart from the checks of just that
+is("a little fainter in cities",db.fadeWhen=="city" and db.fadeTo==.5,true); db.fadeWhen="never" -- apart from the checks of just that
 is("saved settings kept",db.ignored[193455] and db.places.queue[3]==78 and db.queueScale==1,true)
 is("one setting for every background",db.glass~=nil and db.platesBack==nil and db.healthBack==nil,true)
 is("names off in arena",W.cvars.UnitNameEnemyPetName,"0")
