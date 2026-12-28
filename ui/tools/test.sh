@@ -80,6 +80,14 @@ for place in arena pvp party none; do
     done
 done
 { python3 "$here/targets.py" --test 2>&1 || echo "FAIL the target table broke off"; } | grep "^FAIL" > "$parts/targets" &
+# Other screens and interface sizes: what lies where, and once drawn, because only that finds words that run into each other.
+{ luajit "$here/sim.lua" "$addon" "$here/screens.lua" 2>&1 || echo "FAIL screens broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/screens" &
+for screen in 1366x768@0.8 2560x1600@0.8 5120x1440@0.8 2560x1440@1 1920x1080@0.64; do
+    { SHOTS="$drawn/" SCREEN=$screen luajit "$here/sim.lua" "$addon" "$here/screens.lua" 2>&1 || echo "FAIL $screen broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/screens_$screen" &
+done
+for screen in 1366x768@0.8 5120x1440@0.8 2560x1440@1; do
+    { SCREEN=$screen COUNT=15 CLASS=WARLOCK luajit "$here/sim.lua" "$addon" "$here/battle.lua" 2>&1 || echo "FAIL battle on $screen broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/battle_$screen" &
+done
 # Once more with the longest names there are: they may end in three dots, but nothing runs into anything (words.lua).
 long() {
     part=$1 script=$2
