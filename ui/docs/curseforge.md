@@ -22,20 +22,20 @@ Pictures stand in brackets: the file from `docs/gallery/` that belongs there.
 
 **Your whole interface in one addon. Install it, click once, play.**
 
-Slide UI replaces the standard World of Warcraft interface with one clean design. No pile of addons, no profiles to import, no evening lost in settings.
+Slide UI replaces the standard World of Warcraft interface with one clean design. No pile of addons, no evening lost in settings.
 
 [1-arena.jpg]
 
 ### What you get
 
-- **Unit frames** for you, your target, your focus and your party
+- **Unit frames** for you, your target and your focus
 - **Nameplates** with your debuffs, enemy casts and a mark on quest enemies
 - **Action bars** in four layouts, one of them for a mouse with 12 buttons
 - **Cooldowns, procs and crowd control** next to your character, where you are looking anyway
 - **Bags and bank**, each in one window
 - **Minimap, world map, chat and tooltips**
 - **Auction house and damage meter**
-- **Arena frames** with trinkets, diminishing returns and big cooldowns
+- **Arena frames** for both teams, with trinkets, diminishing returns and big cooldowns
 - **Quality of life**, if you switch it on: faster looting, automatic repairs, selling grey items
 
 And it stays out of the way: the interface fades when nothing happens and is back when a fight starts.
@@ -69,7 +69,7 @@ Want something bigger, somewhere else or gone? Type `/slide` and press **Preview
 
 ### WoW Forever
 
-The same addon runs in WoW Forever, with what you need there: threat on nameplates, reminders for missing buffs and an unhappy pet, new spell ranks that go onto your bars by themselves, and a list of what your trainer can teach you next. It is still an early alpha there.
+The same addon runs in WoW Forever, with what you need there: threat on nameplates, reminders for missing buffs and an unhappy pet, new spell ranks that go onto your bars by themselves, and a list of what your trainer can teach you next.
 
 ### Try it, your old setup is safe
 
@@ -77,8 +77,8 @@ Your other addons are only switched off, and their settings stay. If Slide UI is
 
 ### Good to know
 
-- Slide UI is a beta for Retail and has been played in many arenas, mostly on a hunter. Every class has its own spell lists, but the others have been tested far less.
-- Boss warnings and quest guides are not part of Slide UI, and in Retail dungeons and raids you keep the game's group frames.
+- For every class, each with its own spell lists.
+- Slide UI is in beta for Retail and in alpha for WoW Forever, with updates all the time.
 - Everything can be read without telling colours apart, and there are colour sets for colour blindness.
 - Something is broken, or you miss something? Tell me on [GitHub](https://github.com/wrecks-code/slide/issues).
 

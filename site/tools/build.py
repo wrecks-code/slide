@@ -195,7 +195,7 @@ for scene, (label, alt, parts) in SCENES.items():
     picture.save(ROOT / f"img/{scene}.webp", quality=82 if scene == "arena" else 88, method=6)
     if scene == "arena":
         picture.resize((1600, 900), Image.LANCZOS).save(ROOT / "img/arena-small.webp", quality=82, method=6)
-        card(picture, "name-ui", (279, 78), ("An interface for World of", "Warcraft, built for arenas"), "card")
+        card(picture, "name-ui", (279, 78), ("Your whole WoW interface", "in one addon"), "card")
 card(Image.open(ROOT / "img/match.webp").convert("RGB"), "name-replay", (392, 78), ("Records every arena and", "shows what decided it"), "card-replay")
 
 write("page.html", "index.html", {scene: (*values, {}) for scene, values in SCENES.items()})

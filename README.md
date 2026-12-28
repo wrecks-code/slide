@@ -2,7 +2,7 @@
 
 <picture><source media="(prefers-color-scheme: light)" srcset="brand/name-on-light.svg"><img src="brand/name.svg" width="380" alt="Slide"></picture>
 
-**Three things for World of Warcraft players, made for arenas first.**
+**Your whole World of Warcraft interface in one addon, a recorder for your arenas, and an alert on your phone when a queue pops.**
 
 [Website](https://wrecks-code.github.io/slide/) · [Downloads](https://github.com/wrecks-code/slide/releases/latest) · [Mistakes and wishes](https://github.com/wrecks-code/slide/issues)
 
@@ -11,7 +11,7 @@
 <table>
 <tr>
 <td width="45%"><a href="ui"><img src="ui/docs/arena.webp" alt="A Solo Shuffle round with Slide UI"></a></td>
-<td><b><a href="ui">Slide UI</a></b> · addon for the game<br>The whole interface as one addon: frames, nameplates, bars, bags, map and more in one look. In a fight it shows only what helps right now. For Retail and WoW Forever.</td>
+<td><b><a href="ui">Slide UI</a></b> · addon for the game<br>Your whole interface in one addon: unit frames, nameplates, action bars, bags, map, chat and more, all in one clean look. One click and you play. For Retail and WoW Forever.</td>
 </tr>
 <tr>
 <td width="45%"><a href="replay"><img src="replay/docs/match.webp" alt="A match in Slide Replay"></a></td>
@@ -25,7 +25,7 @@
 
 Each works without the others. Together they know of each other: Slide UI has the switches of Slide Replay in its settings, and Slide Replay brings the numbers of the best players into Slide UI.
 
-Slide UI is a beta for Retail, played in many arenas, and an alpha for WoW Forever, where it has hardly been played yet. All of it is free and stays free.
+Slide UI is a beta for Retail, played in many arenas, and an alpha for WoW Forever. All of it is free and stays free.
 
 ## What is where
 
