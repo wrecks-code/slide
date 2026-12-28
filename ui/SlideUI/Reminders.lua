@@ -123,9 +123,14 @@ local function isAway(key)
     return unlocked and (PLACE_OF[key] ~= nil and PLACE_OF[key] ~= db.editPlace or isSwitchedOff(key))
 end
 
+-- An enemy nearby is for the open world, and stands where a shuffle has its countdown: the preview shows one of the two.
+local function previews(key)
+    return preview and (key ~= "nearby" or ns.forever or isSwitchedOff("shuffle"))
+end
+
 -- In the preview a click leads to the settings of what shows.
 local function leadsOn(key)
-    return preview and not unlocked and not isSwitchedOff(key) and (PLACE_OF[key] ~= "pvp" or ns.page == "score" or ns.page == "raid" or ns.page == "foes")
+    return previews(key) and not unlocked and not isSwitchedOff(key) and (PLACE_OF[key] ~= "pvp" or ns.page == "score" or ns.page == "raid" or ns.page == "foes")
 end
 
 -- While a page of the settings is open, what it is about shows on the screen, outlined, and can be pulled right there.
@@ -1718,7 +1723,7 @@ ns.anchor, ns.readable, ns.icon, ns.class, ns.updateProcs, ns.rectOf = anchor, r
 
 -- key: a module or something of it. Its own page counts too, but where a group plays its real frames say more.
 function ns.isSample(key)
-    return unlocked or preview or key ~= nil and shows(key) and not ((key == "party" or key == "raid") and IsInGroup())
+    return unlocked or previews(key) or key ~= nil and shows(key) and not ((key == "party" or key == "raid") and IsInGroup())
 end
 
 -- Battlegrounds have things where others stand elsewhere, so the preview shows them only beside their own pages.
@@ -1828,6 +1833,8 @@ function ns.setUnlocked(value, back)
     if not unlocked then
         selected, hovered = nil, nil
         mover:Hide()
+    elseif ns.isShowing() then
+        ns.endPreview()
     end
     ns.apply()
     ns.showEditBar(unlocked, back)

@@ -174,6 +174,9 @@ end
 
 function ns.startTalk()
     goOn()
+    if C_AddOns.IsAddOnLoaded("DialogKey") or C_AddOns.IsAddOnLoaded("DialogKey_Numy") then
+        return
+    end
     local keys = CreateFrame("Frame", nil, UIParent)
     keys:Hide()
     keys:EnableKeyboard(true)

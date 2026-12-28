@@ -1827,7 +1827,7 @@ function open(key)
     refresh()
     nav.arrange()
     nav.reach(scroll.line)
-    if preview then
+    if preview or ns.isShowing() then
         ns.apply() -- battlegrounds only show beside their own pages
     end
 end
@@ -2221,7 +2221,10 @@ function build()
     rule:SetPoint("BOTTOMLEFT", 1, FOOT)
     rule:SetPoint("BOTTOMRIGHT", -1, FOOT)
     local show = button(window, "Preview", 108, 30, function()
-        preview = not preview
+        preview = not (preview or ns.isShowing())
+        if ns.isShowing() then
+            SlideUIStrip:Hide()
+        end
         ns.setPreview(preview)
         refresh()
     end)
@@ -2252,8 +2255,9 @@ function build()
         on.label:SetPoint("CENTER", 11, 0)
     end
     controls[#controls + 1] = function()
-        light(show, preview)
-        ns.setSign(eye, preview and "eye" or "arena")
+        local on = preview or ns.isShowing()
+        light(show, on)
+        ns.setSign(eye, on and "eye" or "arena")
         move.label:SetText(ns.canUnlock() and "Edit mode" or "Not now")
         bind:SetAlpha(ns.canUnlock() and 1 or 0.4)
     end
@@ -2269,7 +2273,7 @@ function build()
     window:SetScript("OnHide", function()
         search:SetText("")
         preview = false
-        ns.setPreview(false)
+        ns.setPreview(ns.isShowing())
         showZones()
     end)
     open("look")
@@ -2287,6 +2291,10 @@ end
 
 -- From a click in the preview: the page of that very thing.
 function ns.openPart(key)
+    if not window then
+        build()
+    end
+    window:Show()
     local home = ns.moduleOf[key] or key
     home = HOST[home] or home
     if pages[home] then
@@ -2308,6 +2316,9 @@ end
 
 function ns.endPreview()
     preview = false
+    if ns.isShowing() then
+        SlideUIStrip:Hide()
+    end
     ns.refreshSettings()
 end
 

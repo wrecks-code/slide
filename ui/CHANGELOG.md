@@ -2,6 +2,12 @@
 
 ## 0.8.0
 
+- **New: keep the addon you like best.** You prefer BetterBlizzPlates, Leatrix Maps or another addon for one thing? Tick it in the first window under "Choose which addons stay on": that part of Slide UI goes off, everything else works as usual.
+- **Two addons for the same thing?** If you switch such an addon on later, Slide UI asks once which of the two you want, for example for your nameplates. No addon goes off without your answer, and if you switch the other one off, the part of Slide UI is back by itself.
+- **New in the first window: how much help you want in fights.** No alerts, the important ones as before, or more of them: what to dispel, when to use your trinket, when your target can die and what you could still have pressed. Already set up? Type `/slide setup`; what you changed yourself stays as "My own". In WoW Forever you choose whether procs show.
+- **That works with addons Slide UI has never heard of too.** It sees when another addon shows its own player and target frames, party, raid or arena frames, nameplates, action bars or bags beside ours, and asks the same question. Addons that only add something, like icons on the frames, are left alone.
+- **New: Show me a fight.** After the first setup one click shows a made-up fight with everything Slide UI does in it. Click anything there to change it. Done or Esc ends it, and so does a real fight.
+- What you could still have pressed after a death now stands alone, no other alert shows beside it.
 - **New: your target can die** (settings, Nameplates), off until you switch it on. In arenas a glowing icon beside your target while it is below 60 percent health, its trinket is gone and its healer is in crowd control.
 - **New: stunned and in danger** (settings, Ability alerts), off until you switch it on. Your trinket lights up while you can't act, are below 60 percent health and an enemy with their big cooldown is on you.
 - **New: what you could still have pressed** (settings, Ability alerts), off until you switch it on. After you died it shows the big defensives that were ready while you could act.
