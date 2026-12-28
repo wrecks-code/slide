@@ -17,7 +17,18 @@ fi
 if [ -n "$move" ]; then
     [ ! -L "$old" ] && [ ! -e "$old/.git" ] || stop "$old is a link or a repository. Take it out of there first."
 fi
-if pgrep -if 'wow\.exe' >/dev/null; then
+# Retail and WoW Forever are two games: only the one in this folder counts.
+running() {
+    for one in $(pgrep -if 'wow\.exe'); do
+        case "$(readlink "/proc/$one/cwd")" in
+            "$(readlink -f "$WOW")"*) return 0 ;;
+            */_retail_* | */_forever_*) ;;
+            *) return 0 ;;
+        esac
+    done
+    return 1
+}
+if running; then
     [ -z "$move" ] || stop "WoW is running and the addon gets its new name: close WoW first."
     for file in "$here"/SlideUI/*; do
         [ -e "$target/${file##*/}" ] || stop "WoW is running and ${file##*/} is new: close WoW first."
