@@ -21,13 +21,13 @@ Slide UI replaces the standard World of Warcraft interface with one clean design
 | | |
 |---|---|
 | **Unit frames** | You, target, focus, pet, party and raid, all in the same look, with shields and incoming heals. |
-| **Nameplates** | Shields, your debuffs, enemy casts, a sign on quest enemies, and what your DoTs will still take. Totems and a Psyfiend are icons, the ones to kill at once are big. |
+| **Nameplates** | Shields, your debuffs, enemy casts, and a sign on quest enemies. Totems and a Psyfiend are icons, the ones to kill at once are big. |
 | **Action bars** | Four layouts, one of them for a mouse with 12 buttons. A small sign on each macro says whom it is for: mouseover, focus, a team mate or an enemy. Charges are lines, and keys can hide until the mouse is there. |
 | **Alerts and cooldowns** | Procs, your running cooldowns and defensives, a spell that isn't ready yet, class resource, health, cast bar, crowd control on you and your healer. |
 | **Bags** | Everything in one window, sorted, with item levels. The bank too. |
 | **Minimap and world map** | A clean square minimap. On the world map the wheel zooms into every zone, and unexplored areas are there. |
 | **Chat** | Short lines, whispers and groups in tabs of their own. |
-| **Tooltips** | Spec, item level, PvP rating, auction prices and which characters have an item. Each can be switched off. |
+| **Tooltips** | Spec, item level, PvP ratings, auction prices and item counts for all your characters. Each can be switched off. |
 | **More windows** | Auction house, gear check, teleports, and the game's damage meter in the same look. |
 | **Arena frames** | Both teams with trinkets, casts and diminishing returns, and the number your macros use. You decide which number the enemy healer has and where you stand. |
 | **Ability alerts** | One icon for what to press now, one at a time: crowd control on the enemy healer, or a defensive when you are in danger. Casts to interrupt, buffs to remove and team mates in danger are there if you want them. For every class, and you can add and remove abilities. |

@@ -13,19 +13,19 @@ WIDTH, HEIGHT = 2560, 1440
 # key: (part of the picture), growth, (middle once grown), side of the text, name, text
 ARENA = {
     "plate": ((820, 195, 1335, 355), 2.4, (960, 430), "right", "Nameplates",
-             "One look at an enemy is enough: its big cooldowns on top, your own debuffs below, and the cast to kick when there is one. The number is the one your macros use."),
+             "One look at an enemy is enough: its big cooldowns on top, your own debuffs below, and the cast to kick when there is one."),
     "team": ((366, 466, 780, 746), 2, (620, 640), "right", "Party frames",
-             "You first, then your healer, or any order you like. Trinkets count down on the left, running cooldowns on the right."),
+             "You at the top, or your healer, or any order you like. Trinkets count down on the left, running cooldowns on the right."),
     "enemies": ((1595, 470, 2195, 785), 2, (1720, 640), "left", "Arena frames",
-             "Their healer is always the same number, in every arena, so your macros hit the right one. The icons on the left count down diminishing returns."),
+             "You choose whether their healer is 1, 2 or 3, and it stays that way in every arena. Your macros follow. The icons on the left count down diminishing returns."),
     "mates": ((1335, 345, 1465, 530), 3, (1500, 760), "right", "Your team in the world",
              "No health bars over your own team. Class, mark and a cross for the healer are enough to find them, the rest is on the party frames."),
-    "running": ((1206, 1038, 1354, 1120), 4, (1280, 960), "right", "My cooldowns",
+    "running": ((1206, 1038, 1354, 1120), 4, (1280, 960), "right", "Your cooldowns",
                 "How long your burst still lasts, right where you look. When it is over, the icon is gone."),
     "proc": ((1216, 806, 1346, 916), 4, (1280, 720), "right", "Procs",
              "A spell that is worth pressing right now lights up big below your character, so you don't have to watch your bars for it. You choose which ones do."),
     "bars": ((980, 1138, 1580, 1370), 2, (1280, 1130), "right", "Action bars",
-             "Charges are small lines, a sign on each macro tells who it is for, and the keys can hide until the mouse is there."),
+             "A small sign shows who a macro hits: mouseover, focus, a team mate, or enemy 1, 2 and 3. Charges are small lines."),
     "match": ((1018, 18, 1544, 72), 3, (1280, 250), "below", "Arena info",
              "Rounds won and lost, dampening, and the time until Shadow Sight. No window to open for it."),
     "buffs": ((1945, 18, 2545, 318), 1.7, (1950, 350), "below", "Buffs and debuffs",
@@ -35,19 +35,17 @@ ARENA = {
 }
 WORLD = {
     "plate": ((1186, 326, 1634, 436), 2.6, (1230, 520), "below", "Nameplates",
-              "The dark part of the bar is what your DoTs will still take, and the white line is where its health will end. Only against creatures, unless you want it in PvP."),
+              "Your debuffs with the time they have left, and arrows on the one you are fighting. Quest targets have a mark of their own."),
     "queue": ((22, 22, 486, 134), 2.2, (560, 220), "right", "Queue",
               "How long you wait and how long it usually takes. You keep playing, and the window stays closed."),
     "target": ((1553, 804, 2044, 916), 2, (1500, 760), "below", "Target",
-               "The same health bar with your DoTs. Beside it stands whom it attacks, here your own pet."),
+               "Health, cast and your debuffs. Beside it stands whom it attacks, here your own pet."),
     "you": ((657, 842, 1003, 936), 2.4, (760, 720), "right", "You",
             "Crossed swords in place of your name: you are in combat. The thin bar below is your pet."),
     "ring": ((1738, 586, 1842, 684), 4, (1500, 640), "right", "Cursor ring",
              "Never lose the mouse in a fight. Shake it, and a big ring shows where it is."),
     "buffs": ((1790, 16, 2544, 282), 1.8, (1800, 290), "below", "Buffs and minimap",
               "Side by side in one corner, with no buttons around the map. Outside of fights both step back."),
-    "meter": ((2080, 1150, 2540, 1224), 2.2, (1960, 1060), "below", "Damage meter",
-              "The numbers are the game's own, only the look is ours. It steps back after the fight too."),
 }
 # key: (name on the button, what the picture shows, its parts)
 SCENES = {
