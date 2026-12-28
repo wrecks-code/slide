@@ -448,6 +448,7 @@ do
     for old, name in pairs({two = "Two rows", modern = "Two rows and one"}) do
         SlideUIStage:Hide()
         ns.setBarShape(old)
+        SlideUIProfiles.ready = nil
         ns.setUp(true) SlideUIStage.turn(1) is("whoever has them keeps them: " .. old, chosen(1), name) SlideUIStage:Hide()
         is("and nothing changes: " .. old, ns.barShape(), old)
     end

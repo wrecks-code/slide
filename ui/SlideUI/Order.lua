@@ -170,10 +170,10 @@ function ns.ownPlace()
     end
 end
 
--- Both orders as lists to drag. out: a word that isn't shown and keeps its number.
+-- Both orders as lists to drag. Only the healer is called by the role: the others are whoever they are. out: a word that isn't shown and keeps its number.
 function ns.orders(out)
     local yours = {key = "teamOrder", name = "Your team",
-        what = {me = {"You", "profiles"}, healer = {"Healer", "healer"}, tank = {"Tank", "guard"}, damage = {"Damage", "all_pvp"}, second = {"Damage", "all_pvp"}},
+        what = {me = {"You", "profiles"}, healer = {"Healer", "healer"}, tank = {"Tank", "guard"}, damage = {ns.forever and "Damage" or "Teammate", "all_pvp"}, second = {"Teammate", "all_pvp"}},
         read = function()
             local list = orderWords()
             if tIndexOf(list, out) then
@@ -196,7 +196,7 @@ function ns.orders(out)
             ns.db.teamOrder = table.concat(all, " ")
         end}
     local theirs = {key = "enemyHealer", name = "Enemies in arenas",
-        what = {healer = {"Healer", "healer"}, first = {"Damage", "all_pvp"}, second = {"Damage", "all_pvp"}},
+        what = {healer = {"Healer", "healer"}, first = {"Enemy", "all_pvp"}, second = {"Enemy", "all_pvp"}},
         read = function()
             local list = {"first", "second"}
             table.insert(list, ns.saved.enemyHealer, "healer")

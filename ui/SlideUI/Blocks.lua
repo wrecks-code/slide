@@ -925,8 +925,6 @@ function ns.healerSign(parent, size)
     return sign
 end
 
--- A round icon to pick, without a box around it: under the mouse it grows and gets a white ring, pressed it gives way. It stands
--- in a place of its own size, so it grows from its middle.
 -- Somebody who hasn't answered yet, as in the game's own ready check. A cross would say no.
 function ns.openSign(parent, size)
     local sign = ns.text(parent, size, "gold", "OUTLINE")
@@ -935,6 +933,41 @@ function ns.openSign(parent, size)
     return sign
 end
 
+-- What stands without a box around it: larger under the mouse, pressed it gives way.
+function ns.grows(button, grow)
+    local over, down, now = false, false, 1
+    local function point(on)
+        over, down = on, false
+    end
+    button:HookScript("OnEnter", function() point(true) end)
+    button:HookScript("OnLeave", function() point(false) end)
+    button:HookScript("OnMouseDown", function() down = true end)
+    button:HookScript("OnMouseUp", function() down = false end)
+    button:HookScript("OnHide", function()
+        point(false)
+        now = 1
+        grow(1)
+    end)
+    button:HookScript("OnUpdate", function(_, passed)
+        local goal = down and 0.94 or over and 1.1 or 1
+        if now ~= goal then
+            now = math.abs(goal - now) < 0.005 and goal or now + (goal - now) * math.min(1, passed * 18)
+            grow(now)
+        end
+    end)
+end
+
+-- The ring around it while the mouse is there.
+function ns.ring(frame, size)
+    local ring = frame:CreateTexture(nil, "OVERLAY")
+    ring:SetTexture(FOLDER .. "circle_big")
+    ring:SetPoint("CENTER")
+    ring:SetSize(size, size)
+    ring:Hide()
+    return ring
+end
+
+-- A round icon to pick, without a box around it. It stands in a place of its own size, so it grows from its middle.
 function ns.pickIcon(button, size)
     local place = CreateFrame("Frame", nil, button)
     place:SetSize(size, size)
@@ -944,18 +977,14 @@ function ns.pickIcon(button, size)
     icon.cooldown:Hide()
     ns.tint(icon.rim, DARK)
     ns.rounded({icon.rim, icon.back, icon.art}, true)
-    icon.ring = icon:CreateTexture(nil, "OVERLAY")
-    icon.ring:SetTexture(FOLDER .. "circle_big")
-    icon.ring:SetPoint("CENTER")
-    icon.ring:SetSize(size * 1.16, size * 1.16)
-    icon.ring:Hide()
+    icon.ring = ns.ring(icon, size * 1.16)
     -- The word below goes along with it: quiet like the others, bright and larger under the mouse or chosen.
     local word = CreateFrame("Frame", nil, button)
     word:SetSize(1, 1)
     word:SetPoint("TOP", place, "BOTTOM", 0, -11)
     icon.word = ns.text(word, 14, "soft", "OUTLINE")
     icon.word:SetPoint("TOP")
-    local over, down, now = false, false, 1
+    local over = false
     -- Both stay while the mouse is there, however often the window is drawn anew.
     local function light()
         local lit = over or icon.chosen or false
@@ -963,31 +992,19 @@ function ns.pickIcon(button, size)
         icon.word:SetTextColor(unpack(ns.COLORS[lit and "text" or "soft"]))
     end
     local function point(on)
-        over, down = on, false
+        over = on
         light()
     end
     function icon.choose(on)
         icon.chosen = on
         light()
     end
-    local function grow(scale)
-        now = scale
-        icon:SetScale(scale)
-        word:SetScale(1 + (scale - 1) * 1.6) -- small letters need more of it to be seen
-    end
     button:HookScript("OnEnter", function() point(true) end)
     button:HookScript("OnLeave", function() point(false) end)
-    button:HookScript("OnMouseDown", function() down = true end)
-    button:HookScript("OnMouseUp", function() down = false end)
-    button:HookScript("OnHide", function()
-        point(false)
-        grow(1)
-    end)
-    button:HookScript("OnUpdate", function(_, passed)
-        local goal = down and 0.94 or over and 1.1 or 1
-        if now ~= goal then
-            grow(math.abs(goal - now) < 0.005 and goal or now + (goal - now) * math.min(1, passed * 18))
-        end
+    button:HookScript("OnHide", function() point(false) end)
+    ns.grows(button, function(scale)
+        icon:SetScale(scale)
+        word:SetScale(1 + (scale - 1) * 1.6) -- small letters need more of it to be seen
     end)
     icon.place = place
     return icon

@@ -1,11 +1,11 @@
 -- Into a PvP queue with one click or key, without the group finder. Only the game's own button may join, so a
 -- secure button of ours clicks it: first the row of the bracket, then "Join". That works while the window is closed.
--- The buttons lie beside the minimap and are only there while the mouse is on it. The one you point at unfolds to the left with
--- its name and your rating. Keys work without them.
+-- They stand beside the minimap as bare signs with a dark edge and are only there while the mouse is on it. The one you point at
+-- grows, gets a ring, and its name and your rating come out to the left. Keys work without them.
 local _, ns = ...
 local readable = ns.readable
 local WIDTH, HEIGHT, GAP = 112, 28, 6 -- of the words when there is none
-local SIZE, INSET = 36, 10 -- INSET: in front of the words of an unfolded one
+local SIZE, INSET, SIGN = 36, 7, 27 -- INSET: beside the words
 local BRACKETS = { -- rated: the game's number for its rating
     {key = "Shuffle", sign = "shuffle", name = "Solo Shuffle", part = "RatedSoloShuffle", size = 1, kind = "RATEDSHUFFLE", rated = 7},
     {key = "Skirmish", sign = "all_pvp", name = "Skirmish", part = "Arena1Button", size = 1, kind = "ARENASKIRMISH", casual = true},
@@ -55,14 +55,41 @@ local function queued()
     return kinds
 end
 
--- The words behind the sign, cut off by the edge that moves over them.
+-- The sign once more in dark on all sides, so it can be seen on any ground.
+local function newSign(button, key)
+    local place = CreateFrame("Frame", nil, button)
+    place:SetSize(SIZE, SIZE)
+    place:SetPoint("RIGHT")
+    local art = CreateFrame("Frame", nil, place)
+    art:SetSize(SIZE, SIZE)
+    art:SetPoint("CENTER")
+    for side = 0, 7 do
+        local dark = ns.sign(art, key, SIGN, "dark")
+        dark:SetDrawLayer("BACKGROUND")
+        dark:SetPoint("CENTER", 1.3 * math.cos(side * math.pi / 4), 1.3 * math.sin(side * math.pi / 4))
+    end
+    ns.picture(art, key, SIGN):SetPoint("CENTER")
+    local under, ring = ns.ring(art, SIZE + 5), ns.ring(art, SIZE + 3)
+    under:SetDrawLayer("BORDER")
+    ns.tint(under, ns.COLORS.dark)
+    local function light(on)
+        under:SetShown(on)
+        ring:SetShown(on)
+    end
+    button:HookScript("OnEnter", function() light(true) end)
+    button:HookScript("OnLeave", function() light(false) end)
+    button:HookScript("OnHide", function() light(false) end)
+    ns.grows(button, function(scale) art:SetScale(scale) end)
+end
+
+-- The words beside the sign come out from behind it.
 local function newWords(button)
     local words = CreateFrame("Frame", nil, button)
     words:SetPoint("TOPLEFT")
     words:SetPoint("BOTTOMRIGHT", -SIZE, 0)
     words:SetClipsChildren(true)
-    button.name = ns.text(words, 13)
-    button.note = ns.text(words, 12, "soft")
+    button.name = ns.text(words, 13, "text", "OUTLINE")
+    button.note = ns.text(words, 12, "soft", "OUTLINE")
 end
 
 -- Returns how wide it is with them.
@@ -73,10 +100,9 @@ local function write(bracket)
     button.name:SetText(bracket.name)
     button.note:SetText(note or "")
     button.note:SetTextColor(unpack(ns.COLORS[button.waits and "gold" or "soft"]))
-    local wide = math.ceil(math.max(button.name:GetStringWidth(), button.note:GetStringWidth())) + INSET + SIZE
-    button.name:SetPoint("LEFT", button, "RIGHT", INSET - wide, note and 8 or 0)
-    button.note:SetPoint("LEFT", button, "RIGHT", INSET - wide, -8)
-    return wide
+    button.name:SetPoint("RIGHT", button, -SIZE - INSET, note and 8 or 0)
+    button.note:SetPoint("RIGHT", button, -SIZE - INSET, -8)
+    return math.ceil(math.max(button.name:GetStringWidth(), button.note:GetStringWidth())) + 2 * INSET + SIZE
 end
 
 local function start()
@@ -93,14 +119,13 @@ local function start()
         local pick = secure("SlideUIPick" .. bracket.key, UIParent)
         pick:SetAttribute("type", "click")
         pick:SetAttribute("clickbutton", (bracket.casual and HonorFrame.BonusFrame or ConquestFrame)[bracket.part])
-        local button = ns.box(secure("SlideUIJoin" .. bracket.key, holder), "raised")
+        local button = secure("SlideUIJoin" .. bracket.key, holder)
         button:SetSize(SIZE, SIZE)
         button:SetAttribute("type", "macro")
         bracket.macro = "/click SlideUIPick" .. bracket.key .. "\n/click " .. (bracket.casual and "HonorFrameQueueButton" or "ConquestJoinButton")
         button:SetAttribute("macrotext", bracket.macro)
-        ns.picture(button, bracket.sign, SIZE - 8):SetPoint("RIGHT", -4, 0)
         newWords(button)
-        ns.answer(button)
+        newSign(button, bracket.sign)
         button:HookScript("OnEnter", function() open = button end)
         button:HookScript("OnLeave", function() open = open ~= button and open or nil end)
         bracket.button, button.way = button, 0

@@ -6,7 +6,8 @@
 - **"Customize" asks one thing at a time:** action bars, fading, help in fights, and your order in arenas. The small picture changes with every choice.
 - **Your order in arenas is two lists to drag** in the setup too, your team on the left and the enemies on the right, as in the arena itself.
 - **New: Classic action bars.** Two rows at the bottom and two bars at the right edge that appear together under your mouse. They are chosen for whoever is new, beside three rows and the 12-button mouse. If you have two rows, or two rows and one bar at the edge, they stay as they are.
-- **You are the healer?** Then your order shows you and two damage dealers, and you can stand between them too.
+- **You are the healer?** Then your order shows you and your two teammates, and you can stand between them too.
+- **The queue buttons at the minimap** are icons without a box now. The one you point at grows, and its name and your rating come out beside it.
 - **It fits on every screen.** Before, its upper edge could be cut off.
 - **The interface fades in cities and inns** if you are new, no longer everywhere out of combat. Whoever has Slide UI already keeps what they have.
 
