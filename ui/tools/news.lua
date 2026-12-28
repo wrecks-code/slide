@@ -1,0 +1,80 @@
+-- What's new: a small window once after an update, the page behind it, and that it belongs to the version the change log is at.
+local FOREVER = os.getenv("FOREVER") == "1"
+local function is(name, got, want)
+    print((got == want and "ok\t" or "FAIL\t") .. (FOREVER and "Forever " or "") .. "news " .. name .. (got == want and "" or ": " .. tostring(got) .. " ~= " .. tostring(want)))
+end
+geterrorhandler = function() return function(text) print("FAIL news " .. tostring(text)) end end
+C_AddOns.LoadAddOn = C_AddOns.LoadAddOn or function() end
+SlideUISettings = {welcomed = true, modules = {bags = true}, places = {}}
+SlideUIProfiles = nil
+fire("PLAYER_LOGIN")
+local log = io.open((debug.getinfo(1, "S").source:gsub("^@", ""):gsub("tools/news.lua$", "")) .. "CHANGELOG.md"):read("*a")
+is("of the coming version", ns.news.version, log:match("\n## (%S+)"))
+local list = ns.news.list()
+is("not more than anybody reads", #list <= 5 and #list > 0, true)
+
+for _, one in ipairs(list) do
+    is(one.name .. ": a few words", select(2, one.text:gsub("%S+", "")) <= 6, true)
+end
+
+local place, inside = IsInInstance, true
+IsInInstance = function() return inside, inside and "party" or "none" end
+ns.news.pop()
+is("not in a dungeon", SlideUINews, nil)
+inside = false
+ns.news.pop()
+is("a small window", visible(SlideUINews), true)
+checkPicture("the small window")
+if os.getenv("PIC") then
+    local hidden = {}
+    for _, o in ipairs(allobjs) do if o.parent == UIParent and o ~= SlideUINews and o.shown then o.shown = false hidden[#hidden + 1] = o end end
+    for _ = 1, 20 do tick(0.05) end
+    SlideUINews.alpha = 1
+    svg(os.getenv("PIC") .. (FOREVER and "newspop_forever" or "newspop") .. ".svg", 2)
+    for _, o in ipairs(hidden) do o.shown = true end
+end
+is("Esc closes it", tContains(UISpecialFrames, "SlideUINews"), true)
+is("still unread", ns.news.unread(), true)
+SlideUINews.scripts.OnEvent(SlideUINews, "PLAYER_REGEN_DISABLED")
+is("gone for a fight", SlideUINews.shown, false)
+ns.news.pop()
+is("and only once", SlideUINews.shown, false)
+IsInInstance = place
+SlideUINews:Show()
+for _, o in ipairs(allobjs) do if o.parent == SlideUINews and o.name and o.name.text == "Full bags" then o.scripts.OnClick(o) break end end
+is("a line leads to its page", visible(SlideUIWindow) and ns.page, "bags")
+is("and closes it", SlideUINews.shown, false)
+SlideUIProfiles.newsRead = nil
+SlashCmdList.SLIDEUI("new")
+is("the page", visible(SlideUIWindow) and ns.page, "news")
+is("read", ns.news.unread(), false)
+checkPicture("the page What's new")
+if os.getenv("PIC") then svg(os.getenv("PIC") .. (FOREVER and "news_forever" or "news") .. ".svg", 1.5) end
+
+-- Every line leads somewhere.
+for i, one in ipairs(list) do
+    ns.openPage("news")
+    local go
+    for _, o in ipairs(allobjs) do
+        if o.kind == "text" and o.text == one.name and visible(o) and o.parent.note then go = o.parent end
+    end
+    for _, o in ipairs(allobjs) do if go and o.parent == go and o.label and o.scripts.OnClick then go = o break end end
+    go.scripts.OnClick(go)
+    if one.page == "preview" then
+        is("the preview starts", ns.isShowing(), true)
+        ns.endPreview()
+    else
+        is(one.name .. " leads to its page", visible(SlideUIWindow) and ns.page == (ns.hostOf[one.page] or one.page), true)
+        is(one.name .. " can be switched there", SlideUIWindow.title.text ~= "What's new", true)
+    end
+end
+SlideUIWindow:Hide()
+
+SlideUIProfiles.newsTold, SlideUIProfiles.newsRead, ns.saved.newsPop = "0.1", "0.1", false
+ns.news.pop()
+is("no window if you don't want it", SlideUINews.shown, false)
+is("the dot in the settings is still there", ns.news.unread(), true)
+SlideUIProfiles.newsTold, SlideUIProfiles.newsRead, ns.saved.newsPop = nil, nil, true
+ns.saved.welcomed, ns.saved.modules = nil, {}
+ns.news.pop()
+is("nothing for somebody new", SlideUINews.shown or ns.news.unread(), false)

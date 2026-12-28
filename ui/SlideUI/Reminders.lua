@@ -39,7 +39,7 @@ local DEFAULTS = {
     gameTotemsArena = true, gameTotemsWorld = true,
     gameRangeArena = 60, gameRangeWorld = 44, gameDamageArena = false, gameDamageWorld = true, gameDotsArena = false, gameDotsWorld = true, gameHealingArena = false, gameHealingWorld = false,
     bagsOpen = true, bagsCheapest = true, bagsSort = true, bagsNew = true, bagsBoxes = "new", bagsColumns = 12, bagsScale = 0.95, bagsAlpha = 1, bankColumns = 12, bankScale = 0.95, bankAlpha = 1,
-    glass = 0.8, editPlace = "arena", mapZone = "hover", fpsClock = true, fpsRatings = true, fpsCoins = true, queueSmall = true, mapCoords = "hover",
+    glass = 0.8, editPlace = "arena", newsPop = true, mapZone = "hover", fpsClock = true, fpsRatings = true, fpsCoins = true, queueSmall = true, mapCoords = "hover",
     practice = false, buttonGlow = true, petBarFade = true, petBarFight = 0, hideMacroNames = true,
     barKeys = "always", barCharges = "dashes", blocksGap = 16, blocksWay = "columns", rowsGap = 4, blocksDown = ns.forever or false,
     blockMainActionBar = 1, blockMultiBarBottomLeft = 1, blockMultiBarBottomRight = 2, blockMultiBarRight = 3, blockMultiBarLeft = 4,
@@ -99,7 +99,7 @@ end
 local unlocked, preview = false, false
 local anchors = {}
 local selected, hovered
--- What only shows in one kind of place. Edit mode shows one place at a time, the rest is everywhere.
+-- What only shows in one kind of place. Edit mode and the preview show one place at a time, the rest is everywhere.
 local PLACE_OF = {
     units = "world", player = "world", target = "world", focus = "world", nearby = "world",
     enemies = "arena", party = "arena", setup = "arena", kick = "arena", peel = "arena", running = "arena",
@@ -109,6 +109,9 @@ local PLACE_OF = {
 if ns.forever then
     PLACE_OF = {score = "pvp", bases = "pvp", versus = "pvp", flag = "pvp", raid = "pvp", say = "pvp", party = "world", nearby = "world", needs = "world"}
 end
+-- The places to choose from: {place, name, width of its button}.
+ns.PLACES = ns.forever and {{"world", "World", 66}, {"pvp", "Raid and battleground", 172}}
+    or {{"world", "World", 66}, {"arena", "Arena", 66}, {"pvp", "Battleground", 106}}
 -- WoW Forever has no arenas.
 function ns.editPlace()
     return ns.forever and db.editPlace ~= "pvp" and "world" or db.editPlace
@@ -124,18 +127,27 @@ local function isSwitchedOff(key)
     return module ~= nil and not ns.inUse(module) or db[key == "low" and "lowWarning" or key] == false
 end
 
-local function isAway(key)
-    return unlocked and (PLACE_OF[key] ~= nil and PLACE_OF[key] ~= ns.editPlace() or isSwitchedOff(key))
+local function isElsewhere(key)
+    return PLACE_OF[key] ~= nil and PLACE_OF[key] ~= ns.editPlace()
 end
 
--- An enemy nearby is for the open world, and stands where a shuffle has its countdown: the preview shows one of the two.
+local function isAway(key)
+    return unlocked and (isElsewhere(key) or isSwitchedOff(key))
+end
+
+-- Edit mode has everything once. The preview shows what is there together: battlegrounds have the frames of the open world too,
+-- and once flags are carried no gate is left to open.
+local IN_BATTLE = {units = true, player = true, target = true, focus = true, countdown = false}
 local function previews(key)
-    return preview and (key ~= "nearby" or ns.forever or isSwitchedOff("shuffle"))
+    if preview and ns.editPlace() == "pvp" and IN_BATTLE[key] ~= nil then
+        return IN_BATTLE[key]
+    end
+    return preview and not isElsewhere(key)
 end
 
 -- In the preview a click leads to the settings of what shows.
 local function leadsOn(key)
-    return previews(key) and not unlocked and not isSwitchedOff(key) and (PLACE_OF[key] ~= "pvp" or ns.forever and key == "raid" or ns.page == "score" or ns.page == "raid" or ns.page == "foes")
+    return previews(key) and not unlocked and not isSwitchedOff(key)
 end
 
 -- While a page of the settings is open, what it is about shows on the screen, outlined, and can be pulled right there.
@@ -650,9 +662,24 @@ function ns.hasElement(key)
     return anchors[key] ~= nil
 end
 
+-- To the place where an element, or anything of a page, shows.
+function ns.goTo(key)
+    if IN_BATTLE[key] and previews(key) then
+        return
+    end
+    local goal = PLACE_OF[key]
+    for other, place in pairs(goal and {} or PLACE_OF) do
+        local home = ns.moduleOf[other] or other
+        if (ns.hostOf[home] or home) == key then
+            goal = (goal == ns.editPlace() or goal and goal < place) and goal or place -- a page of two places stays where you are
+        end
+    end
+    db.editPlace = goal or db.editPlace
+end
+
 -- Edit mode with this one chosen, at the place where it shows.
 function ns.editElement(key)
-    db.editPlace = PLACE_OF[key] or db.editPlace
+    ns.goTo(key)
     ns.setUnlocked(true)
     if unlocked then
         ns.select(key)
@@ -780,7 +807,7 @@ local function updateEnergy()
     energyBar:SetStatusBarColor(ns.powerColor(readable(token), ns.class))
     energyBar:SetValue(UnitPowerPercent("player", nil, false, CurveConstants.ScaleTo100))
     energyBar:SetShown(db.energy)
-    energyBar:SetAlpha((unlocked or preview or shows("health")) and 1 or ns.powerAlpha("player", kind))
+    energyBar:SetAlpha((unlocked or previews("health") or shows("health")) and 1 or ns.powerAlpha("player", kind))
 end
 -- 1 for a living unit below the percentage, 0 otherwise. The result is secret.
 -- soft: fades in between so many percent above and below, so health that goes back and forth there doesn't make it blink.
@@ -823,7 +850,7 @@ fade:SetDuration(0.35)
 local lowCurve, lowLimit
 
 local function updateHealth()
-    local sample = unlocked or preview or shows("health")
+    local sample = unlocked or previews("health") or shows("health")
     local wanted = not UnitIsDeadOrGhost("player") and (ns.forever or select(2, IsInInstance()) == "arena")
     local showBar, showLow = db.health and (sample or wanted), db.lowWarning and (sample or wanted)
     healthFrame:SetShown(showBar)
@@ -1752,9 +1779,9 @@ function ns.isSample(key)
     return unlocked or previews(key) or key ~= nil and shows(key) and not ((key == "party" or key == "raid") and IsInGroup())
 end
 
--- Battlegrounds have things where others stand elsewhere, so the preview shows them only beside their own pages.
+-- Battlegrounds have things where others stand elsewhere.
 function ns.isBattleSample()
-    return unlocked and ns.editPlace() == "pvp" or not unlocked and (shows("score") or shows("foes") or preview and (ns.page == "score" or ns.page == "raid" or ns.page == "foes"))
+    return (unlocked or preview) and ns.editPlace() == "pvp" or not unlocked and (shows("score") or shows("foes"))
 end
 
 -- Outside arenas the player and target frames stand where the calls have their place in the round. There, and only while
@@ -2118,6 +2145,7 @@ events:SetScript("OnEvent", function(self, event, spell)
         ns.registerSettings()
         ns.resumeTesting()
         ns.startModules()
+        C_Timer.After(6, ns.news.pop)
         ns.oneFont()
         for _, name in ipairs({"PLAYER_ENTERING_WORLD", "SPELL_ACTIVATION_OVERLAY_GLOW_SHOW",
                 "SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", "PVP_ROLE_POPUP_SHOW", "PVP_ROLE_POPUP_HIDE", "PLAYER_JOINED_PVP_MATCH", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",

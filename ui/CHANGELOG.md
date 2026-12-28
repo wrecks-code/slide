@@ -4,7 +4,11 @@
 
 - **Everything can be seen from the start** if you are new: nothing fades, the keys stand on the buttons, and the menu never disappears entirely. Fading is a choice under General, no longer a question of the setup. Whoever has Slide UI already keeps what they have.
 - **Classic action bars** are three rows at the bottom and two bars at the right edge now.
-- **Show me a fight:** click the chat, the minimap, your bars, bags, menu, buffs or a nameplate, and its settings open. Only your target has a nameplate there.
+- **What's new:** a small window after an update names the few things worth knowing. You can switch it off, and find it again in the settings beside the version.
+- **Preview** is one thing now, "Show me a fight" is gone: it is at the bottom of the settings, and `/slide preview` opens it. It shows the world, an arena or a battleground instead of everything at once. Click what you see, also the chat, the minimap, your bars, bags, menu, buffs or a nameplate, and its settings open.
+- **Customize** in the setup only asks for the action bars, and in Retail how much help you want in fights. The order in arenas is on the page Targeting.
+- **Bags:** the button for the bags is at the left beside the search, only Sort and Close are at the right.
+- **Zygor:** the menu button of its guide window could lie under the title and not react. The window also stays below the minimap when that gets another size, until you move it yourself.
 - **Your spells, your choice:** the new page Spell lists shows every spell Slide UI alerts for, such as procs, defensives and crowd control. Switch each one off, or add your own. You can also add buffs that show like a proc while you have them.
 - **Full bags:** a line at the bottom of the bags names the item worth the least, and at a merchant one click sells it. Never tools like a fishing pole, quest items or gear sets.
 - **Crafting several:** the cast bar counts them, 3 / 24, and shows the time for all. You can have it for each one instead.

@@ -111,17 +111,17 @@ is("this one too", on["Player-1-C"].SlideUI, true)
 ns.setUp() -- as after the reload
 for _, o in ipairs(allobjs) do if o.text and o.text:find("^All set") then picture(o.parent, "ready") end end
 do
-    local up, begun, show = SlideUICard, 0, ns.showFight
-    ns.showFight = function() begun = begun + 1 end
+    local up, begun, show = SlideUICard, 0, ns.showPreview
+    ns.showPreview = function() begun = begun + 1 end
     for _ = 1, 400 do up.scripts.OnUpdate(up, 0.05) end
     is("the card stays until it is used", up.shown and up:GetAlpha(), 1)
-    click("Show me a fight")
+    click("Preview")
     is("one click to the made-up fight, and the card is gone", begun == 1 and not up.shown, true)
     up:Show()
     up.scripts.OnEvent(up, "PLAYER_REGEN_DISABLED")
     is("never in the way of a real one", up.shown, false)
     is("Esc closes it", tContains(UISpecialFrames, "SlideUICard"), true)
-    ns.showFight = show
+    ns.showPreview = show
 end
 reloads = 1
 spec, W.layouts.activeLayout = 2, 1
@@ -383,7 +383,7 @@ do
             is("steps: goes on, the last one starts", (finds("Next") ~= nil) == (i < many) and (finds("Start") ~= nil) == (i == many), true)
             if i < many then click("Next") end
         end
-        is("steps: one after the other", table.concat(seen, ", "), "Action bars, Help in fights" .. (ns.forever and "" or ", Your order in arenas"))
+        is("steps: one after the other", table.concat(seen, ", "), "Action bars" .. (ns.forever and "" or ", Help in fights"))
         for _ = 1, many do click("Back") end
         is("steps: and back to the first page", finds("Quick start") ~= nil and SlideUIStage.brand.shown and finds("Back"), nil)
         click("Customize") click("Three rows")
@@ -490,65 +490,34 @@ do
         new({true, false, false, false, false, true, false})
         local function places() local now = SlideUIStage.now() return now.you .. now.mate .. now.healer end
         is("order: you and their healer first", places(), "121")
-        -- Dragged by hand: from its place to another one.
-        local function drag(word, side, to)
-            SlideUIStage.turn(3)
-            local found, best
-            for _, o in ipairs(allobjs) do
-                if o.label and o.label.text == word and o.scripts.OnDragStart and visible(o) then
-                    local x = rect(o)
-                    if not found or (side == 2) == (x > best) then found, best = o, x end
-                end
-            end
-            local cursor = GetCursorPosition
-            local from, scale = tonumber(found.number.text), found.parent:GetEffectiveScale()
-            GetCursorPosition = function() return 0, -100 * scale end
-            found.scripts.OnDragStart(found)
-            GetCursorPosition = function() return 0, (-100 - (to - from) * 34) * scale end
-            found.scripts.OnUpdate(found, 0.05)
-            found.scripts.OnDragStop(found)
-            GetCursorPosition = cursor
-        end
-        SlideUIStage.turn(3)
-        do
-            local left, right = finds("Your team"), finds("Enemies in arenas")
-            is("order: you on the left, they on the right, as in the arena", left ~= nil and right ~= nil and rect(left) < rect(right), true)
-        end
-        drag("Healer", 2, 3) drag("You", 1, 2)
-        is("order: the small picture follows", places(), "213")
-        is("order: nothing is kept before the button", ns.saved.enemyHealer .. " " .. ns.saved.teamOrder, "1 me healer tank damage")
-        press("Start") SlideUIStage:Hide()
-        is("order: as chosen", ns.saved.enemyHealer .. " " .. ns.saved.teamOrder, "3 healer me tank damage")
-        again() is("order: and chosen the next time", places(), "213") drag("You", 1, 3) go()
-        is("order: at the bottom, the tank keeps its number", ns.saved.teamOrder, "healer damage tank me")
+        ns.saved.enemyHealer, ns.saved.teamOrder = 3, "healer me tank damage"
+        again() is("order: the small picture shows yours", places(), "213") go()
+        is("order: and it stays", ns.saved.enemyHealer .. " " .. ns.saved.teamOrder, "3 healer me tank damage")
         ns.saved.teamOrder = "me healer tank damage"
-        again() go() is("order: untouched, nothing changes", ns.saved.teamOrder, "me healer tank damage")
         -- You heal yourself: no other healer in your team, but two who deal damage.
         local heals = ns.youHeal
         ns.youHeal = function() return true end
-        local function team() local words = {} for i, word in ipairs(SlideUIStage.asks.choices[3].lists[1].list) do words[i] = word end return table.concat(words, " ") end
-        again() is("healer: you and two damage dealers", team(), "me damage second")
-        SlideUIStage.turn(3)
-        do
-            local found
-            for _, o in ipairs(allobjs) do if o.label and o.label.text == "You" and o.scripts.OnDragStart and visible(o) then found = o end end
-            local cursor, scale = GetCursorPosition, found.parent:GetEffectiveScale()
-            GetCursorPosition = function() return 0, -100 * scale end found.scripts.OnDragStart(found)
-            GetCursorPosition = function() return 0, -134 * scale end found.scripts.OnUpdate(found, 0.05) found.scripts.OnDragStop(found)
-            GetCursorPosition = cursor
-        end
-        is("healer: you between them", team(), "damage me second")
-        go() is("healer: kept, and the healer and the tank keep their number", ns.saved.teamOrder, "damage healer tank me damage")
+        local function team() return table.concat((ns.orders("tank")).read(), " ") end
+        is("healer: you and two damage dealers", team(), "me damage second")
+        ns.orders("tank").keep({"damage", "me", "second"})
+        is("healer: kept, and the healer and the tank keep their number", ns.saved.teamOrder, "damage healer tank me damage")
         is("healer: your place", ns.ownPlace(), 2) is("healer: your mates are both no healer", table.concat(ns.mateWords(), "-"), "-")
         is("healer: the second one comes after you", ns.placeOf("damage", 2) > ns.placeOf("me") and ns.placeOf("damage") < ns.placeOf("me"), true)
-        again() is("healer: the same the next time", team(), "damage me second") SlideUIStage:Hide()
+        is("healer: the same the next time", team(), "damage me second")
         ns.youHeal = heals
-        again() is("and on a character that doesn't heal there is one of each", team(), "damage healer me") SlideUIStage:Hide()
+        is("and on a character that doesn't heal there is one of each", team(), "damage healer me")
         ns.saved.teamOrder = "me healer tank damage"
         ns.saved.enemyHealer = 1
     end
-    -- How much tells you what to press.
-    do
+    -- How much tells you what to press. WoW Forever has only the procs, which everybody has.
+    if ns.forever then
+        new({true, false, false, false, false, true, false})
+        is("only the bars are asked", #SlideUIStage.asks.choices, 1)
+        go()
+        is("procs are on", ns.isOn("procs"), true)
+        new({true, false, false, false, false, true, false})
+        SlideUIStage.turn(1) picture(SlideUIStage, "setupstep1")
+    else
         local EXTRA = {"tranq", "cleanse", "lastStand", "stillReady", "opening"}
         local function help()
             local on = (ns.isOn("calls") and "calls " or "") .. (ns.isOn("procs") and "procs" or "")
@@ -556,10 +525,10 @@ do
             return on
         end
         local function start() for _, kind in ipairs({"kick", "peel", unpack(EXTRA)}) do ns.saved[kind] = false end ns.saved.ownHelp = nil new({true, false, false, false, false, true, false}) end
-        local NORMAL = ns.forever and "procs setup defend" or "calls procs setup defend"
+        local NORMAL = "calls procs setup defend"
         start()
-        is("help: two or three to choose from", #SlideUIStage.asks.choices[2].list, ns.forever and 2 or 3)
-        is("help: what everybody has is chosen", chosen(2), ns.forever and "Procs" or "Important alerts")
+        is("help: three to choose from", #SlideUIStage.asks.choices[2].list, 3)
+        is("help: what everybody has is chosen", chosen(2), "Important alerts")
         go()
         is("help: and that is how it was before", help(), NORMAL)
         start() click("No alerts") go()
@@ -567,46 +536,44 @@ do
         is("help: everything else is on", ns.isOn("units") and ns.isOn("castbar") and ns.isOn("control") and ns.isOn("running") and ns.isOn("plates"), true)
         again()
         is("help: none is chosen the next time", chosen(2), "No alerts")
-        click(ns.forever and "Procs" or "Important alerts") go()
+        click("Important alerts") go()
         is("help: and back", help(), NORMAL)
-        if not ns.forever then
-            start() click("All alerts") go()
-            is("help: all means all", help(), NORMAL .. " kick peel tranq cleanse lastStand stillReady opening")
-            again()
-            is("help: more is chosen the next time", chosen(2), "All alerts")
-            click("No alerts") go()
-            is("help: from more to none", help(), " setup defend")
-            start() go()
-            ns.saved.kick, ns.saved.defend = true, false
-            local mine = help()
-            ns.setUp()
-            is("help: nobody is asked again", SlideUIStage.shown, false)
-            again()
-            is("help: changed by hand is your own", chosen(2) .. #SlideUIStage.asks.choices[2].list, "My own4")
-            go()
-            is("help: which stays", help(), mine)
-            again() click("All alerts") go()
-            again()
-            is("help: your own is still offered", chosen(2) .. #SlideUIStage.asks.choices[2].list, "All alerts4")
-            click("My own") go()
-            is("help: and comes back as it was", help(), mine)
-            again() click("No alerts") SlideUIStage:Hide()
-            is("help: closed, nothing changes", help(), mine)
-            ns.setOn("units", false)
-            again() go()
-            is("help: your own stays when all the rest comes on", ns.isOn("units") and help(), mine)
-            -- The most there can be on the smallest screen: three rows, a list and your own of each.
-            local high, wide = UIParent.GetHeight, UIParent.GetWidth
-            UIParent.GetHeight, UIParent.GetWidth = function() return 768 end, function() return 960 end
-            again() again()
-            is("help: every row is there", chosen(1) ~= nil and chosen(2) ~= nil and chosen(2), "My own")
-            local scale = SlideUIStage:GetScale() / UIParent:GetEffectiveScale()
-            is("help: it all fits on a small screen", SlideUIStage:GetWidth() * scale <= 940.01 and SlideUIStage:GetHeight() * scale <= 748.01, true)
-            is("help: and is still easy to read there: " .. scale, scale >= 0.8, true)
-            picture(SlideUIStage, "setuphelpsmall")
-            for i = 1, #SlideUIStage.asks.choices do SlideUIStage.turn(i) picture(SlideUIStage, "setupsmall" .. i) end
-            UIParent.GetHeight, UIParent.GetWidth = high, wide
-        end
+        start() click("All alerts") go()
+        is("help: all means all", help(), NORMAL .. " kick peel tranq cleanse lastStand stillReady opening")
+        again()
+        is("help: more is chosen the next time", chosen(2), "All alerts")
+        click("No alerts") go()
+        is("help: from more to none", help(), " setup defend")
+        start() go()
+        ns.saved.kick, ns.saved.defend = true, false
+        local mine = help()
+        ns.setUp()
+        is("help: nobody is asked again", SlideUIStage.shown, false)
+        again()
+        is("help: changed by hand is your own", chosen(2) .. #SlideUIStage.asks.choices[2].list, "My own4")
+        go()
+        is("help: which stays", help(), mine)
+        again() click("All alerts") go()
+        again()
+        is("help: your own is still offered", chosen(2) .. #SlideUIStage.asks.choices[2].list, "All alerts4")
+        click("My own") go()
+        is("help: and comes back as it was", help(), mine)
+        again() click("No alerts") SlideUIStage:Hide()
+        is("help: closed, nothing changes", help(), mine)
+        ns.setOn("units", false)
+        again() go()
+        is("help: your own stays when all the rest comes on", ns.isOn("units") and help(), mine)
+        -- The most there can be on the smallest screen: three rows, a list and your own of each.
+        local high, wide = UIParent.GetHeight, UIParent.GetWidth
+        UIParent.GetHeight, UIParent.GetWidth = function() return 768 end, function() return 960 end
+        again() again()
+        is("help: every row is there", chosen(1) ~= nil and chosen(2) ~= nil and chosen(2), "My own")
+        local scale = SlideUIStage:GetScale() / UIParent:GetEffectiveScale()
+        is("help: it all fits on a small screen", SlideUIStage:GetWidth() * scale <= 940.01 and SlideUIStage:GetHeight() * scale <= 748.01, true)
+        is("help: and is still easy to read there: " .. scale, scale >= 0.8, true)
+        picture(SlideUIStage, "setuphelpsmall")
+        for i = 1, #SlideUIStage.asks.choices do SlideUIStage.turn(i) picture(SlideUIStage, "setupsmall" .. i) end
+        UIParent.GetHeight, UIParent.GetWidth = high, wide
         start()
         picture(SlideUIStage, "setuphelp")
         for i = 1, #SlideUIStage.asks.choices do SlideUIStage.turn(i) picture(SlideUIStage, "setupstep" .. i) end

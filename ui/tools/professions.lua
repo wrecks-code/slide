@@ -120,3 +120,35 @@ is("blue ones if you want", go.attr["target-slot"], 2)
 send("PLAYER_REGEN_DISABLED")
 is("gone in a fight", window.shown, false)
 is("and without a target", go.attr["target-slot"], nil)
+-- The head of the bag window: bags, search, sort, close. Disenchanting stands at the foot with its word.
+do
+    W.bags = {[0] = held}
+    ns.setOn("bags", true)
+    ns.startModules()
+    ToggleAllBags()
+    local bags = SlideUIBags
+    is("the bags open", bags ~= nil and visible(bags), true)
+    local folds, search, sorts, apart = {rect(bags.folds)}, {rect(bags.search)}, {rect(bags.sorts)}, {rect(bags.apart)}
+    is("bags left of the search, sorting right of it", folds[1] < search[1] and search[1] < sorts[1], true)
+    is("disenchanting with its word", visible(bags.apart) and bags.apart.label.text, "Disenchant")
+    checkPicture("the bags of an enchanter")
+    if os.getenv("PIC") then
+        for _, one in ipairs(allobjs) do if one.parent == UIParent and one ~= bags.anchor then one.shown = false end end
+        svg(os.getenv("PIC") .. "baghead.svg", 2)
+    end
+    ns.db.bagsColumns = 8
+    ns.frameGroups.bags.update()
+    bags.unfold(true)
+    is("a narrow window has only the sign", bags.apart.label.text .. bags.apart:GetWidth(), "26")
+    checkPicture("the narrow bags of an enchanter")
+    if os.getenv("PIC") then
+        svg(os.getenv("PIC") .. "baghead8.svg", 2)
+    end
+    W.known[13262] = nil
+    ns.db.bagsColumns = 12
+    ns.frameGroups.bags.update()
+    is("a rogue picks locks", bags.apart.label.text, "Pick locks")
+    W.known[1804] = nil
+    ns.frameGroups.bags.update()
+    is("and others have no button", bags.apart.shown, false)
+end

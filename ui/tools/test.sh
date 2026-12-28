@@ -68,6 +68,8 @@ done
 { luajit "$here/sim.lua" "$addon" "$here/world.lua" 2>&1 || echo "FAIL world broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/world" &
 { FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/world.lua" 2>&1 || echo "FAIL Forever world broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/world_forever" &
 { FOREVER=1 CLASS=ROGUE luajit "$here/sim.lua" "$addon" "$here/professions.lua" 2>&1 || echo "FAIL professions broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/professions" &
+{ luajit "$here/sim.lua" "$addon" "$here/news.lua" 2>&1 || echo "FAIL news broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/news" &
+{ FOREVER=1 CLASS=MAGE luajit "$here/sim.lua" "$addon" "$here/news.lua" 2>&1 || echo "FAIL Forever news broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/news_forever" &
 { FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/nearby.lua" 2>&1 || echo "FAIL nearby broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/nearby" &
 for game in CLASS=HUNTER FOREVER=1 CLIQUE=1; do
     { env "$game" luajit "$here/sim.lua" "$addon" "$here/clicks.lua" 2>&1 || echo "FAIL click casting $game broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/clicks_$game" &

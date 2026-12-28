@@ -198,7 +198,7 @@ end
 
 function ns.canTakeApart()
     local disenchant, pick = spells()
-    return ns.isOn("professions") and ns.saved.profApart and (disenchant or pick) and true or false
+    return ns.isOn("professions") and ns.saved.profApart and (disenchant or pick) and true or false, disenchant and "Disenchant" or "Pick locks"
 end
 
 local function isLocked(bag, slot)

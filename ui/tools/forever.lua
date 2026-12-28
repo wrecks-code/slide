@@ -191,7 +191,10 @@ do -- first and last name
     UnitName = was
 end
 run(ns.setPreview, true)
+    is("no raiders where you are alone", raiders(), 0)
+    run(ns.setEditPlace, "pvp")
     is("raiders in the preview", raiders(), 10)
+    run(ns.setEditPlace, "world")
     run(ns.setPreview, false)
     is("none after it", raiders(), 0)
 end

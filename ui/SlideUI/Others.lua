@@ -50,14 +50,34 @@ local function zygor()
     end
 end
 
+-- Zygor gives its menu button and its lower bar the layer 5, which only fits as long as its window lies at the very bottom. Once
+-- it was raised and got its look again, the title lies over them and takes their clicks.
+local function liftZygor(it)
+    local border = it.Frame.Border
+    local title = border and border.TitleBar
+    for _, part in pairs(title and {border.MenuSettingsButton or false, border.Toolbar or false} or {}) do
+        if part and part:GetFrameLevel() <= title:GetFrameLevel() then
+            part:SetFrameLevel(title:GetFrameLevel() + 1)
+        end
+    end
+end
+
 -- Under the minimap with the same distance to the edge, its bar of buttons between them. Zygor counts from a small frame that
--- has nothing to do with the size of its window, so this is measured. Only while the guide is where the setup has put it.
+-- has nothing to do with the size of its window, so this is measured. Only while the guide is where we have put it: aligned = where
+-- that was the last time, so it follows a minimap or a screen of another size.
 local BAR_ROOM, EDGE = 20 + 39 + 5, 2
 local function alignZygor()
     local it = zygor()
-    local at = it and it.db:GetCurrentProfile() == PROFILE and it.db.profile.frame_anchor
-    if not at or at[1] ~= "RIGHT" or at[4] ~= ZYGOR.frame_anchor[4] or at[5] ~= ZYGOR.frame_anchor[5] or InCombatLockdown()
-            or not Minimap:IsVisible() or not it.Frame:IsVisible() then
+    if not it or InCombatLockdown() then
+        return
+    end
+    liftZygor(it)
+    local at, last = it.db:GetCurrentProfile() == PROFILE and it.db.profile.frame_anchor, SlideUIProfiles.aligned or {}
+    local function isAt(x, y) -- read back from the frame it is no longer exactly the same number
+        return x and math.abs(at[4] - x) < 0.5 and math.abs(at[5] - y) < 0.5
+    end
+    if not at or at[1] ~= "RIGHT" or not isAt(ZYGOR.frame_anchor[4], ZYGOR.frame_anchor[5]) and not isAt(last[1], last[2])
+            or not Minimap:IsVisible() or not it.Frame:IsVisible() or IsMouseButtonDown() then
         return
     end
     local mapLeft, mapLow, mapWide = ns.rectOf(Minimap)
@@ -68,6 +88,11 @@ local function alignZygor()
     local master = it.Frame:GetParent()
     local x = at[4] + (mapLeft + mapWide + EDGE - left - wide) / master:GetScale()
     local y = at[5] + (mapLow - BAR_ROOM - low - high) / master:GetScale()
+    if math.abs(x - at[4]) < 1 and math.abs(y - at[5]) < 1 then
+        SlideUIProfiles.aligned = {at[4], at[5]}
+        return
+    end
+    SlideUIProfiles.aligned = {x, y}
     it.db.profile.frame_anchor = {"RIGHT", nil, "RIGHT", x, y}
     master:ClearAllPoints()
     master:SetPoint("RIGHT", UIParent, "RIGHT", x, y)

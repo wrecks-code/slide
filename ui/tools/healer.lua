@@ -213,8 +213,10 @@ local function percent(on)
     ns.setPreview(false)
     return seen
 end
+ns.saved.editPlace = "world"
 is("preview with percent", percent(true), 1)
 is("preview without", percent(false), 0)
+ns.saved.editPlace = "arena"
 ns.saved.targetPercent = nil
 do
     local inst = W.inst

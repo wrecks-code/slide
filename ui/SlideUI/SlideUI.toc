@@ -68,4 +68,5 @@ Builds.lua
 Teleports.lua
 Owned.lua
 Auction.lua
+News.lua
 Settings.lua

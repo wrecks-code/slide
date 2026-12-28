@@ -2,7 +2,7 @@
 local _, ns = ...
 local WIDTH, HEIGHT, SIDE, TOP_LINE, FOOT, ROW = 860, 700, 252, 108, 58, 52
 local window, pages, controls = nil, {}, {}
-local current, preview = nil, false
+local current
 local index = {} -- everything the search finds: {name, hint, words, scroll, sheet, y, frame}
 ns.ranges = {} -- [setting] = {lowest, highest}
 ns.allowed = {} -- [setting] = {{value, ...}, ...}, the only ones there are
@@ -1108,6 +1108,31 @@ local function buildCalm(on)
     tell(on, "Whatever you point at is fully visible. Nothing fades in arenas and battlegrounds.", true)
 end
 
+local CARDS
+local function buildNews(on)
+    for _, one in ipairs(ns.news.list()) do
+        local line = row(on, one.name, one.text, 130)
+        index[#index] = nil -- the search leads to the page of the thing itself
+        ns.picture(line, one.sign, 26):SetPoint("LEFT", 2, 0)
+        line.label:SetPoint("TOPLEFT", 44, -8)
+        line.note:SetPoint("TOPLEFT", 44, -28)
+        button(line, one.page == "preview" and "Start" or "Show", 68, 26, function()
+            if one.page == "preview" then
+                window:Hide()
+            end
+            ns.news.go(one)
+        end):SetPoint("RIGHT")
+    end
+    on.y = on.y + 14
+    button(row(on, "All changes", "Copies the address of the whole list, to open in your browser."), "Copy", 68, 26, function() ns.copyText(ns.news.everything, 80) end):SetPoint("RIGHT")
+    toggle(on, "newsPop", "Show this after an update", "Once, in a small window when you log in.")
+    controls[#controls + 1] = function()
+        if current == "news" then
+            ns.news.read()
+        end
+    end
+end
+
 local function buildAbout(on)
     local version = C_AddOns.GetAddOnMetadata("SlideUI", "Version")
     button(row(on, "Slide UI " .. version, "Made by wrecks-code."), "GitHub", 68, 26, function() ns.copyText("https://github.com/wrecks-code/slide", 80) end):SetPoint("RIGHT")
@@ -1698,7 +1723,7 @@ local function newEditBar()
     local done = button(editBar, "Done", 64, 28, function() ns.setUnlocked(false, true) end)
     done:SetPoint("TOPRIGHT", -12, -12)
     light(done, true)
-    for i, place in ipairs(ns.forever and {{"world", "World", 66}, {"pvp", "Raid and battleground", 172}} or {{"world", "World", 66}, {"arena", "Arena", 66}, {"pvp", "Battleground", 102}}) do
+    for i, place in ipairs(ns.PLACES) do
         local pick = button(editBar, place[2], place[3], 26, function()
             ns.setEditPlace(place[1])
             refresh()
@@ -1877,7 +1902,7 @@ ns.module({key = "arena", name = "Clean arenas", text = "Takes away what distrac
 -- For the pages of modules that live in files of their own.
 ns.kit = {pictures = pictures, order = order, each = each, eachSlider = eachSlider, eachTiles = eachTiles, views = views, elsewhere = elsewhere, changed = changed, refresh = refresh, tell = tell, tiles = tiles, inArenas = inArenas, control = function(control) controls[#controls + 1] = control end, spells = spells, owns = owns, switch = switch, heading = heading, row = row, button = button, iconed = iconed, toggle = toggle, dial = dial, slider = slider, choice = choice, percent = percent, pixels = kitPixels, sounds = SOUNDS}
 
-local CARDS = {
+CARDS = {
     look = {name = "Look", text = "Font, bar style, colours and how see-through the panels are.", page = buildLook},
     calm = {name = "Fading", text = "Makes the interface fainter while nothing happens.", page = buildCalm},
     about = {name = "About", text = "Version, help, the setup, and turning Slide UI off.", page = buildAbout},
@@ -1885,11 +1910,15 @@ local CARDS = {
     app = {name = "Slide Replay app", sign = "replay", text = "What the addon does for the app Slide Replay on your PC."},
     share = {name = "Export and import", text = "Copy your settings as text to share them, or paste someone else's.", page = buildShare},
     lists = spellsCard,
+    news = {name = "What's new", sign = "everyday", text = "Version " .. ns.news.version .. " in short.", page = buildNews},
     macrohelp = {name = "Macro syntax", sign = "macros", text = "For macros you write yourself: what the words mean, and examples to copy.", page = function(on) ns.macroHelp(on) end},
 }
+function ns.signOf(key)
+    return CARDS[key] and CARDS[key].sign or key
+end
 -- The page such a one opens from. It has no line in the list.
 local function above(key)
-    return key == "macrohelp" and "macros" or nil
+    return key == "macrohelp" and "macros" or key == "news" and "about" or nil
 end
 
 local function guests(key)
@@ -2031,8 +2060,9 @@ function open(key)
     refresh()
     nav.arrange()
     nav.reach(scroll.line)
-    if preview or ns.isShowing() then
-        ns.apply() -- battlegrounds only show beside their own pages
+    if ns.isShowing() then
+        ns.goTo(key)
+        ns.apply()
     end
 end
 
@@ -2249,6 +2279,22 @@ function build()
     local version = ns.text(window, 12, "soft")
     version:SetPoint("BOTTOMLEFT", 18, 32)
     version:SetText("Version " .. C_AddOns.GetAddOnMetadata("SlideUI", "Version"))
+    local news = CreateFrame("Button", nil, window)
+    news.name = ns.text(news, 12, "lightblue")
+    news.name:SetPoint("LEFT")
+    news.name:SetText("What's new")
+    news.dot = ns.block(news, "lightblue") -- until you have looked
+    news.dot:SetSize(6, 6)
+    news.dot:SetPoint("LEFT", news.name, "RIGHT", 6, 0)
+    news:SetSize(news.name:GetStringWidth() + 14, 18)
+    news:SetPoint("LEFT", version, "RIGHT", 12, 0)
+    news:SetScript("OnEnter", function() news.name:SetTextColor(unpack(ns.COLORS.text)) end)
+    news:SetScript("OnLeave", function() news.name:SetTextColor(unpack(ns.COLORS.lightblue)) end)
+    news:SetScript("OnClick", function()
+        search:SetText("")
+        open("news")
+    end)
+    controls[#controls + 1] = function() news.dot:SetShown(ns.news.unread() and current ~= "news") end
     local line = ns.block(window, "edge")
     line:SetWidth(1)
     line:SetPoint("TOPLEFT", SIDE, -1)
@@ -2391,6 +2437,9 @@ function build()
     for _, key in ipairs(LAST) do
         add(key, "")
     end
+    local news = page("news")
+    news.key, news.about, news.group = "news", CARDS.news, ""
+    index[#index + 1] = {name = news.about.name, hint = news.about.text, scroll = news, words = "news update version changes changelog"}
     if modules.macros then
         local help = page("macrohelp")
         help.key, help.about, help.group = "macrohelp", CARDS.macrohelp, pages.macros.group
@@ -2429,12 +2478,12 @@ function build()
     rule:SetPoint("BOTTOMLEFT", 1, FOOT)
     rule:SetPoint("BOTTOMRIGHT", -1, FOOT)
     local show = button(window, "Preview", 108, 30, function()
-        preview = not (preview or ns.isShowing())
         if ns.isShowing() then
-            SlideUIStrip:Hide()
+            ns.endPreview()
+        else
+            ns.goTo(current)
+            ns.showPreview()
         end
-        ns.setPreview(preview)
-        refresh()
     end)
     show:SetPoint("BOTTOMLEFT", SIDE + 24, 14)
     local move = button(window, "", 124, 30, function()
@@ -2463,7 +2512,7 @@ function build()
         on.label:SetPoint("CENTER", 11, 0)
     end
     controls[#controls + 1] = function()
-        local on = preview or ns.isShowing()
+        local on = ns.isShowing()
         light(show, on)
         ns.setSign(eye, on and "eye" or "arena")
         move.label:SetText(ns.canUnlock() and "Edit mode" or "Not now")
@@ -2480,8 +2529,6 @@ function build()
     end)
     window:SetScript("OnHide", function()
         search:SetText("")
-        preview = false
-        ns.setPreview(ns.isShowing())
         showZones()
     end)
     open("look")
@@ -2521,14 +2568,6 @@ function ns.seeThrough(on)
         pulled = on
         ns.glide(window, on and PULLED or 1)
     end
-end
-
-function ns.endPreview()
-    preview = false
-    if ns.isShowing() then
-        SlideUIStrip:Hide()
-    end
-    ns.refreshSettings()
 end
 
 function ns.refreshSettings()
@@ -2624,6 +2663,10 @@ function ns.registerSettings()
         elseif word == "dummy" or word == "dummy off" then
             ns.setTesting(word == "dummy")
             ns.reload()
+        elseif word == "preview" then
+            ns.showPreview()
+        elseif word == "new" then
+            ns.openPage("news")
         elseif word == "setup" then
             ns.setUp(true)
         elseif word == "errors" then

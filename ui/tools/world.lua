@@ -63,12 +63,12 @@ is("the bars", (bars["Slide UI"] or {}).texture, W.forever and "Slide UI flat" o
 do -- under the minimap
     local wide, high = UIParent:GetWidth(), UIParent:GetHeight()
     local vis, rect, rectOf = Minimap.IsVisible, Minimap.GetRect, ns.rectOf
-    local moved = 0
+    local moved, map = 0, 162
     local plank = frame() plank.snapped = true
     ZGV.ActionBar = {Frame = plank, SavePosition = function() moved = moved + 1 end}
     Minimap.IsVisible, ZGV.Frame.IsVisible = function() return true end, function() return true end
     ns.rectOf = function(f)
-        if f == Minimap then return wide - 182, high - 182, 162, 162 end
+        if f == Minimap then return wide - 20 - map, high - 20 - map, map, map end
         if f == ZGV.Frame then local at = ours.frame_anchor return wide + at[4] - 20, high / 2 + at[5] - 100, 300, 180 end
         return rectOf(f)
     end
@@ -78,6 +78,23 @@ do -- under the minimap
     is("room for its buttons under the map", math.abs(high - 182 - (low + height) - 64) < 0.01, true)
     is("they come along", moved, 1)
     local x = ours.frame_anchor[4] tick(6) is("placed once", ours.frame_anchor[4] == x and moved, 1)
+    -- Read back from its frame by Zygor it is no longer the very same number.
+    ours.frame_anchor[4] = x + 0.0003
+    map = 200 tick(6)
+    left, low, width, height = ns.rectOf(ZGV.Frame)
+    is("follows a larger minimap", math.abs(high - 220 - (low + height) - 64) < 0.01 and moved, 2)
+    map = 162
+    local pressed = IsMouseButtonDown
+    IsMouseButtonDown = function() return true end tick(6) is("never out of your hand", moved, 2) IsMouseButtonDown = pressed
+    tick(6) is("and back", moved, 3)
+    -- Raised, and then drawn again by Zygor: its menu button would lie under the title.
+    local border = frame(ZGV.Frame)
+    ZGV.Frame.Border, border.TitleBar, border.MenuSettingsButton, border.Toolbar = border, frame(border), frame(border), frame(border)
+    border.TitleBar:SetFrameLevel(513) border.MenuSettingsButton:SetFrameLevel(5) border.Toolbar:SetFrameLevel(5)
+    tick(6)
+    is("its menu can be clicked", border.MenuSettingsButton:GetFrameLevel() > 513 and border.Toolbar:GetFrameLevel() > 513, true)
+    border.TitleBar:SetFrameLevel(4) border.MenuSettingsButton:SetFrameLevel(5) tick(6)
+    is("untouched where it is right", border.MenuSettingsButton:GetFrameLevel(), 5)
     Minimap.IsVisible, ns.rectOf, ZGV.Frame.IsVisible = vis, rectOf, nil
 end
 ours.frame_anchor[4] = 77 tick(6)

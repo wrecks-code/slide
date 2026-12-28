@@ -290,7 +290,7 @@ local FONT_USERS = {"BasicMinimap", "BattlegroundWinConditions", "BetterBlizzFra
 -- action = {label, call(option on), reload = true}, alone = everything else is hidden meanwhile
 -- choices = {{title, list = {{label, words, picture}, ...}, at = what is chosen, fresh = nothing of it is set yet, call(which one)}, ...}: instead
 -- of the facts, a row of pictures for each. Called with the action if something else was clicked, or if it is fresh.
--- flat = true: low rows with an icon and a name. key = what of the small screen it changes. lists = two orders to drag instead of pictures.
+-- flat = true: low rows with an icon and a name. key = what of the small screen it changes.
 -- steps = true: first a small screen that shows how it all will be and two buttons, "Customize" leads through the choices one by one. back = true: comes back after a fight, as those that are alone do.
 local WIDE, SIDE, COLUMNS, ROW, HIGH_ROW, MOST, LONGEST, CHOICE, FLAT = 640, 44, 3, 26, 40, 10, 300, 126, 72
 local AIR = 24 -- around it, on every screen
@@ -668,7 +668,7 @@ local function newMini(parent)
             holder:SetShown(shape == now.bars)
         end
         for much, holder in pairs(icons) do
-            holder:SetShown(much == (now.help == "own" and (ns.forever and "procs" or "main") or now.help))
+            holder:SetShown(much == (ns.forever and (ns.isOn("procs") and "procs" or "none") or now.help == "own" and "main" or now.help))
         end
         if parts.foes then
             parts.team.mark({you = now.you, healer = now.mate})
@@ -866,39 +866,14 @@ local function buildStage()
     function stage.now()
         local now = {}
         for i, choice in ipairs(stage.asks.choices) do
-            if choice.lists then
-                local team, foes = choice.lists[1].list, choice.lists[2].list
-                now.you, now.mate, now.healer = tIndexOf(team, "me"), tIndexOf(team, "healer"), tIndexOf(foes, "healer")
-            else
-                now[choice.key] = choice.list[stage.picked[i]].value
-            end
+            now[choice.key] = choice.list[stage.picked[i]].value
+        end
+        if not ns.forever then
+            local team, foes = ns.orders("tank") -- there is none in arenas
+            team, foes = team.read(), foes.read()
+            now.you, now.mate, now.healer = tIndexOf(team, "me"), tIndexOf(team, "healer"), tIndexOf(foes, "healer")
         end
         return now
-    end
-    -- Two orders to drag, as on the page for them.
-    function stage.newLists(number)
-        local both, draw = CreateFrame("Frame", nil, stage), {}
-        both:SetSize(WIDE - 2 * SIDE, 120)
-        for side = 1, 2 do
-            local wide = WIDE / 2 - SIDE - 12
-            local name = ns.text(both, 13, "soft")
-            name:SetPoint("TOPLEFT", (side - 1) * (wide + 24), 0)
-            name:SetText(stage.asks.choices[number].lists[side].name)
-            draw[side] = ns.dragList(both, {
-                what = stage.asks.choices[number].lists[side].what,
-                read = function() return stage.asks.choices[number].lists[side].list end,
-                keep = function(list)
-                    local one = stage.asks.choices[number].lists[side]
-                    one.list, one.moved = list, true
-                    stage.mini.draw(stage.now())
-                end,
-            }, (side - 1) * (wide + 24), 20, wide, 30)
-        end
-        function both.draw()
-            draw[1]()
-            draw[2]()
-        end
-        return both
     end
     function stage.newChoice(number)
         local row = CreateFrame("Frame", nil, stage)
@@ -1121,7 +1096,7 @@ local function buildStage()
         for i = 1, math.max(#stage.dots, many) do
             local dot = stage.dots[i] or ns.block(stage, "calm")
             stage.dots[i] = dot
-            dot:SetShown(not first and i <= many)
+            dot:SetShown(not first and many > 1 and i <= many)
             dot:SetSize(i == step and 26 or 10, 4)
             dot:SetPoint("BOTTOMLEFT", stage, "BOTTOM", (i - 1) * 18 + (i > step and 16 or 0) - many * 9 - 4, 42)
             ns.tint(dot, ns.COLORS[i == step and "blue" or "calm"])
@@ -1137,20 +1112,10 @@ local function buildStage()
                 one:Hide()
             end
         end
-        if choice.lists then
-            stage.lists = stage.lists or stage.newLists(step)
-            stage.lists.draw()
-            stage.line:SetText(choice.words)
-        else
-            stage.choices[step].say()
-        end
-        if stage.lists then
-            stage.lists:SetShown(choice.lists ~= nil)
-        end
-        local shown = choice.lists and stage.lists or stage.choices[step]
-        shown:SetPoint("TOP", 0, choice.lists and -336 or -362)
-        shown:Show()
-        putMini(148, choice.lists and 176 or 200)
+        stage.choices[step].say()
+        stage.choices[step]:SetPoint("TOP", 0, -362)
+        stage.choices[step]:Show()
+        putMini(148, 200)
         resize(2 * SIDE + stage.inside(), 556)
     end
 
@@ -1180,9 +1145,6 @@ local function buildStage()
         -- The open list takes the place of the pictures.
         for i, row in ipairs(stage.choices) do
             row:SetShown(not open and not asks.steps and asks.choices ~= nil and asks.choices[i] ~= nil)
-        end
-        if stage.lists then
-            stage.lists:Hide()
         end
         stage.mini:SetShown(asks.steps == true and not open)
         if stage.mini:IsShown() then
@@ -1303,11 +1265,9 @@ function ns.ask(asks)
     stage.other.says(asks.other and asks.other[1] or "")
     for i, choice in ipairs(asks.choices or {}) do
         stage.picked[i] = choice.at
-        if not choice.lists then
-            local row = stage.choices[i] or stage.newChoice(i)
-            row.title:SetText(choice.title)
-            row.draw()
-        end
+        local row = stage.choices[i] or stage.newChoice(i)
+        row.title:SetText(choice.title)
+        row.draw()
     end
     if asks.steps then
         stage.mini.again()
@@ -1325,8 +1285,8 @@ function ns.ask(asks)
     return stage
 end
 
--- The preview without the settings: a made-up fight and a line that says so. A click on something leads to its page, and the fight
--- stays behind it. Done, Esc or a real fight ends it.
+-- The preview: made-up players and spells, one place at a time, and a line that says so. A click on something leads to its page, and
+-- the preview stays behind it, with or without the settings. Done, Esc or a real fight ends it.
 local strip
 -- What belongs to the game can't lead to its settings by itself: bars, chat, minimap, buffs. In the preview a pane lies over each of
 -- them, seen only under the mouse, and any button on it opens the page. {frame, page, name}
@@ -1375,6 +1335,9 @@ function ns.fitDoors(open)
     if open and not doors then
         newDoors()
     end
+    for place, pick in pairs(strip and strip.picks or {}) do
+        ns.lit(pick, place == ns.editPlace())
+    end
     for _, door in ipairs(doors or {}) do
         local frame = type(door.of) == "function" and door.of() or _G[door.of]
         local there = open and not InCombatLockdown() and showsThere(frame) and not absent[door.page] and not given[door.page]
@@ -1390,8 +1353,14 @@ end
 function ns.isShowing()
     return strip ~= nil and strip:IsShown()
 end
-function ns.showFight()
+function ns.endPreview()
+    if ns.isShowing() then
+        strip:Hide()
+    end
+end
+function ns.showPreview()
     if InCombatLockdown() then
+        ns.tell("No preview right now", "Not in a fight.")
         return
     end
     if not strip then
@@ -1401,22 +1370,32 @@ function ns.showFight()
         strip:EnableMouse(true)
         table.insert(UISpecialFrames, "SlideUIStrip")
         local eye, words = ns.sign(strip, "eye", 20, "lightblue"), ns.text(strip, 14)
-        eye:SetPoint("LEFT", 14, 0)
+        eye:SetPoint("TOPLEFT", 14, -11)
         words:SetPoint("LEFT", eye, "RIGHT", 9, 0)
-        words:SetText("A made-up fight. Click anything to change it.")
+        words:SetText("Preview. Click anything to change it.")
+        local x = 12
+        strip.picks = {}
+        for i, place in ipairs(ns.PLACES) do
+            local pick = ns.button(strip, place[2], place[3], 28, function() ns.setEditPlace(place[1]) end)
+            pick:SetPoint("BOTTOMLEFT", x, 10)
+            x = x + place[3] + 6
+            strip.picks[place[1]] = pick
+        end
         local out = ns.button(strip, "Done", 72, 28, function() strip:Hide() end)
-        out:SetPoint("RIGHT", -8, 0)
-        strip:SetSize(43 + words:GetStringWidth() + 18 + 80, 44)
-        strip:SetPoint("TOP", 0, -20)
+        out:SetPoint("BOTTOMRIGHT", -12, 10)
+        strip:SetSize(x + 12 + 84, 80)
+        strip:SetPoint("CENTER", 0, 124) -- the one gap in the middle of every place: above it scores and flags, below it your own spells
         strip:RegisterEvent("PLAYER_REGEN_DISABLED")
         strip:SetScript("OnEvent", function() strip:Hide() end)
         strip:SetScript("OnHide", function()
+            strip:Hide() -- the whole interface was hidden
             ns.setPreview(false)
-            ns.endPreview()
+            ns.refreshSettings()
         end)
     end
     strip:Show()
     ns.setPreview(true)
+    ns.refreshSettings()
 end
 
 -- After the reload: the card of the setup once more, everything ticked off by itself. It stays until it is used or closed, and
@@ -1438,12 +1417,12 @@ local function sayReady()
     local go = CreateFrame("Button", nil, done)
     ns.shine(go, 250, 46)
     go:SetPoint("BOTTOM", 0, 62)
-    go.label:SetText("Show me a fight")
+    go.label:SetText("Preview")
     go.label:SetPoint("CENTER", 14, 0)
     ns.sign(go.front, "eye", 22):SetPoint("RIGHT", go.label, "LEFT", -7, 0)
     go:SetScript("OnClick", function()
         done:Hide()
-        ns.showFight()
+        ns.showPreview()
     end)
     ns.brandName(done, 80):SetPoint("TOP", 0, -34)
     local line = ns.text(done, 16, "soft")
@@ -1939,7 +1918,7 @@ local function freeCharacter()
 end
 
 -- What tells you to press something in a fight, as it is from the start. calls and procs are modules, the rest are settings.
-local HELP = ns.forever and {procs = true} or {
+local HELP = {
     calls = true, procs = true, setup = true, defend = true,
     kick = false, peel = false, tranq = false, cleanse = false, lastStand = false, stillReady = false, opening = false,
 }
@@ -1948,7 +1927,7 @@ local function helpWith(other)
 end
 -- kick and peel have places of their own, everything else shares one and shows one icon at a time.
 local HELPS = {
-    none = helpWith({calls = false, procs = false}), main = HELP, procs = HELP,
+    none = helpWith({calls = false, procs = false}), main = HELP,
     more = helpWith({kick = true, peel = true, tranq = true, cleanse = true, lastStand = true, stillReady = true, opening = true}),
 }
 local function helpNow()
@@ -2032,10 +2011,7 @@ local FORMER_BARS = {
     two = newOption("bars", "two", "Two rows", "Twelve buttons in each row."),
 }
 local MY_BARS = newOption("bars", "own", "My own", OWN)
-local MUCH = ns.forever and {
-    newOption("help", "none", "No alerts", "You still see casts and cooldowns."),
-    newOption("help", "procs", "Procs", "An icon when a spell of yours lights up."),
-} or {
+local MUCH = {
     newOption("help", "none", "No alerts", "You still see casts, crowd control and cooldowns."),
     newOption("help", "main", "Important alerts", "Procs, your defensives, and crowd control for their healer."),
     newOption("help", "more", "All alerts", "Also what to kick and dispel, your trinket, and when a target can die."),
@@ -2049,7 +2025,7 @@ local function placeOf(list, value)
     end
 end
 
--- What most players want in their own way, everything else is on its page.
+-- What a new player would really want in another way, everything else is on its page.
 local function choices()
     local shape, bars = ns.barShape(), {unpack(BAR_SHAPES)}
     local at = shape or SlideUIProfiles.bars or "classic" -- what most know, and every bar you may have something on is there
@@ -2057,6 +2033,13 @@ local function choices()
         bars[#bars + 1] = MY_BARS
     end
     bars[#bars + 1] = FORMER_BARS[at]
+    helpChosen = nil
+    local rows = {
+        {key = "bars", title = "Action bars", list = bars, at = placeOf(bars, at), fresh = shape == nil, call = function(i) ns.setBarShape(bars[i].value) end},
+    }
+    if ns.forever then
+        return rows
+    end
     local help, much, now = "own", {unpack(MUCH)}, helpNow()
     for _, one in ipairs(MUCH) do
         help = isHelp(now, HELPS[one.value]) and one.value or help
@@ -2064,30 +2047,13 @@ local function choices()
     if help == "own" or ns.saved.ownHelp then
         much[#much + 1] = MY_HELP
     end
-    helpChosen = nil
-    local rows = {
-        {key = "bars", title = "Action bars", list = bars, at = placeOf(bars, at), fresh = shape == nil, call = function(i) ns.setBarShape(bars[i].value) end},
-        {key = "help", title = "Help in fights", list = much, at = placeOf(much, help), fresh = true, call = function(i)
-            if help == "own" then
-                ns.saved.ownHelp = now
-            end
-            helpChosen = HELPS[much[i].value] or ns.saved.ownHelp
-            setHelp(helpChosen)
-        end},
-    }
-    if not ns.forever then
-        local lists = {ns.orders("tank")} -- there is none in arenas
-        for _, one in ipairs(lists) do
-            one.list = one.read()
+    rows[2] = {key = "help", title = "Help in fights", list = much, at = placeOf(much, help), fresh = true, call = function(i)
+        if help == "own" then
+            ns.saved.ownHelp = now
         end
-        rows[#rows + 1] = {title = "Your order in arenas", words = "Drag them up or down. For frames, nameplates and macros.", lists = lists, fresh = true, call = function()
-            for _, one in ipairs(lists) do
-                if one.moved then
-                    one.keep(one.list)
-                end
-            end
-        end}
-    end
+        helpChosen = HELPS[much[i].value] or ns.saved.ownHelp
+        setHelp(helpChosen)
+    end}
     return rows
 end
 
