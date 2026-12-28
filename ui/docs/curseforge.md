@@ -30,7 +30,7 @@ It replaces the standard World of Warcraft interface with one clean design: fram
 
 - **Unit frames** for you, your target and your focus
 - **Nameplates** with your debuffs, enemy casts and a mark on quest enemies
-- **Action bars** in four layouts, one of them for a mouse with 12 buttons
+- **Action bars** in three layouts, one of them for a mouse with 12 buttons
 - **Cooldowns, procs and crowd control** next to your character, where you are looking anyway
 - **Bags and bank**, each in one window
 - **Minimap, world map, chat and tooltips**

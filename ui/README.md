@@ -22,7 +22,7 @@ Slide UI replaces the standard World of Warcraft interface with one clean design
 |---|---|
 | **Unit frames** | You, target, focus, pet, party and raid, all in the same look, with shields and incoming heals. |
 | **Nameplates** | Shields, your debuffs, enemy casts, and a sign on quest enemies. Totems and a Psyfiend are icons, the ones to kill at once are big. |
-| **Action bars** | Four layouts, one of them for a mouse with 12 buttons. A small sign on each macro says whom it is for: mouseover, focus, a team mate or an enemy. Charges are lines, and keys can hide until the mouse is there. |
+| **Action bars** | Three layouts, one of them for a mouse with 12 buttons. A small sign on each macro says whom it is for: mouseover, focus, a team mate or an enemy. Charges are lines, and keys can hide until the mouse is there. |
 | **Alerts and cooldowns** | Procs, your running cooldowns and defensives, a spell that isn't ready yet, class resource, health, cast bar, crowd control on you and your healer. |
 | **Bags** | Everything in one window, sorted, with item levels. The bank too. |
 | **Minimap and world map** | A clean square minimap. On the world map the wheel zooms into every zone, and unexplored areas are there. |
@@ -82,13 +82,13 @@ Slide UI is an alpha for WoW Forever and a beta for Retail, played in many arena
 
 ## Install
 
-<img src="docs/setup.webp" width="420" align="right" alt="The window of the first login: how the action bars stand, when the interface fades, how much help you want in fights, your order in arenas, and one large button, Set up and play">
+<img src="docs/setup.webp" width="420" align="right" alt="The window of the first login: a small picture of the new interface, one large button, Quick start, and a smaller one, Customize">
 
 1. [Download SlideUI.zip](https://github.com/wrecks-code/slide/releases/latest/download/SlideUI.zip) and unzip it.
 2. Move the folder `SlideUI` into `World of Warcraft/_retail_/Interface/AddOns`. For WoW Forever it is `_forever_` in place of `_retail_`.
-3. Start WoW and log in. One window asks, one click sets everything up and switches your other addons off.
+3. Start WoW and log in. Press "Quick start": one click sets everything up and switches your other addons off. "Customize" asks you first, one thing at a time.
 
-In the same window you can keep addons, except those that do the same as Slide UI. `/slide setup` asks again. If nothing happens, tick Slide UI in the addon list of the character screen.
+In the same window you can choose which addons stay on. `/slide setup` brings it back. If nothing happens, tick Slide UI in the addon list of the character screen.
 
 **Just trying it out?** Your other addons are only switched off, their settings stay as they are. **Turn off Slide UI** in the settings brings them back, with the layout, the action bars and the game settings you had. Press it before you delete Slide UI.
 
