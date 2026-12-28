@@ -55,6 +55,7 @@ local function new(list, both)
 end
 local function go(what) click(what) SlideUIStage:Hide() end
 local function pick(row, tile) tile = SlideUIStage.choices[row].tiles[tile] tile.scripts.OnClick(tile) end
+local function keep(name) for _, o in ipairs(allobjs) do if o.entry and o.entry.all and tContains(o.entry.all, name) and visible(o) then return o.scripts.OnClick(o) end end error("not in the list: " .. name) end
 local function off() local out = {} for _, module in ipairs(ns.modules()) do if module.default == false and not module.later and module.key ~= "blocks" and module.key ~= "phone" and module.key ~= "clicks" and not ns.isOn(module.key) then out[#out + 1] = module.key end end table.sort(out) return table.concat(out, " ") end
 local function picture(name)
     for _ = 1, 40 do SlideUIStage.scripts.OnUpdate(SlideUIStage, 0.05) end
@@ -77,9 +78,9 @@ do
     is("and all of them off", names(on[A]) .. names(on[B]) .. off(), "")
     new(LIST, true)
     click("Choose which addons stay on")
-    click("BetterBlizzPlates")
+    keep("BetterBlizzPlates")
     is("kept: says what goes off", text("instead of Nameplates") and text("4 addons"), true)
-    if not FOREVER then click("idTip") is("both can run: nothing goes off for it", text("works beside Slide UI") and not text("instead of Tooltip"), true) click("idTip") end
+    if not FOREVER then keep("idTip") is("both can run: nothing goes off for it", text("works beside Slide UI") and not text("instead of Tooltip"), true) keep("idTip") end
     picture("partsfirst")
     go("Set up and play")
     is("kept: it stays, the others go", names(on[A]), "BetterBlizzPlates")
@@ -103,23 +104,23 @@ do
     ns.setUp(true)
     click("Choose which addons stay on")
     is("the setup once more: still chosen", text("instead of Nameplates"), true)
-    click("BetterBlizzPlates")
+    keep("BetterBlizzPlates")
     go("Set up and play")
     is("and now not any more", names(on[A]) .. off(), "")
     if not FOREVER then
         new({"idTip", "DialogKey"})
-        click("Choose which addons stay on") click("idTip") click("DialogKey")
+        click("Choose which addons stay on") keep("idTip") keep("DialogKey")
         go("Set up and play")
         is("both can run: they stay, and so does all of ours", names(on[A]) .. off(), "DialogKey idTip")
         login()
         is("both can run: nothing to ask", SlideUIStage.shown, false)
     end
     new({"BugSack", "!BugGrabber"})
-    click("Choose which addons stay on") click("BugSack")
+    click("Choose which addons stay on") keep("BugSack")
     go("Set up and play")
     is("two halves stay together", names(on[A]) .. tostring(ns.isOn("errors")), "!BugGrabber BugSackfalse")
     new({"BetterBlizzPlates", "SharedMediaAdditionalFonts", "Details"})
-    click("Choose which addons stay on") click("BetterBlizzPlates")
+    click("Choose which addons stay on") keep("BetterBlizzPlates")
     go("Set up and play")
     is("it keeps its fonts", names(on[A]), "BetterBlizzPlates SharedMediaAdditionalFonts")
 end
@@ -270,7 +271,7 @@ do
     is("several: not asked again", SlideUIStage.shown, false)
 
     new({"ElvUI", "Bagnon"})
-    click("Choose which addons stay on") click("ElvUI")
+    click("Choose which addons stay on") keep("ElvUI")
     picture("partselv")
     go("Set up and play")
     is("ElvUI: everything it draws", off(), FOREVER and "actionbars bags castbar chat minimap party plates tooltip units" or "actionbars bags castbar chat enemies minimap party plates raid tooltip units")
