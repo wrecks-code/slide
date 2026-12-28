@@ -165,6 +165,9 @@ if STEP == 1 then
 elseif STEP == 2 or STEP == 3 or STEP == 5 then
     login()
     if PARTS and STEP == 2 then
+        is("not while everything is set", SlideUICard.shown and finds("Which one?") == nil, true)
+        SlideUICard:Hide()
+        tick(2)
         is("asked about the one switched on again", finds("Which one?") ~= nil and text("Damage meter") and not text("Player and target"), true)
         click("Reload to apply")
         is("theirs", world.addons[A].Details and world.addons[B].Details and not ns.isOn("meter"), true)

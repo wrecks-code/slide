@@ -13,6 +13,8 @@ if [ "$1" = shots ]; then
     SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/waiting.lua" | grep '^FAIL' &
     SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/parts.lua" | grep '^FAIL' &
     SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/clicks.lua" | grep '^FAIL' &
+    SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/showfight.lua" | grep '^FAIL' &
+    SHOTS="$out/" FOREVER=1 CLASS=MAGE luajit "$here/sim.lua" "$addon" "$here/showfight.lua" | grep '^FAIL' &
     wait
     # Manrope from the addon, wherever this runs.
     printf '<fontconfig><include>/etc/fonts/fonts.conf</include><dir>%s</dir></fontconfig>' "$(readlink -f "$addon")" > "$out/fonts.conf"
@@ -40,6 +42,8 @@ done
 { FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/setup.lua" 2>&1 || echo "FAIL Forever setup broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/setup-forever" &
 { luajit "$here/sim.lua" "$addon" "$here/parts.lua" 2>&1 || echo "FAIL parts broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/parts" &
 { FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/parts.lua" 2>&1 || echo "FAIL Forever parts broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/parts-forever" &
+{ luajit "$here/sim.lua" "$addon" "$here/showfight.lua" 2>&1 || echo "FAIL the made-up fight broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/showfight" &
+{ FOREVER=1 CLASS=MAGE luajit "$here/sim.lua" "$addon" "$here/showfight.lua" 2>&1 || echo "FAIL Forever the made-up fight broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/showfight-forever" &
 { SHOTS="$drawn/" luajit "$here/sim.lua" "$addon" "$here/waiting.lua" 2>&1 || echo "FAIL the waiting room broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/waiting" &
 { luajit "$here/sim.lua" "$addon" "$here/builds.lua" 2>&1 || echo "FAIL builds broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/builds" &
 { SHOTS="$drawn/" luajit "$here/sim.lua" "$addon" "$here/shots.lua" 2>&1 || echo "FAIL the previews broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/shots" &
@@ -88,6 +92,7 @@ for forever in 0 1; do
 done
 long waiting waiting
 long parts parts
+long showfight showfight
 long clicks clicks
 long shots shots SHOTS="$drawn/"
 long healer healer CLASS=PRIEST FRESH=1

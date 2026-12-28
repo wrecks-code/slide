@@ -110,6 +110,19 @@ is("and on all characters", on["Player-1-C"].Zygor, true)
 is("this one too", on["Player-1-C"].SlideUI, true)
 ns.setUp() -- as after the reload
 for _, o in ipairs(allobjs) do if o.text and o.text:find("^All set") then picture(o.parent, "ready") end end
+do
+    local up, begun, show = SlideUICard, 0, ns.showFight
+    ns.showFight = function() begun = begun + 1 end
+    for _ = 1, 400 do up.scripts.OnUpdate(up, 0.05) end
+    is("the card stays until it is used", up.shown and up:GetAlpha(), 1)
+    click("Show me a fight")
+    is("one click to the made-up fight, and the card is gone", begun == 1 and not up.shown, true)
+    up:Show()
+    up.scripts.OnEvent(up, "PLAYER_REGEN_DISABLED")
+    is("never in the way of a real one", up.shown, false)
+    is("Esc closes it", tContains(UISpecialFrames, "SlideUICard"), true)
+    ns.showFight = show
+end
 reloads = 1
 spec, W.layouts.activeLayout = 2, 1
 respec()

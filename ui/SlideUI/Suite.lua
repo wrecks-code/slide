@@ -954,13 +954,67 @@ function ns.ask(asks)
     return stage
 end
 
--- After the reload: the card of the setup once more, everything ticked off by itself. It takes no clicks and goes for a fight.
-local CARD, STAYS, LEAVES = 460, 6, 0.5
+-- The preview without the settings: a made-up fight and a line that says so. A click on something leads to its page, and the fight
+-- stays behind it. Done, Esc or a real fight ends it.
+local strip
+function ns.isShowing()
+    return strip ~= nil and strip:IsShown()
+end
+function ns.showFight()
+    if InCombatLockdown() then
+        return
+    end
+    if not strip then
+        strip = ns.box(CreateFrame("Frame", "SlideUIStrip", UIParent), "panel")
+        strip:Hide()
+        strip:SetFrameStrata("DIALOG")
+        strip:EnableMouse(true)
+        table.insert(UISpecialFrames, "SlideUIStrip")
+        local eye, words = ns.sign(strip, "eye", 20, "lightblue"), ns.text(strip, 14)
+        eye:SetPoint("LEFT", 14, 0)
+        words:SetPoint("LEFT", eye, "RIGHT", 9, 0)
+        words:SetText("A made-up fight. Click anything to change it.")
+        local out = ns.button(strip, "Done", 72, 28, function() strip:Hide() end)
+        out:SetPoint("RIGHT", -8, 0)
+        strip:SetSize(43 + words:GetStringWidth() + 18 + 80, 44)
+        strip:SetPoint("TOP", 0, -20)
+        strip:RegisterEvent("PLAYER_REGEN_DISABLED")
+        strip:SetScript("OnEvent", function() strip:Hide() end)
+        strip:SetScript("OnHide", function()
+            ns.setPreview(false)
+            ns.endPreview()
+        end)
+    end
+    strip:Show()
+    ns.setPreview(true)
+end
+
+-- After the reload: the card of the setup once more, everything ticked off by itself. It stays until it is used or closed, and
+-- goes for a fight.
+local CARD = 460
+local card
 local function sayReady()
-    local done = CreateFrame("Frame", nil, UIParent)
+    if card then
+        card:Hide()
+    end
+    local done = CreateFrame("Frame", "SlideUICard", UIParent)
+    card = done
     ns.box(done)
     done:SetFrameStrata("DIALOG")
-    done:SetSize(CARD, 330)
+    done:EnableMouse(true)
+    done:SetSize(CARD, 414)
+    table.insert(UISpecialFrames, "SlideUICard")
+    ns.closeSign(ns.button(done, "", 26, 26, function() done:Hide() end)):SetPoint("TOPRIGHT", -10, -10)
+    local go = CreateFrame("Button", nil, done)
+    ns.shine(go, 250, 46)
+    go:SetPoint("BOTTOM", 0, 62)
+    go.label:SetText("Show me a fight")
+    go.label:SetPoint("CENTER", 14, 0)
+    ns.sign(go.front, "eye", 22):SetPoint("RIGHT", go.label, "LEFT", -7, 0)
+    go:SetScript("OnClick", function()
+        done:Hide()
+        ns.showFight()
+    end)
     ns.brandName(done, 80):SetPoint("TOP", 0, -34)
     local line = ns.text(done, 16, "soft")
     line:SetPoint("CENTER", done, "TOP", 12, -150)
@@ -994,13 +1048,10 @@ local function sayReady()
 
     local since = 0
     local function draw()
-        done:SetAlpha(way(since, 0, 0.35) * (1 - way(since, STAYS, LEAVES)))
+        done:SetAlpha(way(since, 0, 0.35))
         done:SetPoint("TOP", 0, -130 - 18 * (1 - way(since, 0, 0.6)))
         for i, tick in ipairs(ticks) do
             tick:SetAlpha(way(since, 0.45 + i * 0.22, 0.3))
-        end
-        if since > STAYS + LEAVES then
-            done:Hide()
         end
     end
     done:SetScript("OnUpdate", function(_, passed)
@@ -1799,7 +1850,7 @@ local ourIcon = iconScene("Interface\\AddOns\\SlideUI\\icon", 0)
 
 -- What was switched on by hand last is what is wanted: the module, else the addon that came later. Returns false if it has to wait.
 local function askParts()
-    if InCombatLockdown() or IsInInstance() or ns.watching() then
+    if InCombatLockdown() or IsInInstance() or ns.watching() or card and card:IsShown() or ns.isShowing() then
         return false
     end
     if stage and stage:IsShown() then
