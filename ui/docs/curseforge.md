@@ -14,7 +14,7 @@ What to paste there. The rules it follows: <https://support.curseforge.com/en/su
 
 ## Summary
 
-Your whole WoW interface in one addon: arena frames, nameplates, unit frames, action bars, bags, map and chat, all in one clean look. Made for arena, good everywhere. One click and you play.
+A complete WoW interface in one addon: unit frames, nameplates, action bars, bags, map, chat and more, all in one clean look. One click and you play. Keep every part, or only the ones you like. Made with arena in mind, good everywhere.
 
 ## Description
 
@@ -22,39 +22,35 @@ Pictures stand in brackets: the file from `docs/gallery/` that belongs there.
 
 **Your whole interface in one addon. Install it, click once, play.**
 
-Slide UI replaces the standard World of Warcraft interface with one clean design. It is made for arena first, and you keep it on for everything else.
+Slide UI replaces the standard World of Warcraft interface with one clean design. No pile of addons, no profiles to import, no evening lost in settings.
 
 [1-arena.jpg]
 
-### One addon instead of a whole list
+### What you get
 
-You don't need a separate addon for each of these any more:
-
-- **Arena frames** with trinkets, diminishing returns, casts and big cooldowns
-- **Nameplates** that show your debuffs, their cooldowns and the cast to interrupt
 - **Unit frames** for you, your target, your focus and your party
+- **Nameplates** with your debuffs, enemy casts and a mark on quest enemies
 - **Action bars** in four layouts, one of them for a mouse with 12 buttons
 - **Cooldowns, procs and crowd control** next to your character, where you are looking anyway
 - **Bags and bank**, each in one window
-- **Minimap, world map, chat, tooltips, auction house and damage meter**
+- **Minimap, world map, chat and tooltips**
+- **Auction house and damage meter**
+- **Arena frames** with trinkets, diminishing returns and big cooldowns
+- **Quality of life**, if you switch it on: faster looting, automatic repairs, selling grey items
 
-They all share one look, one settings window and one update.
+And it stays out of the way: the interface fades when nothing happens and is back when a fight starts.
 
-### Made for arena
-
-[4-fight.jpg]
-
-- **Know what to kick.** When your interrupt is ready and in range, it appears next to the cast. Stripes and a lock mean the cast can't be interrupted.
-- **Always hit the right target.** The enemy healer has the same number in every arena: on the frame, on the nameplate and in your macros.
-- **Land your CC.** One icon tells you when your crowd control is ready and the enemy healer is in range and not on diminishing returns.
-- **Don't die with a defensive ready.** The same icon tells you when it is time to press one.
-- **Less on your screen.** During a round the minimap, chat and your own buffs step back.
+[3-world.jpg]
 
 ### Set up in one click
 
 [2-setup.jpg]
 
-At your first login one window asks how your action bars should look and when the interface may fade. Both are already answered, so you can just press the button. No profiles to import, no other addons to install.
+At your first login one window asks how your action bars should look and when the interface may fade. Both are already answered, so you can just press the button.
+
+### Keep the addons you love
+
+Every part of Slide UI has its own switch. You like your own nameplates or your own bag addon better? Turn that part off in Slide UI, keep yours, and use the rest. Boss mods stay on by themselves, and Clique and Zygor work alongside it.
 
 ### Easy to change, if you want to
 
@@ -62,11 +58,18 @@ At your first login one window asks how your action bars should look and when th
 
 Want something bigger, somewhere else or gone? Type `/slide` and press **Preview**. Click what you want to change and you are at its settings. You never have to find out which addon it belongs to.
 
-### Good out in the world too
+### Made with arena in mind
 
-[3-world.jpg]
+[4-fight.jpg]
 
-While you quest, enemies you need are marked on their nameplates, queue times stay on your screen, and everything fades when nothing happens. Selling grey items, automatic repairs and faster looting are there as well: switch on **Quality of life** in the settings.
+- **Know what to kick.** When your interrupt is ready and in range, it appears next to the cast. Stripes and a lock mean the cast can't be interrupted.
+- **Always hit the right target.** The enemy healer has the same number in every arena: on the frame, on the nameplate and in your macros.
+- **Land your CC.** One icon tells you when your crowd control is ready and the enemy healer is in range and not on diminishing returns.
+- **Don't die with a defensive ready.** The same icon tells you when it is time to press one.
+
+### WoW Forever
+
+The same addon runs in WoW Forever, with what you need there: threat on nameplates, reminders for missing buffs and an unhappy pet, new spell ranks that go onto your bars by themselves, and a list of what your trainer can teach you next. It is still an early alpha there.
 
 ### Try it, your old setup is safe
 
@@ -75,8 +78,7 @@ Your other addons are only switched off, and their settings stay. If Slide UI is
 ### Good to know
 
 - Slide UI is a beta for Retail and has been played in many arenas, mostly on a hunter. Every class has its own spell lists, but the others have been tested far less.
-- It also runs in WoW Forever, without the arena parts. That version is an early alpha.
-- Boss mods stay on. Boss warnings and quest guides are not part of Slide UI, and in Retail dungeons and raids you keep the game's group frames.
+- Boss warnings and quest guides are not part of Slide UI, and in Retail dungeons and raids you keep the game's group frames.
 - Everything can be read without telling colours apart, and there are colour sets for colour blindness.
 - Something is broken, or you miss something? Tell me on [GitHub](https://github.com/wrecks-code/slide/issues).
 
