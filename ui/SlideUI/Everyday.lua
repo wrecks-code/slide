@@ -449,6 +449,18 @@ local function calmScreen()
     end
 end
 
+-- The glitter on a body with loot, which the game leaves out with most graphics settings. Changing those takes it away again.
+local SPARKLE = "outlineModeShowLootEffectWhenDisabled"
+local function sparkle()
+    if not C_CVar.GetCVar(SPARKLE) then
+        return
+    elseif not ns.db.everydaySparkle then
+        ns.restoreCVars("everyday", SPARKLE)
+    elseif C_CVar.GetCVar(SPARKLE) ~= "1" then
+        ns.setCVar("everyday", SPARKLE, "1")
+    end
+end
+
 local function start()
     answer()
     watch()
@@ -461,6 +473,7 @@ local function start()
         group.errors()
         autoLoot()
         calmScreen()
+        sparkle()
     end
     group.update()
     ns.frameGroups.everyday = group
@@ -470,7 +483,14 @@ local function start()
     ObjectiveTrackerFrame.Header.Background:SetAlpha(0)
     local events = CreateFrame("Frame")
     events:RegisterEvent("LOOT_READY")
-    events:SetScript("OnEvent", function()
+    events:RegisterEvent("CVAR_UPDATE")
+    events:SetScript("OnEvent", function(_, event, cvar)
+        if event == "CVAR_UPDATE" then
+            if cvar == SPARKLE then
+                C_Timer.After(0, sparkle)
+            end
+            return
+        end
         if ns.db.everydayLoot and GetCVarBool("autoLootDefault") ~= IsModifiedClick("AUTOLOOTTOGGLE") then
             for slot = GetNumLootItems(), 1, -1 do
                 LootSlot(slot)
@@ -483,6 +503,7 @@ ns.module({key = "everyday", name = "Quality of life", text = "Faster loot, auto
     for _, part in ipairs({
         {"Loot and merchants",
             {"everydayLoot", "Faster loot", "Takes all loot at once without the loot window."},
+            C_CVar.GetCVar(SPARKLE) and {"everydaySparkle", "Loot sparkles", "Bodies with loot for you glitter, whatever your graphics settings."} or false,
             {"everydaySell", "Sell junk", "Sells grey items when you open a merchant."},
             {"everydayRepair", "Auto repair", "Repairs all gear at a merchant with your own gold."},
             {"everydayDelete", "Easy delete", "The word is already filled in. You only press the button."}},
@@ -499,7 +520,7 @@ ns.module({key = "everyday", name = "Quality of life", text = "Faster loot, auto
         for i = 2, #part do
             if type(part[i]) == "table" then
                 ns.kit.toggle(on, unpack(part[i]))
-            else
+            elseif part[i] then
                 ns.kit.seat(on, part[i])
             end
         end

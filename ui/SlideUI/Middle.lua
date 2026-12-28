@@ -778,19 +778,66 @@ local function startCast()
         local _, _, _, world = GetNetStats()
         drawLate(starts and ends and ends > starts and world > 0 and world / (ends - starts) or nil)
     end
+    -- Several of the same recipe one after the other: which one it is, a line below for all of them, and the time until the last.
+    local total, recipe, each = 0, nil, 0
+    local count = ns.text(over, 13, "text", "OUTLINE")
+    count:SetPoint("LEFT", 6, 0)
+    local all = over:CreateTexture(nil, "ARTWORK", nil, 3)
+    all:SetColorTexture(1, 1, 1)
+    all:SetPoint("BOTTOMLEFT")
+    local function left()
+        return total > 1 and math.min(C_TradeSkillUI.GetRemainingRecasts(), total - 1) or 0
+    end
+    local function drawBatch(done, of)
+        count:SetShown(of ~= nil)
+        all:SetShown(of ~= nil)
+        if of then
+            count:SetText(done .. " / " .. of)
+            all:SetSize(math.max(1, bar.bar.fill:GetWidth() * done / of), 2)
+        end
+        bar.timed = ns.db.castTime or of ~= nil
+        bar:Fit(ns.db.castHigh, ns.db.castLong)
+    end
+    local function noteBatch()
+        local _, _, _, starts, ends, crafts, _, _, spell = UnitCastingInfo("player")
+        crafts, spell, starts, ends = readable(crafts), readable(spell), readable(starts), readable(ends)
+        if ns.db.castBatch == "off" or not (crafts and spell and starts and ends) then
+            total = spell and 0 or total
+            drawBatch()
+            return
+        end
+        local rest = C_TradeSkillUI.GetRemainingRecasts()
+        total = spell == recipe and math.max(total, rest + 1) or rest + 1
+        recipe, each = spell, (ends - starts) / 1000
+        drawBatch(total - rest, total > 1 and total or nil)
+    end
     bar:HookScript("OnShow", drawLatency)
     local own = CreateFrame("Frame")
     own:RegisterUnitEvent("UNIT_SPELLCAST_START", "player")
     own:RegisterUnitEvent("UNIT_SPELLCAST_DELAYED", "player")
     own:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", "player")
-    own:SetScript("OnEvent", drawLatency)
+    own:RegisterEvent("UPDATE_TRADESKILL_CAST_STOPPED")
+    own:SetScript("OnEvent", function(_, event)
+        if event == "UPDATE_TRADESKILL_CAST_STOPPED" then
+            total, recipe = 0, nil
+            return
+        end
+        drawLatency()
+        noteBatch()
+    end)
     over:SetScript("OnUpdate", function()
         if not ns.db.castTime or not bar.unit then
             return
         end
         local duration = ns.castOf(bar.unit)
         if type(duration) == "table" or type(duration) == "userdata" then
-            clock:SetFormattedText("%.1f", duration:GetRemainingDuration())
+            local rest = ns.db.castBatch == "all" and count:IsShown() and left() or 0
+            if rest > 0 then
+                local seconds = math.ceil(duration:GetRemainingDuration() + rest * each)
+                clock:SetFormattedText("%d:%02d", seconds / 60, seconds % 60)
+            else
+                clock:SetFormattedText("%.1f", duration:GetRemainingDuration())
+            end
         else
             clock:SetText("")
         end
@@ -807,6 +854,7 @@ local function startCast()
         bar:Fit(height, width)
         timer:SetWidth(width)
         clock:SetFont(ns.FONT, height * 0.6, "OUTLINE")
+        count:SetFont(ns.FONT, height * 0.6, "OUTLINE")
         clock:SetShown(ns.db.castTime)
         bar.name:SetShown(ns.db.castName)
         local sample = ns.isSample("cast")
@@ -820,6 +868,9 @@ local function startCast()
         sampled = sample
         if sample then
             drawLate(0.08)
+            drawBatch()
+        else
+            noteBatch()
         end
     end
     updates[#updates + 1] = update
@@ -1306,6 +1357,7 @@ ns.module({key = "castbar", name = "Cast bar", text = "Shows your own casts, and
     ns.kit.heading(on, "What it shows")
     ns.kit.tiles(on, {{"castName", "chat", "Spell name"}, {"castIcon", "blocks", "Spell icon", "Beside the bar."}, {"castTime", "running", "Seconds left"},
         {"castLate", "fps", "Latency", "Marks the end of the bar. Moving there no longer stops the cast."}})
+    ns.kit.choice(on, "castBatch", "When you craft several", "Counts them, 3 / 24. The time is for one or for all.", {{"off", "Off"}, {"one", "This one"}, {"all", "All"}})
 end})
 
 -- Always 24 hours, as the weekday stands where AM and PM would. Your time or that of the realm, as set in the game.

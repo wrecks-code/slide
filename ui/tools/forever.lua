@@ -1181,3 +1181,114 @@ do
     C_Map.GetMapInfo = info
     W.book, C_SpellBook.GetNumSpellBookSkillLines, C_SpellBook.GetSpellBookSkillLineInfo, C_Spell.SpellHasRange, W.macros = book, lines, line, ranged, macros
 end
+
+-- The auction house: the whole list at once, page by page where that doesn't come, and our tab behind those of other addons.
+do
+    local house, now, due = AUCTIONHOUSE(), GetTime(), {}
+    local clock, later = GetTime, C_Timer.After
+    GetTime = function() return now end
+    C_Timer.After = function(seconds, f) due[#due + 1] = {now + seconds, f} end
+    local function pass(seconds)
+        now = now + seconds
+        for i = #due, 1, -1 do
+            if due[i][1] <= now then table.remove(due, i)[2]() end
+        end
+    end
+    is("switched on", ns.isOn("auction"), true)
+    local list, asked, events = {{500, 10, 900, 0}, {500, 5, 250, 0}, {500, 1, 0, 0}, {501, 1, 70, 1}, {502, 1, 7, 0}}, 0, nil
+    C_AuctionHouse.ReplicateItems = function() asked = asked + 1 end
+    C_AuctionHouse.GetNumReplicateItems = function() return #list end
+    C_AuctionHouse.GetReplicateItemInfo = function(i) local one = list[i + 1] return nil, nil, one[2], 1, true, 1, nil, 0, 0, one[3], 0, nil, nil, nil, nil, one[4], one[1], false end
+    debugprofilestop = debugprofilestop or function() return 0 end
+    for _, o in ipairs(allobjs) do if o.scripts.OnEvent and debug.getinfo(o.scripts.OnEvent).source:find("/Auction.lua") then events = o end end
+    local other = CreateFrame("Button", nil, house)
+    other:SetSize(120, house.AuctionsTab:GetHeight()) other:SetPoint("LEFT", house.AuctionsTab, "RIGHT", 3, 0)
+    is("hears the auction house", events ~= nil, true)
+    events.scripts.OnEvent(events, "AUCTION_HOUSE_SHOW") pass(0) pass(2)
+    local tab = SlideUIAuction.tab
+    local left, _, wide = ns.rectOf(other)
+    is("our tab stands behind the other one", math.abs(ns.rectOf(tab) - left - wide - 3) < 0.5, true)
+    tab.scripts.OnClick(tab) is("open", visible(SlideUIAuction), true)
+    other.scripts.OnClick(other) is("a page of another addon closes it", visible(SlideUIAuction), false)
+    house:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)
+    local scan for _, o in ipairs(allobjs) do if o.label and o.label.text == "Scan" and visible(o) then scan = o end end
+    local function read() for _, o in ipairs(allobjs) do if o.scripts.OnUpdate and visible(o) and debug.getinfo(o.scripts.OnUpdate).source:find("/Auction.lua") then o.scripts.OnUpdate(o, 0.02) end end end
+    W.browse, SlideUIStock.wholeAt = nil, nil
+    scan.scripts.OnClick(scan)
+    is("the whole list is asked for", asked, 1) is("no pages yet", W.browse, nil) is("reading", scan.label.text, "Reading")
+    events.scripts.OnEvent(events, "REPLICATE_ITEM_LIST_UPDATE") read()
+    is("the cheapest of each", ns.priceOf(500), 50) is("not what is sold", ns.priceOf(501), nil) is("read at once", ns.priceOf(502), 7)
+    is("done", scan.label.text, "Scan")
+    scan.scripts.OnClick(scan) is("within the quarter of an hour", asked, 1) is("page by page", W.browse ~= nil, true)
+    scan.scripts.OnClick(scan)
+    W.browse, SlideUIStock.wholeAt = nil, nil
+    scan.scripts.OnClick(scan) pass(9) is("it doesn't come: pages", W.browse ~= nil, true)
+    C_AuctionHouse.SendBrowseQuery({}) is("your own search doesn't end it", scan.label.text ~= "Scan", true)
+    events.scripts.OnEvent(events, "REPLICATE_ITEM_LIST_UPDATE") read() is("late but whole", scan.label.text, "Scan")
+    GetTime, C_Timer.After = clock, later
+    house:Hide()
+end
+
+-- What a recipe costs and brings, below its window. Linen 1s each, thread from the merchant, the bag 10s in the auction house.
+do
+    local recipe, info, instant, named, out = ProfessionsUtil.GetRecipeSchematic, C_Item.GetItemInfo, C_Item.GetItemInfoInstant, C_Item.GetItemNameByID, C_TradeSkillUI.GetRecipeOutputItemData
+    local slots = {{required = true, quantityRequired = 3, reagents = {{itemID = 2996}}}, {required = true, quantityRequired = 2, reagents = {{itemID = 2320}}}, {required = false, quantityRequired = 1, reagents = {{itemID = 77}}}}
+    ProfessionsUtil.GetRecipeSchematic = function() return {reagentSlotSchematics = slots, quantityMin = 1, quantityMax = 1} end
+    C_Item.GetItemInfo = function(id) return "Thing", nil, 1, 1, 1, "", "", 20, "", 1, 50, 1, 0, id == "item:4239" and W.bind or 0 end
+    C_Item.GetItemInfoInstant = function(link) return tonumber(tostring(link):match("%d+")), "", "", "", 1, 1 end
+    C_Item.GetItemNameByID = function(id) return "Item " .. id end
+    C_TradeSkillUI.GetRecipeOutputItemData = function() return {itemID = 4238, hyperlink = W.made or "item:4238"} end
+    local list = SlideUIStock.prices.Forever.list
+    list[2996], list[4238], list[4239] = 100, 1000, 1000
+    local sum = ns.recipePrice(1, "item:4238")
+    is("materials, thread from the merchant", sum.cost, 320) is("worth after the share", sum.worth, 950) is("from the auction house", sum.how, "auction")
+    W.bind = Enum.ItemBind.OnAcquire
+    sum = ns.recipePrice(1, "item:4239")
+    is("what you can't sell there goes to the merchant", sum.how .. sum.worth, "vendor50")
+    slots[4] = {required = true, quantityRequired = 1, reagents = {{itemID = 88}}}
+    is("a price that is missing is said", ns.recipePrice(1, "item:4238").unknown, 1)
+    slots[4] = nil
+    local window = CreateFrame("Frame", nil, UIParent)
+    window:SetSize(782, 560) window:SetPoint("CENTER")
+    ProfessionsFrame = window
+    window.CraftingPage = CreateFrame("Frame", nil, window)
+    local form = CreateFrame("Frame", nil, window.CraftingPage)
+    window.CraftingPage.SchematicForm = form
+    function form:Init(one) self.recipe = one end
+    function form:GetRecipeInfo() return self.recipe end
+    form:Init({recipeID = 1, learned = true})
+    ns.updateCraft()
+    local function said() for _, o in ipairs(allobjs) do if o.sum and o.words and visible(o) then return (o.words.text:gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")), o end end end
+    local words, line = said()
+    is("a line below the window", words, "Materials 0g 3s    Auction 0g 9s     Gain 0g 6s")
+    is("and not in it", select(2, ns.rectOf(line)) + select(4, ns.rectOf(line)) <= select(2, ns.rectOf(window)), true)
+    if line then line.scripts.OnEnter(line) end
+    list[4238] = 200 ns.updateCraft() is("a loss is a loss", said() and said():find("Loss", 1, true) ~= nil, true)
+    ns.saved.auctionCraft = false ns.updateCraft() is("switched off", said(), nil) ns.saved.auctionCraft = true
+    window:Hide()
+    ProfessionsFrame = nil
+    ProfessionsUtil.GetRecipeSchematic, C_Item.GetItemInfo, C_Item.GetItemInfoInstant, C_Item.GetItemNameByID, C_TradeSkillUI.GetRecipeOutputItemData = recipe, info, instant, named, out
+end
+
+-- Several crafts one after the other: which one it is, and the time for all or for this one.
+do
+    local cast, rest, duration = UnitCastingInfo, C_TradeSkillUI.GetRemainingRecasts, ns.castOf
+    local remaining, spell = 23, 2963
+    UnitCastingInfo = function(unit) if unit == "player" and spell then return "Bolt", "Bolt", 1, 1000, 4000, true, "id", false, spell end end
+    C_TradeSkillUI.GetRemainingRecasts = function() return remaining end
+    ns.castOf = function() return {GetRemainingDuration = function() return 2 end}, 1, "Bolt", 1, false end
+    local own for _, o in ipairs(allobjs) do if o.scripts.OnEvent and debug.getinfo(o.scripts.OnEvent).source:find("/Middle.lua") and (function() for i = 1, 20 do if debug.getupvalue(o.scripts.OnEvent, i) == "noteBatch" then return true end end end)() then own = o end end
+    is("the cast bar listens", own ~= nil, true)
+    local function find(text) for _, o in ipairs(allobjs) do if o.text == text and visible(o) then return o end end end
+    local ticks
+    for _, o in ipairs(allobjs) do if o.scripts.OnUpdate and debug.getinfo(o.scripts.OnUpdate).source:find("/Middle.lua") then for i = 1, 20 do if debug.getupvalue(o.scripts.OnUpdate, i) == "each" then ticks = o end end end end
+    local clock for i = 1, 20 do local name, value = debug.getupvalue(ticks.scripts.OnUpdate, i) if name == "clock" then clock = value end if name == "bar" then value:Show() value.unit = "player" for frame = 1, 9 do value = value and value.parent if value and value ~= UIParent then value:Show() end end end end
+    own.scripts.OnEvent(own, "UNIT_SPELLCAST_START") ticks.scripts.OnUpdate(ticks, 0.1)
+    is("the first of all", find("1 / 24") ~= nil, true) is("until the last", clock.text, "1:11")
+    remaining = 21 own.scripts.OnEvent(own, "UNIT_SPELLCAST_START") is("the third", find("3 / 24") ~= nil, true)
+    ns.saved.castBatch = "one" ticks.scripts.OnUpdate(ticks, 0.1) is("only this one", clock.text, "2.0")
+    ns.saved.castBatch = "off" own.scripts.OnEvent(own, "UNIT_SPELLCAST_START") is("switched off", find("3 / 24"), nil) ns.saved.castBatch = "all"
+    own.scripts.OnEvent(own, "UPDATE_TRADESKILL_CAST_STOPPED") remaining = 0
+    own.scripts.OnEvent(own, "UNIT_SPELLCAST_START") is("a single one isn't counted", find("1 / 1"), nil)
+    UnitCastingInfo, C_TradeSkillUI.GetRemainingRecasts, ns.castOf = cast, rest, duration
+end

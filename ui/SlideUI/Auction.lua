@@ -13,9 +13,12 @@ local panel
 local entries, current = {}, nil
 local wanted, bought = {}, {} -- of the recipes: [item] = how many the last search was for, [item] = how many are in the mail
 local scanner -- the button that reads all prices
-local PAGE = {} -- for the game a page like Buy or Sell, with nothing of its own on it
+local PAGE = {"MoneyFrameInset"} -- for the game a page like Buy or Sell. What it names is always there, but other addons only make room for a page that has something on it
 local offered -- {key =, price =} of the auction the server has not accepted yet
-local scan -- while all prices are read: {pages =, since =, more = true when the next page has to be asked for}
+-- While all prices are read: {pages =, since =, more = true when the next page has to be asked for, first = the search is still to come,
+-- whole = the list of everything was asked for, at = how far it is read, of = how long it is, aside = you search for something yourself}
+local scan
+local PAUSE, WAIT, BUDGET = 15 * 60, 8, 6 -- the game gives that list once in so many seconds, it may take this long, and ms of a frame to read it
 
 -- Prices: [key] = silver, or copper where there is any, for each realm. Gear of each item level has its own.
 -- The auction house gives cloth and potions a level too, one that no tooltip knows.
@@ -87,6 +90,11 @@ local function money(amount)
     return GetMoneyString(math.floor(amount), true)
 end
 
+local function soft(words)
+    local shade = ns.COLORS.soft
+    return ("|cff%02x%02x%02x%s|r"):format(shade[1] * 255, shade[2] * 255, shade[3] * 255, words)
+end
+
 local function ours(tooltip)
     return ns.db.auctionTips and not C_AddOns.IsAddOnLoaded("Auctionator") and (tooltip == GameTooltip or tooltip == ItemRefTooltip) and tooltip:CanBeAccessedInContext()
 end
@@ -103,9 +111,9 @@ end
 
 -- each: the price of one, if there are more.
 local function addPrice(tooltip, sign, name, price, each, count)
-    local soft, text = ns.COLORS.soft, ns.COLORS.text
-    local sum = each and ("|cff%02x%02x%02x%d x %s  =|r  "):format(soft[1] * 255, soft[2] * 255, soft[3] * 255, count, money(each)) or ""
-    tooltip:AddDoubleLine(ns.signText(sign, 14) .. "  " .. name, sum .. money(price), soft[1], soft[2], soft[3], text[1], text[2], text[3])
+    local quiet, text = ns.COLORS.soft, ns.COLORS.text
+    local sum = each and soft(("%d x %s  ="):format(count, money(each))) .. "  " or ""
+    tooltip:AddDoubleLine(ns.signText(sign, 14) .. "  " .. name, sum .. money(price), quiet[1], quiet[2], quiet[3], text[1], text[2], text[3])
 end
 
 local function onItem(tooltip, data)
@@ -145,7 +153,8 @@ local function onItem(tooltip, data)
     addPrice(tooltip, "auction", "Auction", price * stack, stack > 1 and price or nil, stack)
 end
 
--- Reading all prices: an empty search, page after page. Any search of your own ends it.
+-- Reading all prices. WoW Forever hands out the whole list at once, all of it in a few seconds, but only every quarter of an hour. Else,
+-- and where gear has a price for each item level, it is an empty search, page after page. A search of your own ends that one.
 
 -- How much there is nobody says, but the last full scan tells: its pages, or how many prices it left. Before the first one a usual auction house has to do.
 local function expect(prices)
@@ -174,6 +183,11 @@ end
 
 -- The part that is read, and the seconds left where that is more than a guess.
 local function progress()
+    if scan.of then
+        return scan.at / math.max(scan.of, 1)
+    elseif scan.first then
+        return 0
+    end
     local part = scan.allPages and scan.pages / scan.allPages or scan.count / (scan.allPrices or USUAL)
     part = math.min(part, 0.99)
     local known = part > 0 and (scan.allPages or scan.allPrices)
@@ -192,7 +206,7 @@ local function showScan()
     if scan then
         part, seconds = progress()
     end
-    scanner.label:SetText(not scan and "Scan" or ("%d%%"):format(part * 100) .. (seconds and ", " .. left(seconds) or ""))
+    scanner.label:SetText(not scan and "Scan" or scan.first and not scan.of and "Reading" or ("%d%%"):format(part * 100) .. (seconds and ", " .. left(seconds) or ""))
     scanner.bar:SetShown(scan ~= nil)
     scanner.bar:SetWidth(math.max(1, (scanner:GetWidth() - 8) * (part or 0)))
 end
@@ -207,7 +221,7 @@ end
 local function endScan(done)
     local count, took = scan.count, math.max(1, math.floor(GetTime() - scan.since + 0.5))
     if done then
-        book().at, book().pages = time(), scan.pages
+        book().at, book().pages = time(), scan.pages > 0 and not scan.of and scan.pages or book().pages
         ns.tell("Auction scan done", ("%s prices in %s, now in your tooltips"):format(BreakUpLargeNumbers(count), left(took)))
         PlaySound(SOUNDKIT.IG_QUEST_LIST_COMPLETE)
     else
@@ -220,8 +234,17 @@ local function endScan(done)
     end
 end
 
+local asking = false
 local function nextPage()
-    if scan and scan.more and C_AuctionHouse.IsThrottledMessageSystemReady() then
+    if not scan or scan.of or scan.aside or not C_AuctionHouse.IsThrottledMessageSystemReady() then
+        return
+    end
+    if scan.first and GetTime() - scan.since >= (scan.whole and WAIT - 0.1 or 0) then
+        scan.first, asking = nil, true
+        C_AuctionHouse.SendBrowseQuery({searchString = "", sorts = {}, filters = {}, itemClassFilters = {}})
+        asking = false
+        showScan()
+    elseif scan.more then
         scan.more = false
         C_AuctionHouse.RequestMoreBrowseResults()
     end
@@ -229,7 +252,7 @@ end
 
 local function onPage(results)
     learn(results)
-    if not scan then
+    if not scan or scan.first or scan.of or scan.aside then
         return
     end
     scan.pages = scan.pages + 1
@@ -242,19 +265,170 @@ local function onPage(results)
     nextPage()
 end
 
-local asking = false
+-- The whole list, a bit of it in every frame, so the game doesn't stand still.
+local reader
+local function readOn()
+    if not scan or not scan.of then
+        reader:Hide()
+        return
+    end
+    local list, seen, ending = book().list, scan.seen, debugprofilestop() + BUDGET
+    while scan.at < scan.of and debugprofilestop() < ending do
+        for index = scan.at, math.min(scan.at + 99, scan.of - 1) do
+            local _, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, sold, id = C_AuctionHouse.GetReplicateItemInfo(index)
+            if id and count > 0 and buyout > 0 and sold ~= 1 then
+                local price = math.max(1, math.floor(buyout / count / STEP))
+                scan.count = scan.count + (seen[id] and 0 or 1)
+                list[id] = seen[id] and math.min(seen[id], price) or price
+                seen[id] = list[id]
+            end
+        end
+        scan.at = math.min(scan.at + 100, scan.of)
+    end
+    if scan.at >= scan.of then
+        reader:Hide()
+        endScan(true)
+    else
+        showScan()
+    end
+end
+
+local function onWhole()
+    local count = scan and scan.whole and not scan.of and C_AuctionHouse.GetNumReplicateItems() or 0
+    if count > 0 then
+        scan.at, scan.of, scan.count, scan.seen = 0, count, 0, {}
+        reader = reader or CreateFrame("Frame")
+        reader:SetScript("OnUpdate", readOn)
+        reader:Show()
+    end
+end
+
 local function startScan()
     if scan then
         endScan(false)
     elseif C_AuctionHouse.IsThrottledMessageSystemReady() then
         ns.endFinish(scanner)
-        scan = {pages = 0, since = GetTime(), count = 0, seen = {}}
+        local stock = ns.stock()
+        scan = {pages = 0, since = GetTime(), count = 0, seen = {}, first = true}
+        scan.whole = ns.forever and time() - (stock.wholeAt or 0) >= PAUSE
         expectAll()
-        asking = true
-        C_AuctionHouse.SendBrowseQuery({searchString = "", sorts = {}, filters = {}, itemClassFilters = {}})
-        asking = false
+        if scan.whole then
+            stock.wholeAt = time()
+            C_AuctionHouse.ReplicateItems()
+            C_Timer.After(WAIT, nextPage)
+        end
+        nextPage()
         showScan()
     end
+end
+
+-- What a recipe costs and what comes out of it brings, below the window of the profession on the right, where the game has nothing.
+-- What you make is worth the better of auction house, after its share, and merchant. Of materials in several qualities the cheapest counts.
+local MERCHANT = {} -- [item] = copper for one, of what every merchant of the trade always has
+for id, price in (ns.forever and "159:5 1179:25 2320:10 2321:100 2324:25 2325:1000 2604:50 2605:100 2678:2 2692:40 2880:100 3371:4 3372:40 3466:2000 3713:160 3857:500 4289:50 4291:500 4340:350 4341:500 4342:2500 4399:200 4400:2000 4470:38 6217:124 6260:50 6261:1000 8343:2000 8925:500 10290:2500 11291:4500 14341:5000" or ""):gmatch("(%d+):(%d+)") do
+    MERCHANT[tonumber(id)] = tonumber(price)
+end
+local function costOf(id)
+    local price, merchant = priceOf(id), MERCHANT[id]
+    return price and merchant and math.min(price, merchant) or price or merchant
+end
+
+-- {cost =, unknown = how many materials have no price, parts = {{name, count, price}}, worth =, how = "auction" or "vendor", count = how many come out}
+function ns.recipePrice(recipe, link)
+    local schematic = ProfessionsUtil.GetRecipeSchematic(recipe, false)
+    local sum = {cost = 0, unknown = 0, parts = {}, count = math.max(1, ((schematic.quantityMin or 1) + (schematic.quantityMax or 1)) / 2)}
+    for _, slot in ipairs(schematic.reagentSlotSchematics) do
+        if slot.required and slot.reagents[1] and slot.reagents[1].itemID then
+            local best, id
+            for _, reagent in ipairs(slot.reagents) do
+                local price = reagent.itemID and costOf(reagent.itemID)
+                if price and price < (best or math.huge) then
+                    best, id = price, reagent.itemID
+                end
+            end
+            id = id or slot.reagents[1].itemID
+            sum.parts[#sum.parts + 1] = {name = C_Item.GetItemNameByID(id) or "?", count = slot.quantityRequired, price = best}
+            sum.cost = sum.cost + (best or 0) * slot.quantityRequired
+            sum.unknown = sum.unknown + (best and 0 or 1)
+        end
+    end
+    local id = link and C_Item.GetItemInfoInstant(link)
+    if id then
+        local _, _, _, _, _, _, _, _, _, _, sells, _, _, bind = C_Item.GetItemInfo(link)
+        local price = bind ~= Enum.ItemBind.OnAcquire and priceOf(id, C_Item.GetDetailedItemLevelInfo(link))
+        price = price and price * CUT or 0
+        sells = sells or 0
+        if math.max(price, sells) > 0 then
+            sum.how, sum.worth = price >= sells and "auction" or "vendor", math.max(price, sells) * sum.count
+        end
+    end
+    return sum
+end
+
+local craft -- the line below the window
+local function newCraft()
+    craft = ns.box(CreateFrame("Frame", nil, ProfessionsFrame))
+    craft:SetHeight(30)
+    craft:SetPoint("TOPRIGHT", ProfessionsFrame, "BOTTOMRIGHT", -4, -3)
+    craft:EnableMouse(true)
+    local sign = ns.sign(craft, "auction", 16, "soft")
+    sign:SetPoint("LEFT", 10, 0)
+    craft.words = ns.text(craft, 13)
+    craft.words:SetPoint("LEFT", sign, "RIGHT", 7, 0)
+    craft:SetScript("OnEnter", function()
+        local sum = craft.sum
+        GameTooltip:SetOwner(craft, "ANCHOR_TOPRIGHT")
+        GameTooltip:AddLine("One craft", 1, 1, 1)
+        for _, part in ipairs(sum.parts) do
+            GameTooltip:AddDoubleLine(part.count .. " x " .. part.name, part.price and money(part.price * part.count) or "no price", 0.85, 0.85, 0.85, 1, 1, 1)
+        end
+        if sum.worth then
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddDoubleLine(sum.how == "auction" and "Auction house, after its 5%" or "Merchant, who pays more", money(sum.worth), 0.85, 0.85, 0.85, 1, 1, 1)
+        end
+        GameTooltip:AddLine(ageOfPrices(), unpack(ns.COLORS.soft))
+        GameTooltip:Show()
+    end)
+    craft:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+local function drawCraft()
+    local form = ProfessionsFrame and ProfessionsFrame.CraftingPage and ProfessionsFrame.CraftingPage.SchematicForm
+    local info = form and form:IsVisible() and form:GetRecipeInfo()
+    local sum
+    if info and ns.db.auctionCraft and info.learned ~= nil and not info.isRecraft and not info.isDummyRecipe and not info.isGatheringRecipe then
+        local out = C_TradeSkillUI.GetRecipeOutputItemData(info.recipeID)
+        sum = ns.recipePrice(info.recipeID, out and out.itemID and (out.hyperlink or "item:" .. out.itemID))
+    end
+    if not sum or #sum.parts == 0 or sum.cost == 0 then
+        if craft then
+            craft:Hide()
+        end
+        return
+    end
+    if not craft then
+        newCraft()
+    end
+    craft.sum = sum
+    local text = soft("Materials ") .. money(sum.cost) .. (sum.unknown > 0 and soft((" and %d without a price"):format(sum.unknown)) or "")
+    if sum.worth then
+        text = text .. soft(sum.how == "auction" and "    Auction " or "    Vendor ") .. money(sum.worth)
+        local gain = math.floor(sum.worth - sum.cost)
+        if sum.unknown == 0 then
+            text = text .. "    " .. (gain >= 0 and ns.signText("check", 13) .. " Gain " or ns.signText("close", 13) .. " Loss ") .. money(math.abs(gain))
+        end
+    end
+    craft.words:SetText(text)
+    craft:SetWidth(craft.words:GetStringWidth() + 45)
+    craft:Show()
+end
+
+local function watchCraft()
+    local form = ProfessionsFrame.CraftingPage.SchematicForm
+    hooksecurefunc(form, "Init", drawCraft)
+    form:HookScript("OnShow", drawCraft)
+    form:HookScript("OnHide", drawCraft)
+    drawCraft()
 end
 
 -- Selling.
@@ -839,10 +1013,42 @@ local function build()
 end
 
 -- The fourth tab. The game counts three and leaves this one alone, so it is lit and dimmed from here.
+-- Other addons hang their tabs on the same place, some of them late, so ours goes behind the last one.
+local heard = {}
+local function placeTab()
+    local house, tab, last = AuctionHouseFrame, panel.tab, nil
+    local _, low, _, high = ns.rectOf(house.AuctionsTab)
+    local function look(parent, deeper)
+        for _, one in ipairs({parent:GetChildren()}) do
+            if one ~= tab and one ~= panel and not one:IsForbidden() and one:IsVisible() then
+                local left, bottom, wide, tall = ns.rectOf(one)
+                if one:GetObjectType() == "Button" and left and math.abs(bottom + tall - low - high) < 6 and tall < 2 * high then
+                    last = math.max(last or 0, left + wide)
+                    if not heard[one] then
+                        heard[one] = true
+                        one:HookScript("OnClick", function() -- some open their page without a word to the auction house
+                            if panel:IsShown() and house.displayMode == PAGE then
+                                house.displayMode = nil
+                                panel:Hide()
+                                PanelTemplates_DeselectTab(tab)
+                            end
+                        end)
+                    end
+                elseif deeper then
+                    look(one)
+                end
+            end
+        end
+    end
+    look(house, true)
+    local left, _, wide = ns.rectOf(house.AuctionsTab)
+    local ratio = UIParent:GetEffectiveScale() / house:GetEffectiveScale()
+    tab:SetPoint("LEFT", house.AuctionsTab, "RIGHT", math.max(0, (last or 0) - left - wide) * ratio + 3, 0)
+end
+
 local function addTab()
     local house = AuctionHouseFrame
     local tab = CreateFrame("Button", "SlideUIAuctionTab", house, "PanelTabButtonTemplate")
-    tab:SetPoint("LEFT", house.AuctionsTab, "RIGHT", 3, 0)
     tab:SetText("Quick Sell")
     PanelTemplates_TabResize(tab, 20, nil, 70)
     PanelTemplates_DeselectTab(tab)
@@ -904,6 +1110,9 @@ local function opened()
     end
     if panel then
         panel.tab:SetShown(ns.db.auctionSell)
+        for _, seconds in ipairs({0, 0.3, 1}) do
+            C_Timer.After(seconds, placeTab)
+        end
     end
     wanted, bought = {}, {}
     showScan()
@@ -914,6 +1123,8 @@ end
 
 local function start()
     dropLevels()
+    EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions", watchCraft)
+    ns.updateCraft = drawCraft
     TooltipDataProcessor.AddTooltipPreCall(Enum.TooltipDataType.Item, function(tooltip)
         pays[tooltip] = nil
         if ours(tooltip) then
@@ -925,7 +1136,16 @@ local function start()
     for _, search in ipairs({"SendBrowseQuery", "SearchForFavorites"}) do -- the field and the star
         hooksecurefunc(C_AuctionHouse, search, function()
             if scan and not asking then
-                endScan(false)
+                if scan.whole and not scan.aside then
+                    scan.aside = true -- the whole list comes all the same
+                    C_Timer.After(60, function()
+                        if scan and scan.aside and not scan.of then
+                            endScan(false)
+                        end
+                    end)
+                elseif not scan.aside then
+                    endScan(false)
+                end
             end
         end)
     end
@@ -966,7 +1186,7 @@ local function start()
     for _, event in ipairs({"AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AUCTION_HOUSE_BROWSE_RESULTS_ADDED", "AUCTION_HOUSE_BROWSE_FAILURE",
             "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED", "ITEM_KEY_ITEM_INFO_RECEIVED",
             "AUCTION_HOUSE_AUCTION_CREATED", "AUCTION_HOUSE_SHOW_ERROR", "AUCTION_HOUSE_POST_ERROR", "AUCTION_HOUSE_POST_WARNING", "BAG_UPDATE_DELAYED", "PLAYER_REGEN_DISABLED",
-            "COMMODITY_PURCHASE_SUCCEEDED", "AUCTION_MULTISELL_START", "AUCTION_MULTISELL_UPDATE", "AUCTION_MULTISELL_FAILURE"}) do
+            "COMMODITY_PURCHASE_SUCCEEDED", "REPLICATE_ITEM_LIST_UPDATE", "AUCTION_MULTISELL_START", "AUCTION_MULTISELL_UPDATE", "AUCTION_MULTISELL_FAILURE"}) do
         events:RegisterEvent(event)
     end
     events:SetScript("OnEvent", function(_, event, first, second)
@@ -980,17 +1200,19 @@ local function start()
             onPage(C_AuctionHouse.GetBrowseResults())
         elseif event == "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" then
             onPage(first)
+        elseif event == "REPLICATE_ITEM_LIST_UPDATE" then
+            onWhole()
         elseif event == "AUCTION_HOUSE_BROWSE_FAILURE" then
-            if scan and scan.pages == 0 then
+            if scan and scan.pages == 0 and not scan.whole then
                 endScan(false)
             elseif scan then -- the same page once more
-                scan.more = true
+                scan.first, scan.more = scan.pages == 0, true
                 C_Timer.After(1, nextPage)
             end
         elseif event == "AUCTION_HOUSE_SHOW" then
             C_Timer.After(0, opened) -- the game builds its window with the same event
         elseif event == "AUCTION_HOUSE_CLOSED" then
-            if scan then
+            if scan and not scan.of then
                 endScan(false)
             end
             current, selling, looking = nil, false, nil
@@ -1059,6 +1281,8 @@ local function page(on)
     kit.toggle(on, "auctionSpace", "Post with the space bar", "Works on the Quick Sell tab.")
     kit.slider(on, "auctionCut", "Undercut by", 0, 10, 1, cut)
     kit.choice(on, "auctionHours", "Auction duration", nil, HOURS)
+    kit.heading(on, "Prices elsewhere")
+    kit.toggle(on, "auctionCraft", "Gain of a recipe", "What the materials cost and what the result brings, below the profession window.")
 end
 
 ns.module({key = "auction", name = "Auction house", text = "Faster selling and a search for recipe materials.", default = false, start = start, page = page})
