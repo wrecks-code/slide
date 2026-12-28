@@ -353,7 +353,7 @@ ns.scenes = {}
 -- The bars come in one after the other, then a few of their buttons are pressed.
 local PRESSED = {2, 7, 4, 9, 3, 11}
 function ns.scenes.bars(shape)
-    return shape == "own" and ownScene or function(parent)
+    return function(parent)
         local scene, groups = newScene(parent), {}
         if shape == "mouse" then
             groups = {newKeys(scene, 4, 2, -30, 7 + 2 * KEYS), newKeys(scene, 4, 2, -30, 7), newKeys(scene, 3, 4, 2, 7), newKeys(scene, 3, 4, 32, 7)}
@@ -423,6 +423,47 @@ function ns.scenes.fade(when)
             signs[1]:SetAlpha(1 - needed)
             signs[2]:SetAlpha(needed)
             parts:SetAlpha(when == "never" and 1 or 0.22 + 0.78 * needed)
+        end
+        scene.play(nil)
+        return scene
+    end
+end
+
+-- Frames and a cast that runs, and what tells you to press something: nothing, one icon, or one after the other.
+local CALLS = {none = {}, main = {"guard"}, more = {"crowd", "guard", "healer"}, procs = {"procs"}}
+function ns.scenes.help(much)
+    return function(parent)
+        local scene, icons, bars = newScene(parent), {}, {}
+        for i = 1, 3 do
+            for side = -1, 1, 2 do
+                local bar = ns.block(scene, side < 0 and "us" or "them")
+                bar:SetSize(18, 5)
+                bar:SetPoint(side < 0 and "LEFT" or "RIGHT", -side * 7, 20 - i * 8)
+                bars[#bars + 1] = bar
+            end
+        end
+        local cast = ns.block(scene, "calm")
+        cast:SetSize(52, 5)
+        cast:SetPoint("BOTTOM", 0, 8)
+        local done = ns.block(scene, "text", "OVERLAY")
+        done:SetPoint("LEFT", cast)
+        for i, key in ipairs(CALLS[much]) do
+            local icon = CreateFrame("Frame", nil, scene)
+            icon:SetSize(16, 16)
+            icon:SetPoint("CENTER", (i - (#CALLS[much] + 1) / 2) * 21, 6)
+            ns.picture(icon, key, 16):SetPoint("CENTER")
+            icon.edge = ns.outline(icon, "gold", 2)
+            icons[i] = icon
+        end
+        function scene.play(time)
+            time = time and time % 3.6
+            done:SetSize(math.max(52 * (time and time % 1.8 / 1.8 or 0.6), 0.1), 5)
+            bars[1]:SetWidth(18 - 9 * (time and way(time, 0.3, 0.8) - way(time, 2.6, 0.6) or 0))
+            local now = time and math.floor(time / 1.2) % #icons + 1 or math.ceil(#icons / 2)
+            for i, icon in ipairs(icons) do
+                icon.edge:SetShown(i == now)
+                icon:SetAlpha(i ~= now and 0.3 or time and #icons == 1 and way(time, 0.6, 0.3) - way(time, 3.2, 0.3) or 1)
+            end
         end
         scene.play(nil)
         return scene
@@ -1395,6 +1436,52 @@ local function freeCharacter()
     return changed
 end
 
+-- What tells you to press something in a fight, as it is from the start. calls and procs are modules, the rest are settings.
+local HELP = ns.forever and {procs = true} or {
+    calls = true, procs = true, setup = true, defend = true,
+    kick = false, peel = false, tranq = false, cleanse = false, lastStand = false, stillReady = false, opening = false,
+}
+local function helpWith(other)
+    return setmetatable(other, {__index = HELP})
+end
+-- kick and peel have places of their own, and it is one icon at a time in one place: whoever wants them finds them on the page.
+local HELPS = {
+    none = helpWith({calls = false, procs = false}), main = HELP, procs = HELP,
+    more = helpWith({tranq = true, cleanse = true, lastStand = true, stillReady = true, opening = true}),
+}
+local function helpNow()
+    local now = {}
+    for key in pairs(HELP) do
+        now[key] = ns.saved[key]
+        if byKey[key] then
+            now[key] = ns.saved.modules[key]
+            if now[key] == nil then
+                now[key] = byKey[key].default ~= false or next(ns.saved.modules) == nil
+            end
+        end
+    end
+    return now
+end
+local function isHelp(now, one)
+    for key in pairs(HELP) do
+        if now[key] ~= one[key] then
+            return false
+        end
+    end
+    return true
+end
+local function setHelp(one)
+    local now = helpNow()
+    for key in pairs(HELP) do
+        if not byKey[key] then
+            ns.saved[key] = one[key]
+        elseif now[key] ~= one[key] or ns.saved.modules[key] == nil then
+            ns.setOn(key, one[key])
+        end
+    end
+end
+local helpChosen -- in the window, for ns.everything after it
+
 -- Everything for arenas at once, the old addons make room. Off again: all as before. Counts after a reload.
 function ns.everything(on, everywhere, entries)
     local shape = ns.barShape() or SlideUIProfiles.bars or "three"
@@ -1404,6 +1491,9 @@ function ns.everything(on, everywhere, entries)
         if module.default == false then
             ns.setOn(module.key, on and not module.later and (module.key ~= "blocks" or blocks))
         end
+    end
+    if on and helpChosen then
+        setHelp(helpChosen)
     end
     if on then
         local list, kept = clashes({}), nil
@@ -1426,7 +1516,7 @@ end
 
 local OWN = "Stays the way you have set it."
 local function newOption(kind, value, label, words)
-    return {label, words, ns.scenes[kind](value), value = value}
+    return {label, words, value == "own" and ownScene or ns.scenes[kind](value), value = value}
 end
 local BAR_SHAPES = {
     newOption("bars", "modern", "Modern", "Two rows, and one at the right edge that appears under the mouse."),
@@ -1440,6 +1530,15 @@ local FADES = {
     newOption("fade", "city", "In cities and inns", "Faint only where you rest."),
     newOption("fade", "never", "Never", "Everything always stays fully visible."),
 }
+local MUCH = ns.forever and {
+    newOption("help", "none", "No alerts", "You still see casts and cooldowns."),
+    newOption("help", "procs", "Procs", "An icon when a spell of yours lights up."),
+} or {
+    newOption("help", "none", "No alerts", "You still see casts, crowd control and cooldowns."),
+    newOption("help", "main", "Important alerts", "An icon when you are in danger, get a proc or can stop their healer."),
+    newOption("help", "more", "More alerts", "Also what to dispel, your trinket, and when your target can die."),
+}
+local MY_HELP = newOption("help", "own", "My own", OWN)
 local function placeOf(list, value)
     for i, one in ipairs(list) do
         if one.value == value then
@@ -1460,9 +1559,24 @@ local function choices()
     if shape == "own" or ns.keptBars() then
         bars[5] = MY_BARS
     end
+    local help, much, now = "own", {unpack(MUCH)}, helpNow()
+    for _, one in ipairs(MUCH) do
+        help = isHelp(now, HELPS[one.value]) and one.value or help
+    end
+    if help == "own" or ns.saved.ownHelp then
+        much[#much + 1] = MY_HELP
+    end
+    helpChosen = nil
     return {
         {title = "Action bars", list = bars, at = placeOf(bars, shape or firstBars()), fresh = shape == nil, call = function(i) ns.setBarShape(bars[i].value) end},
         {title = "Fade the interface", list = FADES, at = placeOf(FADES, ns.saved.fadeWhen), call = function(i) ns.saved.fadeWhen = FADES[i].value end},
+        {title = "Help in fights", list = much, at = placeOf(much, help), fresh = true, call = function(i)
+            if help == "own" then
+                ns.saved.ownHelp = now
+            end
+            helpChosen = HELPS[much[i].value] or ns.saved.ownHelp
+            setHelp(helpChosen)
+        end},
     }
 end
 

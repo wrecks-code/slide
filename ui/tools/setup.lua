@@ -318,7 +318,6 @@ do
             for _, kind in ipairs({"setup", "defend", "kick", "peel", "tranq", "cleanse"}) do on[#on + 1] = ns.db[kind] and kind or nil end
             return table.concat(on, " ")
         end
-        is("alerts: nothing is asked about them", SlideUIStage.choices[3] == nil and finds("Alerts in fights"), nil)
         click("Set up and play")
         is("alerts: the important ones are on for somebody new", ns.isOn("procs") and ns.isOn("calls") and kinds(), "setup defend")
         fresh("Player-1-T") ns.saved.kick, ns.saved.tranq, ns.saved.defend = true, true, false login() click("Set up and play")
@@ -425,12 +424,74 @@ do
     new({true, false, false, false, false, true, false})
     click("Never") click("Two rows") go()
     is("both at once", ns.saved.fadeWhen .. ns.barShape(), "nevertwo")
+    -- How much tells you what to press.
+    do
+        local EXTRA = {"tranq", "cleanse", "lastStand", "stillReady", "opening"}
+        local function help()
+            local on = (ns.isOn("calls") and "calls " or "") .. (ns.isOn("procs") and "procs" or "")
+            for _, kind in ipairs({"setup", "defend", "kick", "peel", unpack(EXTRA)}) do on = on .. (ns.saved[kind] and " " .. kind or "") end
+            return on
+        end
+        local function start() for _, kind in ipairs(EXTRA) do ns.saved[kind] = false end ns.saved.ownHelp = nil new({true, false, false, false, false, true, false}) end
+        local NORMAL = ns.forever and "procs setup defend" or "calls procs setup defend"
+        start()
+        is("help: two or three to choose from", #SlideUIStage.asks.choices[3].list, ns.forever and 2 or 3)
+        is("help: what everybody has is chosen", chosen(3), ns.forever and "Procs" or "Important alerts")
+        go()
+        is("help: and that is how it was before", help(), NORMAL)
+        start() click("No alerts") go()
+        is("help: none, for somebody new", help(), " setup defend")
+        is("help: everything else is on", ns.isOn("units") and ns.isOn("castbar") and ns.isOn("control") and ns.isOn("running") and ns.isOn("plates"), true)
+        again()
+        is("help: none is chosen the next time", chosen(3), "No alerts")
+        click(ns.forever and "Procs" or "Important alerts") go()
+        is("help: and back", help(), NORMAL)
+        if not ns.forever then
+            start() click("More alerts") go()
+            is("help: more, but nothing with a place of its own", help(), NORMAL .. " tranq cleanse lastStand stillReady opening")
+            again()
+            is("help: more is chosen the next time", chosen(3), "More alerts")
+            click("No alerts") go()
+            is("help: from more to none", help(), " setup defend")
+            start() go()
+            ns.saved.kick, ns.saved.defend = true, false
+            local mine = help()
+            ns.setUp()
+            is("help: nobody is asked again", SlideUIStage.shown, false)
+            again()
+            is("help: changed by hand is your own", chosen(3) .. #SlideUIStage.asks.choices[3].list, "My own4")
+            go()
+            is("help: which stays", help(), mine)
+            again() click("More alerts") go()
+            again()
+            is("help: your own is still offered", chosen(3) .. #SlideUIStage.asks.choices[3].list, "More alerts4")
+            click("My own") go()
+            is("help: and comes back as it was", help(), mine)
+            again() click("No alerts") SlideUIStage:Hide()
+            is("help: closed, nothing changes", help(), mine)
+            ns.setOn("units", false)
+            again() go()
+            is("help: your own stays when all the rest comes on", ns.isOn("units") and help(), mine)
+            -- The most there can be on the smallest screen: three rows, a list and your own of each.
+            local high, wide = UIParent.GetHeight, UIParent.GetWidth
+            UIParent.GetHeight, UIParent.GetWidth = function() return 768 end, function() return 960 end
+            again() again()
+            is("help: every row is there", chosen(1) ~= nil and chosen(2) ~= nil and chosen(3), "My own")
+            local scale = SlideUIStage:GetScale() / UIParent:GetEffectiveScale()
+            is("help: it all fits on a small screen", SlideUIStage:GetWidth() * scale <= 940.01 and SlideUIStage:GetHeight() * scale <= 748.01, true)
+            is("help: and is still easy to read there: " .. scale, scale >= 0.8, true)
+            picture(SlideUIStage, "setuphelpsmall")
+            UIParent.GetHeight, UIParent.GetWidth = high, wide
+        end
+        start()
+        picture(SlideUIStage, "setuphelp")
+    end
     -- The pictures: still by themselves, moving under the mouse, still again.
     new({true, false, false, false, false, true, false})
     for number, row in ipairs(SlideUIStage.choices) do
         for i, tile in ipairs(row.tiles) do
             if tile.shown then
-                local function state() local all = {} for _, o in ipairs(allobjs) do local up = o while up and up ~= tile.scene do up = up.parent end if up then local _, y = rect(o) all[#all + 1] = ("%.2f %.1f"):format(o.alpha or 1, y) end end return table.concat(all, " ") end
+                local function state() local all = {} for _, o in ipairs(allobjs) do local up = o while up and up ~= tile.scene do up = up.parent end if up then local _, y, w = rect(o) all[#all + 1] = ("%.2f %.1f %.1f"):format(o.alpha or 1, y, w or 0) end end return table.concat(all, " ") end
                 local still, seen, moves = state(), {}, 0
                 row.scripts.OnUpdate(row, 0.05)
                 is("picture " .. number .. "." .. i .. " waits for the mouse", state() == still, true)
