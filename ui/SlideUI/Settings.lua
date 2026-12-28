@@ -646,7 +646,7 @@ local function buildHealth(on)
     if not ns.forever then
         tell(on, "Only shows in arenas. Elsewhere your own frame says the same.", true)
     end
-    toggle(on, "health", "Health bar", "Shows your own health. The white line is the warning limit.")
+    toggle(on, "health", "Health bar", "Your own health near the middle of the screen.")
     toggle(on, "lowWarning", "Low health warning", "Your health blinks in the middle of the screen when it gets low.")
     slider(on, "lowPercent", "Warn below", 15, 70, 5, points, "Party frames blink from here too.")
     toggle(on, "energy", "Show focus, mana or energy", "A thin line below the health bar. Hidden while full or empty.")

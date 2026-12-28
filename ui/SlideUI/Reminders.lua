@@ -7,7 +7,7 @@ local DEFAULTS = {
     procs = true,
     queue = true,
     petScale = 1, petAlpha = 1, petSound = "none",
-    health = true, energy = true, healthScale = 1, healthAlpha = 1,
+    health = false, energy = true, healthScale = 1, healthAlpha = 1,
     hideMap = true, hideChat = true, hideMeter = true, quietTooltip = true, petNames = true, muteDialog = true, hideOwnFrame = true, hideTargetAuras = true, hideBuffs = true,
     partyLow = true, lowWarning = false, lowScale = 1, lowAlpha = 1, lowPercent = 35, immune = true,
     procsScale = 1, procsAlpha = 1, procsMax = 3,
@@ -754,8 +754,6 @@ ns.surface(healthBar)
 local r, g, b = unpack(ns.COLORS.us)
 healthBar:SetStatusBarColor(ns.shade(r, g, b, true))
 healthBar:SetMinMaxValues(0, 100)
-local healthLimit = ns.block(healthBar, "text", "OVERLAY")
-healthLimit:SetSize(2, HEALTH_HEIGHT)
 local healthText = ns.text(healthBar, 14, "text", "OUTLINE")
 healthText:SetPoint("CENTER")
 -- What spells cost, whatever the class calls it. Secret as well.
@@ -833,7 +831,6 @@ local function updateHealth()
         lowCurve:AddPoint(lowLimit / 100, 1)
         lowCurve:AddPoint(lowLimit / 100 + 0.001, 0)
         lowCurve:AddPoint(1, 0)
-        healthLimit:SetPoint("LEFT", HEALTH_WIDTH * lowLimit / 100, 0)
     end
     updateEnergy()
     healthBar:SetValue(percent)

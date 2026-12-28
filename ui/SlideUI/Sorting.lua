@@ -1,5 +1,5 @@
 -- Marks the enemy healer with one click before the gates open and writes the order into macros: a macro with the line
--- "#enemy1" gets enemy 1 wherever it says @arena1, "#mate1" is your first team mate. FrameSort's "#FrameSort EF1" and "F2" work as
+-- "#arena1" gets your enemy 1 wherever it says @arena1, "#party1" is your first team mate. FrameSort's "#FrameSort EF1" and "F2" work as
 -- well, and "#Slide E1" from before, so no macro has to change. Does nothing while FrameSort itself runs.
 local _, ns = ...
 local readable = ns.readable
@@ -36,8 +36,9 @@ local function unitFor(word, enemies, team)
     return list and "none" or word
 end
 
--- [mark] = the word for it
-local MARKS = {enemy = "e", enemyhealer = "eh", mate = "p", healer = "h"}
+-- [mark] = the word for it, named as the game does. RENAMED: how three of them were called for a while before 0.8.1.
+local MARKS = {arena = "e", enemyhealer = "eh", party = "p", friendlyhealer = "h", enemy = "e", mate = "p", healer = "h"}
+local RENAMED = {enemy = "arena", mate = "party", healer = "friendlyhealer"}
 local function marksOf(body)
     local words = {}
     for line in body:gmatch("[^\n]+") do
@@ -100,7 +101,7 @@ function ns.markedMacro(body)
     local words, marks, plain = {}, {}, true
     for unit in body:gmatch("@([^%s,%]]+)") do
         words[#words + 1] = PARTY[unit] or "x"
-        marks[#marks + 1] = PARTY[unit] and "#mate" .. unit:sub(-1) or nil
+        marks[#marks + 1] = PARTY[unit] and "#party" .. unit:sub(-1) or nil
         plain = plain and (PARTY[unit] ~= nil or not isPlace(unit))
     end
     local mark = (plain and table.concat(marks, " ") or "#Slide " .. table.concat(words, " ")) .. "\n"
@@ -128,11 +129,19 @@ function ns.matedMacro(name, body)
     end
 end
 
--- "#Slide x E1" from before as "#enemy1", if that means the same.
-local NEAT = {e = "#enemy", eh = "#enemyhealer", p = "#mate", h = "#healer"}
+-- "#Slide x E1" from before as "#arena1", if that means the same.
+local NEAT = {e = "#arena", eh = "#enemyhealer", p = "#party", h = "#friendlyhealer"}
 function ns.neatMacro(body)
+    if marksOf(body) then
+        local new = body:gsub("%f[^\n%z]#[^\n]*", function(line)
+            return (line:gsub("#(%a+)", function(name)
+                return RENAMED[name:lower()] and "#" .. RENAMED[name:lower()]
+            end))
+        end)
+        return new ~= body and new or nil
+    end
     local mark = body:match("#[Ss][Ll][Ii][Dd][Ee]([^\n]*)")
-    if not mark or marksOf(body) then
+    if not mark then
         return nil
     end
     local words, marks = {}, {}
@@ -171,7 +180,7 @@ function ns.plainMacro(body)
             marks[i], mates = PLAIN[word] or "x", mates and word:find("^p") ~= nil
         end
         local new = fill(body, marks)
-        return mates and new:gsub("#[Mm][Aa][Tt][Ee][^\n]*\n?", "", 1) or new
+        return mates and new:gsub("#[MmPp][Aa][RrTt][TtEe][^\n]*\n?", "", 1) or new
     end
     local mark, words = body:match("(#[Ss][Ll][Ii][Dd][Ee]([^\n]*)\n?)")
     words = words or body:match("#[Ff][Rr][Aa][Mm][Ee][Ss][Oo][Rr][Tt]([^\n]*)") or body:match("#[Ff][Ss] ([^\n]*)")
@@ -239,7 +248,8 @@ local function writeMacros()
         local new, called = nil, nil
         if body then
             new, called = ns.matedMacro(name, body)
-            new = ns.neatMacro(new or body) or new
+            local neat = ns.neatMacro(new or body)
+            new = neat and strlenutf8(neat) <= LONGEST and neat or new
         end
         i = i + 1
         if new then
@@ -538,10 +548,10 @@ local WHO = {
 }
 if not ns.forever then -- the numbers follow your healer in arenas
     for i = 1, 3 do
-        WHO[#WHO + 1] = {name = "Enemy " .. i, unit = PLAIN["e" .. i], side = "E", number = i, said = "on enemy " .. i}
+        WHO[#WHO + 1] = {name = "Arena " .. i, unit = PLAIN["e" .. i], side = "E", number = i, said = "on arena " .. i}
     end
     for i = 1, 2 do
-        WHO[#WHO + 1] = {name = "Team " .. i, unit = "party" .. i, sign = "team", side = "T", number = i, said = "on team mate " .. i}
+        WHO[#WHO + 1] = {name = "Party " .. i, unit = "party" .. i, sign = "team", side = "T", number = i, said = "on party " .. i}
     end
 end
 
@@ -628,7 +638,7 @@ local function bodyOf(picks, mark)
     mark = mark or function(words) return words end
     local is, lines, ways = IS[aimOf(spell)], {"#showtooltip"}, ""
     if who.number then
-        lines[#lines + 1] = (who.side == "T" and "#mate" or "#enemy") .. who.number
+        lines[#lines + 1] = (who.side == "T" and "#party" or "#arena") .. who.number
     end
     if off then
         lines[#lines + 1] = mark("/cancelaura " .. name)
@@ -805,7 +815,7 @@ local function newWho(content, who, click)
             local heal = heals(who)
             healer:SetShown(heal)
             label:SetPoint("LEFT", heal and 33 or 10, 0)
-            label:SetText(heal and "Healer" or who.side == "E" and "Enemy" or "Mate")
+            label:SetText(heal and "Healer" or who.side == "E" and "Arena" or "Party")
             local place = heal and 1 or 2
             for i = 1, heal and 0 or who.number - 1 do -- the second of those who don't heal
                 local other = who.side == "E" and i == ns.saved.enemyHealer or who.side == "T" and ns.mateWords()[i] ~= ""
@@ -1144,25 +1154,25 @@ end
 
 -- {name, small words, whom the spell has to fit, text}. The spell is one of your own.
 local EXAMPLES = {
-    {"Mouseover", "Your target if nobody is there", "Mouseover", "/cast [@mouseover,exists,nodead][] %s"},
+    {"Mouseover", "Otherwise your target", "Mouseover", "/cast [@mouseover,exists,nodead][] %s"},
     {"Shift for your focus", "Two on one button", "Focus E", "/cast [mod:shift,@focus,harm,nodead][] %s"},
     {"On the ground", "At once at the mouse", "Cursor", "/cast [@cursor] %s"},
     {"Shift for you", "On you while Shift is held", "You", "/cast [mod:shift,@player][] %s"},
-    {"Enemy 1", "In arenas. Outside, your target", "Enemy 1", "#enemy1\n/cast [@arena1,exists,nodead][] %s", true},
-    {"Enemy healer", "Whatever number it has", "Enemy 1", "#enemyhealer\n/cast [@none,exists,nodead][] %s", true},
-    {"Your healer", "The same for your team", "Mouseover T", "#healer\n/cast [@none,exists,nodead][] %s", true},
+    {"Arena 1", "In arenas. Outside, your target", "Arena 1", "#arena1\n/cast [@arena1,exists,nodead][] %s", true},
+    {"Enemy healer", "Whatever number it has", "Arena 1", "#enemyhealer\n/cast [@none,exists,nodead][] %s", true},
+    {"Friendly healer", "The same for your team", "Mouseover T", "#friendlyhealer\n/cast [@none,exists,nodead][] %s", true},
 }
 -- {what is written, what it means}, true: only where numbers are.
 local WORDS = {
     {"@mouseover", "who is under the mouse"}, {"@cursor", "on the ground at the mouse"}, {"@player", "you"}, {"@focus", "your focus"},
     {"[]", "otherwise your target"}, {"mod:shift", "while Shift is held"}, {"harm", "only if it is an enemy"}, {"help", "only if it is a friend"},
-    {"#enemy1", "enemy 1, also 2 and 3", true}, {"#enemyhealer", "their healer", true},
-    {"#mate1", "team mate 1, also 2", true}, {"#healer", "your healer", true},
+    {"#arena1", "enemy 1, also 2 and 3", true}, {"#enemyhealer", "enemy healer", true},
+    {"#party1", "team mate 1, also 2", true}, {"#friendlyhealer", "your healer", true},
 }
 local function exampleFor(aim)
     for _, spell in ipairs(castable()) do
         local whom = FITS[aimOf(spell)]
-        if aim == "Mouseover T" and whom:find(" T") or aim == "Enemy 1" and whom:find(" E") or whom:find(aim, 1, true) then
+        if aim == "Mouseover T" and whom:find(" T") or aim == "Arena 1" and whom:find(" E") or whom:find(aim, 1, true) then
             return C_Spell.GetSpellName(spell)
         end
     end
@@ -1189,7 +1199,7 @@ function ns.macroHelp(on)
     on.y = on.y + math.ceil(place / 2) * 28 + 12
     content:SetHeight(on.y)
     if not ns.forever then
-        kit.tell(on, "A line like #enemy1 keeps @arena1 on the player who is your number 1, in every arena. For two of them write both: #enemy1 #enemy2")
+        kit.tell(on, "A line like #arena1 keeps @arena1 on the player who is your number 1, in every arena. For two of them write both: #arena1 #arena2")
     end
     kit.heading(on, "Examples")
     for _, one in ipairs(EXAMPLES) do
@@ -1202,13 +1212,13 @@ function ns.macroHelp(on)
             on.y = on.y + high + 12 - 42
             local small = ns.text(frame, 12, "soft")
             small:SetPoint("TOPLEFT", 0, -32)
-            small:SetWidth(170)
+            small:SetWidth(158)
             small:SetJustifyH("LEFT")
             small:SetWordWrap(true)
             small:SetText(one[2])
             local box = ns.box(CreateFrame("Frame", nil, frame), "track")
-            box:SetPoint("TOPLEFT", 184, -6)
-            box:SetSize(whole - 184 - 76, high)
+            box:SetPoint("TOPLEFT", 168, -6)
+            box:SetSize(whole - 168 - 76, high)
             local line = 0
             for words in body:gmatch("[^\n]+") do
                 local text = ns.text(box, 12, words:find("^#") and words ~= "#showtooltip" and "lightblue" or "text")

@@ -16,7 +16,7 @@
 - **Roots** no longer bring up the big icon for crowd control on you, as you can still cast. Switch them on under Crowd control.
 - **Nameplates:** the spec icon, the 1, 2, 3 and the larger health bar of your target can each be switched off. The cross of a healer stays.
 - **Bags:** currencies you pinned with "Show on Backpack" stand beside your gold. Point at one for the details.
-- **Macros read like words now:** `#enemy1`, `#enemyhealer`, `#mate1` and `#healer` instead of `#Slide E1`, `EH`, `P1` and `H`. Yours are changed for you, and FrameSort's marks still work.
+- **Macros read like words now, the game's own:** `#arena1`, `#enemyhealer`, `#party1` and `#friendlyhealer` instead of `#Slide E1`, `EH`, `P1` and `H`. The Macro builder calls them Arena 1 and Party 1 as well. Yours are changed for you, and FrameSort's marks still work.
 - **Tooltips:** the item level says that it is one, and spec and class have the colour of the class.
 - **The menu with the addon buttons** at the minimap has larger icons in even rows.
 - **Clearer settings:** only the title of a page is painted, all headings below are in the plain font. Game settings shows one place at a time, arenas and battlegrounds or everywhere else. What frames and nameplates show is picked with tiles, and the queue buttons are on the page of the minimap, where you see them.
@@ -24,6 +24,7 @@
 - **The macro generator is the Macro builder now**, and the settings have the names you look for: Unit frames, Nameplates, Action bars, Alerts and cooldowns, Minimap, World map, Bags, Chat, Tooltips.
 - **Item levels in the bags** are larger, with a stronger outline.
 - **One font everywhere** for everybody new: the one Slide UI brings along. You keep the one you have; it is under Look.
+- **The health bar near the middle** is off for everybody new and has lost the white line across it. You find it under Alerts and cooldowns, Health.
 - What you could still have pressed after a death now stands alone, no other alert shows beside it.
 - **Every screen:** Slide UI fits narrow, small and very wide screens too. On ultrawide the bags stand above the chat, no longer in the middle of the world, and the defensives of others on you stand beside your team. If you have used Slide UI there before, move both once in the game's Edit Mode.
 - **The raid frames in battlegrounds** get every click now. The game's bag bar lay unseen in front of the second column and of the calls for your team; it gives way while they stand there, and your key for the bags works as before.
