@@ -277,10 +277,10 @@ local function oneBar(on)
     end
     kit.owns(on, "petBarFight")
     kit.owns(on, "petBarFade")
-    kit.heading(on, "The bar you clicked")
-    local hide = kit.row(on, "Bar 1", "Only shows when the mouse is on it.")
+    local title = kit.heading(on, "Bar 1")
+    local hide = kit.row(on, "Show on mouseover", "Hidden until the mouse is on it.")
     kit.switch(hide, function() return ns.saved["fade" .. picked] == 0 end, function(value) ns.saved["fade" .. picked] = value and 0 or 1 end)
-    local place = kit.row(on, "Place", "Or pull it with the mouse.", 280)
+    local place = kit.row(on, "Place", "Or drag it in the picture above.", 280)
     for number = 0, BLOCKS do
         local pick = ns.button(place, number == 0 and "On its own" or tostring(number), number == 0 and 82 or 34, 26, function()
             ns.saved["block" .. picked] = number
@@ -302,7 +302,8 @@ local function oneBar(on)
         kit.control(function() ns.lit(pick, (ns.saved.petBarFade and ns.saved.petBarFight == 0 and 0 or 1) == one[2]) end)
     end
     kit.control(function()
-        hide.label:SetText(named(picked) .. (ns.barThere(picked) and "" or " (off in the game's options)"))
+        title:SetText(named(picked))
+        hide.note:SetText(ns.barThere(picked) and "Hidden until the mouse is on it." or "This bar is off in the game's options.")
         place:SetShown(ns.saved["block" .. picked] ~= nil)
         fight:SetShown(picked == "PetActionBar")
     end)
@@ -335,7 +336,7 @@ local function page(on)
     local kit = ns.kit
     picture(on)
     oneBar(on)
-    kit.heading(on, "All of them")
+    kit.heading(on, "All bars")
     kit.pictures(on, "blocksWay", "Order on the screen", "Always centred. How many buttons a bar has is set in the game's edit mode.", {
         {"columns", "Side by side", boxesIn({{-36, 0}, {0, 0}, {36, 0}}, 32, 24)},
         {"rows", "On top of each other", boxesIn({{0, 11}, {0, 0}, {0, -11}}, 104, 9)}})

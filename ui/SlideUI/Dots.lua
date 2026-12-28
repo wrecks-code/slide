@@ -333,7 +333,7 @@ local function start()
     end)
 end
 
-ns.module({key = "dots", name = "Will it die?", label = "Show what your DoTs will still take", text = "On nameplates and on the target's health bar.", start = start, page = function(on)
+ns.module({key = "dots", name = "Damage of your DoTs", label = "Show the damage still to come", text = "On nameplates and on the target's health bar.", start = start, page = function(on)
     ns.kit.tell(on, "A skull means your DoTs will kill.", true)
     ns.kit.toggle(on, "dotsPvP", "Against players too", "Off: only shown on creatures, not on players.")
 end})

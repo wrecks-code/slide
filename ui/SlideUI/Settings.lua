@@ -31,7 +31,7 @@ if ns.forever then
 end
 local LAST = {"everyday", "macros", "profiles", "about"} -- below the groups, in none of them
 -- What belongs to another page stands there, with a switch of its own if it is a module.
-local GUESTS = {tooltip = {"owned"}, fps = {"queue", "join"}, everyday = {"gear", "teleports"}, about = {"errors"}, app = {"recording", "phone"}, profiles = {"share"}, plates = {"dots"}}
+local GUESTS = {tooltip = {"owned"}, fps = {"queue"}, minimap = {"join"}, everyday = {"gear", "teleports"}, about = {"errors"}, app = {"recording", "phone"}, profiles = {"share"}, plates = {"dots"}}
 local HOST = {}
 ns.hostOf = HOST
 for host, guests in pairs(GUESTS) do
@@ -42,7 +42,7 @@ end
 -- The movable things of each module. All get the same settings.
 local PARTS = {
     queue = {{"queue", "Queues"}}, pet = {{"pet", "Missing"}, {"petheld", "Stunned"}}, combat = {{"combat"}}, nearby = {{"nearby"}}, denied = {{"denied"}}, procs = {{"procs"}}, fps = {{"fps", "FPS and time"}}, experience = {{"experience"}}, minimap = {{"minimap"}}, tooltip = {{"tooltip"}}, everyday = {{"rolls", "Need or greed"}}, enemies = {{"enemies"}},
-    party = {{"party"}}, raid = {{"raid"}}, needs = {{"needs"}}, sorting = {{"healer"}}, health = {{"health", "Health bar"}, {"low", "Warning"}},
+    party = {{"party"}}, raid = {{"raid"}}, needs = {{"needs"}}, sorting = {{"healer", "Ask who heals"}}, health = {{"health", "Health bar"}, {"low", "Warning"}},
     units = {{"player", "Player"}, {"target", "Target"}, {"focus", "Focus"}}, score = {{"score", "Score"}, {"bases", "Bases"}, {"flag", "Flag carriers"}, {"say", "Calls"}}, foes = {{"versus"}}, bags = {{"bags", "Bags"}, {"bank", "Bank"}},
     calls = {}, resource = {{"resource"}},
     castbar = {{"cast"}},
@@ -227,6 +227,7 @@ local function heading(on, title)
     text:SetText(title)
     on.y = on.y + 48
     on.content:SetHeight(on.y)
+    return text
 end
 
 -- Something to know, on two lines. short: on one.
@@ -840,6 +841,7 @@ end
 
 -- Things to switch on and off, each with its picture: {key, sign, name, words that come with the mouse}. What is off is grey and
 -- has no tick. Up to five in a row.
+-- list: {setting, picture, name, words under the mouse, what to call after a click, how to read it}. A function as the setting says which one it is now.
 local function tiles(on, list)
     local shown = {}
     for _, one in ipairs(list) do
@@ -851,11 +853,25 @@ local function tiles(on, list)
     local wide, HIGH = (on.content:GetWidth() + 8) / inRow, 78
     for i, one in ipairs(shown) do
         local key, tile = one[1], nil
-        owns(on, key)
-        specs[key] = {name = one[3]}
+        local function now()
+            return type(key) == "function" and key() or key
+        end
+        local function get()
+            if one[6] then
+                return one[6]()
+            end
+            return ns.saved[now()]
+        end
+        if key == now() then
+            owns(on, key)
+            specs[key] = {name = one[3]}
+        end
         tile = button(on.content, one[3], wide - 8, HIGH, function()
-            ns.db[key] = not ns.saved[key]
+            ns.db[now()] = not get()
             changed()
+            if one[5] then
+                one[5]()
+            end
         end)
         tile:SetPoint("TOPLEFT", (i - 1) % inRow * wide, -on.y - 8 - math.floor((i - 1) / inRow) * (HIGH + 8))
         tile.label:ClearAllPoints()
@@ -874,7 +890,7 @@ local function tiles(on, list)
         end
         index[#index + 1] = {name = one[3], hint = one[4], scroll = on.page, sheet = on, y = on.y, frame = tile}
         controls[#controls + 1] = function()
-            local lit = ns.saved[key]
+            local lit = get()
             picture:SetDesaturated(not lit)
             picture:SetAlpha(lit and 1 or 0.4)
             tick:SetShown(lit)
@@ -1732,7 +1748,7 @@ ns.kit = {pictures = pictures, order = order, changed = changed, refresh = refre
 local CARDS = {
     look = {name = "Look", text = "Font, bar style, colours and how see-through the panels are.", page = buildLook},
     calm = {name = "Fading", text = "Makes the interface fainter while nothing happens.", page = buildCalm},
-    about = {name = "About", text = "The version, the way in and out, and what went wrong.", page = buildAbout},
+    about = {name = "About", text = "Version, help, the setup, and turning Slide UI off.", page = buildAbout},
     profiles = {name = "Profiles", text = "Save, switch, share and import versions of your settings.", page = buildProfiles},
     app = {name = "Slide Replay app", sign = "replay", text = "What the addon does for the app Slide Replay on your PC."},
     share = {name = "Export and import", text = "Copy your settings as text to share them, or paste someone else's.", page = buildShare},
@@ -1816,7 +1832,7 @@ end
 
 -- What pages were called before, or what else people look for, so the search still finds them.
 local ONCE = {clicks = "clique clickcasting heal healing mouseover hovercast bind mouse button wheel key", cursor = "mouse pointer find lost circle", about = "restart setup welcome first login reset uninstall remove disable turn off", calls = "calls weakauras hints notifications rotation press fewer more", blocks = "blocks", control = "cc and cooldowns middle of the screen stunned crowd control on me healer", guard = "middle of the screen", running = "cc and cooldowns middle of the screen your cooldowns", match = "match info middle of the screen", score = "battleground predict", foes = "battleground enemy list", enemies = "enemy frames", party = "player vs. player", raid = "battleground team", errors = "bugs lua", macros = "fading and macros", owned = "who has it alts", calm = "dimming resting city fade out of combat", bars = "fade fading bars", denied = "not ready yet cooldown", everyday = "buffs and loot auto accept",
-    sorting = "frame order tab framesort healer tank first middle last", arena = "arena hide", queue = "queue", fps = "time clock ping queue", gear = "gear check", others = ns.forever and "zygor bigwigs guide arrow boss timers" or "zygor guide arrow", windows = "move scale resize game windows drag", look = "colour color blind colorblind deuteranopia protanopia tritanopia", app = "recording phone"}
+    sorting = "frame order tab framesort healer tank first middle last", arena = "arena hide", queue = "queue", minimap = "queue buttons join shuffle blitz arena", fps = "time clock ping queue", gear = "gear check", others = ns.forever and "zygor bigwigs guide arrow boss timers" or "zygor guide arrow", windows = "move scale resize game windows drag", look = "colour color blind colorblind deuteranopia protanopia tritanopia", app = "recording phone"}
 
 local before -- what the last reset of a page took away
 local results, search, nav

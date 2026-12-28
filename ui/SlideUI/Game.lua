@@ -1,8 +1,7 @@
 -- Hidden game settings with one value for arenas and battlegrounds and one for everywhere else, written when you go from one to the other.
 local _, ns = ...
-local COLUMN, GAP = 150, 16
-local COLUMNS = {{"Arena", COLUMN + GAP}, {"World", 0}}
-local DENSITY = {[0] = "Essential", "Reduced", "All"}
+local COLUMNS = {"Arena", "World"}
+local TITLES = {Arena = "Arenas and battlegrounds", World = "Everywhere else"}
 
 local function yards(value)
     return ("%d yd"):format(value + 0.5)
@@ -16,7 +15,7 @@ local function plates()
     return C_AddOns.IsAddOnLoaded("BetterBlizzPlates") and "BetterBlizzPlates"
 end
 
--- quiet: follows the zone too, but is not on the page. low, high, step and format make a slider, without them it is a switch. bit(): the setting is one bit of its CVar.
+-- quiet: follows the zone too, but is not on the page. low, high, step and format make a slider, options buttons, without them it is a tile with that sign. bit(): the setting is one bit of its CVar.
 -- owner(): another addon that writes it as well. As long as that runs, the setting is left to it.
 -- Values that differ by zone today are in DEFAULTS, all others start as the game has them.
 local GROUPS = {
@@ -28,23 +27,23 @@ local GROUPS = {
             text = "They never overlap, but float up above their owner.", owner = plates},
         {quiet = true, key = "gameMinions", cvar = "nameplateShowEnemyMinions", name = "Enemy minions", owner = plates},
         {quiet = true, key = "gameGuardians", cvar = "nameplateShowEnemyGuardians", name = "Enemy guardians", owner = plates},
-        {key = "gamePets", cvar = "nameplateShowEnemyPets", name = "Enemy pets", text = "Shows nameplates of enemy pets.", owner = plates},
+        {key = "gamePets", cvar = "nameplateShowEnemyPets", sign = "pet", name = "Enemy pets", text = "Nameplates of enemy pets.", owner = plates},
         {quiet = true, key = "gameTotems", cvar = "nameplateShowEnemyTotems", name = "Enemy totems", owner = plates},
     }},
     {"Floating numbers", {
-        {key = "gameDamage", cvar = "floatingCombatTextCombatDamage_v2", name = "Damage numbers", owner = hyperframe},
+        {key = "gameDamage", cvar = "floatingCombatTextCombatDamage_v2", sign = "number", name = "Damage numbers", text = "The numbers that fly up when you do damage.", owner = hyperframe},
         {quiet = true, key = "gameDots", cvar = "floatingCombatTextCombatLogPeriodicSpells_v2", name = "Damage over time", owner = hyperframe},
         {quiet = true, key = "gameHealing", cvar = "floatingCombatTextCombatHealing_v2", name = "Healing", owner = hyperframe},
     }},
     {"Graphics", {
-        {key = "gameSpells", cvar = "graphicsSpellDensity", name = "Spell effects", text = "Effects of other players.", low = 0, high = 2, step = 1,
-            format = function(value) return DENSITY[value] or "" end, owner = hyperframe},
+        {key = "gameSpells", cvar = "graphicsSpellDensity", name = "Spell effects", text = "Effects of other players.", low = 0, high = 2,
+            options = {{0, "Essential"}, {1, "Reduced"}, {2, "All"}}, owner = hyperframe},
         {key = "gameRender", cvar = "RenderScale", name = "Render scale", text = "Lower: more FPS, less sharp.", low = 0.5, high = 1, step = 0.01,
             format = function(value) return ns.kit.percent(value) end, owner = hyperframe},
     }},
     {"Sound", {
         {key = "gameVolume", cvar = "Sound_MasterVolume", name = "Volume", low = 0, high = 1, step = 0.05, format = function(value) return ns.kit.percent(value) end},
-        {key = "gameMusic", cvar = "Sound_EnableMusic", name = "Music"},
+        {key = "gameMusic", cvar = "Sound_EnableMusic", sign = "music", name = "Music"},
         {quiet = true, key = "gameAmbience", cvar = "Sound_EnableAmbience", name = "Ambience", text = "Wind, water, birds."},
         {quiet = true, key = "gameErrors", cvar = "Sound_EnableErrorSpeech", name = "Error voice", text = "\"I can't do that yet.\""},
     }},
@@ -151,8 +150,8 @@ local function sharpen()
         ns.setCVar("game", cvar, value)
     end
     for _, column in ipairs(COLUMNS) do
-        ns.db["gameRender" .. column[1]] = 1
-        ns.db["gameSpells" .. column[1]] = 0
+        ns.db["gameRender" .. column] = 1
+        ns.db["gameSpells" .. column] = 0
     end
 end
 
@@ -188,7 +187,7 @@ local function start()
     for _, entry in ipairs(all) do
         if not owner(entry) then
             for _, column in ipairs(COLUMNS) do
-                ns.db[entry.key .. column[1]] = wanted(entry, column[1])
+                ns.db[entry.key .. column] = wanted(entry, column)
             end
         end
     end
@@ -220,37 +219,61 @@ local function start()
     end)
 end
 
+-- One place at a time, the one you are in first.
 local function page(on)
     local kit = ns.kit
-    for _, column in ipairs(COLUMNS) do
-        local title = ns.text(on.content, 12, "soft")
-        title:SetPoint("TOPRIGHT", -column[2], -10)
-        title:SetText(column[1] == "Arena" and "PVP" or "ELSEWHERE")
-    end
-    on.y = 32
-    for _, entry in ipairs(all) do
-        if not entry.quiet then
-            local other = owner(entry)
-            local frame = kit.row(on, entry.name, other and "Set by " .. other .. " while that is on." or entry.text)
-            frame:SetAlpha(other and 0.35 or 1)
-            for _, column in ipairs(COLUMNS) do
-                kit.owns(on, entry.key .. column[1], write)
-                ns.ranges[entry.key .. column[1]] = entry.low and {entry.low, entry.high}
-                local function get()
-                    return wanted(entry, column[1])
-                end
-                local function set(value)
-                    ns.db[entry.key .. column[1]] = value
-                    write()
-                end
-                if entry.low then
-                    kit.dial(frame, get, set, entry.low, entry.high, entry.step, entry.format, column[2], COLUMN - 64, 64)
-                else
-                    kit.switch(frame, get, set):SetPoint("RIGHT", -column[2], 0)
-                end
+    local shown = place or "World"
+    local width = (on.content:GetWidth() + 8) / #COLUMNS
+    for i, column in ipairs(COLUMNS) do
+        local pick = ns.button(on.content, TITLES[column], width - 8, 34, function()
+            shown = column
+            kit.refresh()
+        end)
+        pick:SetPoint("TOPLEFT", (i - 1) * width, -4)
+        kit.control(function() ns.lit(pick, shown == column) end)
+        for _, entry in ipairs(all) do
+            if not entry.quiet then
+                kit.owns(on, entry.key .. column, write)
+                ns.ranges[entry.key .. column] = entry.low and {entry.low, entry.high}
             end
         end
     end
+    on.y = 48
+    local list = {}
+    for _, entry in ipairs(all) do
+        if entry.sign then
+            local other = owner(entry)
+            list[#list + 1] = {function() return entry.key .. shown end, entry.sign, entry.name, other and "Set by " .. other .. " while that is on." or entry.text, write, function() return wanted(entry, shown) end}
+        end
+    end
+    kit.tiles(on, list)
+    for _, entry in ipairs(all) do
+        if not entry.quiet and entry.low then
+            local other = owner(entry)
+            local frame = kit.row(on, entry.name, other and "Set by " .. other .. " while that is on." or entry.text, 300)
+            frame:SetAlpha(other and 0.35 or 1)
+            local function get()
+                return wanted(entry, shown)
+            end
+            local function set(value)
+                ns.db[entry.key .. shown] = value
+                write()
+            end
+            if entry.options then
+                for i, option in ipairs(entry.options) do
+                    local pick = ns.button(frame, option[2], 82, 26, function()
+                        set(option[1])
+                        kit.changed()
+                    end)
+                    pick:SetPoint("RIGHT", (i - #entry.options) * 88, 0)
+                    kit.control(function() ns.lit(pick, same(get(), option[1])) end)
+                end
+            else
+                kit.dial(frame, get, set, entry.low, entry.high, entry.step, entry.format, 0, 220, 58)
+            end
+        end
+    end
+    kit.heading(on, "In both")
     kit.owns(on, "gameQueueFits", fitQueue)
     kit.switch(kit.row(on, "Adjust spell queue to your ping", "Sets how early you can press the next spell, based on ping and haste."), function() return ns.saved.gameQueueFits end, function(value)
         ns.db.gameQueueFits = value
@@ -258,4 +281,4 @@ local function page(on)
     end)
 end
 
-ns.module({key = "game", name = "Game settings", text = "Different game settings for PvP and for everything else. Switches by itself.", default = false, start = start, page = page})
+ns.module({key = "game", name = "Game settings", text = "One set for PvP, one for everywhere else. Slide UI switches them for you.", default = false, start = start, page = page})

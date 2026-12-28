@@ -1189,17 +1189,23 @@ function ns.framePage(key)
         local kit = ns.kit
         kit.slider(on, key .. "Long", "Width", 180, 400, 10, kit.pixels)
         kit.slider(on, key .. "High", "Height", 40, 72, 2, kit.pixels, "Changes after you reload the interface.")
-        kit.toggle(on, key .. "Name", "Show names")
-        kit.toggle(on, key .. "Percent", "Show health", "Shows health in percent. Point at a frame to see the exact number.")
+        local shows = {{key .. "Name", "names", "Names"}, {key .. "Percent", "percent", "Health", "In percent. Point at a frame to see the exact number."}}
+        if key == "party" then
+            tAppendAll(shows, {{"partyLow", "health", "Blink when low", (ns.forever and "" or "Yours blinks too. ") .. "The limit is set under Alerts and cooldowns > Health."},
+                {"partySaves", "guard", "Defensives", "Lit icons beside a team mate, such as Divine Shield."},
+                {"partyAttackers", "enemies", "Who is targeted", "The numbers of the enemies targeting each team mate, without healers."}})
+            if ns.forever then
+                shows[#shows + 1] = {"threat", "crowd", "Aggro", "Marks the group member being attacked. Also on nameplates and in raids."}
+            end
+        elseif key == "enemies" then
+            tAppendAll(shows, {{"immune", "guard", "Immune", "A crossed out shield on their icon, here and on nameplates."},
+                {"enemiesBuffs", "running", "Cooldowns", "Lit icons beside an enemy: defensives, burst and immunities."}})
+        end
+        kit.heading(on, "What it shows")
+        kit.tiles(on, shows)
         if key == "party" then
             ns.orderPage(on, true)
-            kit.toggle(on, "partyLow", "Blink when low", (ns.forever and "" or "Yours blinks too. ") .. "The limit is set under Combat > Health.")
-            kit.toggle(on, "partySaves", "Show active defensives", "Lit icons beside a team mate, such as Divine Shield.")
             kit.spells(on, "friends", "Which defensives", (ns.forever and "" or "The big ones always count. ") .. "Add or remove some here.")
-            kit.toggle(on, "partyAttackers", "Show who is being targeted", "Shows the numbers of the enemies targeting each team mate, without healers.")
-            if ns.forever then
-                kit.toggle(on, "threat", "Show who has aggro", "Marks the group member being attacked. Also on nameplates and in raids.")
-            end
             kit.spells(on, "hots", "Which heals", "As a healer you see your own heals below each frame.")
         else
             if key == "enemies" then
@@ -1221,8 +1227,6 @@ function ns.framePage(key)
             if key == "enemies" then
                 kit.pictures(on, "enemiesReturns", "DR icons", "Your own stun, trap and root, or the same on every class.",
                     {{"own", "Your class", drawn("own")}, {"same", "Always the same", drawn("same")}})
-                kit.toggle(on, "immune", "Show when an enemy is immune", "A crossed out shield on their icon, here and on nameplates.")
-                kit.toggle(on, "enemiesBuffs", "Show active cooldowns", "Lit icons beside an enemy: defensives, burst and immunities.")
             end
             kit.spells(on, "kicks", "Which interrupts", "Yours, to show on an enemy whether one hit.")
         end

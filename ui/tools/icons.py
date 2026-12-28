@@ -8,7 +8,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 FONT = "/usr/share/fonts/TTF/MaterialSymbolsRounded[FILL,GRAD,opsz,wght].ttf"
 MARKS = "/usr/share/fonts/TTF/JetBrainsMonoNerdFontPropo-Regular.ttf"
 GLYPHS = dict(
-    github="\uf408",
+    github="\uf408", names="title", number="tag", percent="percent", music="music_note",
     all_general="tune", all_pvp="swords", all_group="groups", all_world="explore", all_combat="bolt", all_screen="monitor",
     all_windows="window", all_bars="apps", all_frames="recent_actors",
     look="palette", calm="dark_mode", edit="grid_on", profiles="switch_account", share="share", game="settings", errors="bug_report",
@@ -44,6 +44,7 @@ COLORS = dict(
     bags=(YELLOW, ORANGE), tooltip=(WHITE, BLUE), owned=(WHITE, ORANGE), auction=(YELLOW, ORANGE), actionbars=(YELLOW, VIOLET), macros=(WHITE, STEEL),
     blocks=(CYAN, BLUE), bars=(CYAN, INDIGO), everyday=(YELLOW, PINK), gear=(CYAN, BLUE), teleports=(WHITE, ORANGE), others=(MINT, GREEN),
     won=(YELLOW, ORANGE), lost=(WHITE, RED), control=(VIOLET, PINK), guard=(WHITE, GREEN), running=(YELLOW, ORANGE), about=(WHITE, BLUE), crowd=(WHITE, RED),
+    names=(WHITE, BLUE), number=(YELLOW, ORANGE), percent=(PINK, RED), music=(PINK, VIOLET),
     shuffle=(CYAN, BLUE), blitz=(YELLOW, ORANGE), two=(WHITE, VIOLET), three=(WHITE, PINK),
     search=(WHITE, BLUE), move=(CYAN, BLUE), eye=(WHITE, BLUE), professions=(ORANGE, STEEL), apart=(YELLOW, VIOLET), nearby=(GREEN, RED), vendor=(WHITE, GREEN), warband=(WHITE, VIOLET), clicks=(WHITE, CYAN),
     trash=(WHITE, RED), talk=(WHITE, MINT), quest=(YELLOW, ORANGE), film=(WHITE, VIOLET), blur=(CYAN, INDIGO),

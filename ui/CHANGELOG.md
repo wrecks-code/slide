@@ -19,6 +19,7 @@
 - **Macros read like words now:** `#enemy1`, `#enemyhealer`, `#mate1` and `#healer` instead of `#Slide E1`, `EH`, `P1` and `H`. Yours are changed for you, and FrameSort's marks still work.
 - **Tooltips:** the item level says that it is one, and spec and class have the colour of the class.
 - **The menu with the addon buttons** at the minimap has larger icons in even rows.
+- **Clearer settings:** Game settings shows one place at a time, arenas and battlegrounds or everywhere else. What frames and nameplates show is picked with tiles, and the queue buttons are on the page of the minimap, where you see them.
 - **Who is being targeted** (the numbers on your team's frames) is off for everybody new. It is in the settings under Unit frames, Party.
 - **The macro generator is the Macro builder now**, and the settings have the names you look for: Unit frames, Nameplates, Action bars, Alerts and cooldowns, Minimap, World map, Bags, Chat, Tooltips.
 - **Item levels in the bags** are larger, with a stronger outline.

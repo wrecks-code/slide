@@ -1354,7 +1354,7 @@ end
 local function page(on)
     local kit = ns.kit
     local where = {{"own", "Own tab"}, {"both", "Both"}, {"general", "General"}}
-    kit.tell(on, "Where messages appear. Click a tab of its own with the right mouse button to close it.", true)
+    kit.tell(on, "Choose where messages appear. Right-click a whisper or group tab to close it.", true)
     kit.inArenas(on, "hideChat", "hidden until you start typing")
     kit.choice(on, "chatWhispers", "Whispers go to", "A tab for each person, General, or both.", where, ns.updateChat)
     for _, channel in ipairs({{"chatParty", "Party", "Its tab opens with the first message."}, {"chatRaid", "Raid"}, {"chatInstance", "Instance", "Arenas, battlegrounds and dungeons."}, {"chatGuild", "Guild"}}) do

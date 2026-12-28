@@ -540,7 +540,7 @@ ns.module({key = "windows", name = "Move Blizzard windows", text = "Drag them by
         end
     end
 end, page = function(on)
-    ns.kit.tell(on, "The arrow in the title of a window puts that one back, the arrow at the top of this page all of them.")
+    ns.kit.tell(on, "The arrow in the title of a window resets that window. The arrow at the top of this page resets all.")
     ns.kit.owns(on, "windows", function()
         for window, own in pairs(taken) do
             if not locked(window) then

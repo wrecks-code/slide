@@ -172,11 +172,12 @@ local function start()
 end
 
 local function page(on)
-    local kit = ns.kit
-    for _, bracket in ipairs(BRACKETS) do
-        kit.toggle(on, "join" .. bracket.key, bracket.name, bracket.size > 1 and ("While you lead a group of %d."):format(bracket.size) or nil)
+    local list = {}
+    for i, bracket in ipairs(BRACKETS) do
+        list[i] = {"join" .. bracket.key, bracket.sign, bracket.name, bracket.size > 1 and ("While you lead a group of %d."):format(bracket.size) or nil}
     end
+    ns.kit.tiles(on, list)
 end
 
-ns.module({key = "join", name = "Queue buttons", label = "Show buttons", text = "Join a PvP queue. They appear when your mouse is near the minimap.", default = false,
+ns.module({key = "join", name = "Queue buttons", label = "Show buttons", text = "Queue for PvP with one click. Point at the minimap to see them.", default = false,
     start = start, page = page})

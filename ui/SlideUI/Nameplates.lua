@@ -1207,30 +1207,32 @@ local function page(on)
     kit.pictures(on, "platesTarget", "Your target", nil,
         {{"both", "Line and arrows", target(true, true)}, {"line", "Line", target(false, true)}, {"arrows", "Arrows", target(true, false)}, {"none", "Nothing", target(false, false)}}, 34)
     kit.toggle(on, "platesGrow", "Larger health bar for your target")
-    kit.toggle(on, "platesName", "Show names")
-    kit.toggle(on, "platesSpec", ns.forever and "Show class icons" or "Show spec icons", "Beside the health bar of enemy players. The cross of a healer stays.")
+    local shows = {{"platesName", "names", "Names"}, {"platesSpec", "units", ns.forever and "Class icon" or "Spec icon", "Beside the health bar of enemy players. The cross of a healer stays."}}
     if not ns.forever then
-        kit.toggle(on, "platesNumber", "Show arena numbers", "1, 2 or 3 beside an enemy, the same as on frames and in macros.")
+        shows[#shows + 1] = {"platesNumber", "number", "Arena number", "1, 2 or 3 beside an enemy, the same as on frames and in macros."}
     end
-    kit.toggle(on, "platesMine", "Show your debuffs", "Below the health bar of an enemy.")
+    tAppendAll(shows, {{"platesMine", "dots", "Your debuffs", "Below the health bar of an enemy."}, {"immune", "guard", "Immune", "A crossed out shield on their icon, here and on frames."}})
+    if ns.forever then
+        shows[#shows + 1] = {"threat", "crowd", "Threat", "In groups: whether enemies attack you. Tanks see which ones they lost."}
+    else
+        shows[#shows + 1] = {"opening", "crowd", "Kill chance", "In arenas, beside your target: it is low, its trinket is gone and its healer can't act."}
+    end
+    kit.heading(on, "What it shows")
+    kit.tiles(on, shows)
     kit.slider(on, "platesMineSize", "Debuff size", 20, 50, 1, kit.pixels)
     kit.choice(on, "platesCalm", "Enemy is out of combat", "Shows the Sap icon beside enemy players you could sap.", {{"rogue", "As rogue"}, {"always", "Always"}, {"never", "Never"}})
-    kit.toggle(on, "immune", "Show when an enemy is immune", "A crossed out shield on their icon, here and on frames.")
-    if not ns.forever then
-        kit.toggle(on, "opening", "Show when your target can die", "In arenas, beside your target: it is low, its trinket is gone and its healer can't act.")
-    end
     if ns.forever then
-        kit.toggle(on, "threat", "Threat in groups", "Shows whether enemies attack you. Tanks see which ones they lost.")
         kit.choice(on, "threatRole", "Your role", "Auto detects it from role, stance and form.",
             {{"auto", "Auto"}, {"tank", "Tank"}, {"other", "Other"}})
     end
     kit.spells(on, "control", "Which crowd control", (ns.forever and "" or "Stuns and the like always count. ") .. "Also for enemy frames.")
     kit.spells(on, "debuffs", "Which debuffs")
     kit.spells(on, "slows", "Which slows", "One at a time, small, at the end of the row on top.")
-    kit.heading(on, "Friendly players")
-    kit.toggle(on, "platesFriends", "Class icon over them", "Not in dungeons.")
-    kit.toggle(on, "platesStar", "Star for your friends", "Marks players from your friends list, in game or on Battle.net.")
-    kit.slider(on, "platesMate", "Size", 0.6, 2, 0.05, kit.percent)
+    kit.heading(on, "Over friendly players")
+    kit.tiles(on, {{"platesFriends", "party", "Class icon", "Over friendly players. Not in dungeons."}, {"platesStar", "friend", "Star for friends", "Over players from your friends list, in game or on Battle.net."},
+        {"platesPet", "pet", "Your pet", "An icon over your pet, so you find it quickly. Not in dungeons."}})
+    kit.slider(on, "platesMate", "Icon size", 0.6, 2, 0.05, kit.percent)
+    kit.slider(on, "platesPetSize", "Pet icon size", 0.4, 2, 0.05, kit.percent)
     local function sample(round, class)
         return function(frame)
             local icon = ns.flatIcon(frame, 40)
@@ -1247,9 +1249,6 @@ local function page(on)
     if not ns.forever then
         kit.pictures(on, "platesIcon", "Icon", "Shows the class until the spec is known.", {{"spec", "Spec", sample(false, false)}, {"class", "Class", sample(false, true)}})
     end
-    kit.heading(on, "Your pet")
-    kit.toggle(on, "platesPet", "Sign over your pet", "An icon over your pet, so you find it quickly. Not in dungeons.")
-    kit.slider(on, "platesPetSize", "Size", 0.4, 2, 0.05, kit.percent)
 end
 
 ns.module({key = "plates", name = "Nameplates", text = "Health bars over enemies, and signs over team mates." .. (ns.forever and "" or " Not in dungeons."), default = false, start = start, stop = stop, page = page})

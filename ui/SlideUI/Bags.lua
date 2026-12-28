@@ -1257,15 +1257,12 @@ end
 
 local function page(on)
     local kit = ns.kit
-    kit.heading(on, "New items")
     kit.toggle(on, "bagsNew", "Show new items separately", "New items stand at the top until you close the bags.")
-    kit.heading(on, "Opening")
     kit.choice(on, "bagsBoxes", "Open boxes automatically", "New: only boxes you just got.", {{"never", "Never"}, {"new", "New"}, {"all", "All"}})
     kit.toggle(on, "bagsSort", "Sort bags automatically", "Sorts when you close the bags, so nothing moves while you click.")
     kit.toggle(on, "bagsOpen", "Open bags automatically", "At merchants, mail, bank and auction house.")
     for _, key in ipairs({"bags", "bank"}) do
-        kit.heading(on, key == "bags" and "Bags" or "Bank")
-        kit.slider(on, key .. "Columns", "Slots per row", LEAST[key], 20, 1, whole)
+        kit.slider(on, key .. "Columns", key == "bags" and "Bag slots per row" or "Bank slots per row", LEAST[key], 20, 1, whole)
     end
 end
 
