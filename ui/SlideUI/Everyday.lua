@@ -304,106 +304,39 @@ function ns.overBags(anchor, shown)
     onBags[#onBags + 1] = {anchor = anchor, shown = shown}
 end
 
--- The game's menu and its bags in our signs: white with a dark rim, larger under the mouse, a blue line below what is open. The
--- buttons stay the game's, only their art goes. The game draws it anew now and then, that lands in the attic too.
-local MENU_SIGNS = {Character = "person", Profession = "professions", PlayerSpells = "talents", Talent = "talents", Spellbook = "book", Scribe = "scroll", Achievement = "won",
-    Legacy = "scroll", QuestLog = "quest", Housing = "teleports", Guild = "all_group", LFD = "eye", Collections = "pet", EJ = "all_world", Help = "help", Store = "vendor", MainMenu = "game"}
-local SIGN, BAG_SIGN = 22, 30
-local attic = CreateFrame("Frame")
-attic:Hide()
-local function strip(button)
-    for _, region in ipairs({button:GetRegions()}) do
-        if region ~= button.QuickKeybindHighlightTexture then
-            region:SetParent(attic)
-        end
-    end
-end
-
-local function newArt(button, key, size)
-    strip(button)
-    local art = CreateFrame("Frame", nil, button)
-    art:SetSize(size, size)
-    art:SetPoint("CENTER")
-    ns.boldSign(art, key, size):SetPoint("CENTER")
-    ns.grows(button, function(scale) art:SetScale(scale) end)
-    return art
-end
-
+-- The game's menu and bags keep their own icons, which everybody knows. Only the boxes behind those of the menu go, by alpha: the
+-- buttons draw themselves anew with every window that opens, and one picture missing would stop the window as well.
+local MENU_BUTTONS = {"Character", "Profession", "PlayerSpells", "Talent", "Spellbook", "Scribe", "Achievement", "Legacy", "QuestLog", "Housing",
+    "Guild", "LFD", "Collections", "EJ", "Help", "Store", "MainMenu"}
 local function dressMenu()
-    local news = {}
-    for name, key in pairs(MENU_SIGNS) do
+    for _, name in ipairs(MENU_BUTTONS) do
         local button = _G[name .. "MicroButton"]
         if button then
-            local art = newArt(button, key, SIGN)
-            hooksecurefunc(button, "SetNormalAtlas", strip)
-            hooksecurefunc(button, "SetHighlightAtlas", strip)
-            local line = ns.block(art, "blue")
-            line:SetSize(SIGN - 6, 2)
-            line:SetPoint("TOP", art, "BOTTOM", 0, -1)
-            line:SetShown(button:GetButtonState() == "PUSHED")
-            hooksecurefunc(button, "SetPushed", function() line:Show() end)
-            hooksecurefunc(button, "SetNormal", function() line:Hide() end)
-            -- Something new in there, or talents left to spend.
-            strip(button.NotificationOverlay)
-            local dot = CreateFrame("Frame", nil, art)
-            dot:SetSize(9, 9)
-            dot:SetPoint("TOPRIGHT", 3, 2)
-            for i, color in ipairs({"dark", "gold"}) do
-                local round = dot:CreateTexture(nil, "OVERLAY", nil, i)
-                round:SetTexture(ns.ROUND)
-                round:SetVertexColor(unpack(ns.COLORS[color]))
-                round:SetPoint("CENTER")
-                round:SetSize(13 - 2 * i, 13 - 2 * i)
-            end
-            news[button] = function() dot:SetShown(button:HasNotification() or button:IsPulsing()) end
-            news[button]()
-            hooksecurefunc(button, "SetHasNotification", news[button])
+            button.Background:SetAlpha(0)
+            button.PushedBackground:SetAlpha(0)
         end
     end
-    local function tell(button)
-        if news[button] then
-            news[button]()
-        end
-    end
-    hooksecurefunc("MicroButtonPulse", tell)
-    hooksecurefunc("MicroButtonPulseStop", tell)
 end
 
 local function dressBags()
     local pack = MainMenuBarBackpackButton
-    local art = newArt(pack, "bags", BAG_SIGN)
-    local free = ns.text(art, 14, "text", "OUTLINE")
-    free:SetPoint("BOTTOMRIGHT", 5, -4)
     single = ns.isOn("bags") -- there the bags themselves are in the window
-    for i = 2, #BAG_BUTTONS do
-        local slot = _G[BAG_BUTTONS[i]]
-        if slot and single then
-            slot:SetParent(attic)
-        elseif slot == BagBarExpandToggle and slot then
-            strip(slot)
-            local arrow = ns.sign(CreateFrame("Frame", nil, slot), "play", 14)
-            arrow:GetParent():SetAllPoints()
-            arrow:SetPoint("CENTER")
-            local function turn()
-                ns.setArrow(arrow, not BagsBar:IsHorizontal(), slot:GetRotation() == 0)
+    if single then
+        local attic = CreateFrame("Frame")
+        attic:Hide()
+        for i = 2, #BAG_BUTTONS do
+            if _G[BAG_BUTTONS[i]] then
+                _G[BAG_BUTTONS[i]]:SetParent(attic)
             end
-            turn()
-            hooksecurefunc(slot, "UpdateOrientation", turn)
-        elseif slot then
-            local skin = CreateFrame("Frame", nil, slot)
-            skin:SetPoint("TOPLEFT", 3, -3)
-            skin:SetPoint("BOTTOMRIGHT", -3, 3)
-            slot.icon:SetParent(skin)
-            for mask = slot.icon:GetNumMaskTextures(), 1, -1 do
-                slot.icon:RemoveMaskTexture(slot.icon:GetMaskTexture(mask))
-            end
-            slot.icon:ClearAllPoints()
-            slot.icon:SetAllPoints(skin)
-            slot.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-            ns.rim(skin, slot.icon)
-            strip(slot)
         end
     end
+    -- How many slots are free, in front of the icon.
+    pack.FreeSlots:SetAlpha(0)
+    local top = CreateFrame("Frame", nil, pack)
+    top:SetAllPoints()
+    top:SetFrameLevel(pack:GetFrameLevel() + 10)
+    local free = ns.text(top, 15, "text", "OUTLINE")
+    free:SetPoint("BOTTOMRIGHT", -1, 1)
     local function count()
         local many = 0
         for bag = 0, NUM_BAG_SLOTS do
@@ -413,9 +346,9 @@ local function dressBags()
         free:SetText(many)
     end
     count()
-    art:RegisterEvent("BAG_UPDATE_DELAYED")
-    art:RegisterEvent("PLAYER_ENTERING_WORLD")
-    art:SetScript("OnEvent", count)
+    top:RegisterEvent("BAG_UPDATE_DELAYED")
+    top:RegisterEvent("PLAYER_ENTERING_WORLD")
+    top:SetScript("OnEvent", count)
 end
 
 -- If you want that, the bag bar and experience only show with the mouse on them. The menu stays faint: nobody finds what isn't there.
@@ -634,7 +567,7 @@ local function dressQuests()
     end
 end
 
--- The large button some quests and bosses give you, that of a zone, and the way out of a vehicle.
+-- The large button some quests and bosses give you, and that of a zone.
 local function dressSpecials()
     local function square(button, icon)
         if button.flat then
@@ -656,7 +589,7 @@ local function dressSpecials()
             text:SetFont(ns.FONT, 13, "OUTLINE")
         end
     end
-    local extra, zone, leave = ExtraActionButton1, ZoneAbilityFrame, MainMenuBarVehicleLeaveButton
+    local extra, zone = ExtraActionButton1, ZoneAbilityFrame
     if extra then
         square(extra, extra.icon)
         extra.style:SetAlpha(0)
@@ -670,9 +603,6 @@ local function dressSpecials()
         zone.Style:SetAlpha(0)
         each()
         hooksecurefunc(zone, "UpdateDisplayedZoneAbilities", each)
-    end
-    if leave then
-        newArt(leave, "undo", 26)
     end
 end
 

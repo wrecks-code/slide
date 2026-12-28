@@ -307,22 +307,28 @@ ExtraActionButton1=ExtraActionButton1 or new("CheckButton",UIParent) do local b=
 ZoneAbilityFrame=new("Frame",UIParent) do local z=ZoneAbilityFrame z.shown=false z.Style=new("tex",z) local b=new("Button",z) b:SetSize(52,52) b.Icon,b.Count=new("tex",b),TEXTOF(b) b.normal=new("tex",b) z.button=b
   z.SpellButtonContainer={EnumerateActive=function() local done return function() if not done then done=true return b end end end} z.UpdateDisplayedZoneAbilities=function() end end
 MainMenuBarVehicleLeaveButton=new("Button",UIParent) MainMenuBarVehicleLeaveButton:SetSize(32,32) MainMenuBarVehicleLeaveButton.shown=false new("tex",MainMenuBarVehicleLeaveButton).atlas="art"
--- The game's menu and bag bar, with what its own code does to them: art that is set anew, and buttons that stay pressed while a window is open.
+-- The game's menu and bag bar, with what its own code does to them. A picture of a button that gets another parent is none of its any
+-- more, and then the game's code breaks off: with it every window that updates these buttons, such as the game menu.
 MENUS={} do
   function M:SetNormalAtlas(a) self.normal=self.normal or new("tex",self) self.normal.atlas=a end function M:SetHighlightAtlas(a) self.lit=self.lit or new("tex",self) self.lit.atlas=a end
   function M:GetButtonState() return self.state or "NORMAL" end function M:GetNumMaskTextures() return 0 end
-  local function art(o) o.Background=new("tex",o) o.Background.atlas="art" o:SetNormalAtlas("art") o:SetHighlightAtlas("art") end
+  local function own(o,t) return t and t.parent==o and t or nil end
+  local function art(o) o.Background=new("tex",o) o.Background.atlas="box" o.PushedBackground=new("tex",o) o.PushedBackground.atlas="box" o.PushedBackground.shown=false o:SetNormalAtlas("art") o:SetHighlightAtlas("art")
+    o.GetNormalTexture=function() return own(o,o.normal) end o.GetPushedTexture=o.GetNormalTexture o.GetHighlightTexture=function() return own(o,o.lit) end end
   local names=(os.getenv("FOREVER") or "")~="" and {"Character","Profession","Spellbook","Talent","Legacy","QuestLog","Housing","Guild","LFD","Collections","EJ","Store","MainMenu"} or {"Character","Profession","PlayerSpells","Achievement","QuestLog","Housing","Guild","LFD","Collections","EJ","Store","MainMenu"}
   MicroMenu=new("Frame",MicroMenuContainer) MicroMenu:SetAllPoints() MicroMenuContainer:SetSize(#names*21,30)
   for i,name in ipairs(names) do local b=_G[name.."MicroButton"] or new("Button",MicroMenu) _G[name.."MicroButton"]=b b.parent=MicroMenu MOVES=MOVES+1 MENUS[i]=b
     b:SetSize(32,40) b:SetScale(.66) b:ClearAllPoints() b:SetPoint("LEFT",(i-1)*32,0) art(b) b.NotificationOverlay=new("Frame",b) b.NotificationOverlay.shown=false new("tex",b.NotificationOverlay).atlas="art"
-    b.SetPushed=function(o) o.state="PUSHED" o:SetHighlightAtlas("art") end b.SetNormal=function(o) o.state="NORMAL" o:SetHighlightAtlas("art") end
+    b.SetPushed=function(o) o.Background:Hide() o.PushedBackground:Show() o.state="PUSHED" o:SetHighlightAtlas("art") o:GetHighlightTexture():SetAlpha(.5) end
+    b.SetNormal=function(o) o.state="NORMAL" o:SetHighlightAtlas("art") o:GetHighlightTexture():SetAlpha(1) o.Background:Show() o.PushedBackground:Hide() end
     b.SetHasNotification=function(o,on) o.NotificationOverlay:SetShown(on) end b.HasNotification=function(o) return o.NotificationOverlay:IsShown() end b.IsPulsing=function(o) return o.pulse==true end end
+  function UpdateMicroButtons() for i,b in ipairs(MENUS) do if i==#MENUS and GameMenuFrame:IsShown() then b:SetPushed() else b:SetNormal() end end end
   function MicroButtonPulse(b) b.pulse=true end function MicroButtonPulseStop(b) b.pulse=nil end
   NUM_BAG_SLOTS=4 BAGSLOTS={} function BagsBar:IsHorizontal() return true end
   BagBarExpandToggle=new("Button",BagsBar) BagBarExpandToggle:SetSize(10,16) art(BagBarExpandToggle) BagBarExpandToggle.GetRotation=function() return 0 end BagBarExpandToggle.UpdateOrientation=function() end
 end
-for i,n in ipairs{"MainMenuBarBackpackButton","CharacterBag0Slot","CharacterBag1Slot","CharacterBag2Slot","CharacterBag3Slot","CharacterReagentBag0Slot"} do local b=_G[n] or new("Button",BagsBar) _G[n]=b b.parent=BagsBar MOVES=MOVES+1 b.shown=true b.icon=new("tex",b) b.icon.atlas="art" b:SetNormalAtlas("art") b:SetSize(i==1 and 48 or 30,i==1 and 48 or 30) b:ClearAllPoints() b:SetPoint("RIGHT",i==1 and 0 or -58-(i-2)*30,0) BAGSLOTS[i]=b end BagBarExpandToggle:SetPoint("RIGHT",-48,0)
+for i,n in ipairs{"MainMenuBarBackpackButton","CharacterBag0Slot","CharacterBag1Slot","CharacterBag2Slot","CharacterBag3Slot","CharacterReagentBag0Slot"} do local b=_G[n] or new("Button",BagsBar) _G[n]=b b.parent=BagsBar MOVES=MOVES+1 b.shown=true b.icon=new("tex",b) b.icon.atlas="art" b:SetNormalAtlas("art") b:SetSize(i==1 and 48 or 30,i==1 and 48 or 30) b:ClearAllPoints() b:SetPoint("RIGHT",i==1 and 0 or -58-(i-2)*30,0) BAGSLOTS[i]=b b.scripts.OnEnter=b.scripts.OnEnter or function() end b.FreeSlots=TEXTOF(b) b.lit=new("tex",b) b.lit.atlas="art" b.GetNormalTexture=function(o) return o.normal.parent==o and o.normal or nil end b.GetHighlightTexture=function(o) return o.lit.parent==o and o.lit or nil end
+  b.UpdateTextures=function(o) o:GetNormalTexture():SetAllPoints(o) o:GetHighlightTexture():SetAlpha(.4) end end BagBarExpandToggle:SetPoint("RIGHT",-48,0)
 -- Action buttons as the game builds them, for the module Action bars. BARPARTS() dresses the twelve that are there.
 RANGE_INDICATOR="*" function ActionButton_UpdateRangeIndicator(b,checks,inside) if checks and not inside then b.HotKey:SetVertexColor(1,.1,.1) else b.HotKey:SetVertexColor(.6,.6,.6) end end
 C_ActionBar.GetActionCharges=C_ActionBar.GetActionCharges or function() return {currentCharges=0,maxCharges=0} end
@@ -378,7 +384,7 @@ ADDONS="AddOns" SOUNDKIT.IG_MAINMENU_OPTION=4 do local menu,list=GameMenuFrame,{
  for _,t in ipairs{"Options","Shop","-","AddOns","What's New","Edit Mode","Support","Macros","-","Log Out","Exit Game","-","Return to Game"} do if t=="-" then list.gap=20 else local b=new("Button",menu) b:SetSize(200,36) b:SetText(t) b.label=b:CreateFontString() b.label.size=16 b.label:SetText(t) b.label:SetPoint("CENTER") b.gap=list.gap or 0 list.gap=nil list[#list+1]=b end end
  menu.buttonPool={EnumerateActive=function() local i=0 return function() i=i+1 return list[i] end end}
  function menu:Layout() local y=48 for _,b in ipairs(list) do y=y+b.gap b:ClearAllPoints() b:SetPoint("TOPLEFT",menu,"TOPLEFT",28,-y) y=y+36 end menu:SetSize(256,y+34) end
- menu.list=list menu:HookScript("OnShow",function() menu:Layout() end) end
+ menu.list=list menu:HookScript("OnShow",function() if UpdateMicroButtons then UpdateMicroButtons() end menu:Layout() end) end
 function METER() local function part(o,k,kind) local p=new(kind or "tex",o); p:SetAllPoints(); o[k]=p return p end
   local function button(o,k) local b=part(o,k,"Button") b.pts={} b:SetSize(20,20) b.normal=b:CreateTexture() b.pushed=b:CreateTexture() b.high=b:CreateTexture() b.high.shown=false function b:GetNormalTexture() return b.normal end function b:GetPushedTexture() return b.pushed end function b:GetHighlightTexture() return b.high end function b:GetDisabledTexture() end part(b,"Arrow") part(b,"Background") return b end
   local function bar(o,k) local e=part(o,k,"EventFrame") e.pts={} part(e,"Track","Frame") part(e.Track,"Thumb","Frame") for _,n in ipairs{"Begin","Middle","End"} do part(e.Track,n) part(e.Track.Thumb,n) end e.shown=false end

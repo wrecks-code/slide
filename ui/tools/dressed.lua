@@ -56,38 +56,44 @@ local function signs(frame)
     return n
 end
 
-local left, bare = 0, ""
-for i, button in ipairs(MENUS) do
-    left = left + art(button)
-    bare = bare .. (signs(button) == 0 and i .. " " or "")
+local function boxes(button) local n = 0 for _, o in ipairs(allobjs) do if o.atlas == "box" and o.parent == button and visible(o) and o.alpha ~= 0 then n = n + 1 end end return n end
+local function menu(when)
+    local left, gone = 0, 0
+    for _, button in ipairs(MENUS) do
+        left = left + boxes(button)
+        gone = gone + (visible(button.normal) and button:GetNormalTexture() and button:GetHighlightTexture() and 0 or 1) + signs(button)
+    end
+    is("menu: no boxes behind the icons" .. when, left, 0)
+    is("menu: the icons are those of the game" .. when, gone, 0)
 end
-is("menu: no art of the game", left, 0)
-is("menu: a sign on every button", bare, "")
-local function blueLine(button) for _, o in ipairs(allobjs) do if o.kind == "tex" and o.h == 2 and visible(o) and o.parent and o.parent.parent == button then return true end end return false end
-is("menu: no line below what is closed", blueLine(MENUS[1]), false)
+menu("")
+is("menu: the game's own code still runs", pcall(UpdateMicroButtons), true)
 MENUS[1]:SetPushed()
-is("menu: a line below what is open", blueLine(MENUS[1]), true)
-is("menu: the art stays away when the game draws it anew", art(MENUS[1]), 0)
+menu(" with a window open")
 MENUS[1]:SetNormal()
-is("menu: and the line goes with it", blueLine(MENUS[1]), false)
-local function dot(button) for _, o in ipairs(allobjs) do if o.kind == "tex" and o.file == ns.ROUND and visible(o) and o.parent.parent.parent == button then return true end end return false end
-is("menu: nothing new", dot(MENUS[3]), false)
-MENUS[3]:SetHasNotification(true)
-is("menu: a dot for something new", dot(MENUS[3]), true)
-MENUS[3]:SetHasNotification(false)
-MicroButtonPulse(MENUS[3])
-is("menu: and for talents to spend", dot(MENUS[3]), true)
-MicroButtonPulseStop(MENUS[3])
-is("menu: gone when seen", dot(MENUS[3]), false)
+GameMenuFrame:Hide()
+is("game menu: it opens", pcall(GameMenuFrame.Show, GameMenuFrame), true)
+is("game menu: with its buttons", visible(GameMenuFrame.list[1]) and GameMenuFrame.list[1].pts.TOPLEFT ~= nil, true)
+menu(" with the game menu open")
+GameMenuFrame:Hide()
 
-is("bags: no art on the pack", art(MainMenuBarBackpackButton), 0)
-is("bags: our sign", signs(MainMenuBarBackpackButton) > 0, true)
+local pack = MainMenuBarBackpackButton
+is("bags: the icon of the game", visible(pack.normal) and signs(pack), 0)
+is("bags: the game's own code still runs", pcall(pack.UpdateTextures, pack), true)
 is("bags: the others only without our window", visible(CharacterBag0Slot), not ONE)
-if not ONE then is("bags: an arrow to fold them", signs(BagBarExpandToggle), 1) end
+is("bags: and they are the game's", pcall(CharacterBag0Slot.UpdateTextures, CharacterBag0Slot), true)
 local free = 0
 for bag = 0, NUM_BAG_SLOTS do local slots, kind = C_Container.GetContainerNumFreeSlots(bag) free = free + (kind == 0 and slots or 0) end
 local function written(frame, what) for _, o in ipairs(allobjs) do if o.kind == "text" and o.text ~= nil and tostring(o.text) == what and visible(o) then local at = o while at and at ~= frame do at = at.parent end if at then return true end end end return false end
 is("bags: how many slots are free", written(MainMenuBarBackpackButton, tostring(free)), true)
+for _, o in ipairs(allobjs) do
+    if o.kind == "text" and o.text == free and visible(o) or o.kind == "text" and o.text == tostring(free) and visible(o) and o.parent.parent == pack then
+        is("bags: the number is in front of the icon", o.parent:GetFrameLevel() > pack:GetFrameLevel(), true)
+        local x, y, w, h = rect(o)
+        local bx, by, bw, bh = rect(pack)
+        is("bags: and inside it", x >= bx - 1 and y >= by - 1 and x + w <= bx + bw + 1 and y + h <= by + bh + 1, true)
+    end
+end
 
 -- Quests.
 is("quests: no golden banner", (TRACKED.Header.Background.file or false), false)
@@ -98,7 +104,7 @@ is("quests: a new bar gets our rim", TRACKED.usedProgressBars[1].Bar.edge ~= nil
 
 -- Large buttons.
 is("large buttons: no art around them", ExtraActionButton1.style.alpha + ZoneAbilityFrame.Style.alpha, 0)
-is("large buttons: nothing else changes the way out", signs(MainMenuBarVehicleLeaveButton) + art(MainMenuBarVehicleLeaveButton), 0 + (visible(MainMenuBarVehicleLeaveButton) and 1 or 0))
+is("large buttons: the way out of a vehicle is the game's", signs(MainMenuBarVehicleLeaveButton), 0)
 is("large buttons: only the button takes the mouse", ExtraActionBarFrame.mouse, false)
 ZoneAbilityFrame:Show()
 both.Layout()

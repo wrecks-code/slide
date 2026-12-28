@@ -3,7 +3,7 @@
 ## 0.8.3
 
 - **Nothing lies on anything else:** the large button of quests and bosses, the energy bar of a boss, boss frames, the list of what a boss does next, vehicle seats, raid warnings and the window of somebody who talks have places of their own now. If you have our layout, they move there once. What you have moved yourself stays, and so do your other layouts.
-- **Menu, bags, quest list and the large buttons** of quests, zones and vehicles look like the rest of Slide UI. The bags are in the lower right corner and say how many slots are free.
+- **Menu and bags** keep the icons of the game, without the boxes behind them. The bags are in the lower right corner and say how many slots are free. **Quest list and the large buttons** of quests and zones look like the rest of Slide UI.
 - **Chat** is quieter: no more boxes, only a shade under the text. The button for your friends stands beside the tabs.
 - **Raid frames** show more: your own heals, debuffs you can remove with a light blue frame around the player, defensives, tanks and healers, mana of healers, who is out of range, dead, offline, being resurrected or summoned. Each has a switch, and they work from 10 to 40 players.
 - **Tooltips** let a little of the world shine through. How much is on their page.
