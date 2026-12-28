@@ -5,6 +5,7 @@ local readable, alphaFrom = ns.readable, ns.alphaFrom
 local GAP, MOST, ROW, POWER, TEND, DISPEL, FAR = 4, 40, 5, 4, 13, 18, 0.45
 local FEW, SMALL, LOW = 3, 64, 28 -- more groups than that are smaller
 local EDGE, ABOVE_CHAT = 16, 225
+local NUMBER = 12 -- for the number of the group before each row, which stands in the edge the frames keep to the screen
 local MANA = {PRIEST = true, PALADIN = true, SHAMAN = true, DRUID = true}
 local READY = {ready = "Interface\\RaidFrame\\ReadyCheck-Ready", notready = "Interface\\RaidFrame\\ReadyCheck-NotReady",
     waiting = "Interface\\RaidFrame\\ReadyCheck-Waiting"}
@@ -12,7 +13,7 @@ local SAMPLES = {
     {"Dredge", "WARRIOR", 74, aggro = true}, {"Selwyn", "PRIEST", 100, 82}, {"Tessa", "HUNTER", 28}, {"Morrak", "MAGE", 92}, {"Grodan", "PALADIN", 100, 60},
     {"Thessa", "DRUID", 88, 45}, {"Vex", "ROGUE", 0, dead = true}, {"Kael", "WARLOCK", 100}, {"Runa", "SHAMAN", 63, 90}, {"Orin", "WARRIOR", 100, far = true},
 }
-local group = {blocks = {}}
+local group = {blocks = {}, numbers = {}}
 local anchor, holder
 
 local function newBlock(index)
@@ -152,27 +153,48 @@ local function each(call)
     end
 end
 
+local function margin()
+    return ns.saved.raidNumbers and NUMBER or 0
+end
+
 local function put(block, row, column)
     block.click:ClearAllPoints()
-    block.click:SetPoint("TOPLEFT", holder, "TOPLEFT", (column - 1) * (group.wide + GAP), -(row - 1) * (group.high + GAP))
+    block.click:SetPoint("TOPLEFT", holder, "TOPLEFT", margin() + (column - 1) * (group.wide + GAP), -(row - 1) * (group.high + GAP))
+end
+
+-- Which group stands in which row, yours brighter than the others.
+local function number(rows, mine)
+    for row = 1, MOST / ROW do
+        local text = group.numbers[row]
+        if not text then
+            text = ns.text(holder, 13, "soft", "OUTLINE")
+            group.numbers[row] = text
+        end
+        text:SetPoint("CENTER", holder, "TOPLEFT", (NUMBER - GAP) / 2, -(row - 1) * (group.high + GAP) - group.high / 2)
+        text:SetText(rows[row] or "")
+        text:SetTextColor(unpack(ns.COLORS[rows[row] == mine and "text" or "soft"]))
+        text:SetShown(ns.saved.raidNumbers and rows[row] ~= nil)
+    end
 end
 
 -- Groups without anybody take no room. Numbers nobody has yet get the free places, for whoever comes during a fight.
 local function place()
-    local people, rows = {}, {}
+    local people, rows, shown, mine = {}, {}, {}, nil
     for index = 1, MOST do
-        local name, _, number = GetRaidRosterInfo(index)
-        if name and number then
-            people[number] = people[number] or {}
-            table.insert(people[number], index)
+        local name, _, team = GetRaidRosterInfo(index)
+        if name and team then
+            people[team] = people[team] or {}
+            table.insert(people[team], index)
+            mine = ns.sameUnit("raid" .. index, "player") and team or mine
         end
     end
     local free, row = {}, 0
-    for number = 1, MOST / ROW do
-        if people[number] then
+    for team = 1, MOST / ROW do
+        if people[team] then
             row = row + 1
+            shown[row] = team
             for column = 1, ROW do
-                local index = people[number][column]
+                local index = people[team][column]
                 if index then
                     rows[index] = true
                     put(group.blocks[index], row, column)
@@ -192,6 +214,7 @@ local function place()
             put(group.blocks[index], unpack(table.remove(free, 1)))
         end
     end
+    number(shown, mine)
 end
 
 local function groups()
@@ -222,7 +245,7 @@ local function size(rows)
 end
 
 local function fit(rows)
-    local wide, high = ROW * (group.wide + GAP) - GAP, rows * (group.high + GAP) - GAP
+    local wide, high = margin() + ROW * (group.wide + GAP) - GAP, rows * (group.high + GAP) - GAP
     holder:SetSize(wide, high)
     anchor.fit(wide, high)
     anchor.place()
@@ -263,6 +286,7 @@ local function drawSamples()
             block.view:SetAlpha(data.far and FAR or 1)
         end
     end
+    number({1, 2}, 1)
     fit(math.ceil(#SAMPLES / ROW))
 end
 
@@ -339,15 +363,15 @@ local UNIT_EVENTS = {
 
 local function start()
     group.wide, group.high = ns.saved.raidLong, ns.saved.raidHigh
-    anchor = ns.anchor("raid", "Raid frames", 0, 0, ROW * (group.wide + GAP) - GAP, 2 * (group.high + GAP) - GAP)
+    anchor = ns.anchor("raid", "Raid frames", 0, 0, margin() + ROW * (group.wide + GAP) - GAP, 2 * (group.high + GAP) - GAP)
     function anchor.home() -- above the chat, and it grows upwards; where the screen is too narrow for both, above your own frame
         local left, low, _, high = nil, nil, nil, nil
         if SlideUIPlayer and ns.isOn("units") and not ns.db.places.player then
             left, low, _, high = ns.rectOf(SlideUIPlayer)
         end
         local width, height = anchor:GetSize()
-        local over = left and left < EDGE + width and low < ABOVE_CHAT + 1.5 * height
-        return "BOTTOMLEFT", UIParent, "BOTTOMLEFT", EDGE, over and low + high + 12 or ABOVE_CHAT
+        local over = left and left < EDGE - margin() + width and low < ABOVE_CHAT + 1.5 * height
+        return "BOTTOMLEFT", UIParent, "BOTTOMLEFT", EDGE - margin(), over and low + high + 12 or ABOVE_CHAT
     end
     ns.raidAnchor = anchor
     ns.overBags(anchor, function() return group.live end)
@@ -402,4 +426,5 @@ ns.module({key = "raid", name = "Raid frames", text = ns.forever and "Compact fr
     local kit = ns.kit
     kit.slider(on, "raidLong", "Width", 60, 140, 2, kit.pixels, "Narrower with four or more groups.")
     kit.slider(on, "raidHigh", "Height", 28, 60, 2, kit.pixels)
+    kit.toggle(on, "raidNumbers", "Group numbers", "Before each row. Your own group is brighter.")
 end})

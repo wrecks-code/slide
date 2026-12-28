@@ -128,6 +128,13 @@ is("same group beside each other", corner(2), "76 0")
 is("the next group below, the empty one takes no room", corner(3) .. ", " .. corner(5), "0 36, 152 36")
 is("a free place for who comes in a fight", corner(6), "152 0")
 is("names in the raid", raiders.blocks[4].name.text, "raid4")
+do
+    local seen = {}
+    for i, text in ipairs(raiders.numbers) do seen[i] = visible(text) and text.text or "-" end
+    is("which group is which, the empty one isn't there", table.concat(seen), "13------")
+    local x, _, wide = rect(raiders.numbers[1])
+    is("the number is clear of the first one", x + wide <= rect(raiders.blocks[1].click), true)
+end
 W.threat = {raid4 = 3}
 play()
 is("who is attacked", raiders.blocks[4].aggro.shown, true)
@@ -442,7 +449,7 @@ do
         W.known = {}
         for _, spell in ipairs({...}) do W.known[spell] = true end
     end
-    local best = {MAGE = {6117, 7302, 168}, WARLOCK = {706, 687}, PALADIN = {465, 7294, 19746}, SHAMAN = {324, 24398}}
+    local best = {MAGE = {428741, 6117, 7302, 168}, WARLOCK = {403619, 706, 687}, PALADIN = {465, 7294, 19746}, SHAMAN = {324, 408510}}
     local mine = best[class]
     if mine then
         all(unpack(mine))
@@ -453,6 +460,16 @@ do
         is("the one worn last", click("Buff"), "Spell" .. mine[2])
         all(mine[1])
         is("unless you don't know it any more", click("Buff"), "Spell" .. mine[1])
+    end
+    if class == "WARLOCK" then
+        all(19028)
+        is("Soul Link without a demon", click("Buff"), nil)
+        W.pet = true
+        is("Soul Link with one", click("Buff"), "Spell19028")
+        W.pet = false
+    elseif class == "PRIEST" then
+        all(14752)
+        is("spirit", click("Buff"), "Spell14752")
     end
     if class == "PALADIN" then
         all(19740)

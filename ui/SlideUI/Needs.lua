@@ -6,13 +6,14 @@ local readable = ns.readable
 local MOST, SIZE, GAP = 5, 38, 14
 local FEED, FED, POISONS, AMMO = 6991, 1539, 2842, 0
 -- Any of a line is enough, the first one you know is cast. Spells of any rank, compared by name. again: rather the one you wore last.
+-- pet: only while yours is there. WoW Forever has some under other numbers than the game they come from.
 local BUFFS = {
-    MAGE = {{1459, 23028}, {30482, 6117, 7302, 168, again = true}},
-    PRIEST = {{1243, 21562}, {588}},
-    WARLOCK = {{28176, 706, 687, again = true}},
+    MAGE = {{1459, 23028}, {428741, 6117, 7302, 168, again = true}},
+    PRIEST = {{1243, 21562}, {588}, {14752, 27681}},
+    WARLOCK = {{403619, 706, 687, again = true}, {19028, pet = true}},
     DRUID = {{1126, 21849}},
-    HUNTER = {{13165, 13163, 5118, 13159, 13161, 20043}},
-    SHAMAN = {{324, 24398, again = true}},
+    HUNTER = {{13165, 13163, 5118, 13159, 13161, 20043, 415423}, {19506}},
+    SHAMAN = {{324, 408510, again = true}},
     -- Blessings, then auras.
     PALADIN = {{19740, 19742, 20217, 1038, 19977, 20911, 25782, 25894, 25898, 25895, 25890, 25899, again = true},
         {465, 7294, 19746, 20218, 19876, 19888, 19891, again = true}},
@@ -66,7 +67,7 @@ local function addBuffs(list)
                 end
             end
         end
-        if cast and not there then
+        if cast and not there and (not line.pet or readable(UnitExists("pet")) and not readable(UnitIsDead("pet"))) then
             local name = C_Spell.GetSpellName(cast)
             list[#list + 1] = {icon = C_Spell.GetSpellTexture(cast), word = "Buff", tip = name, act = {type = "spell", spell = name, unit = "player"}}
         end

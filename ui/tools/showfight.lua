@@ -27,6 +27,11 @@ local function fights() return ns.isSample("health") == true end
 is("nothing of it before", fights(), false)
 ns.showFight()
 is("it shows", ns.isShowing() and fights(), true)
+do
+    local plates = 0
+    for _, o in ipairs(allobjs) do if o.cast and o.around ~= nil and o.big and visible(o) then plates = plates + 1 end end
+    is("one nameplate, your target", plates, 1)
+end
 is("without the settings", SlideUIWindow ~= nil and visible(SlideUIWindow), false)
 local all, keys = parts(), {}
 for _, one in ipairs(all) do keys[one.key] = true end

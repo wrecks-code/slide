@@ -391,6 +391,8 @@ local function newMate()
     frame.star:Hide()
     frame.focus = ns.corners(frame.icon, 6)
     frame.mark = ns.raidMark(frame, frame.icon, 26)
+    frame.name = ns.text(frame, 20, "text", "OUTLINE")
+    frame.name:SetPoint("TOP", frame.icon, "BOTTOM", 0, -11) -- clear of the cross of a healer
     frame.look = ""
     return frame
 end
@@ -398,6 +400,7 @@ end
 local function dressMate(frame)
     local icon = frame.icon
     icon.class = ns.db.platesIcon == "class"
+    frame.name:SetShown(ns.db.platesMateName)
     ns.rounded({frame.target, icon.rim, icon.back, icon.art}, ns.db.platesShape == "round")
 end
 
@@ -520,6 +523,7 @@ local function identifyMate(entry)
     end
     frame.healer:SetShown(healer)
     dressMate(frame)
+    ns.nameUnit(frame.name, unit)
     ns.specIcon(frame.icon, unit)
 end
 
@@ -898,7 +902,7 @@ local function drawSamples()
         frame:ClearAllPoints()
         -- Offsets count in the frame's own scale.
         frame:SetPoint("CENTER", UIParent, "CENTER", -620 / ns.db.platesScale, ((i == 1 and 440 or 300) + up) / ns.db.platesScale)
-        frame:Show()
+        frame:SetShown(i == 1 or not ns.isShowing()) -- in the made-up fight only your target, on the page also what can be kicked
     end
     local mate = samples.mate
     dressMate(mate)
@@ -908,6 +912,7 @@ local function drawSamples()
         ns.sampleIcon(mate.icon.art, "PALADIN", 65)
         mate.icon.art:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     end
+    mate.name:SetText("Thessa")
     mate:SetScale(768 / 1440 * ns.db.platesMate)
     mate:ClearAllPoints()
     mate:SetPoint("CENTER", UIParent, "CENTER", -860 / ns.db.platesMate, (370 + up) / ns.db.platesMate)
@@ -1232,7 +1237,7 @@ local function page(on)
     kit.spells(on, "slows", "Which slows", "One at a time, small, at the end of the row on top.")
     on = friendly
     kit.heading(on, "What it shows")
-    kit.tiles(on, {{"platesFriends", "party", "Class icon", "Over friendly players. Not in dungeons."}, {"platesStar", "friend", "Star for friends", "Over players from your friends list, in game or on Battle.net."},
+    kit.tiles(on, {{"platesFriends", "party", "Class icon", "Over friendly players. Not in dungeons."}, {"platesMateName", "names", "Names", "Below the class icon."}, {"platesStar", "friend", "Star for friends", "Over players from your friends list, in game or on Battle.net."},
         {"platesPet", "pet", "Your pet", "An icon over your pet, so you find it quickly. Not in dungeons."}})
     kit.slider(on, "platesMate", "Size of the class icon", 0.6, 2, 0.05, kit.percent)
     kit.slider(on, "platesPetSize", "Size of the pet icon", 0.4, 2, 0.05, kit.percent)
