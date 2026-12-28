@@ -1,5 +1,29 @@
 # What is new in Slide UI
 
+## 0.8.3
+
+- **Everything can be seen from the start** if you are new: nothing fades, the keys stand on the buttons, and the menu never disappears entirely. Fading is a choice under General, no longer a question of the setup. Whoever has Slide UI already keeps what they have.
+- **Classic action bars** are three rows at the bottom and two bars at the right edge now.
+- **Show me a fight:** click the chat, the minimap, your bars, bags, menu, buffs or a nameplate, and its settings open. Only your target has a nameplate there.
+- **Your spells, your choice:** the new page Spell lists shows every spell Slide UI alerts for, such as procs, defensives and crowd control. Switch each one off, or add your own. You can also add buffs that show like a proc while you have them.
+- **Full bags:** a line at the bottom of the bags names the item worth the least, and at a merchant one click sells it. Never tools like a fishing pole, quest items or gear sets.
+- **Crafting several:** the cast bar counts them, 3 / 24, and shows the time for all. You can have it for each one instead.
+- **Gain of a recipe:** below the profession window you see what the materials cost, what the result brings in the auction house, and what is left.
+- **Prices in tooltips** say for how many they are.
+- **The Quick Sell tab** no longer lies on the tabs of other addons.
+- **Raid frames** show the number of each group.
+- **Friendly nameplates** can show the name below the class icon.
+- **Chat:** each line starts with the time, many tabs get a second row instead of cut off names, and "is online" is shorter and stands in General only. The friends list has its button above the chat again.
+- **Minimap:** the calendar is in the drawer with the addon buttons.
+- **World map:** cities have the crest of their side, and zooming with the wheel glides.
+- **WoW Forever, auction house:** a scan reads all prices at once instead of page by page. The game allows that every 15 minutes.
+- **WoW Forever, disenchanting:** enchanters see in the tooltip of an item what can come out, how likely, what it is worth, and whether selling the item is better.
+- **WoW Forever, world map:** shows the dungeons of WoW Forever and the raids that are open.
+- **WoW Forever, tooltips** of crowd control say what shares its diminishing returns.
+- **WoW Forever, buffs:** warlocks are reminded of Fel Armor and Soul Link too.
+- **WoW Forever, pets:** abilities only show as missing once it is known what your pet has learned.
+- **WoW Forever, loot sparkles:** bodies with loot glitter. The switch is under Quality of life.
+
 ## 0.8.2
 
 - **The first window is calm now.** It shows a small picture of your new interface, with the spells from your own bars, and one button, "Quick start". Nothing to read, nothing to decide.
