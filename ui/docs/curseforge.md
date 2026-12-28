@@ -26,7 +26,7 @@ Goes into "Source code" of the editor there, all in one line.
 <p><img src="https://media.forgecdn.net/attachments/2520/647/an-arena-with-slide-ui-jpg.jpg" alt="An arena with Slide UI" width="800"></p>
 <h2>One click to set up</h2>
 <p>Press <strong>Quick start</strong> and play. Or <strong>Customize</strong> it, one question at a time.</p>
-<p><img src="https://media.forgecdn.net/attachments/2520/660/the-setup-jpg.jpg" alt="The first window of Slide UI" width="800"></p>
+<p><img src="https://media.forgecdn.net/attachments/2530/555/setup-083-jpg.jpg" alt="The first window of Slide UI" width="800"></p>
 <h2>Your old setup is safe</h2>
 <p>Don't like it? <strong>One button</strong> brings back your addons, layout and action bars. Press it before you uninstall.</p>
 <h2>Unit frames</h2>
@@ -43,23 +43,22 @@ Goes into "Source code" of the editor there, all in one line.
 <p><img src="https://media.forgecdn.net/attachments/2520/673/alerts-and-cooldowns-jpg.jpg" alt="Procs, crowd control on you and your healer, and your cooldowns" width="800"></p>
 <h2>Bags</h2>
 <p>One window, sorted into categories, with search, item levels, gear sets and your pinned currencies.</p>
-<p><img src="https://media.forgecdn.net/attachments/2520/674/the-bags-jpg.jpg" alt="Bags" width="800"></p>
-<h2>Minimap</h2>
-<p>Point at it and queue for PvP with one click.</p>
-<p><img src="https://media.forgecdn.net/attachments/2520/677/the-minimap-gif.gif" alt="The mouse moves onto the minimap, the queue buttons appear, one click on Solo Shuffle" width="620"></p>
-<h2>Seamless world map</h2>
-<p>Zoom from the whole world into any zone with your mouse wheel. With unexplored areas, portals and coordinates.</p>
-<p><img src="https://media.forgecdn.net/attachments/2520/693/the-world-map-gif.gif" alt="Zooming from the world map into Eversong Woods" width="600"></p>
+<p><img src="https://media.forgecdn.net/attachments/2530/557/bags-083-jpg.jpg" alt="Bags" width="800"></p>
+<h2>Queue with one click</h2>
+<p>Point at the clock and join Solo Shuffle, a battleground, a dungeon or a raid.</p>
+<p><img src="https://media.forgecdn.net/attachments/2530/564/queue-083-gif.gif" alt="The mouse moves onto the clock, the queue buttons appear, one click on Solo Shuffle" width="620"></p>
+<h2>Minimap and world map</h2>
+<p>A clean square minimap, and a world map with unexplored areas, portals and coordinates.</p>
 <h2>Chat</h2>
 <p>Short lines, names in class colors, and a tab for every whisper.</p>
-<p><img src="https://media.forgecdn.net/attachments/2520/678/the-chat-jpg.jpg" alt="Chat" width="800"></p>
+<p><img src="https://media.forgecdn.net/attachments/2530/565/chat-083-jpg.jpg" alt="Chat" width="800"></p>
 <h2>Tooltips</h2>
 <p>Players with spec, item level and ratings. Items with prices, and which of your characters have them.</p>
-<p><img src="https://media.forgecdn.net/attachments/2520/680/tooltips-jpg.jpg" alt="The tooltips of a player and an item" width="800"></p>
+<p><img src="https://media.forgecdn.net/attachments/2530/567/tooltips-083-jpg.jpg" alt="The tooltips of a player and an item" width="800"></p>
 <h2>Made with arena in mind</h2>
 <p><strong>Everyone has a fixed place.</strong> You choose if the enemy healer is 1, 2 or 3, and it is the same in every arena.</p>
 <p><strong>One key for the enemy healer, every game.</strong> The <strong>Macro builder</strong> makes macros for arena 1, 2, 3, your party, your focus, your mouse and more. Pick a spell, choose who it should hit, drag it onto a bar. They are normal macros and show up in the game's own macro window.</p>
-<p><img src="https://media.forgecdn.net/attachments/2520/681/macro-builder-jpg.jpg" alt="The Macro builder" width="800"></p>
+<p><img src="https://media.forgecdn.net/attachments/2530/569/macro-builder-083-jpg.jpg" alt="The Macro builder" width="800"></p>
 <p><strong>As much help as you want.</strong> No alerts, the important ones, or all of them.</p>
 <h2>Quality of life</h2>
 <ul><li>Faster looting, automatic repairs, selling junk</li><li>Skip dialogs and cinematics</li><li>Missing enchants and gems shown on your gear</li><li>Teleports in the Esc menu</li><li>Quick selling at the auction house</li><li>And a lot more</li></ul>
@@ -68,7 +67,7 @@ Goes into "Source code" of the editor there, all in one line.
 <p><img src="https://media.forgecdn.net/attachments/2520/682/fully-modular-jpg.jpg" alt="Slide UI asks which addon you want" width="800"></p>
 <h2>Make it yours</h2>
 <p>Every part has its own page. Or open the preview and click what you want to change.</p>
-<p><img src="https://media.forgecdn.net/attachments/2520/683/the-settings-gif.gif" alt="Four pages of the settings" width="800"></p>
+<p><img src="https://media.forgecdn.net/attachments/2530/570/settings-083-gif.gif" alt="Four pages of the settings" width="800"></p>
 <h2>Good to know</h2>
 <ul><li>For every class</li><li>Color sets for color blindness, and nothing is told by color alone</li><li>In beta, with updates all the time</li><li>Found a bug or have an idea? Tell me on <a href="https://github.com/wrecks-code/slide/issues">GitHub</a></li></ul>
 <p><a href="https://wrecks-code.github.io/slide/">Website</a> · <a href="https://github.com/wrecks-code/slide">GitHub</a> · Free and open source</p>
