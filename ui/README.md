@@ -82,7 +82,7 @@ Slide UI is an alpha for WoW Forever and a beta for Retail, played in many arena
 
 ## Install
 
-<img src="docs/setup.webp" width="420" align="right" alt="The window of the first login: how the action bars stand, when the interface fades, and one large button, Set up and play">
+<img src="docs/setup.webp" width="420" align="right" alt="The window of the first login: how the action bars stand, when the interface fades, how much help you want in fights, your order in arenas, and one large button, Set up and play">
 
 1. [Download SlideUI.zip](https://github.com/wrecks-code/slide/releases/latest/download/SlideUI.zip) and unzip it.
 2. Move the folder `SlideUI` into `World of Warcraft/_retail_/Interface/AddOns`. For WoW Forever it is `_forever_` in place of `_retail_`.

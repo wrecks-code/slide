@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as work:
     spells = cycle(SPELLS)
     drawing = re.sub(r'<rect (x="[\d.]+" y="[\d.]+" width="[\d.]+" height="[\d.]+") fill="#7a3b3b" (opacity="[\d.]+")/>', lambda found: f'<image {found[1]} {found[2]} xlink:href="{next(spells)}.png"/>', drawing)
     drawing = drawing.replace('font-family="Google Sans Flex"', 'font-family="Manrope" font-weight="500"')
-    left, top, width, height = map(float, re.search(r'<rect x="([\d.]+)" y="([\d.]+)" width="(768[\d.]*)" height="([\d.]+)"', drawing).groups())
+    left, top, width, height = map(float, re.search(r'<rect x="([\d.]+)" y="([\d.]+)" width="(7\d\d[\d.]*)" height="(\d{4}[\d.]*)"', drawing).groups())
     drawing = drawing.replace('width="2560" height="1440">', f'width="{width * 2:.0f}" height="{height * 2:.0f}" viewBox="{left} {top} {width} {height}">', 1)
     (work / "window.svg").write_text(drawing)
     subprocess.run(["rsvg-convert", work / "window.svg", "-o", work / "window.png"], check=True)
