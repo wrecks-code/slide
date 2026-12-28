@@ -180,7 +180,7 @@ local function windows(name)
         is(name .. ", " .. what .. " has air around it", math.min(side, over) >= 20 * US, true)
     end
     for _, open in ipairs({false, true}) do
-        ns.ask({title = ns.NAME, line = "Welcome, Tessa", list = many, listName = "Choose which addons stay on", action = {"Set up and play"}, other = {"Not now"}})
+        ns.ask({title = ns.NAME, line = "Welcome, Tessa", list = many, listName = "Choose which addons stay on", action = {"Start"}, other = {"Not now"}})
         SlideUIStage.lay(open)
         fits("a long list")
         SlideUIStage:Hide()
@@ -191,6 +191,10 @@ local function windows(name)
             ns.barShape = before
             SlideUIStage.lay(open)
             fits("the first window (" .. shape .. ")")
+            for step = 1, #SlideUIStage.asks.choices do
+                SlideUIStage.turn(step)
+                fits("question " .. step .. " (" .. shape .. ")")
+            end
             SlideUIStage:Hide()
             UIParent:Show()
         end
@@ -289,7 +293,7 @@ if shots then
     svg(file .. "preview.svg", K)
     bags:Show()
     ns.setPreview(false)
-    ns.ask({title = ns.NAME, line = "Welcome, Tessa", list = {{"Details", 1, on = true}}, listName = "Choose which addons stay on", action = {"Set up and play"}, other = {"Not now"}})
+    ns.ask({title = ns.NAME, line = "Welcome, Tessa", list = {{"Details", 1, on = true}}, listName = "Choose which addons stay on", action = {"Start"}, other = {"Not now"}})
     for _ = 1, 40 do SlideUIStage.scripts.OnUpdate(SlideUIStage, 0.05) end
     SlideUIStage:SetAlpha(1)
     SlideUIStage:SetScale(1) -- it hangs on nobody in the game, but on UIParent here

@@ -466,11 +466,75 @@ local function pictures(on, key, name, hint, options, small, picked)
     return frame
 end
 
--- Things in an order of their own, dragged into it.
--- lists: one, or two beside each other with a name each. what: {name, sign} of each word, read: the words in their order, keep:
--- what to do with a new one.
+-- Things in an order of their own, dragged into it. what: {name, sign} of each word, read: the words in their order, keep: what to do
+-- with a new one. Returns what draws the list again.
+function ns.dragList(frame, one, left, top, wide, high)
+    local step = high + 4
+    local tiles, list = {}, one.read()
+    local held, grip
+    local function mouse()
+        return -select(2, GetCursorPosition()) / frame:GetEffectiveScale() -- grows downwards, like the places
+    end
+    local function lay()
+        for i, word in ipairs(list) do
+            tiles[word].number:SetText(i)
+            if word ~= held then
+                tiles[word]:SetPoint("TOPLEFT", left, -top - (i - 1) * step)
+            end
+        end
+    end
+    local function drop()
+        if held then
+            local tile = tiles[held]
+            tile:SetFrameLevel(frame:GetFrameLevel() + 1)
+            tile:SetScript("OnUpdate", nil)
+            held = nil
+            lay()
+        end
+    end
+    for _, word in ipairs(list) do
+        local tile = button(frame, one.what[word][1], wide, high)
+        tile.label:ClearAllPoints()
+        tile.label:SetPoint("LEFT", 76, 0)
+        ns.picture(tile, one.what[word][2], math.min(24, high - 10)):SetPoint("CENTER", tile, "LEFT", 52, 0)
+        tile.number = ns.text(tile, 15, "soft")
+        tile.number:SetPoint("LEFT", 14, 0)
+        for i = 0, 5 do -- six dots: can be dragged
+            local dot = ns.block(tile, "calm")
+            dot:SetSize(3, 3)
+            dot:SetPoint("CENTER", tile, "RIGHT", -20 + i % 2 * 6, 6 - math.floor(i / 2) * 6)
+        end
+        tile:RegisterForDrag("LeftButton")
+        tile:SetScript("OnDragStart", function()
+            held, grip = word, mouse() - (tIndexOf(list, word) - 1) * step
+            tile:SetFrameLevel(frame:GetFrameLevel() + 8)
+            tile:SetScript("OnUpdate", function()
+                local y = Clamp(mouse() - grip, 0, (#list - 1) * step)
+                tile:SetPoint("TOPLEFT", left, -top - y)
+                local place = math.floor(y / step + 0.5) + 1
+                if list[place] ~= word then
+                    table.remove(list, tIndexOf(list, word))
+                    table.insert(list, place, word)
+                    one.keep(list)
+                    lay()
+                end
+            end)
+        end)
+        tile:SetScript("OnDragStop", drop)
+        tile:HookScript("OnHide", drop)
+        tiles[word] = tile
+    end
+    return function()
+        if not held then
+            list = one.read()
+        end
+        lay()
+    end
+end
+
+-- On a page: one such list, or two beside each other with a name each.
 local function order(on, name, hint, lists)
-    local HIGH, STEP, SPACE = 36, 40, 12
+    local HIGH, SPACE = 36, 12
     local TOP = #lists > 1 and 74 or 50
     local wide = (on.content:GetWidth() - SPACE) / 2
     local most = 0
@@ -479,76 +543,21 @@ local function order(on, name, hint, lists)
         most = math.max(most, #one.read())
     end
     local frame = row(on, name, hint, 0)
-    frame:SetHeight(TOP + most * STEP + 8)
-    on.y = on.y + TOP + most * STEP + 8 - ROW
+    local high = TOP + most * (HIGH + 4) + 8
+    frame:SetHeight(high)
+    on.y = on.y + high - ROW
     on.content:SetHeight(on.y)
-    local function mouse()
-        return -select(2, GetCursorPosition()) / frame:GetEffectiveScale() -- grows downwards, like the places
-    end
     for side, one in ipairs(lists) do
         local left = (side - 1) * (wide + SPACE)
-        local tiles, list = {}, one.read()
-        local held, grip
         if #lists > 1 then
             local title = ns.text(frame, 13, "soft")
             title:SetPoint("TOPLEFT", left, -52)
             title:SetText(one.name)
         end
-        local function lay()
-            for i, word in ipairs(list) do
-                tiles[word].number:SetText(i)
-                if word ~= held then
-                    tiles[word]:SetPoint("TOPLEFT", left, -TOP - (i - 1) * STEP)
-                end
-            end
-        end
-        local function drop()
-            if held then
-                local tile = tiles[held]
-                tile:SetFrameLevel(frame:GetFrameLevel() + 1)
-                tile:SetScript("OnUpdate", nil)
-                held = nil
-                lay()
-            end
-        end
-        for _, word in ipairs(list) do
-            local tile = button(frame, one.what[word][1], wide, HIGH)
-            tile.label:ClearAllPoints()
-            tile.label:SetPoint("LEFT", 76, 0)
-            ns.picture(tile, one.what[word][2], 24):SetPoint("LEFT", 40, 0)
-            tile.number = ns.text(tile, 15, "soft")
-            tile.number:SetPoint("LEFT", 14, 0)
-            for i = 0, 5 do -- six dots: can be dragged
-                local dot = ns.block(tile, "calm")
-                dot:SetSize(3, 3)
-                dot:SetPoint("CENTER", tile, "RIGHT", -20 + i % 2 * 6, 6 - math.floor(i / 2) * 6)
-            end
-            tile:RegisterForDrag("LeftButton")
-            tile:SetScript("OnDragStart", function()
-                held, grip = word, mouse() - (tIndexOf(list, word) - 1) * STEP
-                tile:SetFrameLevel(frame:GetFrameLevel() + 8)
-                tile:SetScript("OnUpdate", function()
-                    local y = Clamp(mouse() - grip, 0, (#list - 1) * STEP)
-                    tile:SetPoint("TOPLEFT", left, -TOP - y)
-                    local place = math.floor(y / STEP + 0.5) + 1
-                    if list[place] ~= word then
-                        table.remove(list, tIndexOf(list, word))
-                        table.insert(list, place, word)
-                        one.keep(list)
-                        changed()
-                    end
-                end)
-            end)
-            tile:SetScript("OnDragStop", drop)
-            tile:HookScript("OnHide", drop)
-            tiles[word] = tile
-        end
-        controls[#controls + 1] = function()
-            if not held then
-                list = one.read()
-            end
-            lay()
-        end
+        controls[#controls + 1] = ns.dragList(frame, {what = one.what, read = one.read, keep = function(list)
+            one.keep(list)
+            changed()
+        end}, left, TOP, wide, HIGH)
     end
 end
 

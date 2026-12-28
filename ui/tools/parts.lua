@@ -74,15 +74,15 @@ do
     local LIST = {"BetterBlizzPlates", "Leatrix_Maps", "Details", "Details_Streamer", "idTip", "TomTom"}
     new(LIST, true)
     is("one click still is everything ours", text("5 addons"), true)
-    go("Set up and play")
+    go(finds("Quick start") and "Quick start" or "Start")
     is("and all of them off", names(on[A]) .. names(on[B]) .. off(), "")
     new(LIST, true)
-    click("Choose which addons stay on")
+    SlideUIStage.show.scripts.OnClick(SlideUIStage.show)
     keep("BetterBlizzPlates")
     is("kept: says what goes off", text("instead of Nameplates") and text("4 addons"), true)
     if not FOREVER then keep("idTip") is("both can run: nothing goes off for it", text("works beside Slide UI") and not text("instead of Tooltip"), true) keep("idTip") end
     picture("partsfirst")
-    go("Set up and play")
+    go(finds("Quick start") and "Quick start" or "Start")
     is("kept: it stays, the others go", names(on[A]), "BetterBlizzPlates")
     is("kept: only its part goes off", off(), "plates")
     is("kept: on all characters", names(on[B]), "BetterBlizzPlates")
@@ -91,7 +91,7 @@ do
     is("kept: nothing is asked later", SlideUIStage.shown, false)
     login(B)
     is("the next character: chosen already", SlideUIStage.shown and names(on[B]) .. off(), "BetterBlizzPlatesplates")
-    go("Set up and play")
+    go(finds("Quick start") and "Quick start" or "Start")
     login()
     is("the next character: the same there", SlideUIStage.shown == false and off(), "plates")
     -- Without that addon ours is there again, by itself.
@@ -102,31 +102,31 @@ do
     login()
     is("on again: theirs, without a question", SlideUIStage.shown == false and off(), "plates")
     ns.setUp(true)
-    click("Choose which addons stay on")
+    SlideUIStage.show.scripts.OnClick(SlideUIStage.show)
     is("the setup once more: still chosen", text("instead of Nameplates"), true)
     keep("BetterBlizzPlates")
-    go("Set up and play")
+    go(finds("Quick start") and "Quick start" or "Start")
     is("and now not any more", names(on[A]) .. off(), "")
     if not FOREVER then
         new({"idTip", "DialogKey"})
-        click("Choose which addons stay on") keep("idTip") keep("DialogKey")
-        go("Set up and play")
+        SlideUIStage.show.scripts.OnClick(SlideUIStage.show) keep("idTip") keep("DialogKey")
+        go(finds("Quick start") and "Quick start" or "Start")
         is("both can run: they stay, and so does all of ours", names(on[A]) .. off(), "DialogKey idTip")
         login()
         is("both can run: nothing to ask", SlideUIStage.shown, false)
     end
     new({"BugSack", "!BugGrabber"})
-    click("Choose which addons stay on") keep("BugSack")
-    go("Set up and play")
+    SlideUIStage.show.scripts.OnClick(SlideUIStage.show) keep("BugSack")
+    go(finds("Quick start") and "Quick start" or "Start")
     is("two halves stay together", names(on[A]) .. tostring(ns.isOn("errors")), "!BugGrabber BugSackfalse")
     new({"BetterBlizzPlates", "SharedMediaAdditionalFonts", "Details"})
-    click("Choose which addons stay on") keep("BetterBlizzPlates")
-    go("Set up and play")
+    SlideUIStage.show.scripts.OnClick(SlideUIStage.show) keep("BetterBlizzPlates")
+    go(finds("Quick start") and "Quick start" or "Start")
     is("it keeps its fonts", names(on[A]), "BetterBlizzPlates SharedMediaAdditionalFonts")
 end
 
 -- Later: switched on again by hand, or new.
-local function played(list) new(list, true) go("Set up and play") W.layouts.activeLayout = 1 login(B) go("Set up and play") login(A) end
+local function played(list) new(list, true) go(finds("Quick start") and "Quick start" or "Start") W.layouts.activeLayout = 1 login(B) go(finds("Quick start") and "Quick start" or "Start") login(A) end
 do
     local LIST = {"BetterBlizzPlates", "Leatrix_Maps", "Bartender4", "Details"}
     played(LIST)
@@ -242,7 +242,7 @@ do
     is("Not now: at the next login only the part", asked(), true)
     -- Single parts chosen by hand.
     new({"BetterBlizzPlates", "Bagnon"})
-    click("Pick the parts myself")
+    click("Only some parts")
     SlideUIWindow:Hide()
     login()
     is("single parts: nothing twice, nothing asked", SlideUIStage.shown, false)
@@ -271,9 +271,9 @@ do
     is("several: not asked again", SlideUIStage.shown, false)
 
     new({"ElvUI", "Bagnon"})
-    click("Choose which addons stay on") keep("ElvUI")
+    SlideUIStage.show.scripts.OnClick(SlideUIStage.show) keep("ElvUI")
     picture("partselv")
-    go("Set up and play")
+    go(finds("Quick start") and "Quick start" or "Start")
     is("ElvUI: everything it draws", off(), FOREVER and "actionbars bags castbar chat minimap party plates tooltip units" or "actionbars bags castbar chat enemies minimap party plates raid tooltip units")
     is("ElvUI: raid frames too", ns.isOn("raid"), false)
     is("ElvUI: the layout is ours all the same", ns.hasLook(), true)

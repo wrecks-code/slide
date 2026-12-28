@@ -2,8 +2,10 @@
 
 ## Next
 
-- **The first window is wide now instead of high.** Its questions stand in two columns, and there is room around it on every screen. Before, its upper edge could be cut off.
-- **Your order in arenas** has you on the left and the enemy healer on the right, as in the arena itself.
+- **The first window is calm now.** It shows a small picture of your new interface and one button, "Quick start". Nothing to read, nothing to decide.
+- **"Customize" asks one thing at a time:** action bars, fading, help in fights, and your order in arenas. The small picture changes with every choice.
+- **Your order in arenas is two lists to drag** in the setup too, your team on the left and the enemies on the right, as in the arena itself.
+- **It fits on every screen.** Before, its upper edge could be cut off.
 - **The interface fades in cities and inns** if you are new, no longer everywhere out of combat. Whoever has Slide UI already keeps what they have.
 
 ## 0.8.1

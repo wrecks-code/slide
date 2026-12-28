@@ -1218,7 +1218,7 @@ local function writeWindows(all)
     return stale
 end
 
--- With the click on "Set up and play", so that its reload is the only one.
+-- With the click on "Quick start", so that its reload is the only one.
 function ns.fitChat()
     if ns.isOn("chat") then
         writeWindows()

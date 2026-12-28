@@ -283,9 +283,9 @@ SlideUIProfiles.setUp = nil
 ns.openSettings(ns.saved) ns.saved.welcomed = nil
 runs = {SomeFrames = true}
 ns.startModules() pass()
-click("Choose which addons stay on")
+SlideUIStage.show.scripts.OnClick(SlideUIStage.show)
 for _, o in ipairs(allobjs) do if o.entry and o.entry.all and tContains(o.entry.all, "SomeFrames") and visible(o) then o.scripts.OnClick(o) break end end
-go("Set up and play")
+go(finds("Quick start") and "Quick start" or "Start")
 is("kept in the first window", on.SomeFrames, true)
 SlideUIStage:Hide()
 runs, SlideUIProfiles.ready = {SomeFrames = true}, true

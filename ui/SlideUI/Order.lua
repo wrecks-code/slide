@@ -141,20 +141,26 @@ function ns.ownPlace()
     end
 end
 
-function ns.orderPage(on)
-    local without = ns.forever and "me" or nil
+-- Both orders as lists to drag. out: a word that isn't shown and keeps its number.
+function ns.orders(out)
     local yours = {key = "teamOrder", name = "Your team",
         what = {me = {"You", "profiles"}, healer = {"Healer", "healer"}, tank = {"Tank", "guard"}, damage = {"Damage", "all_pvp"}},
         read = function()
             local list = {}
             for word in ns.saved.teamOrder:gmatch("%a+") do
-                if word ~= without then
+                if word ~= out then
                     list[#list + 1] = word
                 end
             end
             return list
         end,
-        keep = function(list) ns.db.teamOrder = (without and without .. " " or "") .. table.concat(list, " ") end}
+        keep = function(list)
+            local all = CopyTable(list)
+            if out then
+                table.insert(all, math.min(ns.placeOf(out), #all + 1), out)
+            end
+            ns.db.teamOrder = table.concat(all, " ")
+        end}
     local theirs = {key = "enemyHealer", name = "Enemies in arenas",
         what = {healer = {"Healer", "healer"}, first = {"Damage", "all_pvp"}, second = {"Damage", "all_pvp"}},
         read = function()
@@ -163,6 +169,11 @@ function ns.orderPage(on)
             return list
         end,
         keep = function(list) ns.db.enemyHealer = tIndexOf(list, "healer") end}
+    return yours, theirs
+end
+
+function ns.orderPage(on)
+    local yours, theirs = ns.orders(ns.forever and "me" or nil)
     if ns.forever then
         ns.kit.order(on, "Order of your team", "Drag them up or down. For the party frames.", {yours})
     else

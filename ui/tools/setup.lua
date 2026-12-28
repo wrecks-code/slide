@@ -56,15 +56,15 @@ local function picture(frame, name)
 end
 character("Player-1-B") character("Player-1-C") character("Player-1-A")
 fire("PLAYER_LOGIN")
-is("asks", finds("Set up and play") ~= nil and finds("4 addons") ~= nil, true) -- the plugin counts with its addon, Zygor stays by itself
+is("asks", (finds("Quick start") or finds("Start")) ~= nil and finds("4 addons") ~= nil, true) -- the plugin counts with its addon, Zygor stays by itself
 is("nothing before the answer", on[me].Details and active() == "the game's", true)
 is("the name instead of a title", SlideUIStage.brand.shown and not SlideUIStage.title.shown and not SlideUIStage.stroke.shown, true)
 picture(SlideUIStage, "setup")
 if os.getenv("SHOTS") then
-    click("Choose which addons stay on")
+    SlideUIStage.show.scripts.OnClick(SlideUIStage.show)
     picture(SlideUIStage, "setuplist")
 end
-if not os.getenv("SHOTS") then click("Choose which addons stay on") end
+if not os.getenv("SHOTS") then SlideUIStage.show.scripts.OnClick(SlideUIStage.show) end
 is("what we replace says so", finds("Slide UI replaces these. Tick one to keep it, then that part of Slide UI goes off") ~= nil and finds("Damage meter") ~= nil, true)
 click("Details")
 is("it can stay, and says what goes off", finds("instead of Damage meter") ~= nil and finds("3 addons") ~= nil, true)
@@ -74,7 +74,7 @@ is("counts along", finds("5 addons") ~= nil, true)
 click("Zygor")
 is("and back", finds("4 addons") ~= nil, true)
 click("For all my characters") -- off
-click("Set up and play")
+click(finds("Quick start") and "Quick start" or "Start")
 SlideUIStage:Hide()
 is("addons off", not on[me].BetterBlizzFrames and not on[me].Details and not on[me].Details_Streamer and not on[me].ArenaCoach, true)
 is("the chosen one stays, with what it needs", on[me].Zygor and on[me].SharedMediaAdditionalFonts and on[me].SlideUI, true)
@@ -96,14 +96,14 @@ W.combat = false
 is("asks once", finds("Not now"), nil)
 on[me].Zygor, on["Player-1-C"].Zygor, on["Player-1-C"].SlideUI = nil, nil, nil
 SlideUI_Open() ns.openPage("about")
-W.combat = true click("Start") is("not in a fight", SlideUIWindow.shown and finds("Set up and play"), nil)
+W.combat = true click("Start") is("not in a fight", SlideUIWindow.shown and not SlideUIStage.shown, true)
 W.combat = false click("Start") is("the settings make room", SlideUIWindow.shown, false)
-click("Choose which addons stay on")
-is("again whenever you ask", finds("Set up and play") ~= nil and finds("Zygor") ~= nil, true)
+SlideUIStage.show.scripts.OnClick(SlideUIStage.show)
+is("again whenever you ask", (finds("Quick start") or finds("Start")) ~= nil and finds("Zygor") ~= nil, true)
 is("what is off can be chosen too", finds("ArenaCoach") ~= nil, true)
 is("what we replace too", finds("Details") ~= nil and finds("instead of Damage meter") == nil, true)
 is("none goes off, so nothing about it", finds("switched off"), nil)
-click("Set up and play")
+click(finds("Quick start") and "Quick start" or "Start")
 SlideUIStage:Hide()
 is("a chosen one comes on", on[me].Zygor, true)
 is("and on all characters", on["Player-1-C"].Zygor, true)
@@ -133,7 +133,7 @@ is("your own choice stays", active(), "Mine")
 character("Player-1-B")
 SlideUIProfiles.ready = nil
 ns.setUp()
-click("Set up and play")
+click(finds("Quick start") and "Quick start" or "Start")
 SlideUIStage:Hide()
 is("the bars it needs", tostring(W.toggles[1]) .. tostring(W.toggles[2]) .. tostring(W.toggles[5]) .. tostring(W.toggles[6]), "truetruefalsetrue")
 is("all characters", on["Player-1-C"].Details, nil)
@@ -148,9 +148,9 @@ local seen = cards()
 ns.setUp()
 is("for the others only what is left", finds("Settings") ~= nil and finds("Choose which addons stay on") == nil and finds("For all my characters") == nil, true)
 if os.getenv("O") then for _, o in ipairs(allobjs) do if o.parent == UIParent and o ~= SlideUIStage then o.shown = false end end for _, o in ipairs(allobjs) do if o.scripts.OnUpdate and debug.getinfo(o.scripts.OnUpdate).source:find("Theme.lua") then o.scripts.OnUpdate(o, 1) end end svg(os.getenv("O") .. "next.svg", 1.5) end
-is("one click on every character", finds("Set up and play") ~= nil and active() == "the game's" and not W.toggles[2], true)
+is("one click on every character", (finds("Quick start") or finds("Start")) ~= nil and active() == "the game's" and not W.toggles[2], true)
 is("not told before it is true", cards() - seen, 0)
-click("Set up and play")
+click(finds("Quick start") and "Quick start" or "Start")
 SlideUIStage:Hide()
 is("all there before the reload", active() .. tostring(W.toggles[2]) .. tostring(W.toggles[4]) .. reloads, "Slide UItruefalse1")
 W.layouts.activeLayout = 1
@@ -165,13 +165,13 @@ is("once", cards() - seen, 1)
 SlideUIProfiles.setUp[me] = {yes = true, fits = true, asked = {}, looks = {[ns.lookSlot()] = true}}
 W.layouts.activeLayout = 1
 ns.setUp()
-is("set up without a click before: asked after all", finds("Set up and play") ~= nil, true)
-click("Set up and play")
+is("set up without a click before: asked after all", (finds("Quick start") or finds("Start")) ~= nil, true)
+click(finds("Quick start") and "Quick start" or "Start")
 SlideUIStage:Hide()
 ns.setUp()
 W.layouts.activeLayout = 4
 ns.setUp()
-is("a layout you choose later stays", finds("Set up and play") == nil and active(), "Mine")
+is("a layout you choose later stays", (finds("Quick start") or finds("Start")) == nil and active(), "Mine")
 W.layouts.activeLayout = 5
 ns.leaveLook()
 is("back to the layout from before", active() .. W.cvars.uiScale, "the game's0.64")
@@ -216,7 +216,7 @@ do
     on[me].Zygor = nil
     ns.setUp()
     is("new: the short window", finds("Settings") ~= nil and finds("Choose which addons stay on") == nil, true)
-    click("Set up and play")
+    click(finds("Quick start") and "Quick start" or "Start")
     SlideUIStage:Hide()
     is("new: the same goes off", on[me].Details or on[me].BetterBlizzFrames or on[me].ArenaCoach, nil)
     SlideUIProfiles.ready = nil
@@ -262,7 +262,7 @@ do
     local function login()
         SlideUIStage:Hide()
         ns.startModules()
-        return SlideUIStage.shown and finds("Pick the parts myself") ~= nil
+        return SlideUIStage.shown and finds("Only some parts") ~= nil
     end
     local function fight(on)
         if on then SlideUIStage.scripts.OnEvent(SlideUIStage, "PLAYER_REGEN_DISABLED") end
@@ -285,19 +285,19 @@ do
     is("fresh: away for a fight", SlideUIStage.shown, false)
     is("fresh: with the interface back", W.alone, false)
     fight(false)
-    is("fresh: back after the fight", SlideUIStage.shown and W.alone and finds("Pick the parts myself") ~= nil, true)
+    is("fresh: back after the fight", SlideUIStage.shown and W.alone and finds("Only some parts") ~= nil, true)
     fight(true)
     W.combat = false
     is("fresh: a fight, and asked again at the next login", login(), true)
-    click("Pick the parts myself")
+    click("Only some parts")
     is("fresh: chosen myself, the settings", SlideUIWindow.shown and not SlideUIStage.shown, true)
     SlideUIWindow:Hide()
     is("fresh: answered, so never again", login(), false)
     fight(true) fight(false)
-    is("fresh: nor after a fight", finds("Pick the parts myself"), nil)
+    is("fresh: nor after a fight", finds("Only some parts"), nil)
     -- Set up, then asked for again by hand and closed: that is no answer, so nothing is forgotten.
     fresh("Player-1-R")
-    login() click("Set up and play") SlideUIStage:Hide()
+    login() click(finds("Quick start") and "Quick start" or "Start") SlideUIStage:Hide()
     SlideUIProfiles.ready = nil
     is("set up: quiet at the next login", login() or SlideUIStage.shown, false)
     local note = SlideUIProfiles.setUp["Player-1-R"]
@@ -331,15 +331,15 @@ do
             for _, kind in ipairs({"setup", "defend", "kick", "peel", "tranq", "cleanse"}) do on[#on + 1] = ns.db[kind] and kind or nil end
             return table.concat(on, " ")
         end
-        click("Set up and play")
+        click(finds("Quick start") and "Quick start" or "Start")
         is("alerts: the important ones are on for somebody new", ns.isOn("procs") and ns.isOn("calls") and kinds(), "setup defend")
-        fresh("Player-1-T") ns.saved.kick, ns.saved.tranq, ns.saved.defend = true, true, false login() click("Set up and play")
+        fresh("Player-1-T") ns.saved.kick, ns.saved.tranq, ns.saved.defend = true, true, false login() click(finds("Quick start") and "Quick start" or "Start")
         is("alerts: what you set yourself stays", kinds(), "setup kick tranq")
         ns.saved.kick, ns.saved.defend = false, true
         ns.saved.peel, ns.saved.tranq, ns.saved.cleanse = false, false, false
         fresh("Player-1-T") login()
     end
-    click("Set up and play")
+    click(finds("Quick start") and "Quick start" or "Start")
     fight(true) fight(false)
     is("fresh: set up, no fight brings it back", SlideUIStage.shown, false)
     is("fresh: set up, everything is on", ns.isOn("units") and ns.isOn("actionbars") and not login(), true)
@@ -371,12 +371,48 @@ do
         ns.welcome(function() end)
     end
     local function chosen(row) for i, tile in ipairs(SlideUIStage.choices[row].tiles) do if tile.shown and tile.tick.shown then return tile.label.text end end end
+    -- From the first page through all the questions and back.
+    local function walk()
+        new({true, false, false, false, false, true, false})
+        local many, seen = #SlideUIStage.asks.choices, {}
+        is("steps: first only two buttons, no question", finds("Quick start") ~= nil and finds("Customize") ~= nil and finds("Modern") == nil and finds("Next") == nil and finds("Back"), nil)
+        click("Customize")
+        for i = 1, many do
+            seen[i] = SlideUIStage.title.text
+            is("steps: " .. seen[i] .. " says what it does", #SlideUIStage.line.text > 10 and finds("Back") ~= nil and finds("Quick start") == nil and finds("For all my characters"), nil)
+            is("steps: goes on, the last one starts", (finds("Next") ~= nil) == (i < many) and (finds("Start") ~= nil) == (i == many), true)
+            if i < many then click("Next") end
+        end
+        is("steps: one after the other", table.concat(seen, ", "), "Action bars, Fade the interface, Help in fights" .. (ns.forever and "" or ", Your order in arenas"))
+        for _ = 1, many do click("Back") end
+        is("steps: and back to the first page", finds("Quick start") ~= nil and SlideUIStage.brand.shown and finds("Back"), nil)
+        click("Customize") click("Three rows")
+        is("steps: the small picture follows", SlideUIStage.now().bars, "three")
+        for _ = 2, many do click("Next") end
+        click("Start") SlideUIStage:Hide()
+        is("steps: chosen on the way, kept at the end", ns.barShape(), "three")
+    end
     local function again() SlideUIStage:Hide() ns.setUp(true) end
-    local function go() click("Set up and play") SlideUIStage:Hide() end
+    local press = click
+    -- Each question has its own page, so first there.
+    local function click(word)
+        for i, choice in ipairs(SlideUIStage.asks.choices) do
+            for _, one in ipairs(choice.list or {}) do
+                if one[1] == word then
+                    SlideUIStage.turn(i)
+                    return press(word)
+                end
+            end
+        end
+        press(word)
+    end
+    local function go() SlideUIStage.turn(0) press("Quick start") SlideUIStage:Hide() end
     local rows = {}
     new({true, false, false, false, false, true, false})
     local function bare(yes) W.bare = yes end
     local barBare = ns.barBare
+    walk()
+    new({true, false, false, false, false, true, false})
     ns.barBare = function(name) if name == "MultiBarRight" and W.sideBare then return true elseif W.bare ~= nil and name == "MultiBarBottomRight" then return W.bare end return barBare(name) end
     W.sideBare = true
     is("bars: the modern ones are chosen, and faint in cities", chosen(1) .. ", " .. chosen(2), "Modern, In cities and inns")
@@ -441,15 +477,41 @@ do
     if not ns.forever then
         ns.saved.enemyHealer, ns.saved.teamOrder = 1, "me healer tank damage"
         new({true, false, false, false, false, true, false})
-        is("order: both 1 at first", chosen(4) .. chosen(5), "11")
-        local ax, ay, aw = rect(SlideUIStage.choices[4]) local bx, by = rect(SlideUIStage.choices[5])
-        is("order: you on the left, they on the right, as in the arena", ay == by and ax + aw < bx and SlideUIStage.choices[4].title.text .. ", " .. SlideUIStage.choices[5].title.text, "You in your team, Enemy healer")
-        local function pick(row, i) SlideUIStage.choices[row].tiles[i].scripts.OnClick(SlideUIStage.choices[row].tiles[i]) end
-        pick(5, 3) pick(4, 2) go()
+        local function places() local now = SlideUIStage.now() return now.you .. now.mate .. now.healer end
+        is("order: you and their healer first", places(), "121")
+        -- Dragged by hand: from its place to another one.
+        local function drag(word, side, to)
+            SlideUIStage.turn(4)
+            local found, best
+            for _, o in ipairs(allobjs) do
+                if o.label and o.label.text == word and o.scripts.OnDragStart and visible(o) then
+                    local x = rect(o)
+                    if not found or (side == 2) == (x > best) then found, best = o, x end
+                end
+            end
+            local cursor = GetCursorPosition
+            local from, scale = tonumber(found.number.text), found.parent:GetEffectiveScale()
+            GetCursorPosition = function() return 0, -100 * scale end
+            found.scripts.OnDragStart(found)
+            GetCursorPosition = function() return 0, (-100 - (to - from) * 34) * scale end
+            found.scripts.OnUpdate(found, 0.05)
+            found.scripts.OnDragStop(found)
+            GetCursorPosition = cursor
+        end
+        SlideUIStage.turn(4)
+        do
+            local left, right = finds("Your team"), finds("Enemies in arenas")
+            is("order: you on the left, they on the right, as in the arena", left ~= nil and right ~= nil and rect(left) < rect(right), true)
+        end
+        drag("Healer", 2, 3) drag("You", 1, 2)
+        is("order: the small picture follows", places(), "213")
+        is("order: nothing is kept before the button", ns.saved.enemyHealer .. " " .. ns.saved.teamOrder, "1 me healer tank damage")
+        press("Start") SlideUIStage:Hide()
         is("order: as chosen", ns.saved.enemyHealer .. " " .. ns.saved.teamOrder, "3 healer me tank damage")
-        again() is("order: and chosen the next time", chosen(5) .. chosen(4), "32") pick(4, 3) go()
-        is("order: at the bottom", ns.saved.teamOrder, "healer tank damage me")
-        again() pick(4, 1) go() is("order: the others stay as they are", ns.saved.teamOrder, "me healer tank damage")
+        again() is("order: and chosen the next time", places(), "213") drag("You", 1, 3) go()
+        is("order: at the bottom, the tank keeps its number", ns.saved.teamOrder, "healer damage tank me")
+        ns.saved.teamOrder = "me healer tank damage"
+        again() go() is("order: untouched, nothing changes", ns.saved.teamOrder, "me healer tank damage")
         ns.saved.enemyHealer = 1
     end
     -- How much tells you what to press.
@@ -509,14 +571,17 @@ do
             is("help: it all fits on a small screen", SlideUIStage:GetWidth() * scale <= 940.01 and SlideUIStage:GetHeight() * scale <= 748.01, true)
             is("help: and is still easy to read there: " .. scale, scale >= 0.8, true)
             picture(SlideUIStage, "setuphelpsmall")
+            for i = 1, 4 do SlideUIStage.turn(i) picture(SlideUIStage, "setupsmall" .. i) end
             UIParent.GetHeight, UIParent.GetWidth = high, wide
         end
         start()
         picture(SlideUIStage, "setuphelp")
+        for i = 1, #SlideUIStage.asks.choices do SlideUIStage.turn(i) picture(SlideUIStage, "setupstep" .. i) end
     end
     -- The pictures: still by themselves, moving under the mouse, still again.
     new({true, false, false, false, false, true, false})
     for number, row in ipairs(SlideUIStage.choices) do
+        SlideUIStage.turn(number)
         for i, tile in ipairs(row.tiles) do
             if tile.shown then
                 local function state() local all = {} for _, o in ipairs(allobjs) do local up = o while up and up ~= tile.scene do up = up.parent end if up then local _, y, w = rect(o) all[#all + 1] = ("%.2f %.1f %.1f"):format(o.alpha or 1, y, w or 0) end end return table.concat(all, " ") end
@@ -524,11 +589,11 @@ do
                 row.scripts.OnUpdate(row, 0.05)
                 is("picture " .. number .. "." .. i .. " waits for the mouse", state() == still, true)
                 tile.scripts.OnEnter(tile)
-                is("and tells about itself", row.words.text, SlideUIStage.asks.choices[number].list[i][2])
+                is("and tells about itself", SlideUIStage.line.text, SlideUIStage.asks.choices[number].list[i][2])
                 for _ = 1, 60 do row.scripts.OnUpdate(row, 0.05) local now = state() if not seen[now] then seen[now], moves = true, moves + 1 end end
                 is("moves under it", moves > 5, true)
                 tile.scripts.OnLeave(tile)
-                is("and is as before", state() == still and row.words.text == SlideUIStage.asks.choices[number].list[SlideUIStage.picked[number]][2], true)
+                is("and is as before", state() == still and SlideUIStage.line.text == SlideUIStage.asks.choices[number].list[SlideUIStage.picked[number]][2], true)
             end
         end
     end
@@ -549,15 +614,15 @@ do
         ns.setUp()
     end
     new(2, 1)
-    click("Set up and play")
+    click(finds("Quick start") and "Quick start" or "Start")
     is("room: for all characters, after yours", names() .. " " .. W.layouts.activeLayout, "1a1 1a2 1Slide UI 2c1 6")
     new(5, 1)
-    click("Set up and play")
+    click(finds("Quick start") and "Quick start" or "Start")
     is("no room there: for this character", names() .. " " .. W.layouts.activeLayout, "1a1 1a2 1a3 1a4 1a5 2c1 2Slide UI 10")
     is("and it is found there", ns.barShape(), "modern")
     new(5, 5)
     local all = names()
-    is("no room at all: said first", finds("Edit Mode is full") ~= nil and SlideUIStage.shown and finds("Modern"), nil)
+    is("no room at all: said first", finds("Edit Mode is full") ~= nil and SlideUIStage.shown and finds("Customize"), nil)
     click("Okay")
     is("nothing is touched", names() == all and not SlideUIStage.shown, true)
     EventRegistry:TriggerEvent("EditMode.Exit")
@@ -566,8 +631,8 @@ do
     table.remove(W.layouts.layouts, 3)
     EventRegistry:TriggerEvent("EditMode.Exit")
     tick(1)
-    is("one deleted: the setup is there", SlideUIStage.shown and finds("Modern") ~= nil, true)
-    click("Set up and play")
+    is("one deleted: the setup is there", SlideUIStage.shown and finds("Customize") ~= nil, true)
+    click(finds("Quick start") and "Quick start" or "Start")
     is("and takes that place", names(), "1a1 1a2 1a4 1a5 1Slide UI 2c1 2c2 2c3 2c4 2c5")
     SlideUIStage:Hide()
 end
@@ -581,7 +646,7 @@ do
     SlideUIProfiles.everywhere = {BetterBlizzFrames = true, Details = true, Details_Streamer = true, ArenaCoach = true, SharedMediaAdditionalFonts = true}
     character("Player-1-Q")
     ns.setUp()
-    click("Set up and play")
+    click(finds("Quick start") and "Quick start" or "Start")
     SlideUIStage:Hide()
     is("deleted character: still off", on[me].ArenaCoach, nil)
     is("and off for the next one", SlideUIProfiles.everywhere.ArenaCoach, true)
@@ -641,7 +706,7 @@ do
         ns.welcome(function() end)
     end
     local function after()
-        click("Set up and play")
+        click(finds("Quick start") and "Quick start" or "Start")
         SlideUIStage:Hide()
         local list = {}
         for name in pairs(on[me]) do list[#list + 1] = name end
@@ -651,12 +716,12 @@ do
     local all = {"BigWigs", "DBM-Core", "Details", "SlideUI", "TomTom"}
     ask(all, {"DBM-Core", "Details", "TomTom"})
     is("no replacement: named at once", finds("TomTom") ~= nil and finds("Slide UI doesn't replace these. Tick what you want to keep") ~= nil, true)
-    is("what we replace is only a number", finds("Details") == nil and finds("2 addons") ~= nil, true)
+    is("what we replace is only a number", finds("Details") == nil and finds("2 addons will be switched off") ~= nil, true)
     is("DBM is not among them", finds("DBM-Core"), nil)
     is("DBM stays without a click, BigWigs stays off", after(), "DBM-Core SlideUI")
     ask(all, {"DBM-Core", "Details", "TomTom"})
     click("TomTom")
-    is("clicked: still there, and counted", finds("TomTom") ~= nil and finds("1 addon") ~= nil, true)
+    is("clicked: still there, and counted", finds("TomTom") ~= nil and finds("1 addon will be switched off") ~= nil, true)
     is("and it stays", after(), "DBM-Core SlideUI TomTom")
     ask(all, {"BigWigs"})
     is("with BigWigs DBM stays off", finds("TomTom") == nil and after(), "BigWigs SlideUI")

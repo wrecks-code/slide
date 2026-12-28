@@ -40,20 +40,20 @@ W.inst, W.state = nil, 0
 ns.updateArena()
 ns.saved.welcomed = nil -- just installed
 ns.setUp()
-is("asks by itself at the first login", finds("Pick the parts myself") ~= nil and not SlideUIWindow, true)
+is("asks by itself at the first login", finds("Only some parts") ~= nil and not SlideUIWindow, true)
 SlideUIStage:Hide()
 ns.saved.welcomed = nil
 SlashCmdList.SLIDEUI("")
-is("first a choice", finds("Set up and play") ~= nil and not SlideUIWindow, true)
-click("Pick the parts myself")
+is("first a choice", (finds("Quick start") or finds("Start")) ~= nil and not SlideUIWindow, true)
+click("Only some parts")
 is("then the settings", SlideUIWindow.shown, true)
 SlideUIWindow:Hide()
 SlashCmdList.SLIDEUI("")
-is("not asked again", finds("Pick the parts myself"), nil)
+is("not asked again", finds("Only some parts"), nil)
 SlideUIWindow:Hide()
 ns.saved.welcomed, ns.saved.modules = nil, {}
 SlashCmdList.SLIDEUI("")
-click("Set up and play") SlideUIStage:Hide()
+click(finds("Quick start") and "Quick start" or "Start") SlideUIStage:Hide()
 is("everything on", ns.isOn("party") and ns.isOn("units") and ns.isOn("plates") and W.reloaded, true)
 is("the old one makes room", W.addons.BetterBlizzPlates, 0)
 

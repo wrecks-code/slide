@@ -151,10 +151,10 @@ end
 
 if STEP == 1 then
     login()
-    is("asked", finds("Pick the parts myself") ~= nil, true)
+    is("asked", finds("Only some parts") ~= nil, true)
     is("the way back is told", text("Can be reset at any time"), true)
-    if PARTS then click("Choose which addons stay on") click("BetterBlizzFrames") end
-    click("Set up and play")
+    if PARTS then SlideUIStage.show.scripts.OnClick(SlideUIStage.show) click("BetterBlizzFrames") end
+    click(finds("Quick start") and "Quick start" or "Start")
     is("reload", reloads, 1)
     is("Slide UI's layout", activeName(), "Slide UI")
     if PARTS then
@@ -181,12 +181,12 @@ elseif STEP == 2 or STEP == 3 or STEP == 5 then
     is("Slide UI's layout", activeName(), "Slide UI")
     place("arena")
     if STEP == 2 then
-        is("not asked again", finds("Set up and play"), nil)
+        is("not asked again", (finds("Quick start") or finds("Start")), nil)
         place(nil) -- the next one closes the game inside
     end
 elseif STEP == 4 then
     login()
-    click("Set up and play")
+    click(finds("Quick start") and "Quick start" or "Start")
     is("Slide UI's layout", activeName(), "Slide UI")
 elseif STEP == 6 then
     login()
@@ -237,7 +237,7 @@ elseif STEP == 10 then
 elseif STEP == 12 then -- switched on again in the list of addons
     world.addons[A].SlideUI = true
     login()
-    is("back: asked again", finds("Set up and play") ~= nil, true)
+    is("back: asked again", (finds("Quick start") or finds("Start")) ~= nil, true)
     is("back: its settings are still there", ns.saved.welcomed and ns.isOn("units"), true)
 end
 for _, name in ipairs(SAVED) do world.saved[name] = _G[name] end
