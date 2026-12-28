@@ -65,8 +65,10 @@ if os.getenv("SHOTS") then
     picture(SlideUIStage, "setuplist")
 end
 if not os.getenv("SHOTS") then click("Choose which addons stay on") end
-is("what clashes can't stay", finds("Slide UI replaces these, so they go off") ~= nil, true)
-for _, o in ipairs(allobjs) do if o.entry and o.entry[1] == "Details" then is("no box for it", o.box.shown, false) o.scripts.OnClick(o) is("no choice either", o.entry.keep, nil) end end
+is("what we replace says so", finds("Slide UI replaces these. Tick one to keep it, then that part of Slide UI goes off") ~= nil and finds("Damage meter") ~= nil, true)
+click("Details")
+is("it can stay, and says what goes off", finds("instead of Damage meter") ~= nil and finds("3 addons") ~= nil, true)
+click("Details")
 click("Zygor")
 is("counts along", finds("5 addons") ~= nil, true)
 click("Zygor")
@@ -99,7 +101,7 @@ W.combat = false click("Start") is("the settings make room", SlideUIWindow.shown
 click("Choose which addons stay on")
 is("again whenever you ask", finds("Set up and play") ~= nil and finds("Zygor") ~= nil, true)
 is("what is off can be chosen too", finds("ArenaCoach") ~= nil, true)
-is("but not what clashes", finds("Details"), nil)
+is("what we replace too", finds("Details") ~= nil and finds("instead of Damage meter") == nil, true)
 is("none goes off, so nothing about it", finds("switched off"), nil)
 click("Set up and play")
 SlideUIStage:Hide()
@@ -596,7 +598,7 @@ do
     for _, extra in ipairs({"", " of the Vicious Gladiator, Season 3 Edition"}) do
         for count = 1, 31 do
             local list = {}
-            for i = 1, count do list[i] = {NAMES[(i * 5 + count) % #NAMES + 1] .. (i % 3 == 0 and extra or ""), 1, on = true, keep = i % 2 == 0 or nil, fixed = i % 4 == 0 or nil} end
+            for i = 1, count do list[i] = {NAMES[(i * 5 + count) % #NAMES + 1] .. (i % 3 == 0 and extra or ""), 1, on = true, keep = i % 8 < 4 or nil, same = i % 4 == 0 and "Player and target, Party frames" or nil, parts = {1}} end
             ns.ask({title = ns.NAME, line = "Welcome, Wommwammwumm", list = list, listName = "Choose which addons stay on", action = {"Set up and play"}, other = {"Not now"}})
             SlideUIStage.lay(true)
             for _, what in ipairs(clashes(SlideUIStage, function(text) return extra ~= "" and text:find(extra, 1, true) end)) do bad[#bad + 1] = count .. ": " .. what end

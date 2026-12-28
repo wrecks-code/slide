@@ -6,32 +6,32 @@ geterrorhandler = function() return function(text) print("FAIL healer " .. tostr
 W.addons = setmetatable({BetterBlizzPlates = 2, BugSack = 2, ["!BugGrabber"] = 2}, {__index = function() return 0 end})
 W.spec, W.role = 256, "HEALER"
 W.known = {[15487] = true}
+W.loaded = {BugSack = true, ["!BugGrabber"] = true}
 SlideUISettings = {welcomed = true, split = true, modules = {}} -- somebody who chose single parts
 fire("PLAYER_LOGIN")
 fire("PLAYER_ENTERING_WORLD")
 is("asks before it switches addons off", W.addons.BugSack, 2)
-is("says how many", finds("2 addons") ~= nil and not finds("BugSack"), true)
-click("Choose which addons stay on")
-is("and which", finds("BugSack") ~= nil and finds("BugGrabber") ~= nil, true)
-click("Hide the list")
+is("two addons that belong together are one question", finds("Addon errors") ~= nil and finds("BugSack") ~= nil and SlideUIStage.asks.choices[2] == nil, true)
 do
     local reload, saves, tries = GAMERELOAD, 0, 0
     GAMERELOAD = function() tries = tries + 1 end
     local save = C_AddOns.SaveAddOns
     C_AddOns.SaveAddOns = function() saves = saves + 1 end
-    click("Set up and play")
-    is("one click: off, saved once, reloaded", W.addons.BugSack == 0 and saves == 1 and tries == 1, true)
+    local tile = SlideUIStage.choices[1].tiles[1]
+    tile.scripts.OnClick(tile)
+    click("Reload to apply")
+    is("ours: off, saved once, reloaded", W.addons.BugSack == 0 and W.addons["!BugGrabber"] == 0 and saves == 1 and tries == 1, true)
+    is("nothing else is set up by it", SlideUIProfiles.setUp[UnitGUID("player")].yes, nil)
     GAMERELOAD, C_AddOns.SaveAddOns = reload, save
     SlideUIStage:Hide()
     W.addons.BugSack, W.addons["!BugGrabber"], ns.saved.addonsOff = 2, 2, nil
     SlideUIProfiles.setUp, SlideUIProfiles.everywhere = nil, nil
     ns.startModules()
-    is("says it is ready, once", finds("Layout") ~= nil and SlideUIProfiles.ready == nil, true)
 end
-click("Not now")
+click("Keep both")
 is("kept", W.addons.BugSack, 2)
 ns.startModules()
-is("asks once", finds("Not now"), nil)
+is("asks once", finds("Keep both"), nil)
 W.inst, W.state = "arena", 3
 ns.updateArena()
 is("own frame stays without ours", PlayerFrame.alpha, 1)
