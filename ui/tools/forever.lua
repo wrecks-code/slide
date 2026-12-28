@@ -1292,3 +1292,41 @@ do
     own.scripts.OnEvent(own, "UNIT_SPELLCAST_START") is("a single one isn't counted", find("1 / 1"), nil)
     UnitCastingInfo, C_TradeSkillUI.GetRemainingRecasts, ns.castOf = cast, rest, duration
 end
+
+-- What disenchanting yields: chances, prices, and whether selling is better. Dust 22s, essence 3g, shard 6g.
+do
+    local info, instant, level, named, known, place = C_Item.GetItemInfo, C_Item.GetItemInfoInstant, C_Item.GetDetailedItemLevelInfo, C_Item.GetItemNameByID, ns.known, C_Item.GetItemLocation
+    local quality, high, class, bind = 2, 63, Enum.ItemClass.Armor, 0
+    C_Item.GetItemInfo = function() return "Runecloth Shoulders", nil, quality, high, 58, "", "", 1, "", 1, 9000, class, 1, bind end
+    C_Item.GetItemInfoInstant = function(link) return tonumber(tostring(link):match("%d+")), "", "", "INVTYPE_SHOULDER", 1, class end
+    C_Item.GetDetailedItemLevelInfo = function() return high end
+    C_Item.GetItemNameByID = function(id) return ({[16204] = "Illusion Dust", [16203] = "Greater Eternal Essence", [14344] = "Large Brilliant Shard"})[id] or "Item " .. id end
+    ns.known = function(spell) return spell == 13262 or known(spell) end
+    local list = SlideUIStock.prices.Forever.list
+    list[16204], list[16203], list[14344], list[13867] = 2200, 30000, 60000, 5000
+    local got = ns.yields("item:13867")
+    is("three things", #got, 3) is("dust first from armour", got[1][1] .. " " .. got[1][2] .. " " .. got[1][3] .. "-" .. got[1][4], "75 16204 2-5")
+    is("on average", math.floor(ns.yieldWorth(got)), math.floor((2200 * 3.5 * 0.75 + 30000 * 2.5 * 0.2 + 60000 * 0.05) * 0.95))
+    local lines = {}
+    local tip = GameTooltip
+    local double, line = tip.AddDoubleLine, tip.AddLine
+    tip.AddDoubleLine = function(_, a, b) lines[#lines + 1] = a:gsub("|T.-|t", "") .. " | " .. b end
+    tip.AddLine = function(_, a) lines[#lines + 1] = a end
+    local tell = ns.disenchantTip
+    tell(tip, {id = 13867, hyperlink = "item:13867"})
+    local all = table.concat(lines, "\n")
+    is("chance, amount, what and its price", all:find("75%   2-5 x Illusion Dust | 0g 22s each", 1, true) ~= nil, true)
+    is("and which is better", all:find("Better: disenchant", 1, true) ~= nil, true)
+    list[13867], lines = 500000, {} tell(tip, {id = 13867, hyperlink = "item:13867"}) is("or selling", table.concat(lines, "\n"):find("Better: sell it", 1, true) ~= nil, true)
+    list[16203], lines = nil, {} tell(tip, {id = 13867, hyperlink = "item:13867"}) all = table.concat(lines, "\n")
+    is("a missing price is said", all:find("no price yet", 1, true) ~= nil and not all:find("Better", 1, true), true)
+    list[16203] = 30000
+    class = Enum.ItemClass.Weapon is("essence first from weapons", ns.yields("item:13867")[1][2], 16203)
+    quality = 3 is("a shard from blue ones", ns.yields("item:13867")[1][2], 14344)
+    quality = 4 high = 66 is("crystals from epic ones", ns.yields("item:13867")[1][2], 20725)
+    is("not what can't be", ns.yields("item:12584"), nil)
+    quality = 1 is("nor white ones", ns.yields("item:13867"), nil) quality = 2
+    ns.saved.profChances, lines = false, {} tell(tip, {id = 13867, hyperlink = "item:13867"}) is("switched off", #lines, 0) ns.saved.profChances = true
+    tip.AddDoubleLine, tip.AddLine = double, line
+    C_Item.GetItemInfo, C_Item.GetItemInfoInstant, C_Item.GetDetailedItemLevelInfo, C_Item.GetItemNameByID, ns.known, C_Item.GetItemLocation = info, instant, level, named, known, place
+end

@@ -223,7 +223,7 @@ end
 
 local function start()
     identify()
-    ns.onItemTip(2, function(tooltip, data)
+    ns.onItemTip(3, function(tooltip, data)
         local id = readable(data.id)
         if id and mayWrite(tooltip) then
             show(tooltip, ns.ownersOf(id))

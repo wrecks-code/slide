@@ -38,7 +38,7 @@ local DEFAULTS = {
     gameMinionsArena = false, gameMinionsWorld = false, gameGuardiansArena = true, gameGuardiansWorld = false, gamePetsArena = false, gamePetsWorld = true,
     gameTotemsArena = true, gameTotemsWorld = true,
     gameRangeArena = 60, gameRangeWorld = 44, gameDamageArena = false, gameDamageWorld = true, gameDotsArena = false, gameDotsWorld = true, gameHealingArena = false, gameHealingWorld = false,
-    bagsOpen = true, bagsSort = true, bagsNew = true, bagsBoxes = "new", bagsColumns = 12, bagsScale = 0.95, bagsAlpha = 1, bankColumns = 12, bankScale = 0.95, bankAlpha = 1,
+    bagsOpen = true, bagsCheapest = true, bagsSort = true, bagsNew = true, bagsBoxes = "new", bagsColumns = 12, bagsScale = 0.95, bagsAlpha = 1, bankColumns = 12, bankScale = 0.95, bankAlpha = 1,
     glass = 0.8, editPlace = "arena", mapZone = "hover", fpsClock = true, fpsRatings = true, fpsCoins = true, queueSmall = true, mapCoords = "hover",
     practice = false, buttonGlow = true, petBarFade = true, petBarFight = 0, hideMacroNames = true,
     barKeys = "always", barCharges = "dashes", blocksGap = 16, blocksWay = "columns", rowsGap = 4, blocksDown = ns.forever or false,
@@ -63,7 +63,7 @@ if ns.forever then
     for key, value in pairs({
         partyThreat = true, platesThreat = true, threatRole = "auto",
         needsScale = 1, needsAlpha = 1, needsBuffs = true, needsPet = true, needsAmmo = true, needsReagents = true, needsGear = true, needsBags = true, needsFood = true,
-        needsArrows = 200, needsWear = 25, newRanks = true, trainer = true, profSteps = true, profApart = true, apartRare = false,
+        needsArrows = 200, needsWear = 25, newRanks = true, trainer = true, profSteps = true, profChances = true, profApart = true, apartRare = false,
     }) do
         DEFAULTS[key] = value
     end

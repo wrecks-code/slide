@@ -182,12 +182,7 @@ end
 local function junk()
     local list, worth, kept, sets = {}, 0, false, ns.gearSets()
     for bag = 0, NUM_BAG_SLOTS do
-        local spared
-        if bag == 0 then
-            spared = C_Container.GetBackpackSellJunkDisabled()
-        else
-            spared = C_Container.GetBagSlotFlag(bag, Enum.BagSlotFlags.ExcludeJunkSell)
-        end
+        local spared = ns.sparesJunk(bag)
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
             local info = C_Container.GetContainerItemInfo(bag, slot)
             local grey = info and info.quality == Enum.ItemQuality.Poor and not info.hasNoValue and not info.isLocked

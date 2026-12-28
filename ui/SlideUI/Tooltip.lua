@@ -208,7 +208,7 @@ function ns.onItemTip(place, say)
     if not tips then
         tips = {}
         TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
-            for i = 1, 2 do
+            for i = 1, 3 do -- prices, disenchanting, who has it
                 if tips[i] then
                     tips[i](tooltip, data)
                 end

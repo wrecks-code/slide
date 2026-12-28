@@ -291,28 +291,12 @@ local function addGear(list)
     end
 end
 
--- Full bags: what is worth the least at a merchant. Quest items and what you eat are left alone.
 local function addBags(list)
     if C_Container.CalculateTotalNumberOfFreeBagSlots() > 0 then
         return
     end
-    local worth, found
-    for bag = 0, NUM_BAG_SLOTS do
-        for slot = 1, C_Container.GetContainerNumSlots(bag) do
-            local item = C_Container.GetContainerItemInfo(bag, slot)
-            local price, class = nil, nil
-            if item then
-                price, class = select(11, C_Item.GetItemInfo(item.itemID))
-            end
-            if price and price > 0 and item.quality and item.quality <= 1 and class ~= Enum.ItemClass.Questitem and class ~= Enum.ItemClass.Consumable then
-                local value = price * item.stackCount
-                if not worth or value < worth then
-                    worth, found = value, item
-                end
-            end
-        end
-    end
-    list[#list + 1] = {icon = found and found.iconFileID or 133633, word = "Bags full", tip = found and "Worth the least: " .. found.itemName .. ", " .. GetMoneyString(worth) or "No free slot"}
+    local one = ns.cheapest()
+    list[#list + 1] = {icon = one and one.info.iconFileID or 133633, word = "Bags full", tip = one and "Worth the least: " .. one.info.itemName .. ", " .. GetMoneyString(one.worth) or "No free slot"}
 end
 
 local SAMPLES = {{icon = 135932, word = "Buff"}, {icon = 132165, word = "Feed"}, {icon = 132382, word = "120"}, {icon = 132341, word = "18%"}}

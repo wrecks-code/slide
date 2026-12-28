@@ -75,6 +75,44 @@ end
 
 ns.gearSets = gearSets
 
+-- A bag the game itself sells no junk from.
+function ns.sparesJunk(bag)
+    if bag == 0 then
+        return C_Container.GetBackpackSellJunkDisabled()
+    end
+    return C_Container.GetBagSlotFlag(bag, Enum.BagSlotFlags.ExcludeJunkSell)
+end
+
+-- What you lose the least by selling: {bag, slot, info, worth at a merchant}. Only grey and white items, and never what you still need:
+-- tools of professions, what is part of a gear set, food, quest items, bags, recipes. What the auction house pays more for counts with that.
+local GONE = {}
+for _, name in ipairs({"Weapon", "Armor", "Tradegoods", "Miscellaneous", "Gem"}) do
+    GONE[Enum.ItemClass[name]] = true
+end
+local POLE, TOOL, ROD = 20, 14, 12 -- kinds of weapons: fishing poles, picks and hammers; and of trade goods: an enchanter's rods
+local TOOLS = {[4471] = true, [6206] = true, [9149] = true, [10498] = true, [260811] = true}
+function ns.cheapest()
+    local best, least
+    local sets = gearSets()
+    for bag = 0, NUM_BAG_SLOTS do
+        for slot = 1, ns.sparesJunk(bag) and 0 or C_Container.GetContainerNumSlots(bag) do
+            local info = C_Container.GetContainerItemInfo(bag, slot)
+            if info and info.quality and info.quality <= 1 and not info.isLocked and not (sets[bag] and sets[bag][slot]) and not TOOLS[info.itemID] then
+                local class, kind = select(6, C_Item.GetItemInfoInstant(info.itemID))
+                local price = select(11, C_Item.GetItemInfo(info.itemID))
+                local tool = class == Enum.ItemClass.Weapon and (kind == POLE or kind == TOOL) or class == Enum.ItemClass.Tradegoods and kind == ROD
+                if price and price > 0 and GONE[class] and not tool and not C_Container.GetContainerItemQuestInfo(bag, slot).isQuestItem then
+                    local loss = math.max(price, ns.priceOf(info.itemID) or 0) * info.stackCount
+                    if not least or loss < least then
+                        best, least = {bag = bag, slot = slot, info = info, worth = price * info.stackCount}, loss
+                    end
+                end
+            end
+        end
+    end
+    return best
+end
+
 -- Slots.
 
 local function newSlot(window, bag, slot)
@@ -145,9 +183,10 @@ local function matches(item)
     return query == "" or item.words:find(query, 1, true) ~= nil
 end
 
--- What the search doesn't mean goes dark. What lies in the bag under the mouse gets a line, the rest steps back a little.
+-- What the search doesn't mean goes dark. What lies in the bag under the mouse gets a line, the rest steps back a little. pointed: a bag
+-- or a single slot, "0_3".
 local function shade(view)
-    local inside = pointed == view.bag and view.item.info ~= nil
+    local inside = (pointed == view.bag or pointed == view.bag .. "_" .. view.slot) and view.item.info ~= nil
     if inside and not view.line then
         view.line = ns.outline(view, "text", 2)
         view.line:SetFrameLevel(view:GetFrameLevel() + 2)
@@ -459,11 +498,12 @@ local function draw(window)
     end
     height = math.max(y + height, STEP)
     window.content:SetSize(width, height)
-    local most = UIParent:GetHeight() * 0.85 / ns.db[window.key .. "Scale"] - HEAD - FOOT - (window.more or 0)
+    local low = window.fitOffer and window.fitOffer() or 0
+    local most = UIParent:GetHeight() * 0.85 / ns.db[window.key .. "Scale"] - HEAD - FOOT - (window.more or 0) - low
     local seen = math.min(height, most)
     window.scroll:SetPoint("TOPLEFT", PAD, -HEAD - (window.more or 0))
     window.scroll:SetSize(width, seen)
-    window.anchor.fit(width + 2 * PAD, seen + HEAD + FOOT + (window.more or 0))
+    window.anchor.fit(width + 2 * PAD, seen + HEAD + FOOT + (window.more or 0) + low)
     window.anchor.place()
     scrollTo(window, window.scroll:GetVerticalScroll())
     window.space:SetText(all == 0 and "No tabs" or ("%d / %d"):format(all - count, all))
@@ -907,10 +947,77 @@ local function newStrip(window)
     window.strip = strip
 end
 
+-- Full bags: a line above the foot names what you lose the least by selling. At a merchant a button sells it, and the line stays there
+-- for the next one until you leave.
+local OFFER, AGAIN = 44, 0.5
+local merchant = false
+local function newOffer(window)
+    local offer = CreateFrame("Frame", nil, window)
+    offer:SetPoint("BOTTOMLEFT", PAD, FOOT)
+    offer:SetPoint("BOTTOMRIGHT", -PAD, FOOT)
+    offer:SetHeight(OFFER - 8)
+    offer.icon = ns.flatIcon(offer, 30)
+    offer.icon:SetPoint("LEFT")
+    offer.icon.cooldown:Hide()
+    offer.name = ns.text(offer, 13, "text")
+    offer.name:SetPoint("BOTTOMLEFT", offer.icon, "BOTTOMRIGHT", 8, 0)
+    local why = ns.text(offer, 11, "soft")
+    why:SetPoint("TOPLEFT", offer.icon, "TOPRIGHT", 8, 0)
+    why:SetText("Worth the least")
+    offer.name:SetJustifyH("LEFT")
+    offer.name:SetWordWrap(false)
+    offer.worth = ns.text(offer, 13, "soft")
+    offer.sell = ns.kit.button(offer, "Sell", 56, 26, function()
+        local one = offer.one
+        local now = one and C_Container.GetContainerItemInfo(one.bag, one.slot)
+        if merchant and now and now.itemID == one.info.itemID and GetTime() >= (offer.till or 0) then
+            offer.till = GetTime() + AGAIN -- a double click means only this one
+            C_Container.UseContainerItem(one.bag, one.slot)
+        end
+    end)
+    offer.sell:SetPoint("RIGHT")
+    offer:EnableMouse(true)
+    local function point(on)
+        pointed = on and offer.one and offer.one.bag .. "_" .. offer.one.slot or nil
+        for key in pairs(window.used) do
+            shade(window.slots[key])
+        end
+    end
+    offer:SetScript("OnEnter", function()
+        point(true)
+        tell(offer, window, "Your bags are full", merchant and "Sell this first" or "Sell this at a merchant")
+    end)
+    offer:SetScript("OnLeave", function()
+        point(false)
+        GameTooltip:Hide()
+    end)
+    offer:Hide()
+    window.offer = offer
+    function window.fitOffer()
+        local full = C_Container.CalculateTotalNumberOfFreeBagSlots() == 0
+        offer.stays = merchant and (offer.stays or full)
+        local one = ns.db.bagsCheapest and (full or offer.stays) and ns.cheapest() or nil
+        offer.one = one
+        offer:SetShown(one ~= nil)
+        if not one then
+            return 0
+        end
+        offer.icon.art:SetTexture(one.info.iconFileID)
+        offer.sell:SetShown(merchant)
+        offer.worth:SetText(GetMoneyString(one.worth, true))
+        offer.worth:ClearAllPoints()
+        offer.worth:SetPoint("RIGHT", merchant and -66 or 0, 0)
+        offer.name:SetText(one.info.itemName .. (one.info.stackCount > 1 and " x" .. one.info.stackCount or ""))
+        offer.name:SetWidth(columnsOf(window) * STEP - GAP - 38 - offer.worth:GetStringWidth() - (merchant and 66 or 0) - 10)
+        return OFFER
+    end
+end
+
 local function newBags()
     local window = newWindow("bags", "SlideUIBags", "Bags", 440, 20)
     window.bagList = ownBags
     newStrip(window)
+    newOffer(window)
     local openAll = ns.kit.button(window, "", 78, 26, function()
         all = true
         if not waits then
@@ -1171,6 +1278,10 @@ local function onEvent(owner, event, first, second)
     if event == "BAG_UPDATE_DELAYED" or event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" or event == "LOOT_CLOSED" then
         openSoon()
     end
+    if first == Enum.PlayerInteractionType.Merchant and (event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" or event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE") then
+        merchant = event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW"
+        redraw()
+    end
     if event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" then
         if contents[first] and ns.db.bagsOpen and not bags:IsShown() and not GameMenuFrame:IsShown() then
             open(bags)
@@ -1261,6 +1372,7 @@ local function page(on)
     kit.choice(on, "bagsBoxes", "Open boxes automatically", "New: only boxes you just got.", {{"never", "Never"}, {"new", "New"}, {"all", "All"}})
     kit.toggle(on, "bagsSort", "Sort bags automatically", "Sorts when you close the bags, so nothing moves while you click.")
     kit.toggle(on, "bagsOpen", "Open bags automatically", "At merchants, mail, bank and auction house.")
+    kit.toggle(on, "bagsCheapest", "When full, offer what to sell", "The item worth the least. Never tools, quest items or gear sets.")
     for _, key in ipairs({"bags", "bank"}) do
         kit.slider(on, key .. "Columns", key == "bags" and "Bag slots per row" or "Bank slots per row", LEAST[key], 20, 1, whole)
     end
