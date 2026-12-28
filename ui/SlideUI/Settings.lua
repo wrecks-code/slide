@@ -16,7 +16,7 @@ local PAGES = {
     {"Unit frames", "all_frames", {"units", "party", "raid", "clicks", "enemies", "foes"}},
     {nil, nil, {"plates"}},
     {"Action bars", "all_bars", {"actionbars", "blocks", "castbar", "resource", "experience"}},
-    {"Alerts and cooldowns", "all_combat", {"calls", "procs", "control", "guard", "running", "health", "denied", "pet", "combat", "lists"}},
+    {"Alerts and cooldowns", "all_combat", {"calls", "procs", "control", "guard", "running", "health", "denied", "pet", "combat"}},
     {"PvP", "all_pvp", {"sorting", "match", "score", "arena", "nearby", not ns.forever and "app" or nil}},
     {nil, nil, {"minimap"}},
     {nil, nil, {"map"}},
@@ -408,10 +408,13 @@ end
 
 -- A choice as pictures of what each does. options: {value, name, draw(tile), small words below the name}. small: the height of
 -- the picture. draw() may return a function that is called with every change, or one of ns.scenes.
-local function pictures(on, key, name, hint, options, small, picked)
-    ns.allowed[key] = options
-    owns(on, key)
-    specs[key] = {name = name, options = options, picked = picked}
+-- of: {now, set, can} in place of a setting, if it stands for several at once.
+local function pictures(on, key, name, hint, options, small, picked, of)
+    if not of then
+        ns.allowed[key] = options
+        owns(on, key)
+        specs[key] = {name = name, options = options, picked = picked}
+    end
     local high = (small or 44) + 40 + (options[1][4] and 15 or 0)
     local frame = row(on, name, hint, 0)
     local top, wide = hint and 50 or 36, (on.content:GetWidth() + 8) / #options
@@ -422,7 +425,11 @@ local function pictures(on, key, name, hint, options, small, picked)
     for i, option in ipairs(options) do
         entry.words = (entry.words or "") .. " " .. option[2] .. " " .. (option[4] or "")
         local tile = button(frame, option[2], wide - 8, high, function()
-            ns.db[key] = option[1]
+            if of then
+                of.set(option[1])
+            else
+                ns.db[key] = option[1]
+            end
             changed()
             if picked then
                 picked(option[1])
@@ -457,7 +464,13 @@ local function pictures(on, key, name, hint, options, small, picked)
             end)
         end
         controls[#controls + 1] = function()
-            ns.chosen(tile, ns.saved[key] == option[1])
+            if of then
+                tile:SetEnabled(of.can(option[1]))
+                tile:SetAlpha(of.can(option[1]) and 1 or 0.4)
+                ns.chosen(tile, of.now() == option[1])
+            else
+                ns.chosen(tile, ns.saved[key] == option[1])
+            end
             if again then
                 again()
             end
@@ -805,12 +818,6 @@ local function buildCalls(on)
     if kit.cleanse then
         pictured(on, "cleanse", "A team mate held by magic", "In range, and your dispel is ready.", 853, firstKnown(kit.cleanse))
     end
-    heading(on, "Which abilities")
-    if not kit.trap then
-        ns.kit.spells(on, "callHold", "On the enemy healer", "Add or remove what the alert may ask for.")
-    end
-    ns.kit.spells(on, "callHelp", "For a team mate in danger", "Crowd control on the attacker, or protection.")
-    ns.kit.spells(on, "callDefend", "For yourself in danger", "Up to three of your own on top.")
     heading(on, "After you died")
     pictured(on, "stillReady", "What you could still have pressed", "Your defensives that were ready while you could act.", "dots", firstKnown(kit.defend))
     heading(on, "Sound")
@@ -826,13 +833,17 @@ local function buildCalls(on)
         light(try, ns.saved.practice)
         try.label:SetText(ns.saved.practice and "Stop" or "Start")
     end
+    heading(on, "Which abilities")
+    if not kit.trap then
+        ns.kit.spells(on, "callHold", "On the enemy healer", "What the alert may ask for.")
+    end
+    ns.kit.spells(on, "callHelp", "For a team mate in danger", "Crowd control on the attacker, or protection.")
+    ns.kit.spells(on, "callDefend", "For yourself in danger", "Up to three of your own on top.")
 end
 
 local function buildProcs(on)
     owns(on, "ignored")
     slider(on, "procsMax", "Most icons at the same time", 1, 3, 1, function(value) return ("%d"):format(value) end)
-    ns.kit.spells(on, "procs", "Also show when ready", "Spells the game never lights up.")
-    ns.kit.spells(on, "lit", "Also show while on you", "A buff that means: press something now.")
     heading(on, ns.forever and "Procs of your class" or "Spells the game lights up")
     local start, heads, lines = on.y, {}, {}
     local LINE, HEAD, open = 34, 38, {[ns.class] = true}
@@ -934,6 +945,8 @@ local function buildProcs(on)
         end
         on.content:SetHeight(math.max(y, start + LINE))
     end
+    ns.kit.spells(on, "procs", "Also show when ready", "Spells the game never lights up.")
+    ns.kit.spells(on, "lit", "Also show while on you", "A buff that means: press something now.")
 end
 
 -- Things to switch on and off, each with its picture: {key, sign, name, words that come with the mouse}. What is off is grey and
@@ -1099,13 +1112,37 @@ local function buildLook(on)
     swatch(on, "fixed", "Casts you can't interrupt", "These also show a lock.")
 end
 
+local function elsewhere(on, name, hint, key)
+    button(row(on, name, hint), "Show", 68, 26, function() ns.openPage(key) end):SetPoint("RIGHT")
+    table.remove(index)
+end
+
 local function buildCalm(on)
+    local views, says = {}, nil
+    for i, one in ipairs(ns.VIEWS) do
+        views[i] = {one.value, one[1], one[3]}
+    end
+    pictures(on, "view", "How much you see", "Sets everything about it at once. You can still change each thing by itself.", views, 58, nil,
+        {now = ns.viewNow, set = ns.setView, can = function(value) return value ~= "own" or ns.saved.ownView ~= nil or ns.viewNow() == "own" end})
+    says = tell(on, ns.VIEWS[1][2], true)
+    controls[#controls + 1] = function()
+        for _, one in ipairs(ns.VIEWS) do
+            if one.value == ns.viewNow() then
+                says:SetText(one[2])
+            end
+        end
+    end
+    heading(on, "Fading")
     local drawn = ns.scenes.fade
     pictures(on, "fadeWhen", "When", nil, {{"rest", "Out of combat", drawn("rest")}, {"city", "In cities and inns", drawn("city")}, {"never", "Never", drawn("never")}}, 58)
     slider(on, "fadeTo", "How visible things stay", 0, 0.95, 0.05, percent)
     heading(on, "What fades")
     tiles(on, {{"fadeBars", "actionbars", "Action bars"}, {"fadeFrames", "units", "Frames"}, {"fadeMap", "minimap", "Minimap"}, {"fadeBuffs", "auras", "Buffs"}, {"fadeMeter", "meter", "Damage"}})
     tell(on, "Whatever you point at is fully visible. Nothing fades in arenas and battlegrounds.", true)
+    heading(on, "Only under the mouse")
+    elsewhere(on, "Action bars", "Keybinds, the outer bars, bag bar and experience.", "actionbars")
+    elsewhere(on, "Minimap", "Buttons, zone name and coordinates.", "minimap")
+    elsewhere(on, "Chat", "Tabs, and when old messages fade.", "chat")
 end
 
 local CARDS
@@ -1256,86 +1293,105 @@ local function buildShare(on)
 end
 
 -- One list at a time, chosen on top. Rows are bound to a place in the list, as it grows and shrinks.
--- A list opens from the page where its spells show.
--- What comes from us has a switch, so it can be found again. What you added yourself has a cross.
-local chosen, host = ns.LISTS[1], nil
-local spellsCard = {name = "Spell lists", sign = "lists", text = chosen.text}
-local TABS = {callHold = "Alert: control", callHelp = "Alert: help", callDefend = "Alert: defend"}
-local function spells(on, key, name, hint)
-    button(row(on, name, hint), "Edit", 68, 26, function()
-        for _, list in ipairs(ns.LISTS) do
-            chosen = list.key == key and list or chosen
-        end
-        ns.openPage("lists")
-        host = on.page.key
+-- A list of spells on the page of what it is about, at its end: it unfolds below its line. Each has one page, from anywhere else
+-- kit.elsewhere leads there. What comes from us has a switch, so it can be found again. What you added yourself has a cross.
+local function spells(from, key, name, hint)
+    local mine, unfolded = nil, false
+    for _, list in ipairs(ns.LISTS) do
+        mine = list.key == key and list or mine
+    end
+    local on = sheet(from.page)
+    on.view = from.view
+    local width, head = on.content:GetWidth(), row(on, name, hint, 130)
+    index[#index].words = "spell spells list add remove own " .. mine.name
+    local many, arrow = ns.text(head, 13, "soft"), ns.sign(head, "play", 16, "soft")
+    many:SetPoint("RIGHT", -32, 0)
+    arrow:SetPoint("RIGHT", -6, 0)
+    local over = ns.block(head, "raised", "BACKGROUND")
+    over:SetAllPoints()
+    over:Hide()
+    local cover = CreateFrame("Button", nil, head)
+    cover:SetAllPoints()
+    cover:SetScript("OnEnter", function() over:Show() end)
+    cover:SetScript("OnLeave", function() over:Hide() end)
+    cover:SetScript("OnClick", function()
+        unfolded = not unfolded
         refresh()
-    end):SetPoint("RIGHT")
-end
-
--- What is set on another page, for whoever looks for it here. The search only finds the place itself.
-local function elsewhere(on, name, hint, key)
-    button(row(on, name, hint), "Show", 68, 26, function() ns.openPage(key) end):SetPoint("RIGHT")
-    table.remove(index)
-end
-
-local function buildSpells(on)
-    local rows, names = {}, {}
-    for i, list in ipairs(ns.LISTS) do
-        names[i] = TABS[list.key] or list.name
-    end
-    tabs(on, names, function() return tIndexOf(ns.LISTS, chosen) end, function(i) chosen = ns.LISTS[i] end)
-    -- In what is left of the last line of names.
-    local width, free = on.content:GetWidth(), -#names % 5
-    local back = button(on.content, "", 214, 26, function() ns.openPage(host) end)
-    back:SetPoint("TOPRIGHT", -(width + 6) % 110, -on.y + (free > 1 and 36 or 0))
-    on.y = on.y + (free > 1 and 6 or 38)
-    controls[#controls + 1] = function()
-        back:SetShown(host ~= nil)
-        back.label:SetText(host and "Back to " .. pages[host].about.name or "")
-        spellsCard.text = chosen.text
-        window.note:SetText(current == "lists" and chosen.text or pages[current].about.text)
-    end
-    local edit, more, reset
+    end)
+    head.list, head.cover = key, cover
+    local body = CreateFrame("Frame", nil, on.content)
+    body:SetSize(width, 1)
+    body:SetPoint("TOPLEFT", 0, -on.y)
+    local START, LINE = 46, 34
+    local rows, edit, more, reset = {}, nil, nil, nil
     local function add()
         local typed = edit:GetText():trim()
         local info = typed ~= "" and C_Spell.GetSpellInfo(tonumber(typed) or typed)
+        edit:SetText("")
         if info then
-            ns.setSpell(chosen.key, info.spellID, true)
-            edit:SetText("")
+            ns.setSpell(key, info.spellID, true)
             edit:ClearFocus()
             changed()
             ns.finish(more, nil, "Added")
         else
-            edit:SetText("")
             edit.hint:SetText("No such spell")
         end
     end
-    edit = field(on, "Spell ID, or the name of one of your spells", width - 84, 0, on.y, add)
-    more = iconed(button(on.content, "", 34, 28, add), "add", "Add")
-    more:SetPoint("TOPRIGHT", -40, -on.y)
-    reset = iconed(button(on.content, "", 34, 28, function()
-        ns.resetSpells(chosen.key)
+    edit = field({content = body}, "Spell ID, or the name of one of your spells", width - 84, 0, 10, add)
+    more = iconed(button(body, "", 34, 28, add), "add", "Add")
+    more:SetPoint("TOPRIGHT", -40, -10)
+    reset = iconed(button(body, "", 34, 28, function()
+        ns.resetSpells(key)
         changed()
         ns.finish(reset)
     end), "reload", "Reset the list")
-    reset:SetPoint("TOPRIGHT", 0, -on.y)
-    local START, LINE = on.y + 38, 34
+    reset:SetPoint("TOPRIGHT", 0, -10)
+    local function newSpell(i)
+        local line = CreateFrame("Frame", nil, body)
+        line:SetSize(width, LINE)
+        line:SetPoint("TOPLEFT", 0, -START - (i - 1) * LINE)
+        line.icon = line:CreateTexture(nil, "ARTWORK")
+        line.icon:SetSize(24, 24)
+        line.icon:SetPoint("LEFT")
+        line.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        line.name = ns.text(line, 14)
+        line.name:SetPoint("LEFT", 34, 0)
+        line.number = ns.text(line, 12, "soft")
+        line.number:SetPoint("RIGHT", -58, 0)
+        line.on = switch(line, function() return ns.spells(key)[line.spell] == true end, function(value) ns.setSpell(key, line.spell, value) end)
+        line.out = button(line, "", 26, 24, function()
+            ns.setSpell(key, line.spell, false)
+            changed()
+        end)
+        line.out:SetPoint("RIGHT")
+        ns.closeSign(line.out, 16)
+        return line
+    end
     controls[#controls + 1] = function()
-        local list, shows, ours = {}, ns.spells(chosen.key), {}
-        for _, spell in ipairs(chosen.spells) do
+        local shows, ours, list, lit = ns.spells(key), {}, {}, 0
+        for _, spell in ipairs(mine.spells) do
             ours[spell] = true
-        end
-        for spell in pairs(ours) do
-            list[#list + 1] = {id = spell, name = C_Spell.GetSpellName(spell) or "?", ours = true}
+            list[#list + 1] = {id = spell, ours = true}
         end
         for spell in pairs(shows) do
+            lit = lit + 1
             if not ours[spell] then
-                list[#list + 1] = {id = spell, name = C_Spell.GetSpellName(spell) or "?"}
+                list[#list + 1] = {id = spell}
             end
+        end
+        many:SetText(#list == 0 and "None yet" or lit == #list and tostring(lit) or lit .. " of " .. #list)
+        ns.setArrow(arrow, unfolded)
+        body:SetShown(unfolded)
+        if not unfolded then
+            on.content:SetHeight(on.y)
+            return
+        end
+        for _, spell in ipairs(list) do
+            spell.name = C_Spell.GetSpellName(spell.id) or "?"
         end
         table.sort(list, function(a, b)
             if a.ours ~= b.ours then
-                return b.ours
+                return not a.ours
             end
             if a.name ~= b.name then
                 return a.name < b.name
@@ -1343,31 +1399,8 @@ local function buildSpells(on)
             return a.id < b.id
         end)
         for i, spell in ipairs(list) do
-            local line = rows[i]
-            if not line then
-                line = CreateFrame("Frame", nil, on.content)
-                line:SetSize(on.content:GetWidth(), LINE)
-                line:SetPoint("TOPLEFT", 0, -START - (i - 1) * LINE)
-                line.icon = line:CreateTexture(nil, "ARTWORK")
-                line.icon:SetSize(24, 24)
-                line.icon:SetPoint("LEFT")
-                line.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-                line.name = ns.text(line, 14)
-                line.name:SetPoint("LEFT", 34, 0)
-                line.number = ns.text(line, 12, "soft")
-                line.number:SetPoint("RIGHT", -58, 0)
-                line.on = switch(line, function() return ns.spells(chosen.key)[line.spell] == true end, function(value)
-                    ns.setSpell(chosen.key, line.spell, value)
-                end)
-                line.out = button(line, "", 26, 24, function()
-                    ns.setSpell(chosen.key, line.spell, false)
-                    changed()
-                end)
-                line.out:SetPoint("RIGHT")
-                ns.closeSign(line.out, 16)
-                rows[i] = line
-            end
-            line.spell = spell.id
+            local line = rows[i] or newSpell(i)
+            rows[i], line.spell = line, spell.id
             line.icon:SetTexture(C_Spell.GetSpellTexture(spell.id))
             line.name:SetText(spell.name)
             line.number:SetText(spell.id)
@@ -1380,7 +1413,7 @@ local function buildSpells(on)
         for i = #list + 1, #rows do
             rows[i]:Hide()
         end
-        on.content:SetHeight(START + math.max(#list, 1) * LINE)
+        on.content:SetHeight(on.y + START + #list * LINE)
     end
 end
 
@@ -1406,7 +1439,7 @@ local QUICK = {
     party = {"partyLong", "partyName", "partyPercent"}, enemies = {"enemiesLong", "enemiesName", "enemiesPercent"},
     health = {"energy"}, low = {"lowPercent"}, control = {"controlSound"}, cast = {"castLong", "castHigh", "castName"},
     setup = {"trapSound"}, kick = {"kickSound"}, nearby = {"nearbySound", "nearbyWeak"}, pet = {"petSound"}, queue = {"queueSmall", "queueSound"}, procs = {"ignored"},
-    fps = {"fpsClock", "fpsRatings", "fpsCoins"}, minimap = {"mapZone", "mapCoords"}, bags = {"bagsColumns", "bagsNew", "bagsBoxes", "bagsSort", "bagsOpen"}, bank = {"bankColumns"},
+    fps = {"fpsClock", "fpsRatings", "fpsCoins"}, minimap = {"mapTools", "mapZone", "mapCoords", ns.forever and "mapDay" or nil}, bags = {"bagsColumns", "bagsNew", "bagsBoxes", "bagsSort", "bagsOpen"}, bank = {"bankColumns"},
 }
 
 -- Everything edit mode can change as it was when it opened.
@@ -1723,12 +1756,17 @@ local function newEditBar()
     local done = button(editBar, "Done", 64, 28, function() ns.setUnlocked(false, true) end)
     done:SetPoint("TOPRIGHT", -12, -12)
     light(done, true)
-    for i, place in ipairs(ns.PLACES) do
+    local x = 12
+    for _, place in ipairs(ns.PLACES) do
         local pick = button(editBar, place[2], place[3], 26, function()
             ns.setEditPlace(place[1])
             refresh()
         end)
-        pick:SetPoint("TOPLEFT", 12 + (i - 1) * 72, -52)
+        if x + place[3] > editBar:GetWidth() - 12 then
+            x, TOP = 12, TOP + 32 -- a second line, the names begin below it
+        end
+        pick:SetPoint("TOPLEFT", x, 40 - TOP)
+        x = x + place[3] + 6
         controls[#controls + 1] = function() light(pick, ns.editPlace() == place[1]) end
     end
 
@@ -1892,11 +1930,11 @@ end
 
 ns.module({key = "queue", name = "PvP queues", label = "Time in the queue", text = "How long you have been waiting, below FPS and ping.", switches = {"queue"}, page = buildQueue})
 ns.module({key = "health", name = "Health", text = "A health bar near the middle of the screen, and a warning at low health.", switches = {"health", "lowWarning"}, page = buildHealth})
-ns.module({key = "calls", name = "Ability alerts", text = "Shows one icon with the ability you should press now.", switches = {"setup", "kick", "peel", "defend", "tranq", "cleanse", "lastStand", "stillReady"}, page = buildCalls,
+ns.module({key = "calls", name = "Ability alerts", text = "An icon pops up with the ability you should press now.", switches = {"setup", "kick", "peel", "defend", "tranq", "cleanse", "lastStand", "stillReady"}, page = buildCalls,
     wanted = function() return ns.callSpells ~= nil end})
 ns.module({key = "pet", name = "Pet", text = "Warns you when your pet is dead, missing or stunned.", switches = {"pet"}, start = function() ns.startPetHeld() end, page = buildPet,
     wanted = function() return ns.class == "HUNTER" or ns.class == "WARLOCK" or ns.class == "DEATHKNIGHT" end})
-ns.module({key = "procs", name = "Procs", text = "Shows an icon when a spell of yours lights up and is worth pressing.", switches = {"procs"}, page = buildProcs})
+ns.module({key = "procs", name = "Procs", text = "An icon pops up when a spell of yours is free or stronger for a moment.", switches = {"procs"}, page = buildProcs})
 ns.module({key = "arena", name = "Clean arenas", text = "Takes away what distracts you while you are in an arena.", page = buildArena,
     switches = {"hideMap", "hideChat", "hideMeter", "quietTooltip", "petNames", "muteDialog", "hideBuffs", "hideOwnFrame", "hideTargetAuras"}})
 -- For the pages of modules that live in files of their own.
@@ -1904,12 +1942,11 @@ ns.kit = {pictures = pictures, order = order, each = each, eachSlider = eachSlid
 
 CARDS = {
     look = {name = "Look", text = "Font, bar style, colours and how see-through the panels are.", page = buildLook},
-    calm = {name = "Fading", text = "Makes the interface fainter while nothing happens.", page = buildCalm},
+    calm = {name = "Visibility", text = "See everything all the time, or only what you need right now.", page = buildCalm},
     about = {name = "About", text = "Version, help, the setup, and turning Slide UI off.", page = buildAbout},
     profiles = {name = "Profiles", text = "Save, switch, share and import versions of your settings.", page = buildProfiles},
     app = {name = "Slide Replay app", sign = "replay", text = "What the addon does for the app Slide Replay on your PC."},
     share = {name = "Export and import", text = "Copy your settings as text to share them, or paste someone else's.", page = buildShare},
-    lists = spellsCard,
     news = {name = "What's new", sign = "everyday", text = "Version " .. ns.news.version .. " in short.", page = buildNews},
     macrohelp = {name = "Macro syntax", sign = "macros", text = "For macros you write yourself: what the words mean, and examples to copy.", page = function(on) ns.macroHelp(on) end},
 }
@@ -1959,7 +1996,6 @@ function ns.kit.seat(on, key)
     end
 end
 
-spellsCard.page = buildSpells
 local open
 local unfolded -- the group in the list that is open
 local function fill(scroll)
@@ -2011,7 +2047,7 @@ function ns.fillPage(key)
 end
 
 -- What pages were called before, or what else people look for, so the search still finds them.
-local ONCE = {lists = "proc procs defensive defensives cooldown buff debuff slow kick interrupt heal add remove own spell", clicks = "clique clickcasting heal healing mouseover hovercast bind mouse button wheel key", cursor = "mouse pointer find lost circle", about = "restart setup welcome first login reset uninstall remove disable turn off", calls = "calls weakauras hints notifications rotation press fewer more", blocks = "blocks", control = "cc and cooldowns middle of the screen stunned crowd control on me healer", guard = "middle of the screen", running = "cc and cooldowns middle of the screen your cooldowns", match = "match info middle of the screen", score = "battleground predict", foes = "battleground enemy list", enemies = "enemy frames", party = "player vs. player", raid = "battleground team", errors = "bugs lua", macros = "fading and macros", owned = "who has it alts", calm = "dimming resting city fade out of combat", bars = "fade fading bars", denied = "not ready yet cooldown", everyday = "buffs and loot auto accept",
+local ONCE = {calm = "preset minimal everything hide show mouseover fade", clicks = "clique clickcasting heal healing mouseover hovercast bind mouse button wheel key", cursor = "mouse pointer find lost circle", about = "restart setup welcome first login reset uninstall remove disable turn off", calls = "calls weakauras hints notifications rotation press fewer more", blocks = "blocks", control = "cc and cooldowns middle of the screen stunned crowd control on me healer", guard = "middle of the screen", running = "cc and cooldowns middle of the screen your cooldowns", match = "match info middle of the screen", score = "battleground predict", foes = "battleground enemy list", enemies = "enemy frames", party = "player vs. player", raid = "battleground team", errors = "bugs lua", macros = "fading and macros", owned = "who has it alts", calm = "dimming resting city fade out of combat", bars = "fade fading bars", denied = "not ready yet cooldown", everyday = "buffs and loot auto accept",
     sorting = "frame order tab framesort healer tank first middle last", arena = "arena hide", queue = "queue", minimap = "queue buttons join shuffle blitz arena", fps = "time clock ping queue", gear = "gear check", others = ns.forever and "zygor bigwigs guide arrow boss timers" or "zygor guide arrow", windows = "move scale resize game windows drag", spellqueue = "latency lag window key press early", look = "colour color blind colorblind deuteranopia protanopia tritanopia", app = "recording phone"}
 
 local before -- what the last reset of a page took away
@@ -2381,7 +2417,6 @@ function build()
         local frame, icon = newRow(scroll.about.sign or scroll.key, SHORT[scroll.key] or scroll.about.name, loose and HEAD or LINE, loose and 27 or 40, loose and 15 or 13, loose and 22 or 18)
         frame:SetScript("OnClick", function()
             search:SetText("")
-            host = nil
             open(scroll.key)
         end)
         if scroll.module then

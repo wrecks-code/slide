@@ -179,7 +179,7 @@ end
 ns.listsAt = 0
 local function noteChange(key)
     ns.listsAt = ns.listsAt + 1
-    ns.listsChanged = ns.listsChanged or key ~= "procs" and key ~= "lit" and not key:find("^call")
+    ns.listsChanged = ns.listsChanged or key ~= "procs" and key ~= "lit" and key ~= "needs" and not key:find("^call")
 end
 
 -- on: true adds, false removes. Stored only where it differs from the list above, so a later version of it still counts.

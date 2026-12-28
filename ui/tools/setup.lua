@@ -383,7 +383,7 @@ do
             is("steps: goes on, the last one starts", (finds("Next") ~= nil) == (i < many) and (finds("Start") ~= nil) == (i == many), true)
             if i < many then click("Next") end
         end
-        is("steps: one after the other", table.concat(seen, ", "), "Action bars" .. (ns.forever and "" or ", Help in fights"))
+        is("steps: one after the other", table.concat(seen, ", "), "Action bars, How much you see" .. (ns.forever and "" or ", Icons that say what to press"))
         for _ = 1, many do click("Back") end
         is("steps: and back to the first page", finds("Quick start") ~= nil and SlideUIStage.brand.shown and finds("Back"), nil)
         click("Customize") click("Three rows")
@@ -509,14 +509,47 @@ do
         ns.saved.teamOrder = "me healer tank damage"
         ns.saved.enemyHealer = 1
     end
+    -- How much you see: one answer sets it everywhere, and what was set by hand can be chosen again.
+    do
+        local function start() ns.saved.ownView = nil ns.setView("balanced", "few") new({true, false, false, false, false, true, false}) end
+        start()
+        is("view: three to choose from, the middle one is chosen", chosen(2) .. #SlideUIStage.asks.choices[2].list, "Balanced3")
+        go()
+        is("view: as it comes stays as it comes", ns.viewNow() .. ns.saved.fadeWhen .. ns.saved.barKeys .. ns.saved.mapZone, "balancedneveralwayshover")
+        again() click("Show all") go()
+        is("view: everything", ns.viewNow() .. ns.saved.mapZone .. ns.saved.mapTools .. tostring(ns.saved.chatFades) .. tostring(ns.saved.chatTabs), "allalwaysalwaysfalsetrue")
+        again() click("Minimal") go()
+        is("view: little", ns.viewNow() .. ns.saved.fadeWhen .. ns.saved.fadeTo .. ns.saved.barKeys .. ns.saved.fadeMultiBarRight .. tostring(ns.saved.chatFades), "fewrest0.25hover0true")
+        again() click("12-button mouse") go()
+        is("view: blocks keep all their bars", ns.viewNow() .. ns.saved.fadeMultiBarRight, "few1")
+        again() click("Three rows") go()
+        is("view: still little with rows again", ns.viewNow(), "few")
+        ns.saved.barKeys = "always"
+        is("view: one thing by hand is your own", ns.viewNow(), "own")
+        again()
+        is("view: which is chosen and offered", chosen(2) .. #SlideUIStage.asks.choices[2].list, "My own4")
+        go()
+        is("view: and stays", ns.viewNow() .. ns.saved.barKeys .. ns.saved.fadeWhen, "ownalwaysrest")
+        again() click("Show all") go()
+        is("view: everything over it", ns.viewNow(), "all")
+        again()
+        is("view: your own is still offered", chosen(2) .. #SlideUIStage.asks.choices[2].list, "Show all4")
+        click("My own") go()
+        is("view: and comes back as it was", ns.viewNow() .. ns.saved.barKeys .. ns.saved.fadeWhen .. tostring(ns.saved.chatFades), "ownalwaysresttrue")
+        start()
+        for _, one in ipairs({"Show all", "Balanced", "Minimal"}) do
+            click(one) SlideUIStage.turn(2) picture(SlideUIStage, "setupview_" .. one:sub(1, 3):lower() .. (ns.forever and "_forever" or ""))
+        end
+        ns.setView("balanced", "few") ns.saved.ownView = nil
+    end
     -- How much tells you what to press. WoW Forever has only the procs, which everybody has.
     if ns.forever then
         new({true, false, false, false, false, true, false})
-        is("only the bars are asked", #SlideUIStage.asks.choices, 1)
+        is("only the bars and how much you see are asked", #SlideUIStage.asks.choices, 2)
         go()
         is("procs are on", ns.isOn("procs"), true)
         new({true, false, false, false, false, true, false})
-        SlideUIStage.turn(1) picture(SlideUIStage, "setupstep1")
+        for i = 1, 2 do SlideUIStage.turn(i) picture(SlideUIStage, "setupstep" .. i) end
     else
         local EXTRA = {"tranq", "cleanse", "lastStand", "stillReady", "opening"}
         local function help()
@@ -527,21 +560,21 @@ do
         local function start() for _, kind in ipairs({"kick", "peel", unpack(EXTRA)}) do ns.saved[kind] = false end ns.saved.ownHelp = nil new({true, false, false, false, false, true, false}) end
         local NORMAL = "calls procs setup defend"
         start()
-        is("help: three to choose from", #SlideUIStage.asks.choices[2].list, 3)
-        is("help: what everybody has is chosen", chosen(2), "Important alerts")
+        is("help: three to choose from", #SlideUIStage.asks.choices[3].list, 3)
+        is("help: what everybody has is chosen", chosen(3), "Important alerts")
         go()
         is("help: and that is how it was before", help(), NORMAL)
         start() click("No alerts") go()
         is("help: none, for somebody new", help(), " setup defend")
         is("help: everything else is on", ns.isOn("units") and ns.isOn("castbar") and ns.isOn("control") and ns.isOn("running") and ns.isOn("plates"), true)
         again()
-        is("help: none is chosen the next time", chosen(2), "No alerts")
+        is("help: none is chosen the next time", chosen(3), "No alerts")
         click("Important alerts") go()
         is("help: and back", help(), NORMAL)
         start() click("All alerts") go()
         is("help: all means all", help(), NORMAL .. " kick peel tranq cleanse lastStand stillReady opening")
         again()
-        is("help: more is chosen the next time", chosen(2), "All alerts")
+        is("help: more is chosen the next time", chosen(3), "All alerts")
         click("No alerts") go()
         is("help: from more to none", help(), " setup defend")
         start() go()
@@ -550,12 +583,12 @@ do
         ns.setUp()
         is("help: nobody is asked again", SlideUIStage.shown, false)
         again()
-        is("help: changed by hand is your own", chosen(2) .. #SlideUIStage.asks.choices[2].list, "My own4")
+        is("help: changed by hand is your own", chosen(3) .. #SlideUIStage.asks.choices[3].list, "My own4")
         go()
         is("help: which stays", help(), mine)
         again() click("All alerts") go()
         again()
-        is("help: your own is still offered", chosen(2) .. #SlideUIStage.asks.choices[2].list, "All alerts4")
+        is("help: your own is still offered", chosen(3) .. #SlideUIStage.asks.choices[3].list, "All alerts4")
         click("My own") go()
         is("help: and comes back as it was", help(), mine)
         again() click("No alerts") SlideUIStage:Hide()
@@ -567,7 +600,7 @@ do
         local high, wide = UIParent.GetHeight, UIParent.GetWidth
         UIParent.GetHeight, UIParent.GetWidth = function() return 768 end, function() return 960 end
         again() again()
-        is("help: every row is there", chosen(1) ~= nil and chosen(2) ~= nil and chosen(2), "My own")
+        is("help: every row is there", chosen(1) ~= nil and chosen(2) ~= nil and chosen(3), "My own")
         local scale = SlideUIStage:GetScale() / UIParent:GetEffectiveScale()
         is("help: it all fits on a small screen", SlideUIStage:GetWidth() * scale <= 940.01 and SlideUIStage:GetHeight() * scale <= 748.01, true)
         is("help: and is still easy to read there: " .. scale, scale >= 0.8, true)

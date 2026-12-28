@@ -6,7 +6,8 @@ local SCREENS = {{1366, 768}, {1920, 1080}, {1920, 1200}, {2560, 1440}, {2560, 1
 local SCALES = {0.8, 0.64, 1}
 -- Windows that are opened on top of the rest, and what comes up for a moment in front of it.
 local ON_TOP = {bags = true, bank = true, tooltip = true, rolls = true}
-local PLACES = W.forever and {"world", "pvp"} or {"world", "arena", "pvp"}
+local PLACES = {}
+for i, place in ipairs(ns.PLACES) do PLACES[i] = place[1] end
 
 local bad = 0
 local function is(what, got, want)
@@ -275,7 +276,7 @@ if shots then
     end
     local file = shots .. wanted:gsub("[^%w]", "_") .. "_"
     ns.setUnlocked(true)
-    for _, place in ipairs({"world", "arena", "pvp"}) do
+    for _, place in ipairs(PLACES) do
         ns.setEditPlace(place)
         ns.select(place == "arena" and "enemies" or nil)
         bags:SetShown(place ~= "pvp") -- it gives way there
@@ -309,9 +310,10 @@ end
 do -- did it look at all of it?
     ns.setUnlocked(true)
     local WANTED = W.forever and {
-        world = {"health", "cast", "control", "guard", "buffs", "pet", "petheld", "party", "experience", "needs", "nearby"},
+        world = {"health", "cast", "control", "guard", "buffs", "pet", "petheld", "experience", "needs", "nearby"},
+        dungeon = {"party"}, raid = {"raid"},
         pvp = {"score", "bases", "versus", "flag", "raid", "say", "player", "target", "experience"},
-    } or {arena = {"health", "low", "resource", "cast", "procs", "control", "healerheld", "guard", "running", "buffs", "pet", "petheld", "denied", "setup", "party", "enemies", "shuffle"}}
+    } or {dungeon = {"party"}, raid = {"raid"}, arena = {"health", "low", "resource", "cast", "procs", "control", "healerheld", "guard", "running", "buffs", "pet", "petheld", "denied", "setup", "party", "enemies", "shuffle"}}
     for place, keys in pairs(WANTED) do
         local all = shownAt(place)
         for _, key in ipairs(keys) do

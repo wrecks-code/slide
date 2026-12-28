@@ -106,12 +106,15 @@ local function orderWords()
     end
     return list
 end
-local TEAM = ns.forever and {"party1", "party2", "party3", "party4"} or {"player", "party1", "party2"}
+local TEAM = {"party1", "party2", "party3", "party4"}
+if not ns.forever then
+    table.insert(TEAM, 1, "player")
+end
 function ns.team()
     local api = not ns.sorts and FrameSortApi and FrameSortApi.v3 and FrameSortApi.v3.Sorting
     local list, taken = {}, {}
     for _, unit in ipairs(api and not ns.forever and api:GetFriendlyUnits() or {}) do
-        if (unit == "player" or unit == "party1" or unit == "party2") and UnitExists(unit) then
+        if tContains(TEAM, unit) and UnitExists(unit) then
             list[#list + 1], taken[unit] = {unit = unit}, true
         end
     end

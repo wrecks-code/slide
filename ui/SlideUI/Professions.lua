@@ -160,29 +160,29 @@ function ns.disenchantTip(tooltip, data)
     if not list then
         return
     end
-    local soft, text, worth = ns.COLORS.soft, ns.COLORS.text, ns.yieldWorth(list)
-    tooltip:AddLine(" ")
-    tooltip:AddDoubleLine(ns.signText("apart", 14) .. "  Disenchant", worth and "about " .. money(worth) or "", soft[1], soft[2], soft[3], text[1], text[2], text[3])
-    for _, one in ipairs(list) do
-        local price = ns.priceOf(one[2])
-        local count = one[4] == 1 and "" or one[3] == one[4] and one[3] .. " x " or one[3] .. "-" .. one[4] .. " x "
-        tooltip:AddDoubleLine(("%s%%   %s%s"):format(one[1], count, C_Item.GetItemNameByID(one[2]) or "..."), price and money(price) .. (one[4] > 1 and " each" or "") or "no price yet",
-            text[1], text[2], text[3], soft[1], soft[2], soft[3])
-    end
-    if not worth then
-        return
-    end
+    local worth = ns.yieldWorth(list)
     -- What selling it brings: the better of auction house and merchant. What is bound only has the merchant.
     local place = readable(data.guid) and C_Item.GetItemLocation(data.guid)
     local bound = place and place:IsValid() and C_Item.IsBound(place) or select(14, C_Item.GetItemInfo(link)) == Enum.ItemBind.OnAcquire
-    local auction = not bound and ns.priceOf(C_Item.GetItemInfoInstant(link)) or nil
-    local sells = math.max((auction or 0) * CUT, select(11, C_Item.GetItemInfo(link)) or 0)
-    if not bound and not auction then
-        tooltip:AddLine("No auction price of the item itself yet", soft[1], soft[2], soft[3])
-        return
+    local auction, vendor = not bound and ns.priceOf(C_Item.GetItemInfoInstant(link)) or nil, select(11, C_Item.GetItemInfo(link)) or 0
+    local sells, merchant = math.max((auction or 0) * CUT, vendor), bound or auction and vendor > auction * CUT
+    -- Two ways to go with what each brings, the better one bright and with a tick.
+    local function way(sign, words, brings, better)
+        local color = ns.COLORS[better and "text" or "soft"]
+        tooltip:AddDoubleLine(ns.signText(sign, 14) .. "  " .. words, (better and ns.signText("check", 13) .. " " or "") .. (brings and money(brings) or ""),
+            color[1], color[2], color[3], color[1], color[2], color[3])
     end
-    local more = math.floor(math.abs(worth - sells))
-    tooltip:AddDoubleLine(worth > sells and "Better: disenchant" or "Better: sell it", more > 0 and money(more) .. " more" or "", 1, 1, 1, 1, 1, 1)
+    local both = worth and (merchant or auction)
+    tooltip:AddLine(" ")
+    way("apart", "Disenchant", worth, both and worth > sells)
+    local soft = ns.COLORS.soft
+    for _, one in ipairs(list) do
+        local price, icon = ns.priceOf(one[2]), C_Item.GetItemIconByID(one[2])
+        local count = one[4] == 1 and "" or (one[3] == one[4] and one[3] or one[3] .. "-" .. one[4]) .. " "
+        tooltip:AddDoubleLine(("|T%s:16:16:0:0:64:64:5:59:5:59|t  %s%s  %s%%"):format(icon or 134400, count, C_Item.GetItemNameByID(one[2]) or "...", one[1]),
+            price and money(price * (one[3] + one[4]) / 2) or "no price yet", soft[1], soft[2], soft[3], soft[1], soft[2], soft[3])
+    end
+    way(merchant and "vendor" or "auction", merchant and "Vendor" or "Auction", (merchant or auction) and sells or nil, both and sells >= worth)
 end
 
 -- One item after the other.

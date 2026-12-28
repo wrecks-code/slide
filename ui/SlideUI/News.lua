@@ -6,12 +6,13 @@ ns.news = news
 
 -- {page, name, a few words, its icon if it isn't that of the page, in which game only}
 local LIST = {
+    {"calm", "How much you see", "All, balanced or minimal"},
     {"professions", "Disenchanting", "What comes out, what it's worth", nil, "forever"},
     {"auction", "Price scan", "All prices at once", nil, "forever"},
     {"bags", "Full bags", "What to sell first"},
-    {"lists", "Your spells", "Choose what alerts you"},
     {"preview", "Preview", "Click anything to change it", "eye"},
-    {"auction", "Recipes", "What crafting one earns", nil, "retail"},
+    {"auction", "Recipes", "What crafting one costs and brings", nil, "retail"},
+    {"party", "Party frames", "Now in dungeons too", nil, "retail"},
 }
 
 function news.list()

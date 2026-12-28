@@ -1,4 +1,4 @@
--- Raid frames: up to 40 small ones, a row for each group. In retail only in battlegrounds. Each button belongs to one raid number for good and
+-- Raid frames: up to 40 small ones, a row for each group. Each button belongs to one raid number for good and
 -- the game shows it by itself, so whoever joins in a fight has a frame. Only the places wait for the end of the fight.
 local _, ns = ...
 local readable, alphaFrom = ns.readable, ns.alphaFrom
@@ -9,10 +9,17 @@ local NUMBER = 12 -- for the number of the group before each row, which stands i
 local MANA = {PRIEST = true, PALADIN = true, SHAMAN = true, DRUID = true}
 local READY = {ready = "Interface\\RaidFrame\\ReadyCheck-Ready", notready = "Interface\\RaidFrame\\ReadyCheck-NotReady",
     waiting = "Interface\\RaidFrame\\ReadyCheck-Waiting"}
+-- For the preview: up to 40 made-up ones, the first ten with something to see.
 local SAMPLES = {
     {"Dredge", "WARRIOR", 74, aggro = true}, {"Selwyn", "PRIEST", 100, 82}, {"Tessa", "HUNTER", 28}, {"Morrak", "MAGE", 92}, {"Grodan", "PALADIN", 100, 60},
     {"Thessa", "DRUID", 88, 45}, {"Vex", "ROGUE", 0, dead = true}, {"Kael", "WARLOCK", 100}, {"Runa", "SHAMAN", 63, 90}, {"Orin", "WARRIOR", 100, far = true},
 }
+local CLASSES = {"PRIEST", "WARRIOR", "HUNTER", "MAGE", "ROGUE", "PALADIN", "WARLOCK", "DRUID", "HUNTER", "SHAMAN", "MAGE", "WARRIOR"}
+for name in ("Bram Ilya Sorn Maeve Tarkas Wilda Fenn Lyra Hask Odra Pell Quill Rook Sable Tamsin Ulric Vane Wren Yorin Zara Aldo Brisa Corin Dara Edda Falk Gwen Hale Isolde Jorn"):gmatch("%a+") do
+    local i = #SAMPLES
+    local class = CLASSES[i % #CLASSES + 1]
+    SAMPLES[i + 1] = {name, class, i % 7 == 0 and 41 or i % 4 == 0 and 83 or 100, (class == "PRIEST" or class == "PALADIN" and i % 5 ~= 0) and 40 + i or nil, far = i % 11 == 0}
+end
 local group = {blocks = {}, numbers = {}}
 local anchor, holder
 
@@ -64,6 +71,11 @@ local function newBlock(index)
     block.tend:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 4, 8)
     block.free = ns.auras(top, DISPEL, "LEFT", {{filter = "HARMFUL|RAID_PLAYER_DISPELLABLE", count = 1}})
     block.free:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
+    if not ns.forever then
+        block.boss = ns.bossDebuffs(top, DISPEL, "LEFT")
+        block.boss:SetPoint("RIGHT", bar, "RIGHT", -8 - DISPEL, 0)
+        block.boss.hidden:SetPoint("RIGHT", bar, "RIGHT", -12 - 2 * DISPEL, 0)
+    end
     if ns.aggroSign then
         block.aggro = ns.aggroSign(view, "!", 11)
         block.aggro:SetPoint("CENTER", bar, "TOPRIGHT", -10, 0)
@@ -254,17 +266,38 @@ local function fit(rows)
     end
 end
 
+local function inBattle()
+    return select(2, IsInInstance()) == "pvp"
+end
+
 local function watch(block, on)
     block.away = on and block.unit ~= nil and readable(UnitIsVisible(block.unit)) == false -- as in the party frames
     local unit = on and not block.away and block.unit or nil
     block.tend:Watch(unit)
     block.free:Watch(unit)
+    if block.boss then
+        block.boss:Watch(not inBattle() and unit or nil)
+    end
+end
+
+-- How many the preview shows: what is usual there, until you choose. {players, ...}
+local SIZES, chosen = {10, 25, 40}, {}
+ns.RAID_SIZES = SIZES
+function ns.raidSize(value)
+    local at = ns.editPlace()
+    if value then
+        chosen[at] = value
+        group.update()
+    end
+    return chosen[at] or at == "raid" and SIZES[2] or SIZES[1]
 end
 
 local function drawSamples()
-    size(math.ceil(#SAMPLES / ROW))
+    local many = ns.raidSize()
+    local rows = math.ceil(many / ROW)
+    size(rows)
     for index, block in ipairs(group.blocks) do
-        local data = SAMPLES[index]
+        local data = index <= many and SAMPLES[index] or nil
         block.click:SetShown(data ~= nil)
         if data then
             put(block, math.ceil(index / ROW), (index - 1) % ROW + 1)
@@ -286,8 +319,12 @@ local function drawSamples()
             block.view:SetAlpha(data.far and FAR or 1)
         end
     end
-    number({1, 2}, 1)
-    fit(math.ceil(#SAMPLES / ROW))
+    local teams = {}
+    for row = 1, rows do
+        teams[row] = row
+    end
+    number(teams, 1)
+    fit(rows)
 end
 
 -- The game's own raid frames go to a hidden parent. Its panel at the edge of the screen stays: marks and ready check are there.
@@ -311,7 +348,7 @@ local function update()
     end
     group.late = nil
     local sample = ns.isSample("raid")
-    local live = IsInRaid() and not sample and (ns.forever or select(2, IsInInstance()) == "pvp")
+    local live = IsInRaid() and not sample and (ns.forever or ns.saved.raidOutside or inBattle())
     if (live or sample) and #group.blocks == 0 then
         for index = 1, MOST do
             group.blocks[index] = newBlock(index)
@@ -422,8 +459,20 @@ local function start()
     update()
 end
 
-ns.module({key = "raid", name = "Raid frames", text = ns.forever and "Compact frames for raids of up to 40 players." or "Compact frames of your whole team in battlegrounds.", default = ns.forever or false, start = start, page = function(on)
+ns.module({key = "raid", name = "Raid frames", text = ns.forever and "Compact frames for raids of up to 40 players." or "Compact frames for battlegrounds and raids of up to 40 players.", default = ns.forever or false, start = start, page = function(on)
     local kit = ns.kit
+    if not ns.forever then
+        kit.toggle(on, "raidOutside", "Also in raids", "Off: the game's own frames there. Battlegrounds always have these.")
+    end
+    local try = kit.row(on, "Try a size", "The samples on your screen, with this many players.", 160)
+    for i, many in ipairs(SIZES) do
+        local pick = kit.button(try, tostring(many), 44, 26, function()
+            ns.raidSize(many)
+            kit.refresh()
+        end)
+        pick:SetPoint("RIGHT", (i - #SIZES) * 50, 0)
+        kit.control(function() ns.lit(pick, ns.raidSize() == many) end)
+    end
     kit.slider(on, "raidLong", "Width", 60, 140, 2, kit.pixels, "Narrower with four or more groups.")
     kit.slider(on, "raidHigh", "Height", 28, 60, 2, kit.pixels)
     kit.toggle(on, "raidNumbers", "Group numbers", "Before each row. Your own group is brighter.")

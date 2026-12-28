@@ -38,6 +38,7 @@ for class in ROGUE DRUID PALADIN WARLOCK EVOKER DEATHKNIGHT MONK MAGE SHAMAN HUN
     { CLASS=$class luajit "$here/sim.lua" "$addon" "$here/resource.lua" 2>&1 || echo "FAIL $class resource broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/resource_$class" &
 done
 { CLASS=PRIEST FRESH=1 luajit "$here/sim.lua" "$addon" "$here/healer.lua" 2>&1 || echo "FAIL healer broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/healer" &
+{ luajit "$here/sim.lua" "$addon" "$here/group.lua" 2>&1 || echo "FAIL group broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/group" &
 { luajit "$here/sim.lua" "$addon" "$here/look.lua" 2>&1 || echo "FAIL look broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/look" &
 { luajit "$here/sim.lua" "$addon" "$here/setup.lua" 2>&1 || echo "FAIL setup broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/setup" &
 { FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/setup.lua" 2>&1 || echo "FAIL Forever setup broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/setup-forever" &

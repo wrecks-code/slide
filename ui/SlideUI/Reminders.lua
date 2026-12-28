@@ -39,15 +39,15 @@ local DEFAULTS = {
     gameTotemsArena = true, gameTotemsWorld = true,
     gameRangeArena = 60, gameRangeWorld = 44, gameDamageArena = false, gameDamageWorld = true, gameDotsArena = false, gameDotsWorld = true, gameHealingArena = false, gameHealingWorld = false,
     bagsOpen = true, bagsCheapest = true, bagsSort = true, bagsNew = true, bagsBoxes = "new", bagsColumns = 12, bagsScale = 0.95, bagsAlpha = 1, bankColumns = 12, bankScale = 0.95, bankAlpha = 1,
-    glass = 0.8, editPlace = "arena", newsPop = true, mapZone = "hover", fpsClock = true, fpsRatings = true, fpsCoins = true, queueSmall = true, mapCoords = "hover",
+    glass = 0.8, editPlace = "arena", newsPop = true, mapZone = "hover", mapTools = "hover", mapDay = "hover", fpsMore = "hover", fpsClock = true, fpsRatings = true, fpsCoins = true, queueSmall = true, mapCoords = "hover",
     practice = false, buttonGlow = true, petBarFade = true, petBarFight = 0, hideMacroNames = true,
     barKeys = "always", barCharges = "dashes", blocksGap = 16, blocksWay = "columns", rowsGap = 4, blocksDown = ns.forever or false,
     blockMainActionBar = 1, blockMultiBarBottomLeft = 1, blockMultiBarBottomRight = 2, blockMultiBarRight = 3, blockMultiBarLeft = 4,
     blockMultiBar5 = 0, blockMultiBar6 = 0, blockMultiBar7 = 0, fadeMultiBarLeft = 1, fadeMultiBarRight = 1,
     textSize = 1, fadeWhen = "never", fadeTo = 0.5, fadeBars = true, fadeFrames = true, fadeMap = true, fadeBuffs = true, fadeMeter = true, controlWord = true, controlRoots = false,
-    chatSize = 14, chatClock = true, chatFriends = true, chatFades = true, chatFade = 10, castLong = 200, castHigh = 22, castName = true, castTime = true, castLate = true, castBatch = "all", teamOrder = "me healer tank damage", enemyHealer = 1, askHealer = true, cursorWhen = "fight", cursorShake = true, cursorSize = 52, castIcon = true, platesStar = true, tooltipLevel = true, tooltipRating = true, tooltipReturns = true, chatWhispers = "both", chatParty = "both", chatRaid = "both", chatInstance = "both", chatGuild = "both", chatLeaves = true, chatReminders = true,
+    chatSize = 14, chatClock = "short", chatFriends = true, chatFades = true, chatTabs = false, chatFade = 10, castLong = 200, castHigh = 22, castName = true, castTime = true, castLate = true, castBatch = "all", teamOrder = "me healer tank damage", enemyHealer = 1, askHealer = true, cursorWhen = "fight", cursorShake = true, cursorSize = 52, castIcon = true, platesStar = true, tooltipLevel = true, tooltipRating = true, tooltipReturns = true, chatWhispers = "both", chatParty = "both", chatRaid = "both", chatInstance = "both", chatGuild = "both", chatLeaves = true, chatReminders = true,
     mapNumbers = true, mapWheel = true, mapFade = false,
-    enemiesLong = 270, enemiesHigh = 56, enemiesName = true, partyLong = 270, partyHigh = 56, partyName = true,
+    enemiesLong = 270, enemiesHigh = 56, enemiesName = true, partyOutside = true, raidOutside = true, partyLong = 270, partyHigh = 56, partyName = true,
     playerLong = 270, playerHigh = 56, playerName = false, targetLong = 270, targetHigh = 56, targetName = true, focusLong = 270, focusHigh = 56, focusName = true,
     dotsPvP = false,
     colorSet = "standard", colors = {}, font = "manrope", barLook = "flat",
@@ -99,22 +99,32 @@ end
 local unlocked, preview = false, false
 local anchors = {}
 local selected, hovered
--- What only shows in one kind of place. Edit mode and the preview show one place at a time, the rest is everywhere.
+-- What only shows in some kinds of places. Edit mode and the preview show one place at a time, the rest is everywhere.
+local OWN = "world dungeon raid pvp" -- arenas have frames of their own for all of these
 local PLACE_OF = {
-    units = "world", player = "world", target = "world", focus = "world", nearby = "world",
-    enemies = "arena", party = "arena", setup = "arena", kick = "arena", peel = "arena", running = "arena",
+    units = OWN, player = OWN, target = OWN, focus = OWN, nearby = "world",
+    enemies = "arena", party = "arena dungeon", setup = "arena", kick = "arena", peel = "arena", running = "arena",
     shuffle = "arena", healer = "arena", health = "arena", low = "arena",
-    score = "pvp", bases = "pvp", versus = "pvp", flag = "pvp", raid = "pvp", say = "pvp",
+    score = "pvp", bases = "pvp", versus = "pvp", flag = "pvp", raid = "raid pvp", say = "pvp",
 }
 if ns.forever then
-    PLACE_OF = {score = "pvp", bases = "pvp", versus = "pvp", flag = "pvp", raid = "pvp", say = "pvp", party = "world", nearby = "world", needs = "world"}
+    PLACE_OF = {score = "pvp", bases = "pvp", versus = "pvp", flag = "pvp", raid = "raid pvp", say = "pvp", party = "dungeon", nearby = "world", needs = "world"}
 end
 -- The places to choose from: {place, name, width of its button}.
-ns.PLACES = ns.forever and {{"world", "World", 66}, {"pvp", "Raid and battleground", 172}}
-    or {{"world", "World", 66}, {"arena", "Arena", 66}, {"pvp", "Battleground", 106}}
--- WoW Forever has no arenas.
+ns.PLACES = {{"world", "World", 58}, {"dungeon", "Dungeon", 74}, {"arena", "Arena", 58}, {"raid", "Raid", 48}, {"pvp", "Battleground", 100}}
+if ns.forever then
+    table.remove(ns.PLACES, 3) -- it has no arenas
+end
 function ns.editPlace()
-    return ns.forever and db.editPlace ~= "pvp" and "world" or db.editPlace
+    for _, place in ipairs(ns.PLACES) do
+        if place[1] == db.editPlace then
+            return place[1]
+        end
+    end
+    return "world"
+end
+local function isAt(key, place)
+    return PLACE_OF[key] == nil or PLACE_OF[key]:find(place, 1, true) ~= nil
 end
 local GRID = 60
 local MARGIN = 20 -- what stays free at the edges of the screen; at the bottom it is where the action bars end
@@ -128,21 +138,16 @@ local function isSwitchedOff(key)
 end
 
 local function isElsewhere(key)
-    return PLACE_OF[key] ~= nil and PLACE_OF[key] ~= ns.editPlace()
+    return not isAt(key, ns.editPlace())
 end
 
 local function isAway(key)
     return unlocked and (isElsewhere(key) or isSwitchedOff(key))
 end
 
--- Edit mode has everything once. The preview shows what is there together: battlegrounds have the frames of the open world too,
--- and once flags are carried no gate is left to open.
-local IN_BATTLE = {units = true, player = true, target = true, focus = true, countdown = false}
+-- The preview shows what is there together: once flags are carried no gate is left to open, and none is outside of matches.
 local function previews(key)
-    if preview and ns.editPlace() == "pvp" and IN_BATTLE[key] ~= nil then
-        return IN_BATTLE[key]
-    end
-    return preview and not isElsewhere(key)
+    return preview and not isElsewhere(key) and (key ~= "countdown" or ns.editPlace() == "arena")
 end
 
 -- In the preview a click leads to the settings of what shows.
@@ -662,19 +667,28 @@ function ns.hasElement(key)
     return anchors[key] ~= nil
 end
 
--- To the place where an element, or anything of a page, shows.
+-- To the place where an element, or anything of a page, shows. Whoever is at one of them already stays there.
 function ns.goTo(key)
-    if IN_BATTLE[key] and previews(key) then
-        return
-    end
-    local goal = PLACE_OF[key]
-    for other, place in pairs(goal and {} or PLACE_OF) do
+    local keys, all = {key}, true
+    for other in pairs(PLACE_OF[key] and {} or PLACE_OF) do
         local home = ns.moduleOf[other] or other
         if (ns.hostOf[home] or home) == key then
-            goal = (goal == ns.editPlace() or goal and goal < place) and goal or place -- a page of two places stays where you are
+            keys[#keys + 1] = other
         end
     end
-    db.editPlace = goal or db.editPlace
+    local now, first = ns.editPlace(), nil
+    for _, one in ipairs(keys) do
+        all = all and PLACE_OF[one] == nil
+        if PLACE_OF[one] and isAt(one, now) then
+            return
+        end
+    end
+    for _, place in ipairs(all and {} or ns.PLACES) do
+        for _, one in ipairs(keys) do
+            first = first or PLACE_OF[one] and isAt(one, place[1]) and place[1] or nil
+        end
+    end
+    db.editPlace = first or db.editPlace
 end
 
 -- Edit mode with this one chosen, at the place where it shows.
@@ -1894,7 +1908,7 @@ function ns.setUnlocked(value, back)
     ns.showEditBar(unlocked, back)
 end
 
--- Which place edit mode shows: "world", "arena" or "pvp".
+-- Which place edit mode shows, one of ns.PLACES.
 function ns.setEditPlace(place)
     db.editPlace, selected = place, nil
     ns.apply()

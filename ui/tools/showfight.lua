@@ -49,27 +49,63 @@ for _, place in ipairs(ns.PLACES) do
     is(place[1] .. ": its button is lit", ns.editPlace(), place[1])
     if place[1] == "world" then
         is("world: target, no opponents, no battleground", has("target", "enemies", "score"), "target - -")
+    elseif place[1] == "dungeon" then
+        is("dungeon: your group and your own frame, no opponents", has("party", "player", "enemies", "raid", "countdown"), "party player - - -")
+        local rows = 0
+        for _, block in ipairs(ns.frameGroups.party.blocks) do rows = rows + (visible(block.click) and 1 or 0) end
+        is("dungeon: everybody but you", rows, 4)
     elseif place[1] == "arena" then
         is("arena: opponents, no target frame", has("target", "enemies", "score"), "- enemies -")
+        local rows = 0
+        for _, block in ipairs(ns.frameGroups.party.blocks) do rows = rows + (visible(block.click) and 1 or 0) end
+        is("arena: three in the team", rows, 3)
+    elseif place[1] == "raid" then
+        is("raid: no score", has("raid", "target", "score", "party"), "raid target - -")
+        is("raid: 25 of them", ns.raidSize(), 25)
     else
+        is("battleground: a team of ten", ns.raidSize(), 10)
         is("battleground: the raid, no opponents of an arena", has("raid", "enemies"), "raid -")
         is("battleground: your target too, and no gate left to open", has("target", "focus", "countdown"), "target focus -")
     end
     is(place[1] .. ": something without a place of its own", has("procs"), "procs")
-    do
+    local function clear(when)
         local under, l, b, w, h = {}, ns.rectOf(SlideUIStrip)
         for _, one in ipairs(parts()) do
             local l2, b2, w2, h2 = ns.rectOf(one)
             if l2 and l < l2 + w2 and l2 < l + w and b < b2 + h2 and b2 < b + h then under[#under + 1] = one.key end
         end
-        is(place[1] .. ": its line covers nothing", table.concat(under, " "), "")
+        is(place[1] .. when .. ": its line covers nothing", table.concat(under, " "), "")
+        for i, one in ipairs(parts()) do
+            local l1, b1, w1, h1 = ns.rectOf(one)
+            for j, two in ipairs(parts()) do
+                local l2, b2, w2, h2 = ns.rectOf(two)
+                if one.key == "raid" and two.key ~= "raid" and l1 and l2 and l1 < l2 + w2 - 1 and l2 < l1 + w1 - 1 and b1 < b2 + h2 - 1 and b2 < b1 + h1 - 1 then
+                    is(place[1] .. when .. ": the raid lies on nothing", two.key, "nothing")
+                end
+            end
+        end
+    end
+    clear("")
+    if place[1] == "raid" or place[1] == "pvp" then
+        for _, many in ipairs(ns.RAID_SIZES) do
+            click(tostring(many))
+            local seen = 0
+            for _, block in ipairs(ns.frameGroups.raid.blocks) do seen = seen + (visible(block.click) and 1 or 0) end
+            is(place[1] .. ": so many show", seen, many)
+            clear(" with " .. many)
+            if SHOTS then
+                ns.hoverElement(nil)
+                svg(SHOTS .. "preview_" .. place[1] .. many .. (FOREVER and "_forever" or "") .. ".svg", 1.5)
+            end
+        end
+        click(place[1] == "raid" and "25" or "10")
     end
     if SHOTS then
-        ns.hoverElement(({world = "target", arena = "enemies", pvp = "raid"})[place[1]])
+        ns.hoverElement(({world = "target", dungeon = "party", arena = "enemies", raid = "raid", pvp = "score"})[place[1]])
         svg(SHOTS .. "preview_" .. place[1] .. (FOREVER and "_forever" or "") .. ".svg", 1.5)
     end
 end
-click(ns.PLACES[2][2])
+click(FOREVER and "World" or "Arena")
 local all, keys = parts(), {}
 for _, one in ipairs(all) do keys[one.key] = true end
 is("more than one thing to click", #all > 5, true)
@@ -123,9 +159,9 @@ is("and starts the very same", ns.isShowing() and fights(), true)
 SlideUIWindow:Hide()
 is("which stays without the settings", ns.isShowing() and fights(), true)
 ns.openPage("raid")
-is("a page takes it to its place", ns.editPlace(), "pvp")
+is("a page takes it to its place", ns.editPlace(), "raid")
 ns.openPage("units")
-is("which has these frames too", ns.editPlace(), "pvp")
+is("which has these frames too", ns.editPlace(), "raid")
 ns.openPage("nearby")
 is("and back", ns.editPlace(), "world")
 ns.openPage("bags")

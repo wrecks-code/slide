@@ -148,7 +148,7 @@ local l={} for _,o in ipairs(allobjs) do if o.fit and o.title and visible(o) the
 is("preview shows only what is on",table.concat(l,","),"Spell not ready,Combat start and end,FPS, ping and time,Pet stunned"); for _,k in ipairs(ks) do db[k]=true end; ns.setPreview(false); W.inst=keep; ns.apply() end
 -- every switch, also while something else is broken
 do local keep=W.inst; W.inst=nil; SlideUI_Open(); local apply=ns.apply; local count=0
-local pagesOf={"Look","Fading","Profiles"} local BARE={dots=1,bars=1,recording=1,phone=1,owned=1,join=1,gear=1,teleports=1,windows=1,spellqueue=1,queue=1,auras=1,builds=1} for _,m in ipairs(ns.modules()) do if not BARE[m.key] then pagesOf[#pagesOf+1]=m.name end end
+local pagesOf={"Look","Visibility","Profiles"} local BARE={dots=1,bars=1,recording=1,phone=1,owned=1,join=1,gear=1,teleports=1,windows=1,spellqueue=1,queue=1,auras=1,builds=1} for _,m in ipairs(ns.modules()) do if not BARE[m.key] then pagesOf[#pagesOf+1]=m.name end end
 for _,broken in ipairs{false,true} do for _,p in ipairs(pagesOf) do ns.apply=apply card(p) for _,o in ipairs(allobjs) do if o.scripts.OnClick and visible(o) and o.label and (o.label.text=="ON" or o.label.text=="OFF" or o.label.text=="Turn on") then
 if broken then ns.apply=function() error("broken") end end
 local a=o.label.text; pcall(o.scripts.OnClick,o); local b=o.label.text; pcall(o.scripts.OnClick,o); count=count+1
@@ -344,16 +344,21 @@ ns.setOn("queue",false) ns.apply() is("nothing that is switched off",ns.elements
 local all=true for _,o in ipairs(allobjs) do if o.fit and o.body.shown==false then all=false end end is("nothing stays hidden afterwards",all,true) end
 -- spell lists
 do
-    ns.openPage("lists")
+    local function head(key) for _,o in ipairs(allobjs) do if o.list==key and o.cover and visible(o) then return o end end end
+    ns.openPage("plates") is("a list on its page, folded",head("slows")~=nil and head("control")==nil,true)
     local function line(spell) for _,o in ipairs(allobjs) do if o.spell==spell and o.out and visible(o) then return o end end end
-    local function tab(name) for _,o in ipairs(allobjs) do if o.label and o.label.text==name and o.scripts.OnClick and visible(o) then o.scripts.OnClick(o) return true end end end
-    is("a list by its name",tab("Slows"),true)
+    is("nothing of it to see yet",line(5116),nil)
+    local high=head("slows").parent.h head("slows").cover.scripts.OnClick() is("a click unfolds it",head("slows").parent.h>high and line(5116)~=nil,true)
     local one=line(5116) is("ours has a switch",visible(one.on) and not visible(one.out),true)
     one.on.scripts.OnClick(one.on) is("off",ns.spells("slows")[5116],nil) is("still there",line(5116)~=nil,true)
     one=line(5116) one.on.scripts.OnClick(one.on) is("and back",ns.spells("slows")[5116],true)
     ns.setSpell("slows",589,true) ns.refreshSettings() one=line(589) is("yours has a cross",visible(one.out) and not visible(one.on),true)
     one.out.scripts.OnClick(one.out) is("gone",line(589),nil)
-    is("a list for procs that are buffs",tab("Proc buffs"),true)
+    head("slows").cover.scripts.OnClick() is("and folds it again",head("slows").parent.h==high and line(5116),nil)
+    ns.openPage("procs") is("a list for procs that are buffs",head("lit")~=nil,true)
+    ns.openPage("control") is("crowd control on the page of that name",head("control")~=nil,true)
+    ns.openPage("guard") is("folded there too",head("friends")~=nil and line(5277),nil)
+    do local at={} for _,o in ipairs(allobjs) do if o.list and o.cover then at[o.list]=(at[o.list] or 0)+1 end end for _,list in ipairs(ns.LISTS) do if at[list.key] and at[list.key]~=1 then is("one place for each list: "..list.key,at[list.key],1) end end end
     SlideUIWindow:Hide()
 end
 do ns.setSpell("slows",5116,false); is("taken out",ns.spells("slows")[5116],nil); ns.setSpell("slows",5116,true); is("back, nothing stored",ns.spells("slows")[5116] and next(ns.saved.lists.slows),nil); ns.setSpell("buffs",123,true); is("own one",ns.spells("buffs")[123],true); is("wants a reload",ns.needsReload(),true); ns.resetSpells("buffs"); is("reset",next(ns.spells("buffs")),nil); ns.listsChanged=nil
@@ -369,9 +374,9 @@ W.cvars[V]="1"; go(nil); go("arena"); is("switched off",W.cvars[V],"1"); ns.setO
 -- modules
 is("a module's switches",ns.db.kick,true); ns.setOn("calls",false); is("off with the module",ns.db.kick,false); is("the choice is kept",ns.saved.kick,true); is("other settings stay",ns.db.kickFrom==nil and ns.db.lowPercent,db.lowPercent); ns.setOn("calls",true); is("back on",ns.db.kick,true)
 do local keep=W.inst; W.inst=nil; W.q={}; SlideUI_Open(); if not visible(SlideUIWindow) then SlideUI_Open() end
-local count=0; for _,m in ipairs(ns.modules()) do count=count+1 if not m.hidden then ns.openPage(m.key) is("has a page "..m.key,shown(m.text),true) end end is("modules listed",count>15,true) do local keep=ns.isOn("party") ns.openPage("party") local b for _,o in ipairs(allobjs) do if o.text=="Which defensives" and visible(o) then for _,c in ipairs(allobjs) do if c.parent==o.parent and c.label and c.label.text=="Edit" then b=c end end end end b.scripts.OnClick(b) is("the list opens from its page",shown("Shown on you and your team, beside the big ones the game knows."),true) is("with a way back",shown("Back to Party frames"),true) click("Back to Party frames") is("which leads there",SlideUIWindow.title.text,"Party frames") end
+local count=0; for _,m in ipairs(ns.modules()) do count=count+1 if not m.hidden then ns.openPage(m.key) is("has a page "..m.key,shown(m.text),true) end end is("modules listed",count>15,true) do local keep=ns.isOn("party") ns.openPage("party") local b for _,o in ipairs(allobjs) do if o.text=="Which defensives" and visible(o) then for _,c in ipairs(allobjs) do if c.parent==o.parent and c.label and c.label.text=="Show" then b=c end end end end b.scripts.OnClick(b) is("what is set elsewhere leads there",SlideUIWindow.title.text,"Defensives on me") end
 do local all="" for _,f in ipairs{"Frames","Middle","Nameplates","Settings"} do local h=io.open(arg[1].."/"..f..".lua") all=all..h:read("*a") h:close() end for _,list in ipairs(ns.LISTS) do is("a page opens the list "..list.key,all:find('spells(on, "'..list.key..'"',1,true)~=nil,true) end end
-for guest,host in pairs{owned="Tooltips",dots="Nameplates",join="Minimap",share="Profiles",phone="Slide Replay app"} do ns.openPage(guest) is(guest.." is a guest there",SlideUIWindow.title.text,host) end do local on=ns.isOn("owned") ns.openPage("tooltip") local b for _,o in ipairs(allobjs) do if o.text=="Show who has it" and visible(o) then for _,c in ipairs(allobjs) do if c.parent==o.parent and c.label and (c.label.text=="ON" or c.label.text=="OFF") then b=c end end end end b.scripts.OnClick(b) is("its switch works",ns.isOn("owned"),not on) b.scripts.OnClick(b) is("and back",ns.isOn("owned"),on) end ns.openPage("lists") click("Tools") is("a group only opens in the list",shown("Cursor ring") and shown("Shown on you and your team, beside the big ones the game knows."),true) is("one group open",shown("Combat start and end"),false) click("Tools") is("and closes",shown("Cursor ring"),false) click("World map")
+for guest,host in pairs{owned="Tooltips",dots="Nameplates",join="Minimap",share="Profiles",phone="Slide Replay app"} do ns.openPage(guest) is(guest.." is a guest there",SlideUIWindow.title.text,host) end do local on=ns.isOn("owned") ns.openPage("tooltip") local b for _,o in ipairs(allobjs) do if o.text=="Show who has it" and visible(o) then for _,c in ipairs(allobjs) do if c.parent==o.parent and c.label and (c.label.text=="ON" or c.label.text=="OFF") then b=c end end end end b.scripts.OnClick(b) is("its switch works",ns.isOn("owned"),not on) b.scripts.OnClick(b) is("and back",ns.isOn("owned"),on) end ns.openPage("control") click("Tools") is("a group only opens in the list",shown("Cursor ring") and SlideUIWindow.title.text=="Crowd control",true) is("one group open",shown("Combat start and end"),false) click("Tools") is("and closes",shown("Cursor ring"),false) click("World map")
 -- Nothing on the pages that says nothing to you.
 do local function there(key) for _,m in ipairs(ns.modules()) do if m.key==key then return true end end return false end local class,zygor=ns.class,ZGV ZGV=nil is("Zygor has no page without it",there("others"),false) ZGV={} is("but with it",there("others"),true) ZGV=zygor ns.class="ROGUE" is("no pet page for a rogue",there("pet"),false) ns.class="WARLOCK" is("a warlock has one",there("pet"),true) ns.class=class
 do local page,mods=ns.page,ns.saved.modules.game ns.openPage("game") local was={} for _,k in ipairs{"gameDamageArena","gameDamageWorld","gameSpellsArena","gameSpellsWorld"} do was[k]=ns.db[k] end
@@ -518,7 +523,7 @@ do local keep={W.names,W.inst,W.foes,W.specs,W.order,W.healer,W.combat}; ns.setP
 W.names={player="Me",party1="Bob",party2="Cat",arena1="Heals",arena2="Mage",arena3="Rogue"}; W.inst="arena"; W.foes=2; W.specs=3; W.order={"arena2","arena1","arena3"}; W.healer="arena2"; W.friends={"party1","player","party2"}; W.roles={party1="HEALER"}; W.friendSpec=264
 is("frames start off",ns.isOn("enemies") or ns.isOn("party"),false); is("nothing built",SlideUIenemies1,nil); local parent=CompactPartyFrame.parent
 ns.setOn("enemies",true); ns.setOn("party",true); ns.startModules()
-local evs={} for _,o in ipairs(allobjs) do if o.scripts.OnEvent and debug.getinfo(o.scripts.OnEvent).source:find("Frames.lua") then evs[#evs+1]=o end end is("two groups, each with two that listen to single units",#evs,6)
+local evs={} for _,o in ipairs(allobjs) do if o.scripts.OnEvent and debug.getinfo(o.scripts.OnEvent).source:find("Frames.lua") then evs[#evs+1]=o end end is("two groups, one of them with three that listen to single units",#evs,7)
 local function pf(...) for _,o in ipairs(evs) do o.scripts.OnEvent(o,...) end end
 local function part(b) for _,o in ipairs(allobjs) do if o.parent==b then return o end end end
 local function icons(v,f) local k=0 for _,o in ipairs(allobjs) do if o.file==f and visible(o) then local p=o while p do if p==v then k=k+1 break end p=p.parent end end end return k end
@@ -814,6 +819,9 @@ LOCKED=true is("locked chat: only addon commands",press("UP"),"/kwc y") press("U
 ns.updateChat() is("arrows stay ours",e.alt,false) end
 local clock for _,o in ipairs(allobjs) do if o.scripts.OnUpdate and debug.getinfo(o.scripts.OnUpdate).source:find("Chat.lua") then clock=o end end local function run(s) for i=1,s*20 do tick(.05) clock.scripts.OnUpdate(clock,.05) end end
 ChatFrame1:Say(L.."|Hplayer:A|h[A]|h: selling",nil,1,.75,.75,70); ChatFrame1:Say("|Hplayer:B|h[B]|h whispers: www.x.de","CHAT_MSG_WHISPER",1,.5,1); ChatFrame1:Say(W.SECRET,W.SECRET,W.SECRET,W.SECRET,W.SECRET); run(1)
+do local function first() return tostring(ChatFrame1.visibleLines[3].text):gsub("|c%x%x%x%x%x%x%x%x",""):match("^[%d:]*") end
+ns.openPage("chat") local function time(word) for _,o in ipairs(allobjs) do if o.kind=="Button" and o.label and o.label.text==word and visible(o) then o.scripts.OnClick(o) return first() end end end
+is("hours and minutes in front",first():match("^%d%d:%d%d$")~=nil,true) is("with seconds",time("14:05:32"):match("^%d%d:%d%d:%d%d$")~=nil,true) is("or none",time("Off"),"") is("and back",time("14:05"):match("^%d%d:%d%d$")~=nil,true) SlideUIWindow:Hide() end
 local l=ChatFrame1.visibleLines; is("short in the window",l[3].text:find("[2]",1,true)~=nil,true); is("the message itself stays",ChatFrame1.msgs[1].message:find("Trade")~=nil,true); is("secret stays secret",l[1].text,W.SECRET); is("your size",l[1].size,14)
 is("calm colours",l[3].c[1]<.86 and l[3].c[2]>.7,true)
 local function stamps() local k=0 for _,o in ipairs(allobjs) do if o.kind=="text" and visible(o) and type(o.text)=="string" and o.text:find("^%d%d:%d%d$") and o.pts.TOPRIGHT and o.pts.TOPRIGHT[1] and o.pts.TOPRIGHT[1].messageInfo then k=k+1 end end return k end
@@ -859,6 +867,8 @@ do local keepInst,keepState,keepNames=W.inst,W.state,W.names; W.names=setmetatab
 local mev for _,o in ipairs(allobjs) do if o.scripts.OnEvent and debug.getinfo(o.scripts.OnEvent).source:find("Minimap.lua") then mev=o end end local function mf(...) mev.scripts.OnEvent(mev,...) end
 ns.resetPlace("fps") ns.resetPlace("minimap") Minimap.IsVisible=nil; local x,y,w,h=rect(Minimap); is("top right as before",math.floor(UW-x-w+.5).." "..math.floor(UH-y-h+.5).." "..w,"20 20 160"); is("square for others",GetMinimapShape(),"SQUARE"); is("game's frame gone",visible(MinimapCluster),false)
 Minimap.IsMouseOver=function() return false end; tick(1); is("zone only under the mouse",(function() local o,a=finds("Dornogal"),1 while o do a=a*(o.alpha or 1) o=o.parent end return a end)(),0); Minimap.IsMouseOver=function() return true end; tick(1); is("zone",shown("Dornogal"),true); W.map=1; W.at={x=.374,y=.851}; tick(1); is("place",shown("37, 85"),true); W.at={x=W.SECRET,y=W.SECRET}; tick(1); is("none in dungeons",shown("37, 85"),false)
+do local b,keep=MinimapBackdrop.ExternalEventURLButton,W.cvars.rotateMinimap W.event="new" b.shown=true mf("EXTERNAL_EVENT_URL_CHANGED") is("the event button is in the drawer",b.parent.cells~=nil and b.Border.alpha,0) local dots for _,o in ipairs(allobjs) do if o.count and o.news and o~=calendar and visible(o.news) then dots=o.count.text end end is("a new one is counted",tostring(dots),"1") W.event=nil b.shown=false mf("EXTERNAL_EVENT_URL_CHANGED")
+local n for _,o in ipairs(allobjs) do if o.text=="N" and o.parent==b.parent.parent then n=o end end if not n then for _,o in ipairs(allobjs) do if o.text=="N" then n=o end end end local turn=n.parent.scripts.OnUpdate W.cvars.rotateMinimap="0" turn() is("no N while north is up",n.shown,false) W.cvars.rotateMinimap="1" W.facing=math.pi/2 turn() local nx,ny=rect(n) local mx,my,mw,mh=rect(Minimap) is("looking west, north is on the right",n.shown and nx>mx+mw/2+50 and math.abs(ny+0-(my+mh/2))<20,true) W.facing=nil turn() is("none in dungeons, where nobody knows",n.shown,false) W.cvars.rotateMinimap=keep end
 local function sign(a) for _,o in ipairs(allobjs) do if o.atlas==a then return visible(o) end end end is("no mail, no sign",sign("ui-hud-minimap-mail-up"),false); W.mail=true; mf("UPDATE_PENDING_MAIL"); is("mail",sign("ui-hud-minimap-mail-up"),true); W.mail=nil; mf("UPDATE_PENDING_MAIL")
 is("buttons off the map",visible(LibDBIcon10_Details) or visible(ZygorGuidesViewerMapIcon),false); is("map pins stay",HandyNotesPin1.parent,Minimap); local more for _,o in ipairs(allobjs) do if o.scripts.OnClick and debug.getinfo(o.scripts.OnClick).source:find("Minimap.lua") and o.w==24 and o.h==16 then more=o end end
 AddonCompartmentFrame=CreateFrame("Frame",nil,UIParent) AddonCompartmentFrame.registeredAddons={{text="|cff00ff00Details|r",func=function() end},{text="Zed",func=function(_,i) W.clicked=i.buttonName end}} mf("ADDON_LOADED","x")
@@ -1119,7 +1129,7 @@ do local mods={}; for _,m in ipairs(ns.modules()) do mods[m.key]=m end; local ke
 do local n=W.names; local f=UnitName; UnitName=function() return "Ann","Ravencrest" end; is("name with realm",ns.fullName("x"),"Ann-Ravencrest"); UnitName=function() return W.SECRET,W.SECRET end; is("secret name",ns.fullName("x"),nil); UnitName=f end
 -- the new settings: every card opens, all alike, reset and undo
 do local names=W.names W.names=setmetatable({},{__index=function(_,u) return u end}) local inst,combat,q=W.inst,W.combat,W.q W.inst=nil W.combat=false W.q={} if not visible(SlideUIWindow) then SlideUI_Open() end
-for _,p in ipairs{{"General","Look","Fading","Game settings"},{"Unit frames","Player and target","Party frames","Raid frames","Arena frames","Battleground enemies"},{"","Nameplates"},{"Action bars","Action bars","Action bar layout"},{"Tools","FPS, time and queues","Damage meter"},{"Alerts and cooldowns","Procs","Ability alerts","Crowd control","Health","Pet"},{"PvP","Targeting","Clean arenas","Battleground info"},{"","Minimap","Bags","Chat","Tooltips"},{"","Quality of life","Profiles"}} do
+for _,p in ipairs{{"General","Look","Visibility","Game settings"},{"Unit frames","Player and target","Party frames","Raid frames","Arena frames","Battleground enemies"},{"","Nameplates"},{"Action bars","Action bars","Action bar layout"},{"Tools","FPS, time and queues","Damage meter"},{"Alerts and cooldowns","Procs","Ability alerts","Crowd control","Health","Pet"},{"PvP","Targeting","Clean arenas","Battleground info"},{"","Minimap","Bags","Chat","Tooltips"},{"","Quality of life","Profiles"}} do
   for i=2,#p do card(p[1],p[i]) end end
 is("window builds everywhere",visible(SlideUIWindow),true)
 -- the search
@@ -1346,7 +1356,7 @@ local apply,calls=ns.apply,0 ns.apply=function() calls=calls+1 apply() end local
 do local w,real,gone=SlideUIBags,C_NewItems.RemoveNewItem,{} C_NewItems.RemoveNewItem=function(b,s) gone[#gone+1]=tostring(b).."_"..tostring(s) end
 if not w.shown then ToggleAllBags() end wipe(w.new) w.new["-1_2"]=true w:Hide() is("a new key is seen like all else",table.concat(gone,","),"-1_2") wipe(w.new) C_NewItems.RemoveNewItem=real end
 do local function has(key) ns.openPage(key) for _,o in ipairs(allobjs) do if (o.text=="Reset page" or o.text=="Undo reset") and visible(o) then return true end end return false end
-is("reset where there is something to reset",has("fps"),true) is("not where there is nothing",has("profiles") or has("lists") or has("share"),false) SlideUIWindow:Hide() end
+is("reset where there is something to reset",has("fps"),true) is("not where there is nothing",has("profiles") or has("share"),false) SlideUIWindow:Hide() end
 -- Outside arenas the frames of other addons are left alone.
 do local inst,s=W.inst,sArena W.inst=nil tick(1) if s then s:SetAlpha(.4) tick(1) is("sArena keeps its own look outside",s.alpha,.4) s:SetAlpha(1) end W.inst=inst end
 do local file=io.open((debug.getinfo(ns.box).source:sub(2):gsub("[^/]+$","")).."Bindings.xml") local xml,missing=file:read("*a"),{} file:close()
@@ -1389,7 +1399,7 @@ local class,guid,exists,portrait,texture=ns.class,UnitGUID,UnitExists,SetPortrai
 is("a warlock's pet has its icon",pet("WARLOCK",417),C_Spell.GetSpellTexture(691)) is("a pet nobody knows its face",pet("WARLOCK",99999),"face of pet") is("a hidden one too",pet("MAGE"),"face of pet") is("a hunter's stays",pet("HUNTER",1000),GetPetIcon and GetPetIcon() or "Interface\\Icons\\Ability_Hunter_BeastCall") ns.class,UnitGUID,UnitExists,SetPortraitTexture=class,guid,exists,portrait end
 -- The look of the brand: one stroke in the settings and none on the screen, blue with white words for what is on, pictures the game can take.
 do local function strokes() local n=0 for _,o in ipairs(allobjs) do if type(o.file)=="string" and o.file:find("stroke$") and visible(o) then n=n+1 end end return n end
-SlideUIWindow:Hide() is("no stroke on the screen",strokes(),0) for _,key in ipairs{"look","calm","units","macros","about","lists"} do ns.openPage(key) is("one stroke: "..key,strokes(),1) end
+SlideUIWindow:Hide() is("no stroke on the screen",strokes(),0) for _,key in ipairs{"look","calm","units","macros","about","control"} do ns.openPage(key) is("one stroke: "..key,strokes(),1) end
 is("the name is there",(function() for _,o in ipairs(allobjs) do if type(o.file)=="string" and o.file:find("name_small$") and visible(o) then return true end end end)(),true) SlideUIWindow:Hide()
 local b=ns.button(UIParent,"x",40,20) ns.lit(b,true) local r,g,l=unpack(ns.COLORS.blue) is("on is blue",table.concat(b.fill.c," "),r.." "..g.." "..l) is("with white words",table.concat(b.label.c," "),table.concat(ns.COLORS.text," ")) is("that can be read",ns.contrast(r,g,l)>=3,true) is("not the blue of your side",ns.COLORS.us[1]~=r,true) b:Hide()
 for _,name in ipairs{"icon","name","name_small","name_button","stroke","signs"} do local f=assert(io.open(arg[1].."/"..name..".tga","rb")) local head={f:read(18):byte(1,18)} f:close() local w,h=head[13]+head[14]*256,head[15]+head[16]*256 local function two(n) while n%2==0 do n=n/2 end return n==1 end is("a picture the game takes: "..name,two(w) and two(h) and head[17]==32,true) end end

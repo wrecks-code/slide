@@ -303,8 +303,9 @@ local function colorOf(info, single)
     return info.r, info.g, info.b
 end
 
+local CLOCKS = {short = "%H:%M", long = "%H:%M:%S"}
 local function clockOf(info)
-    return date("%H:%M", time() - math.floor(GetTime() - info.timestamp))
+    return date(CLOCKS[ns.db.chatClock] or CLOCKS.short, time() - math.floor(GetTime() - info.timestamp))
 end
 local CLOCK = "|cff8f949f%s|r " -- in front of each line, quieter than all that is said
 
@@ -350,7 +351,7 @@ local function drawLines(frame)
             local text = readable(info.message)
             if type(text) == "string" then
                 text = ns.chatText(text, frame.isTemporary and WHISPERS[event] and event:find("INFORM") ~= nil)
-                line:SetText((ns.db.chatClock and CLOCK:format(clockOf(info)) or "") .. text)
+                line:SetText((ns.db.chatClock ~= "off" and CLOCK:format(clockOf(info)) or "") .. text)
             end
             band:SetShown(event ~= nil and WHISPERS[event] == true and not frame.isTemporary) -- in a tab of its own all are
             band:SetColorTexture(unpack(ns.COLORS.gold))
@@ -935,6 +936,17 @@ local function newFriends()
     count()
 end
 
+-- The raid frames begin where it stands.
+local function underRaid()
+    local raid = ns.raidAnchor
+    if not raid or not (ns.frameGroups.raid.live or ns.isSample("raid")) then
+        return false
+    end
+    local left, low, wide, high = ns.rectOf(friends)
+    local left2, low2, wide2, high2 = ns.rectOf(raid)
+    return left ~= nil and left2 ~= nil and left < left2 + wide2 and left2 < left + wide and low < low2 + high2 and low2 < low + high
+end
+
 function placeFriends()
     if friends then
         friends:SetPoint("BOTTOMLEFT", ChatFrame1, "TOPLEFT", -SIDE, ABOVE + tabRows * TAB_ROW + 4)
@@ -1095,7 +1107,7 @@ local function stepTab(frame, window, hover, gone)
         setNews(window, 0)
     end
     local news = window.news > 0
-    local alpha = gone and 0 or news and 1 or hover
+    local alpha = gone and 0 or (news or ns.db.chatTabs) and 1 or hover
     local tab, head = window.tab, window.head
     if head:GetParent() ~= tab:GetParent() then -- docked or pulled out
         head:SetParent(tab:GetParent())
@@ -1117,7 +1129,7 @@ end
 local function update(passed)
     moving = false
     if friends then
-        friends:SetAlpha(hidden and 0 or readable(friends:IsMouseOver()) == true and 1 or FRIENDS_REST)
+        friends:SetAlpha((hidden or underRaid()) and 0 or readable(friends:IsMouseOver()) == true and 1 or FRIENDS_REST)
         QuickJoinToastButton:EnableMouse(not hidden)
     end
     local docked, typing = 0, false
@@ -1486,12 +1498,19 @@ local function page(on)
         end)
     end
     kit.toggle(on, "chatLeaves", "Close group tabs when you leave", "Party, raid and instance. The next message opens them again.")
-    kit.toggle(on, "chatClock", "Show the time", "In front of each message.")
+    kit.choice(on, "chatClock", "Show the time", "In front of each message.", {{"off", "Off"}, {"short", "14:05"}, {"long", "14:05:32"}}, function()
+        for frame, window in pairs(windows) do
+            if window.marks and frame:IsVisible() then
+                drawLines(frame)
+            end
+        end
+    end)
     kit.toggle(on, "chatFriends", "Friends button", "Above the chat: how many are online. Click it for the list.", function() placeFriends() end)
     kit.slider(on, "chatSize", "Text size", 10, 22, 1, kit.pixels)
     local function seconds(value)
         return ("%d s"):format(value)
     end
+    kit.toggle(on, "chatTabs", "Always show the tabs", "Off: only while you point at the chat, or when something new is there.")
     kit.toggle(on, "chatFades", "Fade old messages", "Point at the chat to see them again.")
     kit.slider(on, "chatFade", "Fade messages after", 5, 120, 5, seconds)
     kit.toggle(on, "chatReminders", "Shorter and calmer", "Short lines for loot, no system messages, no loot of others, no repeats.")

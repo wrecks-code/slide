@@ -473,8 +473,8 @@ end
 do
     W.pet, W.target = false, false
     is("nothing missing", needs(), class == "HUNTER" and "0" or "")
-    W.known = {[1459] = true, [1243] = true, [687] = true, [1126] = true, [13165] = true, [324] = true}
-    local buff = ({MAGE = 1, PRIEST = 1, WARLOCK = 1, DRUID = 1, HUNTER = 1, SHAMAN = 1})[class]
+    W.known = {[6673] = true, [1459] = true, [1243] = true, [687] = true, [1126] = true, [13165] = true, [324] = true}
+    local buff = ({MAGE = 1, PRIEST = 1, WARLOCK = 1, DRUID = 1, HUNTER = 1, SHAMAN = 1, WARRIOR = 1})[class]
     is("a buff is missing", needs(), (buff and "Buff" or "") .. (class == "HUNTER" and " 0" or ""))
     W.worn = 10
     is("worn gear", needs():match("%d+%%"), "10%")
@@ -518,6 +518,25 @@ do
         W.pet = true
         is("Soul Link with one", click("Buff"), "Spell19028")
         W.pet = false
+    elseif class == "WARRIOR" then
+        all(6673)
+        local usable = C_Spell.IsSpellUsable
+        C_Spell.IsSpellUsable = function() return false end
+        is("no shout without rage", click("Buff"), nil)
+        C_Spell.IsSpellUsable = function() return true end
+        is("with some, there is", click("Buff"), "Spell6673")
+        C_Spell.IsSpellUsable = usable
+    elseif class == "DRUID" then
+        all(467)
+        is("thorns", click("Buff"), "Spell467")
+        ns.setSpell("needs", 467, false)
+        is("switched off in the list", click("Buff"), nil)
+        all(467, 5697)
+        local before = ns.listsChanged
+        ns.setSpell("needs", 5697, true)
+        is("one of your own", click("Buff"), "Spell5697")
+        is("without a reload", ns.listsChanged, before)
+        ns.resetSpells("needs")
     elseif class == "PRIEST" then
         all(14752)
         is("spirit", click("Buff"), "Spell14752")
@@ -525,6 +544,11 @@ do
     if class == "PALADIN" then
         all(19740)
         is("a blessing", click("Buff"), "Spell19740")
+        all(25780)
+        is("Righteous Fury is for tanks", click("Buff"), nil)
+        ns.saved.threatRole = "tank"
+        is("and for them it is there", click("Buff"), "Spell25780")
+        ns.saved.threatRole = "auto"
     end
     local bags, item, about = W.bags, GetInventoryItemID, C_Item.GetItemInfoInstant
     local kind = 15
@@ -539,6 +563,9 @@ do
         all(2842)
         carry(3775, 6947, 6949)
         is("the best poison in the bags", table.concat({click("Poison")}, " on "), "0 3 on 16")
+        GetInventoryItemID = function(_, slot) return slot == 17 and 7001 or nil end
+        is("and on the other hand", table.concat({click("Poison")}, " on "), "0 3 on 17")
+        GetInventoryItemID = function(_, slot) return slot == 16 and 7001 or nil end
         W.tooHigh = {[6949] = true}
         is("that you can use", click("Poison"), "0 2")
         carry()
@@ -740,6 +767,7 @@ W.faction = nil
 run(ns.frameGroups.experience.update)
 is("gone when no longer tracked", fame().shown, false)
 
+run(ns.setEditPlace, "dungeon")
 run(ns.setPreview, true)
 play()
 is("preview with four", group.blocks[4].name.text, "Morrak")
@@ -1263,10 +1291,10 @@ do
     ns.updateCraft()
     local function said() for _, o in ipairs(allobjs) do if o.sum and o.words and visible(o) then return (o.words.text:gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")), o end end end
     local words, line = said()
-    is("a line below the window", words, "Materials 0g 3s    Auction 0g 9s     Gain 0g 6s")
+    is("a line below the window", words, "Materials 0g 3s    Auction 0g 9s")
     is("and not in it", select(2, ns.rectOf(line)) + select(4, ns.rectOf(line)) <= select(2, ns.rectOf(window)), true)
     if line then line.scripts.OnEnter(line) end
-    list[4238] = 200 ns.updateCraft() is("a loss is a loss", said() and said():find("Loss", 1, true) ~= nil, true)
+    list[4238] = 200 ns.updateCraft() is("no sum to read twice", said() and said():find("[GL][ao][is][ns]"), nil)
     ns.saved.auctionCraft = false ns.updateCraft() is("switched off", said(), nil) ns.saved.auctionCraft = true
     window:Hide()
     ProfessionsFrame = nil
@@ -1313,16 +1341,16 @@ do
     local lines = {}
     local tip = GameTooltip
     local double, line = tip.AddDoubleLine, tip.AddLine
-    tip.AddDoubleLine = function(_, a, b) lines[#lines + 1] = a:gsub("|T.-|t", "") .. " | " .. b end
+    tip.AddDoubleLine = function(_, a, b) lines[#lines + 1] = a:gsub("|T.-|t", "") .. " | " .. b:gsub("|T.-|t", "+") end
     tip.AddLine = function(_, a) lines[#lines + 1] = a end
     local tell = ns.disenchantTip
     tell(tip, {id = 13867, hyperlink = "item:13867"})
     local all = table.concat(lines, "\n")
-    is("chance, amount, what and its price", all:find("75%   2-5 x Illusion Dust | 0g 22s each", 1, true) ~= nil, true)
-    is("and which is better", all:find("Better: disenchant", 1, true) ~= nil, true)
-    list[13867], lines = 500000, {} tell(tip, {id = 13867, hyperlink = "item:13867"}) is("or selling", table.concat(lines, "\n"):find("Better: sell it", 1, true) ~= nil, true)
+    is("chance, amount, what and its price", all:find("2-5 Illusion Dust  75% | 0g 77s", 1, true) ~= nil, true)
+    is("both ways, the better one with a tick", (all:find("Disenchant | + ", 1, true) and all:find("Vendor | 0g 90s", 1, true)) ~= nil, true) is("and nothing more", #lines, 6)
+    list[13867], lines = 500000, {} tell(tip, {id = 13867, hyperlink = "item:13867"}) is("or selling", table.concat(lines, "\n"):find("Auction | + 47g 50s", 1, true) ~= nil, true)
     list[16203], lines = nil, {} tell(tip, {id = 13867, hyperlink = "item:13867"}) all = table.concat(lines, "\n")
-    is("a missing price is said", all:find("no price yet", 1, true) ~= nil and not all:find("Better", 1, true), true)
+    is("a missing price is said", all:find("no price yet", 1, true) ~= nil and not all:find("+", 1, true), true)
     list[16203] = 30000
     class = Enum.ItemClass.Weapon is("essence first from weapons", ns.yields("item:13867")[1][2], 16203)
     quality = 3 is("a shard from blue ones", ns.yields("item:13867")[1][2], 14344)
@@ -1332,4 +1360,21 @@ do
     ns.saved.profChances, lines = false, {} tell(tip, {id = 13867, hyperlink = "item:13867"}) is("switched off", #lines, 0) ns.saved.profChances = true
     tip.AddDoubleLine, tip.AddLine = double, line
     C_Item.GetItemInfo, C_Item.GetItemInfoInstant, C_Item.GetDetailedItemLevelInfo, C_Item.GetItemNameByID, ns.known, C_Item.GetItemLocation = info, instant, level, named, known, place
+end
+-- The minimap says whether it is day or night, as the game's own does there.
+do
+    ns.setOn("minimap", true)
+    local sign, events
+    for _, o in ipairs(allobjs) do
+        if o.show and o.art and o.light ~= nil then sign = o end
+        if o.scripts.OnEvent and debug.getinfo(o.scripts.OnEvent).source:find("Minimap.lua") then events = o end
+    end
+    if not sign then ns.startModules() end
+    for _, o in ipairs(allobjs) do
+        if o.show and o.art and o.light ~= nil then sign = o end
+        if o.scripts.OnEvent and debug.getinfo(o.scripts.OnEvent).source:find("Minimap.lua") and o.scripts.OnEvent ~= nil and o.events and o.events.DIEL_CYCLE_CHANGED then events = o end
+    end
+    is("day: the sun", sign and sign.art.atlas, "UI-HUD-Minimap-DayCycle")
+    if events then events.scripts.OnEvent(events, "DIEL_CYCLE_CHANGED", false) end
+    is("night: the moon", sign and sign.art.atlas, "UI-HUD-Minimap-NightCycle")
 end

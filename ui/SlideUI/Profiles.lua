@@ -5,7 +5,7 @@ local DEFAULT = "Default"
 -- What belongs to this account and not to a look: never handed on, kept from the profile in use.
 local PRIVATE = {"addonsOff", "replaced", "retired", "seen", "dummy", "testing", "queueCentred", "roomy", "healingOff", "sharper",
     "dialogBefore", "names", "questPage", "meterSeated", "purgeSeen", "welcomed", "petBefore", "platesBefore", "edgeBefore",
-    "autoLoot", "windows", "baseSeconds", "ownHelp"}
+    "autoLoot", "windows", "baseSeconds", "ownHelp", "ownView"}
 -- What was changed once and is done. Without them the next login would do it again, over what came with the text.
 local DONE = {}
 for _, key in ipairs({"whole", "trades", "teamed", "calmer", "queueMoved", "castMoved", "platesStay", "oneCall",
@@ -25,6 +25,9 @@ local function takeApart(saved)
             end
         end
         saved[old] = nil
+    end
+    if type(saved.chatClock) == "boolean" then
+        saved.chatClock = saved.chatClock and "short" or "off"
     end
     if saved.cursorWhen == "shake" then
         saved.cursorWhen = "never" -- shaking has a switch of its own

@@ -5,19 +5,31 @@ local _, ns = ...
 local readable = ns.readable
 local MOST, SIZE, GAP = 5, 38, 14
 local FEED, FED, POISONS, AMMO = 6991, 1539, 2842, 0
--- Any of a line is enough, the first one you know is cast. Spells of any rank, compared by name. again: rather the one you wore last.
--- pet: only while yours is there. WoW Forever has some under other numbers than the game they come from.
+-- What each class wears for longer than a fight, checked against all its spells there. Any of a line is enough, the first one you
+-- know is cast. Spells of any rank, compared by name. again: rather the one you wore last. pet: only while yours is there. tank:
+-- only for whoever has that role. rage: only while there is some for it. WoW Forever has some under other numbers than the game
+-- they come from. Left out is what only some fights want, such as Shadow Protection: whoever wants it adds it to the list.
 local BUFFS = {
+    WARRIOR = {{6673, 403215, again = true, rage = true}},
     MAGE = {{1459, 23028}, {428741, 6117, 7302, 168, again = true}},
-    PRIEST = {{1243, 21562}, {588}, {14752, 27681}},
+    PRIEST = {{1243, 21562}, {588}, {14752, 27681}, {15473}, {2652, 18137}},
     WARLOCK = {{403619, 706, 687, again = true}, {19028, pet = true}},
-    DRUID = {{1126, 21849}},
-    HUNTER = {{13165, 13163, 5118, 13159, 13161, 20043, 415423}, {19506}},
-    SHAMAN = {{324, 408510, again = true}},
+    DRUID = {{1126, 21849}, {467}},
+    HUNTER = {{13165, 13163, 5118, 13159, 13161, 20043, 415423, 469145}, {19506}},
+    SHAMAN = {{324, 408510, 408514, again = true}},
     -- Blessings, then auras.
-    PALADIN = {{19740, 19742, 20217, 1038, 19977, 20911, 25782, 25894, 25898, 25895, 25890, 25899, again = true},
-        {465, 7294, 19746, 20218, 19876, 19888, 19891, again = true}},
+    PALADIN = {{19740, 19742, 20217, 25782, 25894, 25898, again = true}, {465, 7294, 19746, 20218, 19876, 19888, 19891, again = true},
+        {25780, tank = true}},
 }
+if ns.forever and BUFFS[ns.class] then
+    local all = {}
+    for _, line in ipairs(BUFFS[ns.class]) do
+        for _, spell in ipairs(line) do
+            all[#all + 1] = spell
+        end
+    end
+    ns.addList({key = "needs", name = "Buffs", spells = all})
+end
 local ENCHANTS = {8017, 8024, 8033, 8232} -- what a shaman puts on a weapon
 -- What a rogue and a warrior put on it, the best at the end: wound, mind-numbing, crippling, deadly and instant poison. Stones by
 -- what they are for.
@@ -54,12 +66,38 @@ local function wornLast()
     return SlideUIProfiles.wornBuffs[me]
 end
 
+local function fits(line)
+    return not (line.pet and (not readable(UnitExists("pet")) or readable(UnitIsDead("pet"))))
+        and not (line.tank and ns.saved.threatRole ~= "tank" and readable(UnitGroupRolesAssigned("player")) ~= "TANK")
+end
+
+-- The lines above, and one for each spell you added yourself.
+local lines, linesAt
+local function linesNow(on)
+    if linesAt ~= ns.listsAt then
+        lines, linesAt = {}, ns.listsAt
+        local ours = {}
+        for i, line in ipairs(BUFFS[ns.class] or {}) do
+            lines[i] = line
+            for _, spell in ipairs(line) do
+                ours[spell] = true
+            end
+        end
+        for spell in pairs(on) do
+            if not ours[spell] then
+                lines[#lines + 1] = {spell}
+            end
+        end
+    end
+    return lines
+end
+
 local function addBuffs(list)
-    local last = wornLast()
-    for i, line in ipairs(BUFFS[ns.class] or {}) do
-        local cast, there = line.again and last[i] and knows(last[i]) and last[i] or nil, false
+    local last, on = wornLast(), BUFFS[ns.class] and ns.spells("needs") or {}
+    for i, line in ipairs(linesNow(on)) do
+        local cast, there = line.again and last[i] and on[last[i]] and knows(last[i]) and last[i] or nil, false
         for _, spell in ipairs(line) do
-            cast = cast or knows(spell) and spell or nil
+            cast = cast or on[spell] and knows(spell) and spell or nil
             if not there and ns.ownBuff(spell) then
                 there = true
                 if line.again and knows(spell) then
@@ -67,7 +105,7 @@ local function addBuffs(list)
                 end
             end
         end
-        if cast and not there and (not line.pet or readable(UnitExists("pet")) and not readable(UnitIsDead("pet"))) then
+        if cast and not there and fits(line) and (not line.rage or C_Spell.IsSpellUsable(cast)) then
             local name = C_Spell.GetSpellName(cast)
             list[#list + 1] = {icon = C_Spell.GetSpellTexture(cast), word = "Buff", tip = name, act = {type = "spell", spell = name, unit = "player"}}
         end
@@ -89,16 +127,16 @@ local function carried(ids)
     return at, icon
 end
 
-local function addWeapon(list)
-    local weapon = GetInventoryItemID("player", INVSLOT_MAINHAND)
-    if not weapon then
+local function addWeapon(list, slot, hand, words)
+    local weapon = GetInventoryItemID("player", slot)
+    if not weapon or select(6, C_Item.GetItemInfoInstant(weapon)) ~= Enum.ItemClass.Weapon then
         return
     end
     local icon, word, act
     local function put(ids)
         local at, art = carried(ids)
         if at then
-            icon, act = art, {type = "item", item = at, ["target-slot"] = INVSLOT_MAINHAND}
+            icon, act = art, {type = "item", item = at, ["target-slot"] = slot}
         end
     end
     if ns.class == "ROGUE" and knows(POISONS) then
@@ -107,7 +145,7 @@ local function addWeapon(list)
     elseif ns.class == "WARRIOR" then -- only with a stone in the bags
         word = "Weapon"
         put(STONES[select(7, C_Item.GetItemInfoInstant(weapon))] or {})
-    elseif ns.class == "SHAMAN" then
+    elseif ns.class == "SHAMAN" and hand == Enum.WeaponSlot.MainHand then
         for _, spell in ipairs(ENCHANTS) do
             if knows(spell) then
                 icon, word, act = C_Spell.GetSpellTexture(spell), "Weapon", {type = "spell", spell = C_Spell.GetSpellName(spell)}
@@ -117,12 +155,12 @@ local function addWeapon(list)
     if not icon then
         return
     end
-    for _, one in ipairs(C_Item.GetWeaponEnchantInfo(Enum.WeaponSlot.MainHand)) do
+    for _, one in ipairs(C_Item.GetWeaponEnchantInfo(hand)) do
         if readable(one.hasEnchant) ~= false then
             return
         end
     end
-    list[#list + 1] = {icon = icon, word = word, tip = "Nothing on your main hand", act = act}
+    list[#list + 1] = {icon = icon, word = word, tip = words, act = act}
 end
 
 -- [1] = bag, [2] = slot of the best food your pet eats.
@@ -316,7 +354,8 @@ local function wanted()
     if not town and not riding then
         if saved.needsBuffs then
             addBuffs(list)
-            addWeapon(list)
+            addWeapon(list, INVSLOT_MAINHAND, Enum.WeaponSlot.MainHand, "Nothing on your main hand")
+            addWeapon(list, INVSLOT_OFFHAND, Enum.WeaponSlot.OffHand, "Nothing on your off hand")
         end
         if saved.needsPet then
             addPet(list)
@@ -432,4 +471,7 @@ end, page = function(on)
         kit.slider(on, "needsArrows", "Ammunition below", 50, 1000, 50, function(value) return tostring(value) end)
     end
     kit.slider(on, "needsWear", "Durability below", 5, 60, 5, function(value) return value .. "%" end)
+    if BUFFS[ns.class] then
+        kit.spells(on, "needs", "Which buffs", "Switch off what you don't want, or add another one of yours.")
+    end
 end})

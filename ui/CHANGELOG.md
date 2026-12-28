@@ -2,29 +2,31 @@
 
 ## 0.8.3
 
-- **Everything can be seen from the start** if you are new: nothing fades, the keys stand on the buttons, and the menu never disappears entirely. Fading is a choice under General, no longer a question of the setup. Whoever has Slide UI already keeps what they have.
+- **How much you see** is one click now: Show all, Balanced or Minimal. It is in the setup and under General, Visibility. What you changed yourself stays as "My own", so you can always go back.
+- **Everything can be seen from the start** if you are new: nothing fades, the keys stand on the buttons, and the menu never disappears entirely. Fading is a choice under General, Visibility. Whoever has Slide UI already keeps what they have.
 - **Classic action bars** are three rows at the bottom and two bars at the right edge now.
 - **What's new:** a small window after an update names the few things worth knowing. You can switch it off, and find it again in the settings beside the version.
-- **Preview** is one thing now, "Show me a fight" is gone: it is at the bottom of the settings, and `/slide preview` opens it. It shows the world, an arena or a battleground instead of everything at once. Click what you see, also the chat, the minimap, your bars, bags, menu, buffs or a nameplate, and its settings open.
-- **Customize** in the setup only asks for the action bars, and in Retail how much help you want in fights. The order in arenas is on the page Targeting.
+- **Preview** is one thing now, "Show me a fight" is gone: it is at the bottom of the settings, and `/slide preview` opens it. It shows one place at a time: the world, a dungeon, an arena, a raid or a battleground, raids with 10, 25 or 40 players. Click what you see, also the chat, the minimap, your bars, bags, menu, buffs or a nameplate, and its settings open.
+- **Your group and raid everywhere:** in Retail the party frames also show in dungeons and in the open world, and the raid frames in raids, with the effects of bosses. Before, they were only in arenas and battlegrounds. Each has a switch if you like the frames of the game better.
+- **Customize** in the setup asks for the action bars, how much you see, and in Retail which icons say what to press. The order in arenas is on the page Targeting.
 - **Bags:** the button for the bags is at the left beside the search, only Sort and Close are at the right.
 - **Zygor:** the menu button of its guide window could lie under the title and not react. The window also stays below the minimap when that gets another size, until you move it yourself.
-- **Your spells, your choice:** the new page Spell lists shows every spell Slide UI alerts for, such as procs, defensives and crowd control. Switch each one off, or add your own. You can also add buffs that show like a proc while you have them.
+- **Your spells, your choice:** the page of each thing, such as Procs, Defensives on me or Crowd control, has a list of its spells at the end. Switch each one off, or add your own. You can also add buffs that show like a proc while you have them.
 - **Full bags:** a line at the bottom of the bags names the item worth the least, and at a merchant one click sells it. Never tools like a fishing pole, quest items or gear sets.
 - **Crafting several:** the cast bar counts them, 3 / 24, and shows the time for all. You can have it for each one instead.
-- **Gain of a recipe:** below the profession window you see what the materials cost, what the result brings in the auction house, and what is left.
+- **Prices of a recipe:** below the profession window you see what the materials cost and what the result brings in the auction house.
 - **Prices in tooltips** say for how many they are.
 - **The Quick Sell tab** no longer lies on the tabs of other addons.
 - **Raid frames** show the number of each group.
-- **Friendly nameplates** can show the name below the class icon.
-- **Chat:** each line starts with the time, many tabs get a second row instead of cut off names, and "is online" is shorter and stands in General only. The friends list has its button above the chat again.
-- **Minimap:** the calendar is in the drawer with the addon buttons.
+- **Friendly nameplates** can show the name below the class icon. Their page has a picture of it that changes with your choices.
+- **Chat:** each line starts with the time, with or without seconds or not at all, many tabs get a second row instead of cut off names, and "is online" is shorter and stands in General only. The friends list has its button above the chat again.
+- **Minimap:** the calendar and the button for events are in the drawer with the addon buttons. A map that turns with you says where north is, and WoW Forever shows whether it is day or night.
 - **World map:** cities have the crest of their side, and zooming with the wheel glides.
 - **WoW Forever, auction house:** a scan reads all prices at once instead of page by page. The game allows that every 15 minutes.
-- **WoW Forever, disenchanting:** enchanters see in the tooltip of an item what can come out, how likely, what it is worth, and whether selling the item is better.
+- **WoW Forever, disenchanting:** enchanters see in the tooltip of an item what can come out, how likely and what it is worth, and beside it what selling the item brings. The better one has a tick.
 - **WoW Forever, world map:** shows the dungeons of WoW Forever and the raids that are open.
 - **WoW Forever, tooltips** of crowd control say what shares its diminishing returns.
-- **WoW Forever, buffs:** warlocks are reminded of Fel Armor and Soul Link too.
+- **WoW Forever, buffs:** the reminder before a fight knows the buffs of all nine classes now, such as Battle Shout, Thorns, Fel Armor, Soul Link, Shadowform, Earth Shield and Righteous Fury for tanks. It also looks at your off hand. You choose which ones count and can add your own.
 - **WoW Forever, pets:** abilities only show as missing once it is known what your pet has learned.
 - **WoW Forever, loot sparkles:** bodies with loot glitter. The switch is under Quality of life.
 

@@ -1263,12 +1263,13 @@ end, page = function(on)
     ns.kit.toggle(on, "controlRoots", "Show roots too", "You can still cast while rooted, so they are left out at first.")
     ns.kit.choice(on, "controlSound", "Sound", "Plays when it begins on you.", ns.kit.sounds, ns.play)
     ns.kit.toggle(on, "healerheld", "Also when it is on your healer", "With a cross on the icon. Not in raids and battlegrounds.")
+    ns.kit.spells(on, "control", "On enemies", ns.forever and "What nameplates show." or "What nameplates and arena frames show. Stuns and the like always count.")
     if ns.forever then -- has no enemy frames, where this belongs
         ns.kit.spells(on, "kicks", "Which interrupts", "Yours, so nameplates can show whether one hit.")
     end
 end})
 ns.module({key = "guard", name = "Defensives on me", text = "What protects you right now and for how long, your own and those of others.", default = false, start = startGuard, page = function(on)
-    ns.kit.spells(on, "friends", "Which defensives", (ns.forever and "" or "The big ones always count. ") .. "The same list as for party frames.")
+    ns.kit.spells(on, "friends", "Which defensives", (ns.forever and "" or "The big ones always count. ") .. "Party frames show the same ones.")
 end})
 ns.module({key = "running", name = "My cooldowns", text = "Your big cooldowns while they run, such as Bestial Wrath, with the time left.", default = false, start = function()
     xpcall(startRunning, geterrorhandler())
@@ -1547,9 +1548,14 @@ local function startFrames()
     local more
     if not ns.forever then -- has neither ratings nor these currencies
         more = newMore(anchor.body, last, gap, height)
-        local pointed = false
+        local pointed, asked = false, false
         function more.look()
-            more.turn(pointed or ns.isSample("fps"))
+            local always = ns.db.fpsMore == "always"
+            if always and not asked and ns.db.fpsRatings then
+                asked = true
+                RequestRatedInfo()
+            end
+            more.turn(always or pointed or ns.isSample("fps"))
         end
         local function point()
             if ns.db.fpsRatings and not pointed then
@@ -1604,6 +1610,9 @@ local function startFrames()
 end
 ns.module({key = "fps", name = "FPS, time and queues", text = "FPS, ping, the time and how long you have been in a queue.", start = startFrames, page = function(on)
     ns.kit.toggle(on, "fpsClock", "Show the time", "Click it for alarm and stopwatch.")
-    ns.kit.toggle(on, "fpsRatings", "Ratings on mouseover", "Your rating and rank in every bracket you played this season.")
-    ns.kit.toggle(on, "fpsCoins", "Conquest and honor on mouseover", "How much you have, and how much conquest you can still earn.")
+    ns.kit.toggle(on, "fpsRatings", "Show your ratings", "Your rating and rank in every bracket you played this season.")
+    ns.kit.toggle(on, "fpsCoins", "Show conquest and honor", "How much you have, and how much conquest you can still earn.")
+    if not ns.forever then
+        ns.kit.choice(on, "fpsMore", "When both show", "Mouse: only while you point at the numbers.", {{"always", "Always"}, {"hover", "Mouse"}})
+    end
 end})

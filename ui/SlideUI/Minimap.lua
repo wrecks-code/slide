@@ -6,7 +6,8 @@ local SIZE, CELL, ACROSS, ICON = 160, 32, 5, 24
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local ZOOM_BACK = 10 -- seconds
 local NOT_ADDONS = {ExpansionLandingPageMinimapButton = true}
-local view, drawer, zone, coords, signs, tools, hard
+local view, drawer, zone, coords, signs, tools, hard, day, north
+local eventButton
 local collected = {} -- buttons in the drawer, in the order they came
 
 local ZONES = {sanctuary = "us", friendly = "us", hostile = "them", arena = "them", combat = "them"}
@@ -90,6 +91,46 @@ local function orders()
     return #lines > 0 and MAILFRAME_CRAFTING_ORDERS_TOOLTIP_TITLE, lines
 end
 
+-- For some events the game has a button that opens a page in the browser. It has no name, and shows itself as long as there is one.
+function eventButton()
+    local button = MinimapBackdrop and MinimapBackdrop.ExternalEventURLButton
+    return button and C_ExternalEventURL.CanShow() and C_ExternalEventURL.HasURL() and button or nil
+end
+
+-- WoW Forever has day and night, and what goes by it.
+local function newDay()
+    local sign = CreateFrame("Frame", nil, view)
+    sign:SetSize(22, 22)
+    sign:SetPoint("TOPLEFT", 3, -3)
+    sign.art = sign:CreateTexture(nil, "ARTWORK")
+    sign.art:SetAllPoints()
+    function sign.show(light)
+        sign.light = light
+        sign.art:SetAtlas(light and "UI-HUD-Minimap-DayCycle" or "UI-HUD-Minimap-NightCycle")
+    end
+    sign.show(C_DateAndTime.IsDayTime())
+    sign:SetMouseClickEnabled(false)
+    sign:SetMouseMotionEnabled(true)
+    sign:SetScript("OnEnter", function()
+        GameTooltip:SetOwner(sign, "ANCHOR_BOTTOMLEFT")
+        GameTooltip:SetText(sign.light and "Day" or "Night")
+        GameTooltip:Show()
+    end)
+    sign:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return sign
+end
+
+-- A map that turns with you needs to say where north is.
+local function updateNorth()
+    local facing = GetCVarBool("rotateMinimap") and readable(GetPlayerFacing())
+    north:SetShown(type(facing) == "number")
+    if north:IsShown() then
+        local x, y = math.sin(facing), math.cos(facing)
+        local edge = (SIZE / 2 - 9) / math.max(math.abs(x), math.abs(y))
+        north:SetPoint("CENTER", view, "CENTER", x * edge, y * edge)
+    end
+end
+
 -- The calendar is in the drawer. How many invites wait stands on it, and on the button of the drawer, which stays as long as there are any.
 local function setNews(on, count)
     if not on.news then
@@ -109,11 +150,11 @@ end
 
 local calendar
 local function updateCalendar()
-    local count = C_Calendar.GetNumPendingInvites()
+    local count = C_Calendar.GetNumPendingInvites() + (eventButton() and C_ExternalEventURL.IsNew() and 1 or 0)
     setNews(tools.more, count)
     tools.more:SetIgnoreParentAlpha(count > 0)
     if calendar then
-        setNews(calendar, count)
+        setNews(calendar, C_Calendar.GetNumPendingInvites())
     end
 end
 
@@ -184,10 +225,12 @@ end
 
 local function collect(button)
     collected[#collected + 1] = button
-    collected[button:GetName()] = true
+    collected[button:GetName() or button] = true
     button:SetParent(drawer)
     button:RegisterForDrag()
-    flatten(button)
+    if button:GetName() then
+        flatten(button)
+    end
 end
 
 local function layout()
@@ -361,6 +404,11 @@ local EVENTS = {
     ZONE_CHANGED = updateZone, ZONE_CHANGED_INDOORS = updateZone, ZONE_CHANGED_NEW_AREA = updateZone,
     UPDATE_PENDING_MAIL = updateSigns, CRAFTINGORDERS_UPDATE_PERSONAL_ORDER_COUNTS = updateSigns,
     CALENDAR_UPDATE_PENDING_INVITES = updateSigns, CALENDAR_ACTION_PENDING = updateSigns,
+    EXTERNAL_EVENT_URL_CHANGED = function()
+        layout()
+        updateCalendar()
+    end,
+    DIEL_CYCLE_CHANGED = function(light) day.show(light) end,
     PET_BATTLE_OPENING_START = function() Minimap:Hide() end,
     PET_BATTLE_CLOSE = function() Minimap:Show() end,
     PLAYER_ENTERING_WORLD = function()
@@ -426,8 +474,14 @@ local function start()
     }
 
     newDifficulty()
+    if C_DateAndTime.IsDayTime then
+        day = newDay()
+    end
+    north = ns.text(view, 13, "text", "OUTLINE")
+    north:SetText("N")
+    north:Hide()
 
-    -- Tracking and the drawer show while the mouse is on the map.
+    -- Tracking and the drawer, by default only while the mouse is on the map.
     tools = CreateFrame("Frame", nil, view)
     tools:SetAllPoints()
     tools:SetAlpha(0)
@@ -451,6 +505,11 @@ local function start()
     end)
     if ExpansionLandingPageMinimapButton then
         collect(ExpansionLandingPageMinimapButton)
+    end
+    if MinimapBackdrop and MinimapBackdrop.ExternalEventURLButton then
+        collect(MinimapBackdrop.ExternalEventURLButton)
+        MinimapBackdrop.ExternalEventURLButton.Border:SetAlpha(0)
+        MinimapBackdrop.ExternalEventURLButton.SpellEffectModelScene:SetAlpha(0) -- as wide as the map, the number on the dots says it
     end
     -- A click anywhere else closes it.
     drawer:SetScript("OnShow", function() drawer:RegisterEvent("GLOBAL_MOUSE_DOWN") end)
@@ -478,19 +537,25 @@ local function start()
 
     local events = CreateFrame("Frame")
     for event in pairs(EVENTS) do
-        events:RegisterEvent(event)
+        if event ~= "DIEL_CYCLE_CHANGED" or day then
+            events:RegisterEvent(event)
+        end
     end
     events:SetScript("OnEvent", function(_, event, ...) EVENTS[event](...) end)
+    view:SetScript("OnUpdate", updateNorth)
     C_Timer.NewTicker(0.5, function()
         updateText()
         updateDifficulty()
     end)
     local texts = {[zone] = "mapZone", [coords] = "mapCoords"}
+    if day then
+        texts[day] = "mapDay"
+    end
     C_Timer.NewTicker(0.1, function()
         local over = readable(Minimap:IsMouseOver()) == true or drawer:IsShown() or ns.isSample("minimap")
-        ns.glide(tools, over and 1 or 0)
+        ns.glide(tools, (over or ns.db.mapTools == "always") and 1 or 0)
         for text, key in pairs(texts) do
-            ns.glide(text, (over or ns.db[key] == "always") and 1 or 0)
+            ns.glide(text, (over and ns.db[key] ~= "never" or ns.db[key] == "always") and 1 or 0)
         end
     end)
     updateZone()
@@ -509,11 +574,15 @@ end
 
 local WHEN = {{"always", "Always"}, {"hover", "Mouse"}, {"never", "Never"}}
 local function page(on)
-    ns.kit.tell(on, "The button with the three dots holds the calendar and what your addons put on the map. Right-click the map for the calendar, middle-click it to choose what is tracked.", true)
+    ns.kit.tell(on, "The button with the three dots holds the calendar and your addons. Right-click the map for the calendar, middle-click it to choose what is tracked.", true)
     ns.kit.inArenas(on, "hideMap", "hidden")
-    ns.kit.toggle(on, "mapTurns", "Rotate minimap", "The top is where you look. Off: the top is north.")
-    ns.kit.choice(on, "mapZone", "Show zone name", "Mouse: only while you point at the map.", WHEN)
+    ns.kit.toggle(on, "mapTurns", "Rotate minimap", "The top is where you look, an N shows north. Off: the top is north.")
+    ns.kit.choice(on, "mapTools", "Show buttons", "Tracking and the three dots. Mouse: only while you point at the map.", {WHEN[1], WHEN[2]})
+    ns.kit.choice(on, "mapZone", "Show zone name", nil, WHEN)
     ns.kit.choice(on, "mapCoords", "Show coordinates", nil, WHEN)
+    if ns.forever then
+        ns.kit.choice(on, "mapDay", "Show day and night", "A sun or a moon in the corner.", WHEN)
+    end
 end
 
 ns.module({key = "minimap", name = "Minimap", text = "A square minimap with your buffs beside it. Addon buttons are tucked away in a small menu.", default = false, start = start, page = page})

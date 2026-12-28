@@ -1,4 +1,4 @@
--- Enemy and party frames in arenas. Both are the same block, mirrored: spec icon towards the middle of the screen, then
+-- Enemy frames in arenas, party frames there and in every other group. Both are the same block, mirrored: spec icon towards the middle of the screen, then
 -- health and trinket. Diminishing returns stand on the inner side of the enemies, what protects a mate on the inner side of theirs.
 -- The button below takes clicks and can't change in combat. All that is seen sits in its view, which can.
 local _, ns = ...
@@ -10,7 +10,12 @@ local TEND = 26 -- what a healer has below each mate
 local PIXEL = 2 / 3 -- the drafts count pixels on a 1440p screen
 local TRINKET, DR_SECONDS, DR_ICONS = 336126, 20, 4
 local TICK = 0.2
-local ROWS = {party = ns.forever and 4 or 3, enemies = 3}
+local ROWS = {party = 4, enemies = 3}
+local TEAM = 3 -- of the rows, in arenas: there you stand among them, elsewhere you have a frame of your own
+
+local function inArena()
+    return select(2, IsInInstance()) == "arena"
+end
 
 local returns = {{}, {}, {}} -- by arena number: running diminishing returns {source, kind, immune, start, seconds}
 local unseen = {} -- [arena unit] = true while the game can't see it
@@ -355,7 +360,7 @@ local function newBlock(group, row)
     block.trinket:SetPoint(inner, bar, outer, out * GAP, 0)
     block.trinket.art:SetTexture(C_Spell.GetSpellTexture(TRINKET))
     block.trinket.cooldown:SetReverse(false) -- dark while it is gone
-    block.trinket:SetShown(not ns.forever)
+    block.trinket:SetShown(not own)
     -- Crowd control takes the place of the icon while it lasts.
     block.control = ns.auras(view, HEIGHT, "RIGHT", {{filter = "HARMFUL|CROWD_CONTROL", count = 1}})
     block.control:SetPoint("TOPLEFT", block.icon)
@@ -389,6 +394,11 @@ local function newBlock(group, row)
         block.tend:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -5)
         block.free = ns.auras(view, TEND, "LEFT", {{filter = "HARMFUL|!CROWD_CONTROL|RAID_PLAYER_DISPELLABLE", count = 2}}, "BOTTOM")
         block.free:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT", 0, -5)
+        if not ns.forever then -- where the trinket is in arenas
+            block.boss = ns.bossDebuffs(view, HEIGHT, "LEFT")
+            block.boss:SetPoint("TOPRIGHT", block.trinket)
+            block.boss.hidden:SetPoint("RIGHT", block.trinket, "LEFT", -GAP, 0)
+        end
         if ns.forever then
             block.aggro = ns.aggroSign(view, "Aggro", 16)
             block.aggro:SetPoint("CENTER", bar, "TOPRIGHT", -34, 0)
@@ -496,7 +506,7 @@ ns.drawTarget = drawTarget
 -- A healer behind a mate is no news, so only the others count.
 local function drawAttackers(block)
     local way = ns.saved.partyAttackers
-    local on = way ~= "none" and select(2, IsInInstance()) == "arena"
+    local on = way ~= "none" and inArena()
     local enemies = on and ns.enemies() or {}
     for i, tab in ipairs(block.attackers) do
         local enemy = enemies[i]
@@ -549,7 +559,7 @@ end
 local FAR = 0.6
 local function drawView(block)
     local unit, there = block.unit, UnitExists(block.unit)
-    if select(2, IsInInstance()) == "arena" and readable(C_PvP.GetActiveMatchState()) ~= Enum.PvPMatchState.Engaged then
+    if inArena() and readable(C_PvP.GetActiveMatchState()) ~= Enum.PvPMatchState.Engaged then
         block.view:SetAlpha((there or block.known) and 1 or 0)
         return
     end
@@ -574,7 +584,7 @@ end
 -- teams, and the queue knows the size of a team.
 local levers
 local function enemyCount()
-    if select(2, IsInInstance()) ~= "arena" then
+    if not inArena() then
         return 0
     end
     local _, both = ns.topLine("^%s*(%d+)%s*/%s*(%d+)")
@@ -647,7 +657,7 @@ local function drawIndex(index)
 end
 
 local function startReturn(index, source, seconds)
-    if source.isEditModePreview or select(2, IsInInstance()) ~= "arena" then
+    if source.isEditModePreview or not inArena() then
         return
     end
     local running, entry = returns[index], nil
@@ -720,7 +730,7 @@ local function wanted(group)
     if ns.forever then
         return IsInGroup() and not IsInRaid()
     end
-    return select(2, IsInInstance()) == "arena" or not group.own and ns.testing() and not IsInInstance()
+    return inArena() or group.own and ns.saved.partyOutside and IsInGroup() and not IsInRaid() or not group.own and ns.testing() and not IsInInstance()
 end
 
 local SAMPLES = {
@@ -728,6 +738,12 @@ local SAMPLES = {
         {class = "HUNTER", spec = 253, name = "Tessa", health = 74, heal = 0.4, shield = 0.5, saves = {186265, 53480}},
         {class = "SHAMAN", spec = 264, name = "Morrak", health = 100, healer = true, mana = 82, control = 118, count = 4},
         {class = "DEATHKNIGHT", spec = 251, name = "Dredge", health = 28, low = true, eaten = 0.3, attacked = true, control = 408, count = 2},
+    },
+    group = {
+        {class = "WARRIOR", spec = 73, name = "Grodan", health = 74, heal = 0.4, saves = {871, 1022}},
+        {class = "SHAMAN", spec = 264, name = "Morrak", health = 100, healer = true, mana = 82},
+        {class = "MAGE", spec = 64, name = "Thessa", health = 28, low = true, eaten = 0.3},
+        {class = "DEATHKNIGHT", spec = 251, name = "Dredge", health = 92, shield = 0.5},
     },
     enemies = {
         {class = "PRIEST", spec = 257, name = "Selwyn", health = 92, healer = true, mana = 72, focus = true, returns = {{"Incapacitate", false}, {"Stun", true}}},
@@ -751,12 +767,12 @@ local TENDED = {DRUID = {774, 33763, 589}, PRIEST = {194384, 139, 980}, PALADIN 
 TENDED = ns.TENDED or TENDED
 local function sampleOrder(key)
     local list = {unpack(SAMPLES[key])}
-    if key ~= "party" then
+    if key == "enemies" then
         return ns.withHealerAt(list)
     end
-    local places = {}
+    local places, tank = {}, SAMPLES.group[1]
     for i, data in ipairs(list) do
-        places[data] = i + 10 * ns.placeOf(not ns.forever and i == 1 and "me" or data.healer and "healer" or "damage")
+        places[data] = i + 10 * ns.placeOf(data == SAMPLES.party[1] and not ns.forever and "me" or data.healer and "healer" or data == tank and "tank" or "damage")
     end
     table.sort(list, function(a, b) return places[a] < places[b] end)
     return list
@@ -764,13 +780,15 @@ end
 
 local function drawSample(group)
     local tended = group.own and healing() and TENDED[ns.class]
-    local samples = sampleOrder(group.key)
-    local foes = group.own and not ns.forever and sampleOrder("enemies")
+    local outside = group.own and not ns.forever and ns.editPlace() ~= "arena"
+    local samples = sampleOrder(outside and "group" or group.key)
+    local foes = group.own and not ns.forever and not outside and sampleOrder("enemies")
     for row, block in ipairs(group.blocks) do
         local data = samples[row]
+        block.click:SetShown(data ~= nil)
+        data = data or samples[1]
         block.unit, block.index, block.isHealer = nil, nil, data.healer == true
-        block.isYou = data == SAMPLES.party[1]
-        block.click:Show()
+        block.isYou = not ns.forever and data == SAMPLES.party[1]
         block.view:Show()
         block.view:SetAlpha(1)
         block.icon:Show()
@@ -804,13 +822,17 @@ local function drawSample(group)
             line:SetAlpha(data.target and 1 or 0)
         end
         block.trinket.cooldown:Clear()
+        block.trinket:SetShown(not ns.forever and not outside)
         block.control:Watch(nil)
         if group.own then
+            if block.boss then
+                block.boss:Watch(nil)
+            end
             block.saves:Watch(nil)
             block.tend:Watch(nil)
             block.free:Watch(nil)
             for i, icon in ipairs(block.tendSamples) do
-                icon:SetShown(tended ~= nil and tended ~= false and (not block.isYou or ns.forever)) -- your pet stands below you
+                icon:SetShown(tended ~= nil and tended ~= false and not block.isYou) -- your pet stands below you
                 icon.art:SetTexture(tended and C_Spell.GetSpellTexture(tended[i]))
             end
             for i, tab in ipairs(block.attackers) do
@@ -856,7 +878,7 @@ local function drawSample(group)
     end
 end
 
--- The own pet hangs below the own row and is hidden with it.
+-- The own pet hangs below the own row and is hidden with it. Outside arenas it is below your own frame.
 local function placePet(group, sample)
     local line, home = group.pet, nil
     for _, block in ipairs(group.blocks) do
@@ -864,7 +886,16 @@ local function placePet(group, sample)
             home = block
         end
     end
-    if home and home ~= line.home then
+    if not home then
+        if line.home ~= false then
+            line.home, line.sample = false, nil
+            line.control:Watch(nil)
+            UnregisterUnitWatch(line.click)
+            line.click:Hide()
+        end
+        return
+    end
+    if home ~= line.home then
         line.home = home
         line.click:SetParent(home.click)
         line.click:ClearAllPoints()
@@ -903,6 +934,9 @@ local function watchAuras(block)
         end
     end
     if block.own then
+        if block.boss then
+            block.boss:Watch(not inArena() and unit or nil)
+        end
         local tend = healing()
         block.tend:Watch(tend and unit or nil)
         block.free:Watch(tend and unit or nil)
@@ -914,7 +948,7 @@ local function assign(group, again)
     if InCombatLockdown() then
         return
     end
-    local sample = ns.isSample(group.own and "party" or "enemies")
+    local sample = ns.isSample(group.own and "party" or "enemies") and ns.editPlace()
     if sample ~= group.sample then
         group.sample, again = sample, true
         for _, block in ipairs(group.blocks) do
@@ -924,6 +958,7 @@ local function assign(group, again)
             group.pet.click:EnableMouse(not sample)
         end
     end
+    group.fit()
     if sample then
         if again then
             drawSample(group)
@@ -934,7 +969,7 @@ local function assign(group, again)
         end
         return
     end
-    local units = not wanted(group) and {} or group.own and ns.team() or ns.enemies()
+    local units = not wanted(group) and {} or not group.own and ns.enemies() or inArena() and ns.team() or ns.mates()
     for row, block in ipairs(group.blocks) do
         local entry = units[row]
         local unit, healer = entry and entry.unit, entry ~= nil and entry.healer == true
@@ -945,6 +980,7 @@ local function assign(group, again)
             block.click:SetShown(unit ~= nil)
             watchAuras(block)
             if group.own then
+                block.trinket:SetShown(inArena())
                 block.sample:Hide()
                 for _, list in ipairs({block.saveSamples, block.tendSamples}) do
                     for _, icon in ipairs(list) do
@@ -990,7 +1026,7 @@ local function store(frames, arena)
 end
 
 local function hideOld(group)
-    local arena = select(2, IsInInstance()) == "arena" or ns.forever and wanted(group)
+    local arena = inArena()
     if not group.own then
         for _, frame in ipairs({sArena or false, CompactArenaFrame or false}) do
             if frame and (arena or group.faded) then
@@ -1010,7 +1046,8 @@ local function hideOld(group)
             store({CompactArenaFrame or false}, arena)
         end
     else
-        store({CompactPartyFrame or false, PartyFrame or false, CompactRaidFrameManager or false}, arena)
+        store({CompactPartyFrame or false, PartyFrame or false}, wanted(group))
+        store({CompactRaidFrameManager or false}, arena or ns.forever and wanted(group)) -- marks and countdowns are in there
     end
 end
 
@@ -1035,15 +1072,24 @@ local function start(key, title, own)
     group.holder:SetScale(PIXEL)
     anchor.grid = group.holder
     local WIDTH, HEIGHT = ns.frameSize(key)
-    local function fit()
+    local fitted
+    function group.fit()
         if InCombatLockdown() then
             return
         end
-        local wide, high = HEIGHT + GAP + ns.saved[key .. "Long"], ROWS[key] * HEIGHT + (ROWS[key] - 1) * BELOW
-        group.holder:SetSize(wide, high)
-        anchor.fit(math.floor(wide * PIXEL + 0.5), math.floor(high * PIXEL + 0.5))
+        local arena = inArena()
+        if group.sample then
+            arena = group.sample == "arena"
+        end
+        local rows = own and arena and TEAM or ROWS[key]
+        local wide, high = HEIGHT + GAP + ns.saved[key .. "Long"], rows * HEIGHT + (rows - 1) * BELOW
+        if fitted ~= wide .. " " .. rows then
+            fitted = wide .. " " .. rows
+            group.holder:SetSize(wide, high)
+            anchor.fit(math.floor(wide * PIXEL + 0.5), math.floor(high * PIXEL + 0.5))
+        end
     end
-    fit()
+    group.fit()
     for row = 1, ROWS[key] do
         group.blocks[row] = newBlock(group, row)
     end
@@ -1124,7 +1170,7 @@ local function start(key, title, own)
             end
         end
     end
-    ns.unitEvents(UNIT_EVENTS, own and (ns.forever and {"party1", "party2", "party3", "party4"} or {"player", "party1", "party2", "pet"}) or {"arena1", "arena2", "arena3", "target"}, hear)
+    ns.unitEvents(UNIT_EVENTS, own and (ns.forever and {"party1", "party2", "party3", "party4"} or {"player", "party1", "party2", "party3", "party4", "pet"}) or {"arena1", "arena2", "arena3", "target"}, hear)
     events:SetScript("OnEvent", hear)
     C_Timer.NewTicker(TICK, function()
         hideOld(group)
@@ -1163,7 +1209,7 @@ local function start(key, title, own)
         end
     end)
     group.update = function()
-        fit()
+        group.fit()
         for _, block in ipairs(group.blocks) do
             block.fit()
             if not own then
@@ -1205,6 +1251,9 @@ end
 function ns.framePage(key)
     return function(on)
         local kit = ns.kit
+        if key == "party" and not ns.forever then
+            kit.toggle(on, "partyOutside", "Also outside arenas", "In dungeons and in the open world. Off: the game's own frames there.")
+        end
         kit.slider(on, key .. "Long", "Width", 180, 400, 10, kit.pixels)
         kit.slider(on, key .. "High", "Height", 40, 72, 2, kit.pixels, "Changes after you reload the interface.")
         local shows = {{key .. "Name", "names", "Names"}, {key .. "Percent", "percent", "Health", "In percent. Point at a frame to see the exact number."}}
@@ -1253,7 +1302,7 @@ function ns.framePage(key)
             else
                 kit.elsewhere(on, "Order of your team", "Set under PvP > Targeting, together with the enemies.", "sorting")
             end
-            kit.spells(on, "friends", "Which defensives", (ns.forever and "" or "The big ones always count. ") .. "The same list as for Defensives on me.")
+            kit.elsewhere(on, "Which defensives", "The same ones as under Defensives on me.", "guard")
             kit.spells(on, "hots", "Which heals", "As a healer you see your own heals below each frame, in raids too.")
         else
             kit.elsewhere(on, "Order of the enemies", "Set under PvP > Targeting, together with your team.", "sorting")
@@ -1279,5 +1328,5 @@ end
 
 ns.module({key = "enemies", name = "Arena frames", text = "The enemies in arenas: health, trinket, casts and diminishing returns.", default = false,
     start = function() start("enemies", "Arena frames", false) ns.watchKicks() end, page = ns.framePage("enemies")})
-ns.module({key = "party", name = "Party frames", text = ns.forever and "Frames of your group, outside and in dungeons. Not in raids." or "Your team in arenas: health, trinkets and crowd control on them.", default = false,
+ns.module({key = "party", name = "Party frames", text = ns.forever and "Frames of your group, outside and in dungeons. Not in raids." or "Your group, in arenas, dungeons and outside: health, crowd control and, in arenas, trinkets.", default = false,
     start = function() start("party", "Party frames", true) end, page = ns.framePage("party")})

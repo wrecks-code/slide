@@ -618,6 +618,32 @@ function ns.auras(parent, size, grow, groups, tip)
     return row
 end
 
+-- What the game's own group frames show of a boss, in retail: what is marked for them, and beside it what it tells no addon.
+-- That one it draws by itself, at hidden, a frame of the size of the icon.
+function ns.bossDebuffs(parent, size, grow)
+    local row = ns.auras(parent, size, grow, {{filter = "HARMFUL|!CROWD_CONTROL|!RAID_PLAYER_DISPELLABLE|RAID_IN_COMBAT", count = 1}})
+    local hidden = CreateFrame("Frame", nil, parent)
+    hidden:SetSize(size, size)
+    row.hidden = hidden
+    local watch, watched, anchor = row.Watch, nil, nil
+    function row:Watch(unit)
+        watch(row, unit)
+        if unit == watched then
+            return
+        end
+        watched = unit
+        if anchor then
+            C_UnitAuras.RemovePrivateAuraAnchor(anchor)
+        end
+        anchor = unit and C_UnitAuras.AddPrivateAuraAnchor({
+            unitToken = unit, auraIndex = 1, parent = hidden, showCooldownFrame = true, showCooldownEdge = false, showCountdownNumbers = false,
+            showDispelIcon = false, isContainer = false,
+            iconInfo = {iconAnchor = {point = "CENTER", relativeTo = hidden, relativePoint = "CENTER", offsetX = 0, offsetY = 0}, iconWidth = size, iconHeight = size},
+        }) or nil
+    end
+    return row
+end
+
 -- A sign with a dark rim, so it can be seen over anything.
 function ns.boldSign(parent, key, size)
     local holder = CreateFrame("Frame", nil, parent)

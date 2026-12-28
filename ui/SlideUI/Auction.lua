@@ -413,10 +413,6 @@ local function drawCraft()
     local text = soft("Materials ") .. money(sum.cost) .. (sum.unknown > 0 and soft((" and %d without a price"):format(sum.unknown)) or "")
     if sum.worth then
         text = text .. soft(sum.how == "auction" and "    Auction " or "    Vendor ") .. money(sum.worth)
-        local gain = math.floor(sum.worth - sum.cost)
-        if sum.unknown == 0 then
-            text = text .. "    " .. (gain >= 0 and ns.signText("check", 13) .. " Gain " or ns.signText("close", 13) .. " Loss ") .. money(math.abs(gain))
-        end
     end
     craft.words:SetText(text)
     craft:SetWidth(craft.words:GetStringWidth() + 45)
@@ -1282,7 +1278,7 @@ local function page(on)
     kit.slider(on, "auctionCut", "Undercut by", 0, 10, 1, cut)
     kit.choice(on, "auctionHours", "Auction duration", nil, HOURS)
     kit.heading(on, "Prices elsewhere")
-    kit.toggle(on, "auctionCraft", "Gain of a recipe", "What the materials cost and what the result brings, below the profession window.")
+    kit.toggle(on, "auctionCraft", "Prices of a recipe", "Materials and what the result sells for, below the profession window.")
 end
 
 ns.module({key = "auction", name = "Auction house", text = "Faster selling and a search for recipe materials.", default = false, start = start, page = page})

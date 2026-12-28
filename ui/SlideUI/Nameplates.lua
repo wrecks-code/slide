@@ -1192,6 +1192,52 @@ local function stop()
     end
 end
 
+-- Two team mates and your pet as they are in the world now, in their real size.
+local function mateStage(on)
+    local stage = CreateFrame("Frame", nil, on.content)
+    stage:SetSize(on.content:GetWidth(), 150)
+    stage:SetPoint("TOPLEFT", 0, -on.y - 10)
+    stage:SetClipsChildren(true)
+    ns.back(stage)
+    on.y = on.y + 170
+    on.content:SetHeight(on.y)
+    local healer, fighter, mine = newMate(), newMate(), newMine()
+    healer.icon.art:SetAtlas("classicon-paladin")
+    fighter.icon.art:SetAtlas("classicon-warrior")
+    healer.name:SetText("Thessa")
+    fighter.name:SetText("Morrak")
+    fighter.healer:Hide()
+    for _, frame in ipairs({healer, fighter, mine}) do
+        frame:SetParent(stage)
+    end
+    local none = ns.text(stage, 14, "soft")
+    none:SetPoint("CENTER")
+    none:SetText("Nothing over friendly players")
+    ns.kit.control(function()
+        local db = ns.db
+        local many = (db.platesFriends and 2 or 0) + (db.platesPet and 1 or 0)
+        local at = 0
+        local function put(frame, shown, size)
+            frame:SetShown(shown)
+            if shown then
+                local scale = 768 / 1440 * size
+                frame:SetScale(scale)
+                frame:ClearAllPoints()
+                frame:SetPoint("CENTER", stage, "CENTER", (at - (many - 1) / 2) * 150 / scale * UIParent:GetEffectiveScale(), 12 / scale * UIParent:GetEffectiveScale())
+                at = at + 1
+            end
+        end
+        put(healer, db.platesFriends, db.platesMate)
+        put(fighter, db.platesFriends, db.platesMate)
+        put(mine, db.platesPet, db.platesPetSize)
+        healer.star:SetShown(db.platesStar)
+        dressMate(healer)
+        dressMate(fighter)
+        drawMine(mine)
+        none:SetShown(many == 0)
+    end)
+end
+
 local function page(on)
     local kit, friendly = ns.kit, nil
     on, friendly = kit.views(on, {"Enemies", "Friendly players"})
@@ -1236,10 +1282,11 @@ local function page(on)
         kit.choice(on, "threatRole", "Your role", "Auto detects it from role, stance and form.",
             {{"auto", "Auto"}, {"tank", "Tank"}, {"other", "Other"}})
     end
-    kit.spells(on, "control", "Which crowd control", (ns.forever and "" or "Stuns and the like always count. ") .. "Also for enemy frames.")
+    kit.elsewhere(on, "Which crowd control", "The list is on the page Crowd control.", "control")
     kit.spells(on, "debuffs", "Which debuffs")
     kit.spells(on, "slows", "Which slows", "One at a time, small, at the end of the row on top.")
     on = friendly
+    mateStage(on)
     kit.heading(on, "What it shows")
     kit.tiles(on, {{"platesFriends", "party", "Class icon", "Over friendly players. Not in dungeons."}, {"platesMateName", "names", "Names", "Below the class icon."}, {"platesStar", "friend", "Star for friends", "Over players from your friends list, in game or on Battle.net."},
         {"platesPet", "pet", "Your pet", "An icon over your pet, so you find it quickly. Not in dungeons."}})
