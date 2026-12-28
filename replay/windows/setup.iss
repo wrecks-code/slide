@@ -36,7 +36,7 @@ SetupWindowTitle=Slide Replay
 WinVersionTooLowError=Slide Replay needs Windows 10, version 2004, or newer.
 ReadyLabel1=Slide Replay records your arenas and battlegrounds and shows what decided them.
 ReadyLabel2b=It starts with Windows from now on and puts its addon into World of Warcraft. You can remove it at any time in the settings of Windows, under Apps.
-ConfirmUninstall=Remove %1 from this computer?%n%nYour videos (in Videos\WoW Arena) and your matches (in %%LOCALAPPDATA%%\slide-replay) stay. Delete these two folders yourself if you don't want them any more.
+ConfirmUninstall=Remove %1 from this computer?%n%nYour videos (in Videos\WoW Arena or the folder you chose) and your matches (in %%LOCALAPPDATA%%\slide-replay) stay. Delete these two folders yourself if you don't want them any more.
 UninstalledAll=%1 is removed. Your videos and matches are still there.
 ; Only shown when the setup is opened twice. The usual text says that Slide Replay is running, which it isn't.
 SetupAppRunningError=The setup of Slide Replay is already open.%n%nFinish it there, or close it and click OK here.
