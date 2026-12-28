@@ -2,7 +2,7 @@
 
 What to paste there. The rules it follows: <https://support.curseforge.com/en/support/solutions/articles/9000197279> and Blizzard's <https://us.forums.blizzard.com/en/wow/t/ui-add-on-development-policy/24534>.
 
-- **Project:** 1907500, <https://www.curseforge.com/wow/addons/slide-ui>, there since 2026-12-27. Nobody sees it before a moderator has approved it, which needs a first file. To change it: <https://authors.curseforge.com/#/projects/1907500>
+- **Project:** 1907500, <https://www.curseforge.com/wow/addons/slide-ui>, public since 2026-12-28. To change it: <https://authors.curseforge.com/#/projects/1907500>
 - **Name:** Slide UI
 - **Picture:** `docs/curseforge.png` (400 x 400)
 - **Category:** PvP > Arena, also Unit Frames and Action Bars

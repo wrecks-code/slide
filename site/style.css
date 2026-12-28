@@ -86,19 +86,15 @@ html[data-theme="light"] .bar__theme svg { rotate: 180deg; }
 .button { display: inline-block; margin-top: 24px; padding: 14px 26px 15px; border-radius: var(--round); background: var(--blue); box-shadow: inset 0 1px 0 #ffffff33, 0 10px 30px -10px #2f6bffb3; color: #fff; font-size: 19px; font-weight: 700; line-height: 1.3; text-decoration: none; transition: box-shadow 220ms, transform 220ms var(--ease); }
 .button:hover { box-shadow: inset 0 1px 0 #ffffff4d, 0 14px 44px -8px #2f6bffe6; transform: translateY(-1px); }
 .button:active { transform: translateY(1px); }
-/* Where it is to be had. As long as CurseForge hasn't let it in, only GitHub shows, see pages.sh. */
-html[data-curseforge="soon"] .when-out, html[data-curseforge="out"] .when-soon { display: none; }
+/* Where it is to be had. */
 .ways { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 .ways .button { display: inline-flex; align-items: center; gap: 13px; margin: 0; padding: 10px 22px 11px 18px; font-size: 20px; line-height: 1.1; }
 .ways .button { position: relative; }
 .ways .button:has(.badge) { padding-right: 34px; }
 .badge { position: absolute; top: -13px; right: -6px; padding: 4px 9px 5px; border-radius: 99px; background: var(--white); box-shadow: 0 0 0 3px var(--paper); color: #1746c4; font-size: 12.5px; font-weight: 800; line-height: 1; }
 .ways small { display: block; margin-bottom: 2px; font-size: 13px; font-weight: 600; }
-.ways .button--soon { background: light-dark(#0e0f130d, #ffffff0f); box-shadow: inset 0 0 0 1.5px light-dark(#0e0f1326, #ffffff24); color: var(--soft); transform: none; cursor: default; }
 .logo { flex: none; width: 30px; height: 30px; fill: currentColor; }
 .logo--text { width: 1em; height: 1em; margin-right: 0.35em; vertical-align: -0.12em; }
-html[data-curseforge="out"] .when-out + .button { background: light-dark(#0e0f1312, #ffffff14); box-shadow: inset 0 0 0 1.5px light-dark(#0e0f1340, #ffffff3d); color: var(--ink); }
-html[data-curseforge="out"] .when-out + .button:hover { background: light-dark(#0e0f131f, #ffffff24); box-shadow: inset 0 0 0 1.5px light-dark(#0e0f1380, #ffffff7a); }
 .show__foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px 36px; padding: 12px var(--side); color: var(--soft); font-size: 16px; }
 .scenes { display: flex; gap: 22px; }
 .scenes button { min-height: 44px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--soft); font: inherit; font-weight: 600; cursor: pointer; }

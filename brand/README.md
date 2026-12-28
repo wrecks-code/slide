@@ -91,7 +91,7 @@ The page is dark or light as the system has it, and the button in the bar turns 
 - What it is and where to get it stands on the left, the running game beside it as a window with nothing on it. No empty strip beside a picture, no text on the game.
 - Pictures of windows have a fine rim, small corners and one soft shadow.
 - It shows the real thing: the running game, the running app with matches of nobody (`replay/tools/made_up.py`), cut-outs of them, the window as it comes up. No made-up controls to play with, no drawings of features.
-- Where to get it stands once, as buttons with the sign of the place. CurseForge comes first as soon as it has let the addon in, `site/tools/pages.sh` asks it; until then only GitHub shows.
+- Where to get it stands once, as one button with the sign of the place: CurseForge for Slide UI, GitHub for Slide Replay. The ZIP of the addon on GitHub is only named further down, under how to install it.
 - What is a beta says so in a small white badge on the corner of its button.
 - What to do comes as numbered steps, two to four.
 - No cards, no rows of three, no icon before every line, no small pictures as decoration. A list is a list.
