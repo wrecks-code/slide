@@ -78,7 +78,7 @@ UIParent:SetAlpha(1) -- unseen until the first question is answered
 -- less, and where it is at all, else everywhere. Measured in the game's own code, at the size our layout gives it.
 local INSTANCE, BATTLE = {world = true, dungeon = true, raid = true}, {arena = true, pvp = true}
 local PARTS = {
-    ["8:0"] = {"Chat", 389, 120}, ["13:0"] = {"Menu", 250, 30}, ["14:0"] = {"Bags", 156, 36}, ["23:0"] = {"Damage meter", 280, 150},
+    ["8:0"] = {"Chat", 389, 120}, ["13:0"] = {"Menu", 250, 30}, ["14:0"] = {"Bags", 156, 36}, ["23:0"] = {"Damage meter", 280, 157},
     ["0:12"] = {"Bar of the pet", 318, 30}, ["12:0"] = {"Quests", 235, 400, in_ = INSTANCE}, ["6:3"] = {"Their defensives on you", 110, 36},
     ["0:13"] = {"Bar of whom you control", 62, 30}, ["3:6"] = {"Boss frames", 149, 325, {30, 0, 144, 325}, in_ = INSTANCE},
     ["4:0"] = {"Boss energy", 250, 58, in_ = INSTANCE}, ["5:0"] = {"Large button", 256, 120, {102, 30, 52, 112}, in_ = {world = true, dungeon = true, raid = true, pvp = true}},
@@ -346,12 +346,17 @@ local function besideDrawn(name)
         ns.setEditPlace(place)
         tick(0.6)
         local parts, keys = drawn(), {}
+        if place == "world" then -- the queue buttons (Join.lua), all of them, alone or below two queues and ratings on two lines
+            local x, y = ns.clockPlace()
+            parts.join = {{x - 4, y - 82, 326, 70, {text = "buttons"}}}
+            parts.joinlow = {{x - 4, y - 182, 326, 70, {text = "low buttons"}}}
+        end
         for key in pairs(parts) do keys[#keys + 1] = key end
         table.sort(keys)
         for i, key in ipairs(keys) do
             for part, about in pairs(places) do
                 local box = {placeOf(part)}
-                for _, one in ipairs(key ~= "chat" and (not about[5] or about[5][place]) and not MAY[key .. " " .. part] and parts[key] or {}) do
+                for _, one in ipairs(key ~= "chat" and (not about[5] or about[5][place]) and key ~= "joinlow" and not MAY[key .. " " .. part] and parts[key] or {}) do
                     if lies(one, box) then
                         is(name .. ", preview " .. place .. ": " .. key .. " (" .. said(one) .. ") on the game's " .. part, "on each other", "apart")
                         break
@@ -360,7 +365,8 @@ local function besideDrawn(name)
             end
             for j = i + 1, #keys do
                 local hit
-                for _, one in ipairs(parts[key]) do
+                local both = key == "join" and (keys[j] == "queue" or keys[j] == "joinlow")
+                for _, one in ipairs(both and {} or parts[key]) do
                     for _, other in ipairs(parts[keys[j]]) do
                         hit = hit or lies(one, other) and said(one) .. " / " .. said(other)
                     end

@@ -362,7 +362,7 @@ function ns.block(frame, color, layer)
 end
 
 -- Icons in one picture, 16 across and 8 down, drawn by tools/icons.py in this order. Below them the same once more in colour.
-local SIGNS = "all_general all_pvp all_group all_world all_combat all_screen all_windows all_bars all_frames look calm edit profiles share game errors enemies party raid score match calls builds arena sorting queue join recording phone needs learning middle denied combat procs health resource pet lists units plates castbar auras minimap experience fps meter windows map chat bags tooltip owned auction actionbars macros blocks bars everyday gear teleports others search move eye reload sort close dots play check professions apart nearby undo add trash off vendor warband github down won lost control guard running about crowd shuffle blitz two three power healer friend calmed replay bnet far clicks talk quest film blur names number percent music person book talents scroll help tank aggro"
+local SIGNS = "all_general all_pvp all_group all_world all_combat all_screen all_windows all_bars all_frames look calm edit profiles share game errors enemies party raid score match calls builds arena sorting queue join recording phone needs learning middle denied combat procs health resource pet lists units plates castbar auras minimap experience fps meter windows map chat bags tooltip owned auction actionbars macros blocks bars everyday gear teleports others search move eye reload sort close dots play check professions apart nearby undo add trash off vendor warband github down won lost control guard running about crowd shuffle blitz two three power healer friend calmed replay bnet far clicks talk quest film blur names number percent music person book talents scroll help tank aggro dungeon epic brawl"
 local signAt, signs = {}, 0
 for key in SIGNS:gmatch("%S+") do
     signAt[key], signs = signs, signs + 1
@@ -390,6 +390,27 @@ function ns.sign(frame, key, size, color)
     texture:SetSize(size, size)
     ns.tint(texture, ns.COLORS[color or "text"])
     return texture
+end
+
+-- That one with a dark edge, so it can be seen on any ground. It stands in a frame of its own; frame.say(key) shows another.
+function ns.edgedPicture(parent, key, size)
+    local frame = CreateFrame("Frame", nil, parent)
+    frame:SetSize(size, size)
+    local parts = {}
+    for side = 0, 7 do
+        local dark = ns.sign(frame, key, size, "dark")
+        dark:SetDrawLayer("BACKGROUND")
+        dark:SetPoint("CENTER", 1.3 * math.cos(side * math.pi / 4), 1.3 * math.sin(side * math.pi / 4))
+        parts[#parts + 1] = dark
+    end
+    parts[#parts + 1] = ns.picture(frame, key, size)
+    parts[#parts]:SetPoint("CENTER")
+    function frame.say(other)
+        for _, part in ipairs(parts) do
+            ns.setSign(part, other)
+        end
+    end
+    return frame
 end
 
 -- The same icon in colours of its own.
@@ -442,6 +463,9 @@ function ns.stroke(parent, wide, high)
     stroke:SetTexture(FOLDER .. "stroke", nil, nil, "TRILINEAR")
     stroke:SetSize(wide, high)
     ns.tint(stroke, ns.COLORS.blue)
+    function stroke.widen(now)
+        wide = now
+    end
     function stroke.pull(part)
         part = math.max(part, 0.01)
         stroke:SetWidth(wide * part)

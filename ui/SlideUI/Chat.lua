@@ -508,8 +508,24 @@ local WIDEST, LONGEST = 110, 160 -- a tab whose name is secret, and the longest 
 local TAB_GAP, TAB_NEAR, TAB_HIGH, TAB_ROW = 22, 14, 14, 28 -- the name has half the gap on each side, less with many tabs
 local BADGE, BADGE_ROOM = 16, 22 -- how many are unread
 local ABOVE = 6 -- from the text to the row of tabs
+local STROKE, PULL = 22, 0.25 -- how high the blue behind the front one is, and how long it takes to come
 local tabRows = 1
 local placeTabs, placeFriends
+-- Pulled across like the brush from left to right when a tab comes to the front.
+local function showStroke(window, front)
+    if window.front == front then
+        return
+    end
+    window.front, window.pulled = front, front and 0 or nil
+    window.stroke:SetShown(front)
+    window.plate:SetScript("OnUpdate", front and function(plate, passed)
+        window.pulled = math.min(window.pulled + passed / PULL, 1)
+        window.stroke.pull(1 - (1 - window.pulled) ^ 3)
+        if window.pulled == 1 then
+            plate:SetScript("OnUpdate", nil)
+        end
+    end or nil)
+end
 -- What is on a tab. With many of them a person has only the first name there: "Hakke" for "Hakke Atshi" or "Hakke-Everlook".
 local function showName(window)
     local name = window.tab.Text:GetText()
@@ -540,7 +556,7 @@ local function dressTab(window, tab)
     head:SetAllPoints(tab)
     head:SetFrameStrata("MEDIUM")
     window.head = head
-    -- Only the name, in the bar on top of the sheet. The one in front has the blue line.
+    -- Only the name, in the bar on top of the sheet. The one in front lies on the stroke, as in the settings.
     window.plate = CreateFrame("Frame", nil, head)
     window.plate:SetFrameLevel(head:GetFrameLevel())
     window.plate:SetHeight(TAB_ROW)
@@ -569,8 +585,8 @@ local function dressTab(window, tab)
     window.friend = ns.picture(window.plate, "bnet", FRIEND)
     window.friend:SetPoint("RIGHT", window.name, "LEFT", -1, 0)
     window.friend:Hide()
-    window.line = ns.block(window.plate, "blue")
-    window.line:SetHeight(2)
+    window.stroke = ns.stroke(window.plate, 1, STROKE)
+    window.stroke:Hide()
 end
 
 -- The sheet with the tabs on top, as high as there are rows. A window that was pulled out has a bar of its own, and
@@ -890,8 +906,9 @@ function placeTabs(dock)
         if one.cut then
             name:SetWidth(width - gap - one.sign - (window.news > 0 and BADGE_ROOM or 0))
         end
-        window.line:SetPoint("BOTTOMLEFT", gap / 2, 2)
-        window.line:SetPoint("BOTTOMRIGHT", -gap / 2, 2)
+        window.stroke.widen(width + gap / 2 - 5) -- its rough end is beyond the name
+        window.stroke:SetPoint("LEFT", 1, 0)
+        window.stroke.pull(1 - (1 - (window.pulled or 1)) ^ 3)
     end
     if tabRows ~= row + 1 then
         tabRows = row + 1
@@ -1126,7 +1143,7 @@ local function stepTab(frame, window, hover, gone)
     window.short = window.short and inBar
     showName(window)
     window.name:SetTextColor(unpack(ns.COLORS[(front or news or readable(tab:IsMouseOver()) == true) and "text" or "soft"]))
-    window.line:SetShown(front)
+    showStroke(window, front)
     window.friend:SetShown(isFriend(frame) == true)
 end
 

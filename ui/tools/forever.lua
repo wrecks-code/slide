@@ -50,7 +50,7 @@ local known = {}
 for _, module in ipairs(ns.modules()) do
     known[module.key] = true
 end
-for _, key in ipairs({"calls", "match", "builds", "arena", "sorting", "join", "enemies", "recording", "phone"}) do
+for _, key in ipairs({"calls", "match", "builds", "arena", "sorting", "enemies", "recording", "phone"}) do
     is("without " .. key, known[key], nil)
     is(key .. " is off", ns.isOn(key), false)
 end

@@ -11,7 +11,7 @@ local LIST = {
     {"auction", "Price scan", "All prices at once", nil, "forever"},
     {"bags", "Full bags", "What to sell first"},
     {"preview", "Preview", "Click anything to change it", "eye"},
-    {"auction", "Recipes", "What crafting one costs and brings", nil, "retail"},
+    {"join", "Queue buttons", "Point at FPS and time", nil, "retail"},
     {"party", "Party and raid frames", "Now everywhere", nil, "retail"},
 }
 

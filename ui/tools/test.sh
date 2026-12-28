@@ -74,6 +74,10 @@ done
 for look in NONE=1 BAGS=1 FOREVER=1; do
     { env "$look" luajit "$here/sim.lua" "$addon" "$here/dressed.lua" 2>&1 || echo "FAIL dressed $look broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/dressed_$look" &
 done
+for game in CLASS=HUNTER FOREVER=1; do
+    { env "$game" luajit "$here/sim.lua" "$addon" "$here/queues.lua" 2>&1 || echo "FAIL queues $game broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/queues_$game" &
+done
+{ luajit "$here/sim.lua" "$addon" "$here/meter.lua" 2>&1 || echo "FAIL the damage meter broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/meter" &
 { CLASS=PRIEST luajit "$here/sim.lua" "$addon" "$here/raid.lua" 2>&1 || echo "FAIL raid broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/raid" &
 { FOREVER=1 CLASS=PRIEST luajit "$here/sim.lua" "$addon" "$here/raid.lua" 2>&1 || echo "FAIL Forever raid broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/raid_forever" &
 { FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/nearby.lua" 2>&1 || echo "FAIL nearby broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/nearby" &

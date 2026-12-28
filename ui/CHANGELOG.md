@@ -3,8 +3,10 @@
 ## 0.8.3
 
 - **Nothing lies on anything else:** the large button of quests and bosses, the energy bar of a boss, boss frames, the list of what a boss does next, vehicle seats, raid warnings and the window of somebody who talks have places of their own now. If you have our layout, they move there once. What you have moved yourself stays, and so do your other layouts.
-- **Menu and bags** keep the icons of the game, without the boxes behind them. The bags are in the lower right corner and say how many slots are free. **Quest list and the large buttons** of quests and zones look like the rest of Slide UI.
-- **Chat** is quieter: no more boxes, only a shade under the text. The button for your friends stands beside the tabs.
+- **Menu and bags** keep the icons of the game, without the boxes behind them. The bags are in the lower right corner and say how many slots are free. **Quest list and the large buttons** of quests and zones look like the rest of Slide UI, and each headline of the quest list has its icon from the game.
+- **Queue buttons and queues belong together:** point at FPS and time or at a queue, and the buttons come below them, no longer at the minimap, where they lay on your debuffs. New ones: Battleground, Epic BG, Brawl, Dungeon, Raid Finder and Group Finder. What you wait for has the same icon in its line, with a ring on its button, now also dungeons, raids, your group in the finder, groups you asked and pet battles. A right click on it leaves the queue, and the game's own window with the same words is gone. WoW Forever has the button for its group finder.
+- **The damage meter** keeps its distance to the bags, however many rows it has.
+- **Chat** is quieter: no more boxes, only a shade under the text. The button for your friends stands beside the tabs, and the open tab lies on a blue brush stroke.
 - **Raid frames** show more: your own heals, debuffs you can remove with a light blue frame around the player, defensives, tanks and healers, mana of healers, who is out of range, dead, offline, being resurrected or summoned. Each has a switch, and they work from 10 to 40 players.
 - **Tooltips** let a little of the world shine through. How much is on their page.
 - **The class icon** on the player, target and focus frames can be switched off.

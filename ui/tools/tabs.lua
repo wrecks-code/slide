@@ -67,3 +67,38 @@ end)(), true)
 is("the game's list is not needed", dock.overflowButton.shown, false)
 names[4] = "Inquisidor Thar"
 is("and back", (lay(4))[4], free[4])
+-- The one in front lies on the blue stroke: all of its name, and not that of the next one.
+lay(3)
+local function strokes()
+    local out = {}
+    for _, o in ipairs(allobjs) do
+        if o.kind == "tex" and type(o.file) == "string" and o.file:find("stroke") and visible(o) then out[#out + 1] = o end
+    end
+    return out
+end
+local function drive() -- one second
+    for _, o in ipairs(allobjs) do
+        for _ = 1, 20 do
+            if o.scripts.OnUpdate and debug.getinfo(o.scripts.OnUpdate).source:find("Chat.lua") then o.scripts.OnUpdate(o, 0.05) end
+        end
+    end
+end
+local function name(i)
+    for _, o in ipairs(allobjs) do
+        local head = o.kind == "text" and o.h == 14 and o.parent.parent
+        if head and head.pts.TOPLEFT and head.pts.TOPLEFT[1] == _G["ChatFrame" .. i .. "Tab"] then return o end
+    end
+end
+local function onlyOn(i)
+    tick(1) drive()
+    local all = strokes()
+    if #all ~= 1 then return #all .. " strokes" end
+    local x, _, w = rect(all[1])
+    for other = 1, 3 do
+        local left, _, long = rect(name(other))
+        if other == i and (x > left or x + w < left + long) then return "too short" end
+        if other ~= i and x < left + long and x + w > left then return "on the name of " .. other end
+    end
+    return "good"
+end
+is("the stroke is on the first", onlyOn(1), "good")

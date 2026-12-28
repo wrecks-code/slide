@@ -31,7 +31,7 @@ if ns.forever then
 end
 local LAST = {"everyday", "macros", "profiles", "about"} -- below the groups, in none of them
 -- What belongs to another page stands there, with a switch of its own if it is a module.
-local GUESTS = {tooltip = {"owned"}, fps = {"queue"}, minimap = {"join"}, everyday = {"windows", "gear", "teleports", "spellqueue"}, app = {"recording", "phone"}, profiles = {"share"}, plates = {"dots"}}
+local GUESTS = {tooltip = {"owned"}, fps = {"queue", "join"}, everyday = {"windows", "gear", "teleports", "spellqueue"}, app = {"recording", "phone"}, profiles = {"share"}, plates = {"dots"}}
 local HOST = {}
 ns.hostOf = HOST
 for host, guests in pairs(GUESTS) do
@@ -1955,7 +1955,7 @@ function ns.showEditBar(on, back)
     refresh()
 end
 
-ns.module({key = "queue", name = "PvP queues", label = "Time in the queue", text = "How long you have been waiting, below FPS and ping.", switches = {"queue"}, page = buildQueue})
+ns.module({key = "queue", name = "Queues", label = "Time in the queue", text = "How long you have been waiting, below FPS and ping.", switches = {"queue"}, page = buildQueue})
 ns.module({key = "health", name = "Health", text = "A health bar near the middle of the screen, and a warning at low health.", switches = {"health", "lowWarning"}, page = buildHealth})
 ns.module({key = "calls", name = "Ability alerts", text = "An icon pops up with the ability you should press now.", switches = {"setup", "kick", "peel", "defend", "tranq", "cleanse", "lastStand", "stillReady"}, page = buildCalls,
     wanted = function() return ns.callSpells ~= nil end})
@@ -2075,7 +2075,7 @@ end
 
 -- What pages were called before, or what else people look for, so the search still finds them.
 local ONCE = {calm = "preset minimal everything hide show mouseover fade", clicks = "clique clickcasting heal healing mouseover hovercast bind mouse button wheel key", cursor = "mouse pointer find lost circle", about = "restart setup welcome first login reset uninstall remove disable turn off", calls = "calls weakauras hints notifications rotation press fewer more", blocks = "blocks", control = "cc and cooldowns middle of the screen stunned crowd control on me healer", guard = "middle of the screen", running = "cc and cooldowns middle of the screen your cooldowns", match = "match info middle of the screen", score = "battleground predict", foes = "battleground enemy list", enemies = "enemy frames", party = "player vs. player", raid = "battleground team", errors = "bugs lua", macros = "fading and macros", owned = "who has it alts", calm = "dimming resting city fade out of combat", bars = "fade fading bars", denied = "not ready yet cooldown", everyday = "buffs and loot auto accept",
-    sorting = "frame order tab framesort healer tank first middle last", arena = "arena hide", queue = "queue", minimap = "queue buttons join shuffle blitz arena", fps = "time clock ping queue", gear = "gear check", others = ns.forever and "zygor bigwigs guide arrow boss timers" or "zygor guide arrow", windows = "move scale resize game windows drag", spellqueue = "latency lag window key press early", look = "colour color blind colorblind deuteranopia protanopia tritanopia", app = "recording phone"}
+    sorting = "frame order tab framesort healer tank first middle last", arena = "arena hide", queue = "queue", fps = "time clock ping queue buttons join shuffle blitz arena battleground dungeon raid group finder lfg", gear = "gear check", others = ns.forever and "zygor bigwigs guide arrow boss timers" or "zygor guide arrow", windows = "move scale resize game windows drag", spellqueue = "latency lag window key press early", look = "colour color blind colorblind deuteranopia protanopia tritanopia", app = "recording phone"}
 
 local before -- what the last reset of a page took away
 local results, search, nav

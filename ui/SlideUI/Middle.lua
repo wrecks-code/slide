@@ -1425,6 +1425,7 @@ end
 local SIGN, SLIDES, AFTER, MIDDLE = 18, 0.2, 0.04, 180
 local function newMore(body, last, gap, high)
     local more, parts, way, on = CreateFrame("Frame", nil, body), {}, 0, false
+    more.deep = 0 -- how far below the first line it reaches
     more:SetSize(1, high)
     more:Hide()
     local function part(i)
@@ -1495,6 +1496,7 @@ local function newMore(body, last, gap, high)
                 one.x = one.x + wide - line.width
             end
         end
+        more.deep = (#lines - 1) * (high + 6) * scale
         more:SetWidth(wide)
         more:SetHitRectInsets(0, 0, 0, -(#lines - 1) * (high + 6))
         more:ClearAllPoints()
@@ -1505,6 +1507,7 @@ local function newMore(body, last, gap, high)
             more:SetPoint("LEFT", body, "LEFT", (from + long - left) / scale + gap, 0)
         end
         place()
+        ns.pushDown()
     end
     more:SetScript("OnUpdate", function(_, passed)
         local whole = SLIDES + AFTER * #parts
@@ -1514,6 +1517,7 @@ local function newMore(body, last, gap, high)
             place()
         elseif not on then
             more:Hide()
+            ns.pushDown()
         end
     end)
     function more.turn(now)
@@ -1521,6 +1525,7 @@ local function newMore(body, last, gap, high)
             on = true
             more.fill()
             more:Show()
+            ns.pushDown()
         end
         on = now
     end
@@ -1566,6 +1571,9 @@ local function startFrames()
     local more
     if not ns.forever then -- has neither ratings nor these currencies
         more = newMore(anchor.body, last, gap, height)
+        function anchor.depth()
+            return more:IsShown() and more.deep or 0
+        end
         local pointed, asked = false, false
         function more.look()
             local always = ns.db.fpsMore == "always"
@@ -1626,7 +1634,7 @@ local function startFrames()
     C_Timer.NewTicker(1, update)
     update()
 end
-ns.module({key = "fps", name = "FPS, time and queues", text = "FPS, ping, the time and how long you have been in a queue.", start = startFrames, page = function(on)
+ns.module({key = "fps", name = "FPS, time and queues", text = "FPS, ping and the time. Below them your queues and the buttons for them.", start = startFrames, page = function(on)
     ns.kit.toggle(on, "fpsClock", "Show the time", "Click it for alarm and stopwatch.")
     ns.kit.toggle(on, "fpsRatings", "Show your ratings", "Your rating and rank in every bracket you played this season.")
     ns.kit.toggle(on, "fpsCoins", "Show conquest and honor", "How much you have, and how much conquest you can still earn.")

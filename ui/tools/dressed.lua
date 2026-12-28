@@ -99,6 +99,20 @@ end
 is("quests: no golden banner", (TRACKED.Header.Background.file or false), false)
 is("quests: the game's arrow is unseen", (TRACKED.Header.MinimizeButton.normal or {alpha = 0}).alpha, 0)
 is("quests: ours is there", signs(TRACKED.Header.MinimizeButton) + signs(ObjectiveTrackerFrame.Header.MinimizeButton) > 0 or not visible(ObjectiveTrackerFrame), true)
+local function icon(head)
+    for _, o in ipairs(allobjs) do
+        if o.kind == "tex" and o.parent == head and o.atlas and visible(o) then return o end
+    end
+end
+-- One that comes later, a new kind without an icon, and what stands in the headline: icon, words, arrow, none on another.
+local late, strange = TRACKER(CreateFrame("Frame", "AchievementObjectiveTracker", ObjectiveTrackerFrame)), TRACKER(CreateFrame("Frame", "SomethingNew", ObjectiveTrackerFrame))
+late.gname, strange.gname = "AchievementObjectiveTracker", "SomethingNew"
+ObjectiveTrackerFrame:AddModule(late) ObjectiveTrackerFrame:AddModule(strange)
+is("quests: the icon of the game's menu", icon(late.Header) and icon(late.Header).atlas, "UI-HUD-MicroMenu-Achievements-Up")
+is("quests: none where there is none", icon(strange.Header), nil)
+is("quests: those words stay where they were", rect(strange.Header.Text) - rect(strange.Header), 7)
+local ix, _, iw = rect(icon(late.Header))
+is("quests: icon inside, words beside it", ix >= rect(late.Header) and ix + iw <= rect(late.Header.Text), true)
 TRACKED:GetProgressBar(1)
 is("quests: a new bar gets our rim", TRACKED.usedProgressBars[1].Bar.edge ~= nil, true)
 

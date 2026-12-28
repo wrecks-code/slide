@@ -259,6 +259,68 @@ local function seatMeter()
     end
 end
 
+-- The list begins at the top, so a short one would leave a gap below and six rows stand on the bags. It slides along with its
+-- length: the last row always ends the same distance above them. Only its point is shifted, never its size, and only while the
+-- layout has it in our corner. Below the last row the mouse goes through to the bags. In edit mode it stands where the layout says.
+local ABOVE_BAGS, REST = 12, 7 -- REST: what is left of the window below six rows
+ns.meterFree = 0 -- how much of it is empty
+local function emptyBelow(window)
+    local list = window.MinimizeContainer
+    local _, low, _, high = ns.rectOf(window)
+    if not low or ns.roundShown() then
+        return 0
+    elseif not list:IsShown() then
+        return high - HEAD - REST
+    end
+    local lowest
+    for _, row in ipairs({list.ScrollBox.ScrollTarget:GetChildren()}) do
+        local _, y = ns.rectOf(row)
+        lowest = row:IsShown() and y and math.min(lowest or y, y) or lowest
+    end
+    return lowest and not list.LocalPlayerEntry:IsShown() and math.max(lowest - low - REST, 0) or 0
+end
+local function goalOfMeter(at)
+    local floor, bag = at.offsetY + REST, MainMenuBarBackpackButton
+    if bag and bag:IsVisible() then
+        local left, low, wide, high = ns.rectOf(bag)
+        local from, _, width = ns.rectOf(DamageMeter)
+        if left and from and left < from + width and from < left + wide and low < at.offsetY + REST then
+            floor = low + high + ABOVE_BAGS
+        end
+    end
+    return floor - REST - ns.meterFree - at.offsetY
+end
+local slider = CreateFrame("Frame")
+local function slide(_, passed)
+    local now = select(5, DamageMeter:GetPoint(1)) - slider.from
+    local new = slider.goal == 0 and EditModeManagerFrame:IsShown() and 0 or ns.step(now, slider.goal, passed)
+    if math.abs(new - now) > 0.01 then
+        DamageMeter:AdjustPointsOffset(0, new - now)
+    else
+        slider:SetScript("OnUpdate", nil)
+    end
+end
+local function place(window)
+    local at = DamageMeter.systemInfo and DamageMeter.systemInfo.anchorInfo
+    local ours = at and at.point == "BOTTOMRIGHT" and at.relativePoint == "BOTTOMRIGHT" and math.abs(at.offsetX + EDGE_GAP - 1) < 1 and at.offsetY < 60
+    if not ours then
+        return
+    end
+    local editing = EditModeManagerFrame:IsShown()
+    if editing and slider.goal == 0 or not editing and window:IsMouseOver(0, ns.meterFree, 0, 0) then
+        return
+    end
+    ns.meterFree = editing and 0 or emptyBelow(window)
+    for _, part in ipairs({window, window.MinimizeContainer.ScrollBox}) do
+        part:SetHitRectInsets(0, 0, 0, ns.meterFree)
+    end
+    for _, part in ipairs({DamageMeter, window}) do
+        part:SetClampedToScreen(editing) -- the empty part may go below the edge of the screen
+    end
+    slider.goal, slider.from = editing and 0 or goalOfMeter(at), at.offsetY
+    slider:SetScript("OnUpdate", slide)
+end
+
 local function watchMeters()
     local i = 1
     while _G["DamageMeterSessionWindow" .. i] do
@@ -267,7 +329,10 @@ local function watchMeters()
             if not dressed[meter] then
                 xpcall(dressMeter, geterrorhandler(), meter)
             end
-            local over = meter:IsMouseOver()
+            if i == 1 and dressed[meter].rim then
+                place(meter)
+            end
+            local over = meter:IsMouseOver(0, i == 1 and ns.meterFree or 0, 0, 0)
             if dressed[meter].rim then
                 dressed[meter].rim:SetAlpha(ns.db.meterBack)
                 dressed[meter].back:SetAlpha(ns.db.meterBack)

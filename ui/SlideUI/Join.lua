@@ -1,25 +1,42 @@
--- Into a PvP queue with one click or key, without the group finder. Only the game's own button may join, so a
--- secure button of ours clicks it: first the row of the bracket, then "Join". That works while the window is closed.
--- They stand beside the minimap as bare signs with a dark edge and are only there while the mouse is on it. The one you point at
--- grows, gets a ring, and its name and your rating come out to the left. Keys work without them.
+-- Into a queue with one click or key, without the group finder. Only the game's own button may join, so a secure button of ours
+-- clicks it: first the row of what you want, then "Join". That works while the window is closed.
+-- They are bare signs in a row below FPS and time, there while the mouse is on those. The one you point at grows, gets a ring, and
+-- its name comes below. Once you wait for something, that has its line there with the same sign (Reminders.lua), and the row comes
+-- below it: pointing at the line opens it too. Keys work without them.
 local _, ns = ...
 local readable = ns.readable
-local WIDTH, HEIGHT, GAP = 112, 28, 6 -- of the words when there is none
-local SIZE, INSET, SIGN = 36, 7, 27 -- INSET: beside the words
-local BRACKETS = { -- rated: the game's number for its rating
-    {key = "Shuffle", sign = "shuffle", name = "Solo Shuffle", part = "RatedSoloShuffle", size = 1, kind = "RATEDSHUFFLE", rated = 7},
-    {key = "Skirmish", sign = "all_pvp", name = "Skirmish", part = "Arena1Button", size = 1, kind = "ARENASKIRMISH", casual = true},
-    {key = "Blitz", sign = "blitz", name = "Blitz", part = "RatedBGBlitz", size = 1, kind = "RATEDSOLORBG", rated = 9},
+local SIZE, GAP, APART, SIGN = 32, 4, 10, 25 -- APART: between the groups
+local BELOW, NAME, NOTE = 7, 16, 15 -- from the ring to the name, and how high the two lines are
+local WIDE = 326 -- as wide as the queue at most, beside it is a place of the game
+local EDGE = 4 -- words keep that from the edge of the screen
+local STAYS = 3 -- tenths of a second the row stays when the mouse slips off
+local AIR = (SIZE - SIGN) / 2 -- around each sign, so that the first one stands right below the time
+local SOON = 0.03 -- one sign after the other
+-- casual, rated: the page with its row, rated with the game's number for the rating. clicks: the game's own button instead.
+local BRACKETS = {
+    {key = "Shuffle", sign = "shuffle", name = "Solo Shuffle", short = "Shuffle", part = "RatedSoloShuffle", kind = "RATEDSHUFFLE", rated = 7},
+    {key = "Skirmish", sign = "all_pvp", name = "Skirmish", part = "Arena1Button", kind = "ARENASKIRMISH", casual = true},
     {key = "Two", sign = "two", name = "Arena 2v2", part = "Arena2v2", size = 2, kind = "ARENA", rated = 1},
     {key = "Three", sign = "three", name = "Arena 3v3", part = "Arena3v3", size = 3, kind = "ARENA", rated = 2},
+    {key = "Blitz", sign = "blitz", name = "Blitz", part = "RatedBGBlitz", kind = "RATEDSOLORBG", rated = 9},
+    {key = "Battle", sign = "score", name = "Battleground", part = "RandomBGButton", kind = "BATTLEGROUND", casual = true},
+    {key = "Epic", sign = "epic", name = "Epic BG", part = "RandomEpicBGButton", kind = "EPIC", casual = true},
+    {key = "Brawl", sign = "brawl", name = "Brawl", part = "BrawlButton", kind = "BRAWL", casual = true},
+    {key = "Dungeon", sign = "dungeon", name = "Dungeon", group = 2, clicks = "LFDQueueFrameFindGroupButton"},
+    {key = "Raid", sign = "raid", name = "Raid Finder", group = 2, clicks = "RaidFinderFrameFindRaidButton"},
+    {key = "Finder", sign = "search", name = "Group Finder", group = 2, clicks = "LFDMicroButton", opens = true},
 }
-for _, bracket in ipairs(BRACKETS) do
-    _G["BINDING_NAME_CLICK SlideUIJoin" .. bracket.key .. ":LeftButton"] = "Queue: " .. bracket.name
-end
-
 -- The list of keys is the same in both games.
+for _, bracket in ipairs(BRACKETS) do
+    _G["BINDING_NAME_CLICK SlideUIJoin" .. bracket.key .. ":LeftButton"] = (bracket.opens and "Open: " or "Queue: ") .. bracket.name
+        .. (ns.forever and not bracket.opens and " (Retail)" or "")
+end
 _G["BINDING_NAME_CLICK SlideUITakeApart:LeftButton"] = "Disenchant or pick the next lock" .. (ns.forever and "" or " (WoW Forever)")
 _G["BINDING_NAME_CLICK SlideUIEat:LeftButton"] = "Eat and drink" .. (ns.forever and "" or " (WoW Forever)")
+
+if ns.forever then -- battlegrounds only at the battlemaster, and its group finder is a list
+    BRACKETS = {BRACKETS[#BRACKETS]}
+end
 
 local function secure(name, parent)
     local button = CreateFrame("Button", name, parent, "SecureActionButtonTemplate")
@@ -28,18 +45,46 @@ local function secure(name, parent)
     return button
 end
 
+local function hasNoRole()
+    local _, tank, healer, dps = GetLFGRoles()
+    return not (tank or healer or dps)
+end
+
+-- What the finder has chosen: the game takes the best one, or what you took last. Nothing until it has told about them.
+local function chosen(bracket)
+    local what
+    if bracket.key == "Dungeon" then
+        what = LFDQueueFrame.type
+    else
+        what = RaidFinderQueueFrame.raid
+    end
+    if type(what) == "number" then
+        return IsLFGDungeonJoinable(what) and GetLFGDungeonInfo(what) or nil
+    end
+    return what == "follower" and "Follower dungeon" or what == "specific" and "The ones you picked" or nil
+end
+
 -- Teams only when the group fits and you lead it.
 local function fits(bracket)
     local group = GetNumGroupMembers()
-    if bracket.casual then
-        local info = C_PvP.GetSkirmishInfo(HonorFrame.BonusFrame[bracket.part].arenaID)
-        return HonorFrame.type == "bonus" -- else its join button is for the battleground picked in the list
-            and (group == 0 or UnitIsGroupLeader("player") and group <= (info and info.maxPlayers or 3))
+    local leads = group == 0 or UnitIsGroupLeader("player")
+    if bracket.opens then
+        return LFDMicroButton:IsEnabled()
+    elseif bracket.clicks then
+        return leads and chosen(bracket) ~= nil and (hasNoRole() or _G[bracket.clicks]:IsEnabled())
+    elseif bracket.casual then
+        local row = HonorFrame.BonusFrame[bracket.part]
+        if HonorFrame.type ~= "bonus" or not leads then -- else its join button is for the battleground picked in the list
+            return false
+        elseif bracket.key == "Skirmish" then
+            local info = C_PvP.GetSkirmishInfo(row.arenaID)
+            return group <= (info and info.maxPlayers or 3)
+        end
+        return row.canQueue == true
+    elseif bracket.size then
+        return group == bracket.size and not IsInRaid() and UnitIsGroupLeader("player")
     end
-    if bracket.size == 1 then
-        return bracket.key == "Shuffle" or group == 0 or UnitIsGroupLeader("player")
-    end
-    return group == bracket.size and not IsInRaid() and UnitIsGroupLeader("player")
+    return bracket.key == "Shuffle" or leads
 end
 
 -- The kinds you wait for already or that are ready to enter. One you left early can count as running for a while, that stops
@@ -47,201 +92,270 @@ end
 local function queued()
     local kinds = {}
     for i = 1, GetMaxBattlefieldID() do
-        local status, _, _, _, _, kind = GetBattlefieldStatus(i)
+        local status, name, _, _, _, kind = GetBattlefieldStatus(i)
         if status and status ~= "none" and status ~= "active" then
-            kinds[kind or ""] = true
+            kinds[ns.queueKind(name, kind)] = true
         end
     end
     return kinds
 end
 
--- The sign once more in dark on all sides, so it can be seen on any ground.
+local function isQueued(bracket, kinds)
+    if bracket.key == "Dungeon" then
+        return GetLFGMode(LE_LFG_CATEGORY_LFD) ~= nil
+    elseif bracket.key == "Raid" then
+        return RaidFinderQueueFrame.raid ~= nil and GetLFGMode(LE_LFG_CATEGORY_RF, RaidFinderQueueFrame.raid) ~= nil
+    end
+    return kinds[bracket.kind] == true
+end
+
+local function macroFor(bracket)
+    if bracket.clicks then
+        return "/click " .. (hasNoRole() and "LFDMicroButton" or bracket.clicks)
+    end
+    return "/click SlideUIPick" .. bracket.key .. "\n/click " .. (bracket.casual and "HonorFrameQueueButton" or "ConquestJoinButton")
+end
+
+local function noteFor(bracket)
+    if bracket.button.waits then
+        return "In queue"
+    elseif bracket.opens then
+        return "Opens the window"
+    elseif bracket.clicks then
+        return hasNoRole() and "Choose your role first" or chosen(bracket)
+    end
+    local rating = bracket.rated and readable((GetPersonalRatedInfo(bracket.rated))) or 0
+    return rating > 0 and rating or nil
+end
+
 local function newSign(button, key)
-    local place = CreateFrame("Frame", nil, button)
-    place:SetSize(SIZE, SIZE)
-    place:SetPoint("RIGHT")
-    local art = CreateFrame("Frame", nil, place)
+    local art = CreateFrame("Frame", nil, button)
     art:SetSize(SIZE, SIZE)
     art:SetPoint("CENTER")
-    for side = 0, 7 do
-        local dark = ns.sign(art, key, SIGN, "dark")
-        dark:SetDrawLayer("BACKGROUND")
-        dark:SetPoint("CENTER", 1.3 * math.cos(side * math.pi / 4), 1.3 * math.sin(side * math.pi / 4))
-    end
-    ns.picture(art, key, SIGN):SetPoint("CENTER")
-    local under, ring = ns.ring(art, SIZE + 5), ns.ring(art, SIZE + 3)
+    ns.edgedPicture(art, key, SIGN):SetPoint("CENTER")
+    local under, ring = ns.ring(art, SIZE + 4), ns.ring(art, SIZE + 2)
     under:SetDrawLayer("BORDER")
     ns.tint(under, ns.COLORS.dark)
-    local function light(on)
-        under:SetShown(on)
-        ring:SetShown(on)
+    local over = false
+    function button.light(on)
+        if on ~= nil then
+            over = on
+        end
+        local lit = over or button.waits == true
+        under:SetShown(lit)
+        ring:SetShown(lit)
+        ns.tint(ring, ns.COLORS[over and "text" or "lightblue"])
     end
-    button:HookScript("OnEnter", function() light(true) end)
-    button:HookScript("OnLeave", function() light(false) end)
-    button:HookScript("OnHide", function() light(false) end)
+    button:HookScript("OnEnter", function() button.light(true) end)
+    button:HookScript("OnLeave", function() button.light(false) end)
+    button:HookScript("OnHide", function() button.light(false) end)
     ns.grows(button, function(scale) art:SetScale(scale) end)
-end
-
--- The words beside the sign come out from behind it.
-local function newWords(button)
-    local words = CreateFrame("Frame", nil, button)
-    words:SetPoint("TOPLEFT")
-    words:SetPoint("BOTTOMRIGHT", -SIZE, 0)
-    words:SetClipsChildren(true)
-    button.name = ns.text(words, 13, "text", "OUTLINE")
-    button.note = ns.text(words, 12, "soft", "OUTLINE")
-end
-
--- Returns how wide it is with them.
-local function write(bracket)
-    local button = bracket.button
-    local rating = bracket.rated and readable((GetPersonalRatedInfo(bracket.rated))) or 0
-    local note = button.waits and "In queue" or rating > 0 and "Rating " .. rating or nil
-    button.name:SetText(bracket.name)
-    button.note:SetText(note or "")
-    button.note:SetTextColor(unpack(ns.COLORS[button.waits and "gold" or "soft"]))
-    button.name:SetPoint("RIGHT", button, -SIZE - INSET, note and 8 or 0)
-    button.note:SetPoint("RIGHT", button, -SIZE - INSET, -8)
-    return math.ceil(math.max(button.name:GetStringWidth(), button.note:GetStringWidth())) + 2 * INSET + SIZE
+    return art
 end
 
 local function start()
-    C_AddOns.LoadAddOn("Blizzard_PVPUI")
-    if not ConquestFrame then
-        return
+    if not ns.forever then
+        C_AddOns.LoadAddOn("Blizzard_PVPUI")
+        if not ConquestFrame then
+            return
+        end
     end
     local holder = CreateFrame("Frame", nil, UIParent)
     holder:SetFrameStrata("MEDIUM")
-    holder:SetWidth(SIZE)
     holder:Hide()
-    local open
+    local open, write
     for _, bracket in ipairs(BRACKETS) do
-        local pick = secure("SlideUIPick" .. bracket.key, UIParent)
-        pick:SetAttribute("type", "click")
-        pick:SetAttribute("clickbutton", (bracket.casual and HonorFrame.BonusFrame or ConquestFrame)[bracket.part])
+        if bracket.part then
+            local pick = secure("SlideUIPick" .. bracket.key, UIParent)
+            pick:SetAttribute("type", "click")
+            pick:SetAttribute("clickbutton", (bracket.casual and HonorFrame.BonusFrame or ConquestFrame)[bracket.part])
+        end
         local button = secure("SlideUIJoin" .. bracket.key, holder)
         button:SetSize(SIZE, SIZE)
         button:SetAttribute("type", "macro")
-        bracket.macro = "/click SlideUIPick" .. bracket.key .. "\n/click " .. (bracket.casual and "HonorFrameQueueButton" or "ConquestJoinButton")
-        button:SetAttribute("macrotext", bracket.macro)
-        newWords(button)
-        newSign(button, bracket.sign)
-        button:HookScript("OnEnter", function() open = button end)
-        button:HookScript("OnLeave", function() open = open ~= button and open or nil end)
-        bracket.button, button.way = button, 0
+        bracket.button, button.art = button, newSign(button, bracket.sign)
+        button:HookScript("OnEnter", function()
+            open = bracket
+            write()
+        end)
+        button:HookScript("OnLeave", function()
+            open = open ~= bracket and open or nil
+            write()
+        end)
     end
 
-    -- A fight locks their size, but they are gone just before it.
-    local function fold(bracket, way)
-        bracket.button.way = way
-        bracket.button:SetWidth(SIZE + (write(bracket) - SIZE) * (1 - (1 - way) ^ 3))
+    -- The words for all of them, or why there are none: each line centred below its sign, as far as the screen goes.
+    local words = CreateFrame("Frame", nil, holder)
+    words:SetAllPoints()
+    words.name = ns.text(words, 13, "text", "OUTLINE")
+    words.note = ns.text(words, 12, "soft", "OUTLINE")
+    words.note:SetWordWrap(false)
+    ns.glide(words, 0)
+    local count, why, start = 0, nil, 0 -- start: where the row begins on the screen
+    local function centre(text, x, y)
+        local half = text:GetStringWidth() / 2
+        x = math.min(math.max(start + x, EDGE + half), UIParent:GetWidth() - EDGE - half) - start
+        text:ClearAllPoints()
+        text:SetPoint("TOP", holder, "TOPLEFT", x, -y)
+    end
+    function write()
+        local bracket, hint = open, why or ns.isOnQueue(true) and "Right click: leave the queue"
+        if not bracket and not hint then
+            ns.glide(words, 0)
+            return
+        end
+        words.name:SetText(bracket and (bracket.short or bracket.name) or hint)
+        words.name:SetTextColor(unpack(ns.COLORS[bracket and "text" or "soft"]))
+        local x, y = bracket and bracket.button.x + SIZE / 2 or AIR + words.name:GetStringWidth() / 2, count > 0 and SIZE + BELOW or 0
+        centre(words.name, x, y)
+        words.note:SetWidth(0)
+        words.note:SetText(bracket and noteFor(bracket) or "")
+        words.note:SetWidth(math.min(math.ceil(words.note:GetStringWidth()), WIDE)) -- some dungeons have long names
+        words.note:SetTextColor(unpack(ns.COLORS[bracket and bracket.button.waits and "gold" or "soft"]))
+        centre(words.note, x, y + NAME)
+        ns.glide(words, 1)
+    end
+
+    local since = 0
+    local function come()
+        for _, bracket in ipairs(BRACKETS) do
+            local button = bracket.button
+            local way = math.min(math.max((since - (button.turn or 0) * SOON) / ns.FADE, 0), 1)
+            local done = 1 - (1 - way) ^ 3
+            button.art:SetAlpha(done)
+            button.art:SetPoint("CENTER", 0, 8 * (1 - done))
+        end
+    end
+    holder:SetScript("OnShow", function()
+        since = 0
+        come()
+    end)
+    holder:SetScript("OnHide", function() open = nil end)
+    local side, x, y, goal -- where the row stands, and how high it is going to
+    local function put()
+        holder:ClearAllPoints()
+        holder:SetPoint(side, UIParent, "BOTTOMLEFT", x, y)
     end
     holder:SetScript("OnUpdate", function(_, passed)
-        for _, bracket in ipairs(BRACKETS) do
-            local way, goal = bracket.button.way, bracket.button == open and 1 or 0
-            if way ~= goal and not InCombatLockdown() then
-                local step = passed / ns.FADE
-                fold(bracket, way < goal and math.min(way + step, goal) or math.max(way - step, goal))
-            end
+        if since < ns.FADE + SOON * #BRACKETS then
+            since = since + passed
+            come()
         end
-    end)
-    holder:SetScript("OnHide", function()
-        open = nil
-        for _, bracket in ipairs(BRACKETS) do
-            if bracket.button.way > 0 and not InCombatLockdown() then
-                fold(bracket, 0)
-            end
+        if y ~= goal and not InCombatLockdown() then
+            y = ns.step(y, goal, passed)
+            put()
         end
     end)
 
-    -- How many of them there is a use for right now, stacked from the lower edge of the minimap. The one you just clicked keeps its
-    -- place and says so until the mouse is gone, or the next one would slide under it.
-    local count = 0
+    -- Those there is a use for right now, and those you wait for.
     local function update()
         if InCombatLockdown() then
             return
         end
         local kinds, free = queued(), not IsInInstance()
         local grown = GameRulesUtil.IsPlayerAtEffectiveMaxLevel()
-        count = 0
+        local row, apart = {}, 0
         for _, bracket in ipairs(BRACKETS) do
-            local fit, waits = fits(bracket), kinds[bracket.kind] == true
+            local fit, waits = fits(bracket), isQueued(bracket, kinds)
             local button = bracket.button
-            button.waits = waits and holder:IsShown() and button:IsShown()
-            local on = free and (button.waits or not waits and (grown or bracket.casual) and ns.db["join" .. bracket.key] and fit) or false
-            button:SetAttribute("macrotext", not waits and (fit or not bracket.casual) and bracket.macro or "") -- for its key too
+            button.waits = waits
+            button.light()
+            local on = free and (waits or (grown or not bracket.rated) and ns.db["join" .. bracket.key] and fit) or false
+            local works = not waits and (fit or bracket.rated) and (free or not bracket.clicks)
+            button:SetAttribute("macrotext", works and macroFor(bracket) or "") -- for its key too
             button:SetShown(on)
             if on then
-                button:SetPoint("BOTTOMRIGHT", 0, count * (SIZE + GAP))
-                count = count + 1
-            end
-            if button.way > 0 then
-                fold(bracket, button.way)
+                apart = apart + (#row > 0 and row[#row].group ~= bracket.group and APART or 0)
+                button.x, button.turn = apart, #row
+                row[#row + 1] = bracket
             end
         end
-        holder:SetHeight(math.max(count, 1) * (SIZE + GAP) - GAP)
-        if count == 0 then
-            holder:Hide()
+        count = #row
+        local step = math.min(SIZE + GAP, (WIDE - SIZE - apart) / math.max(count - 1, 1))
+        for i, bracket in ipairs(row) do
+            local button = bracket.button
+            button.x = button.x + (i - 1) * step
+            button:SetSize(math.min(step, SIZE), SIZE)
+            button:ClearAllPoints()
+            button:SetPoint("TOPLEFT", button.x + (SIZE - button:GetWidth()) / 2, 0)
+        end
+        why = count == 0 and free and GetNumGroupMembers() > 0 and not UnitIsGroupLeader("player") and "Only the leader queues" or nil
+        holder:SetSize(count > 0 and row[count].button.x + SIZE or SIZE, count > 0 and SIZE + BELOW + NAME + NOTE or NAME)
+        write()
+    end
+
+    -- Below the clock or below the queue. Placed by numbers: hung on those, they could no longer be moved in a fight. It makes room
+    -- for ratings that come beside the clock; when a queue comes or goes it appears anew, as that one takes its place.
+    local lines
+    local function seat()
+        local place, left, low, now = ns.belowClock(holder:GetWidth(), holder:GetHeight())
+        left = left + (place:find("LEFT") and -AIR or AIR)
+        local still = holder:IsShown() and side == place and x == left and lines == now
+        side, x, goal, lines = place, left, low, now
+        start = place:find("LEFT") and left or left - holder:GetWidth()
+        if not still then
+            since, y = 0, goal
+            come()
+            put()
+            write()
         end
     end
 
-    -- Why there are none, in their place.
-    local why = CreateFrame("Frame", nil, UIParent)
-    why:SetSize(WIDTH, HEIGHT)
-    why:Hide()
-    why.text = ns.text(why, 13, "soft", "OUTLINE")
-    why.text:SetPoint("RIGHT")
-    local function reason()
-        return InCombatLockdown() and "No queue in combat"
-            or GetNumGroupMembers() > 0 and not UnitIsGroupLeader("player") and "Only the leader queues" or nil
-    end
-    local function put(frame)
-        local scale = Minimap:GetEffectiveScale() / UIParent:GetEffectiveScale()
-        frame:ClearAllPoints()
-        frame:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMLEFT", Minimap:GetLeft() * scale - 2 * GAP, Minimap:GetBottom() * scale)
-    end
-    local wasOver = false
-
-    -- Placed by numbers: hung on the minimap, that could no longer be hidden in a fight.
+    local wasOver, gone = false, 0
     local function look()
-        local onMap = Minimap:IsVisible() and Minimap:GetLeft() ~= nil and readable(Minimap:IsMouseOver()) == true
-        if onMap and not wasOver then
-            RequestRatedInfo()
-            update() -- not every change comes with an event
-        end
-        wasOver = onMap
-        local text = onMap and not IsInInstance() and (count == 0 or InCombatLockdown()) and not holder:IsShown() and reason() or nil
-        why:SetShown(text ~= nil)
-        if text then
-            why.text:SetText(text)
-            put(why)
-        end
         if InCombatLockdown() then
             return
         end
-        local over = count > 0 and (onMap
-            or holder:IsShown() and readable((open or holder):IsMouseOver(GAP, -GAP, -GAP, 3 * GAP)) == true)
-        if over and not holder:IsShown() then
-            put(holder)
+        local there = not ns.isUnlocked()
+        local near = there and (ns.isOnClock() or ns.isOnQueue())
+        if near and not wasOver then
+            if not ns.forever then
+                RequestRatedInfo()
+                RequestLFDPlayerLockInfo()
+            end
+            update() -- not every change comes with an event
         end
-        holder:SetShown(over)
+        wasOver = near
+        -- From the clock down to the row and all around it, so nothing goes while you are on your way.
+        local over = near or there and holder:IsShown() and readable(holder:IsMouseOver(16, -16, -12, 12)) == true
+        gone = over and 0 or gone + 1
+        over = there and (count > 0 or why ~= nil) and (over or holder:IsShown() and gone < STAYS)
+        ns.pushDown(over)
+        if over then
+            seat()
+        end
+        if over ~= holder:IsShown() then
+            holder:SetShown(over)
+            if not over then
+                update()
+            end
+        end
+        if over and not open then
+            write() -- the hint comes and goes with the queue below the mouse
+        end
     end
 
     local events = CreateFrame("Frame")
     for _, event in ipairs({"PLAYER_ENTERING_WORLD", "UPDATE_BATTLEFIELD_STATUS", "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED",
-            "PLAYER_REGEN_ENABLED", "PLAYER_LEVEL_UP", "PVP_RATED_STATS_UPDATE"}) do
+            "PLAYER_REGEN_ENABLED", "PLAYER_LEVEL_UP", "PVP_RATED_STATS_UPDATE", "LFG_UPDATE", "LFG_UPDATE_RANDOM_INFO",
+            "LFG_LOCK_INFO_RECEIVED", "LFG_ROLE_UPDATE"}) do
         events:RegisterEvent(event)
     end
     events:RegisterEvent("PLAYER_REGEN_DISABLED") -- comes just before the lock
     events:SetScript("OnEvent", function(_, event)
         if event == "PLAYER_REGEN_DISABLED" then
             holder:Hide()
-        else
-            update()
+            ns.pushDown(false)
+            return
+        elseif event == "PLAYER_ENTERING_WORLD" and not ns.forever then
+            RequestLFDPlayerLockInfo() -- so a key works before the row was ever seen
         end
+        update()
     end)
     C_Timer.NewTicker(0.1, look)
-    hooksecurefunc("HonorFrame_SetTypeInternal", update)
+    if not ns.forever then
+        hooksecurefunc("HonorFrame_SetTypeInternal", update)
+    end
     ns.frameGroups.join = {update = update}
     update()
 end
@@ -249,10 +363,11 @@ end
 local function page(on)
     local list = {}
     for i, bracket in ipairs(BRACKETS) do
-        list[i] = {"join" .. bracket.key, bracket.sign, bracket.name, bracket.size > 1 and ("While you lead a group of %d."):format(bracket.size) or nil}
+        list[i] = {"join" .. bracket.key, bracket.sign, bracket.name, bracket.size and ("While you lead a group of %d."):format(bracket.size) or nil}
     end
     ns.kit.tiles(on, list)
 end
 
-ns.module({key = "join", name = "Queue buttons", label = "Show buttons", text = "Queue for PvP with one click. Point at the minimap to see them.", default = false,
-    start = start, page = page})
+ns.module({key = "join", name = "Queue buttons", label = "Show buttons",
+    text = ns.forever and "The group finder with one click. Point at FPS and time to see it." or "Into a queue with one click. Point at FPS and time to see them.",
+    default = ns.forever or false, start = start, page = page})

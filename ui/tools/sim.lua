@@ -78,7 +78,7 @@ function M:CreateAnimationGroup() local g={playing=false}; g.Stop=function() g.p
   g.CreateAnimation=function() return {SetOrder=function() end,SetOrigin=function(_,p,x,y) W.glideAt=("%s %d %d"):format(p,x,y) end,GetSmoothProgress=function() return W.glided or 1 end,SetScaleFrom=function(_,x) W.glide=x end,SetScaleTo=function() end,SetSmoothing=function() end,SetFromAlpha=function() end,SetToAlpha=function() end,SetFlipBookRows=function() end,SetFlipBookColumns=function() end,SetFlipBookFrames=function() end,SetDuration=function() end} end self.anim=g; return g end
 function M:SetScrollChild(c) self.child=c; c.pts={TOPLEFT={self,"TOPLEFT",0,0}}; c.clip=self end
 function M:GetVerticalScroll() return self.vs or 0 end function M:SetVerticalScroll(v) self.vs=v; self.child.pts.TOPLEFT[4]=v end
-function M:SetHitRectInsets(...) self.inset={...} end function M:EnableMouse(v) self.mouse=v end
+function M:AdjustPointsOffset(x,y) for _,v in pairs(self.pts) do v[3],v[4]=v[3]+x,v[4]+y end end function M:SetHitRectInsets(...) self.inset={...} end function M:EnableMouse(v) self.mouse=v end
 function M:SetFrameStrata(s) self.strata=s end function M:GetFrameStrata() return self.strata or self.parent and self.parent.GetFrameStrata and self.parent:GetFrameStrata() or "MEDIUM" end function M:SetFixedFrameStrata(on) self.fixedStrata=on end
 dofile((arg[0]:gsub("[^/]*$","")).."words.lua") -- how wide words are and what they run into
 local F={L=0,C=.5,R=1}
@@ -126,7 +126,7 @@ function ClearOverrideBindings(owner) assert(not W.combat,"bindings in combat") 
 function SecureHandlerWrapScript(frame,script,header,body) assert(not W.combat,"wrapped in combat") assert(frame:IsProtected() and header.template=="SecureHandlerBaseTemplate","not to be wrapped") W.wraps[frame]=W.wraps[frame] or {} assert(not W.wraps[frame][script],"wrapped twice")
   W.wraps[frame][script]=function() local run=assert(loadstring(body)) setfenv(run,{owner={ClearBindings=function() W.bound={} end,GetAttribute=function(_,k) return header.attr[k] end,SetBindingClick=function(_,first,key,name,button) assert(first==true and _G[name],"no such button") W.bound[key]=_G[name].attr["*spell-"..button] end}}) run() end end
 function W.point(frame,off) W.wraps[frame][off and "OnLeave" or "OnEnter"]() end
-QueueStatusButton=new("Button",UIParent); QueueStatusButton:SetSize(45,45); QueueStatusButton.Eye=new("frame",QueueStatusButton); QueueStatusButton.shown=false
+QueueStatusButton=new("Button",UIParent); QueueStatusFrame=new("Frame",UIParent) QueueStatusFrame:Hide() QueueStatusButton:SetSize(45,45); QueueStatusButton.Eye=new("frame",QueueStatusButton); QueueStatusButton.shown=false
 local SECRET={}; W.SECRET=SECRET
 function issecretvalue(v) return v==SECRET end function GetTime() return now end
 function UnitPowerPercent(u,t,x,c) return c.eval(W.power or 1) end function UnitPowerType() return 2,"FOCUS" end function UnitPowerMax() return W.powerMax or 100 end PowerBarColor={MANA={r=0,g=0,b=1},FOCUS={r=1,g=.5,b=.25}} function UnitClass() return W.class,W.class end function UnitIsDeadOrGhost() return W.ghost or false end function IsMounted() return false end UnitInVehicle=IsMounted UnitOnTaxi=IsMounted
@@ -166,9 +166,15 @@ W.addons={BetterBlizzPlates=2,sArena_Reloaded=2,MiniAuras=0} W.loaded={} C_AddOn
 function seterrorhandler(f) W.grab=f end function GetErrorCallstackHeight() end function GetCallstackHeight() return 1 end function debugstack() return "stack" end function debuglocals() return W.SECRET end GameEvent={UnregisterInternalEvent=function(e) W.quietEvent=e end}
 function geterrorhandler() return function(m) print("FAIL",debug.traceback(m)) end end
 function GetMaxBattlefieldID() return 3 end
-function GetBattlefieldStatus(i) local q=W.q[i]; if q then return q[1],q[2],0,false,q[3] or false,q[4] or "RATEDSHUFFLE" end return "none" end
+function GetBattlefieldStatus(i) local q=W.q[i]; if q then return q[1],q[2],q[5] or 0,false,q[3] or false,q[4] or "RATEDSHUFFLE" end return "none" end
 function GetBattlefieldTimeWaited() return (W.waited or 192)*1000 end function GetBattlefieldEstimatedWaitTime() return (W.est or 0)*1000 end function GetBattlefieldPortExpiration() return 48 end
-NUM_LE_LFG_CATEGORYS=2 function GetLFGMode(i) return i==2 and W.lfg or nil end
+-- lfg: how far the finder is, lfgAt: in which category. listed: the activities of your group in the list, asked: groups you asked.
+NUM_LE_LFG_CATEGORYS=7 LE_LFG_CATEGORY_LFD=1 LE_LFG_CATEGORY_RF=3 LE_LFG_CATEGORY_SCENARIO=4 LE_LFG_CATEGORY_WORLDPVP=6 MAX_WORLD_PVP_QUEUES=2 RANDOM_EPIC_BATTLEGROUND="Random Epic Battleground" INSTANCE_ROLE_WARNING_TITLE="role"
+function GetLFGMode(i) return i==(W.lfgAt or 1) and W.lfg or nil end function GetWorldPVPQueueStatus(i) if W.worldq and i==1 then return unpack(W.worldq) end return "none" end
+C_LFGList=C_LFGList or {} C_LFGList.HasActiveEntryInfo=function() return W.listed~=nil end C_LFGList.GetActiveEntryInfo=function() return W.listed and {activityIDs=W.listed} end C_LFGList.GetApplications=function() return W.applied or {} end C_LFGList.GetApplicationInfo=function(id) return id,"applied" end
+C_LFGList.GetSearchResultInfo=function(id) return {activityIDs={id}} end C_LFGList.GetActivityFullName=function(id) return "Activity "..id end C_LFGList.GetActivityInfoTable=function(id) return {categoryID=W.category or 2} end C_PetBattles=C_PetBattles or {} C_PetBattles.GetPVPMatchmakingInfo=function() if W.petq then return unpack(W.petq) end end
+if not os.getenv("FOREVER") then LFDQueueFrame={type=300} RaidFinderQueueFrame={raid=400} LFDQueueFrameFindGroupButton=new("Button",UIParent) RaidFinderFrameFindRaidButton=new("Button",UIParent) for _,b in ipairs{LFDQueueFrameFindGroupButton,RaidFinderFrameFindRaidButton} do b.IsEnabled=function() return W.finderOff~=true end end
+  function IsLFGDungeonJoinable() return W.finderLocked~=true end function GetLFGDungeonInfo(id) return id==300 and "Random Heroic Dungeon" or "The Dreamrift" end function RequestLFDPlayerLockInfo() W.requested=(W.requested or 0)+1 end end function GetLFGRoles() local r=W.roles or {false,false,false,true} return unpack(r) end
 function GetLFGQueueStats() return true,0,0,0,0,0,0,0,0,0,"Random Dungeon",9,9,9,9,600,now-65 end
 Minimap=Minimap or new("Frame",UIParent) function Screenshot() W.shot=(W.shot or 0)+1 end
 function hooksecurefunc(o,k,f) if type(o)=="string" then o,k,f=_G,o,k end local old=o[k]; o[k]=function(...) old(...); f(...) end end
@@ -437,7 +443,7 @@ function UnitPower(u,kind) return W.points or 0 end function UnitPowerDisplayMod
 function UnitStagger() return W.stagger or 0 end function GetCollapsingStarCost() return 30 end function GetShapeshiftFormID() return W.form end
 function GetRuneCooldown(i) local r=W.runes and W.runes[i] if r then return r,10,false end return 0,10,true end
 C_Secrets.ShouldSpellAuraBeSecret=function() return W.hideStacks==true end
-C_UnitAuras.GetUnitAuraBySpellID=function(u,s) assert(not W.hideStacks,"secret aura asked for") return W.precog==u and {expirationTime=GetTime()+4,duration=4} or nil end C_Texture={GetAtlasInfo=function() return {width=26,height=24,leftTexCoord=0,rightTexCoord=1,topTexCoord=0,bottomTexCoord=1} end} C_UnitAuras.GetPlayerAuraBySpellID=function(s) assert(not W.hideStacks,"secret aura asked for") local n=W.stacks and W.stacks[s] return n and {applications=n} or nil end
+C_UnitAuras.GetUnitAuraBySpellID=function(u,s) assert(not W.hideStacks,"secret aura asked for") return W.precog==u and {expirationTime=GetTime()+4,duration=4} or nil end C_Texture={GetAtlasInfo=function(a) local menu=type(a)=="string" and a:find("MicroMenu") return {width=menu and 32 or 26,height=menu and 40 or 24,leftTexCoord=0,rightTexCoord=1,topTexCoord=0,bottomTexCoord=1} end} C_UnitAuras.GetPlayerAuraBySpellID=function(s) assert(not W.hideStacks,"secret aura asked for") local n=W.stacks and W.stacks[s] return n and {applications=n} or nil end
 C_Spell.GetSpellMaxCumulativeAuraApplications=function() return 50 end
 function GetRaidTargetIndex(u) return W.marks and W.marks[u] end function M:SetSpriteSheetCell(i,r,c) assert(i and r==4 and c==4) self.cell=i end
 function M:GetStringHeight() return (self.size or 14)*1.2*#wordLines(self,self.w) end

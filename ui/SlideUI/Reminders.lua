@@ -11,7 +11,8 @@ local DEFAULTS = {
     hideMap = true, hideChat = true, hideMeter = true, quietTooltip = true, petNames = true, muteDialog = true, hideOwnFrame = true, hideTargetAuras = true, hideBuffs = true,
     partyLow = true, lowWarning = false, lowScale = 1, lowAlpha = 1, lowPercent = 35, enemiesImmune = true, platesImmune = true,
     procsScale = 1, procsAlpha = 1, procsMax = 3,
-    joinShuffle = true, joinSkirmish = true, joinBlitz = true, joinTwo = true, joinThree = false,
+    joinShuffle = true, joinSkirmish = true, joinBlitz = true, joinTwo = true, joinThree = false, joinBattle = true,
+    joinEpic = false, joinBrawl = false, joinDungeon = true, joinRaid = true, joinFinder = true,
     queueScale = 1, queueAlpha = 1, queueSound = "none",
     ignored = {}, -- [spell id] = true, procs you switched off
     clicks = {}, -- [specialization or class] = {[key] = spell, "target" or "menu"}
@@ -1202,20 +1203,148 @@ end
 
 -- Queue: a movable panel, one row per queue. The eye is never seen; its button lies unseen on the panel, because only
 -- Blizzard's own button may leave a queue.
-local ROW_WIDTH, ROW_HEIGHT, PADDING = 320, 50, 12
+local ROW_WIDTH, ROW_HEIGHT, ROW_SIGN, PADDING = 344, 50, 42, 12
 local queueFrame = anchor("queue", "Queue time", 0, 330, ROW_WIDTH + 2 * PADDING, ROW_HEIGHT, true)
 local queuePanel = ns.box(CreateFrame("Frame", nil, queueFrame.body))
 queuePanel:SetAllPoints()
 local queueRows, queueLines = {}, {}
 -- As one line of text it stands under FPS, ping and time and goes along with them.
-local LINE_WIDTH, LINE_HEIGHT, LINE_TIME = 290, 32, 128
+local LINE_WIDTH, LINE_HEIGHT, LINE_SIGN = 290, 32, 34
+-- FPS and time, or the corner where they would be. What belongs to them opens below, above them at the foot of the screen, and
+-- to the side that has room.
+function ns.clockPlace()
+    local left, low, wide, high = 20, UIParent:GetHeight() - 40, 225, 20
+    if anchors.fps and rectOf(anchors.fps) then
+        left, low, wide, high = rectOf(anchors.fps)
+    end
+    return left, low, wide, high, left + wide / 2 > UIParent:GetWidth() / 2, low + high / 2 < UIParent:GetHeight() / 2
+end
+-- How far the ratings beside them reach down where they need more than one line.
+function ns.clockDepth()
+    return anchors.fps and anchors.fps.depth and anchors.fps.depth() or 0
+end
+function ns.isOnClock()
+    if anchors.fps then
+        return anchors.fps:IsVisible() and readable(anchors.fps:IsMouseOver(4, -4, -4, 4)) == true
+    end
+    local left, low, wide, high = ns.clockPlace()
+    local x, y = GetCursorPosition()
+    x, y = x / UIParent:GetEffectiveScale(), y / UIParent:GetEffectiveScale()
+    return x >= left and x <= left + wide and y >= low and y <= low + high
+end
+-- A few units for each picture, so things that make room for each other slide.
+local PACE = 220
+function ns.step(now, goal, passed)
+    return now < goal and math.min(now + passed * PACE, goal) or math.max(now - passed * PACE, goal)
+end
+local AWAY, NEXT = 12, 10 -- from the clock, and from the queue to the buttons
+local down, goal = 0, 0 -- how far ratings on a second line push all of it down
+local function atClock()
+    return db.queueSmall and not db.places.queue
+end
 function queueFrame.home()
     if not db.queueSmall then
         return nil
+    end
+    local _, _, _, _, onRight, onFoot = ns.clockPlace()
+    local side = onRight and "RIGHT" or "LEFT"
+    if anchors.fps and onFoot then
+        return "BOTTOM" .. side, anchors.fps, "TOP" .. side, 0, AWAY
     elseif anchors.fps then
-        return "TOPLEFT", anchors.fps, "BOTTOMLEFT", 0, -12
+        return "TOP" .. side, anchors.fps, "BOTTOM" .. side, 0, -AWAY - down
     end
     return "TOPLEFT", UIParent, "TOPLEFT", 20, -20
+end
+function ns.isOnQueue(exactly) -- else with the phone beside it, and the way from the clock and to the buttons
+    local over = atClock() and queueFrame:IsVisible() and (exactly and queueFrame:IsMouseOver() or not exactly and queueFrame:IsMouseOver(16 + goal, -16, -6, 36))
+    return readable(over) == true
+end
+-- What the game may show below the clock: its frames for bosses and the seats of a vehicle. Returns the sides of one in this place.
+local BELOW = {"Boss1TargetFrame", "Boss2TargetFrame", "Boss3TargetFrame", "Boss4TargetFrame", "Boss5TargetFrame", "VehicleSeatIndicator"}
+local function inTheWay(x, y, w, h)
+    for _, name in ipairs(BELOW) do
+        local frame, left, low, wide, high = _G[name], nil, nil, nil, nil
+        if frame and frame:IsVisible() and frame:GetAlpha() > 0 then
+            left, low, wide, high = rectOf(frame)
+        end
+        if left and x < left + wide and left < x + w and y < low + high and low < y + h then
+            return left, left + wide
+        end
+    end
+end
+-- The place for the buttons (Join.lua): which corner of theirs, where on the screen, and how many lines of the queue are before them.
+function ns.belowClock(wide, high)
+    local left, low, width, height, onRight, onFoot = ns.clockPlace()
+    local queue = atClock() and queueFrame:IsShown() and queueFrame:GetHeight() or 0
+    local used = queue > 0 and AWAY + queue + NEXT or goal > 0 and not onFoot and AWAY / 2 or AWAY
+    local x, y = onRight and left + width or left, onFoot and low + height + used or low - used - goal
+    for _ = 1, #BELOW do
+        local from, to = inTheWay(onRight and x - wide or x, onFoot and y or y - high, wide, high)
+        if not from then
+            break
+        end
+        x = onRight and from - AWAY or to + AWAY
+    end
+    return (onFoot and "BOTTOM" or "TOP") .. (onRight and "RIGHT" or "LEFT"), x, y, queue
+end
+local pusher = CreateFrame("Frame")
+pusher:Hide()
+pusher:SetScript("OnUpdate", function(_, passed)
+    down = ns.step(down, goal, passed)
+    queueFrame.place()
+    pusher:SetShown(down ~= goal)
+end)
+-- open: the buttons are there or gone again. While they are, nothing goes back up under the mouse. In the way of a frame of the game
+-- the queue is away.
+local opened = false
+function ns.pushDown(open)
+    if open ~= nil then
+        opened = open
+    end
+    local deep = ns.clockDepth()
+    goal = opened and math.max(goal, deep) or deep
+    pusher:SetShown(down ~= goal)
+    local left, low, wide, high = rectOf(queueFrame)
+    queueFrame.body:SetShown(not (goal > 0 and atClock() and left and inTheWay(left, low + down - goal, wide, high)))
+end
+
+-- One sign for each kind, the same here, on the buttons and in the window that lets you in. The game calls Solo Shuffle and the
+-- like battlegrounds, so its kind says more than its name.
+local KIND_SIGNS = {RATEDSHUFFLE = "shuffle", RATEDSOLORBG = "blitz", ARENASKIRMISH = "all_pvp", BATTLEGROUND = "score", EPIC = "epic", BRAWL = "brawl"}
+local TEAM_SIGNS = {[2] = "two", [3] = "three"}
+function ns.queueKind(name, kind)
+    if kind and kind:find("^BRAWL") then
+        return "BRAWL"
+    end
+    return kind == "BATTLEGROUND" and name == RANDOM_EPIC_BATTLEGROUND and "EPIC" or kind or ""
+end
+local function battleSign(name, kind, size)
+    kind = ns.queueKind(name, kind)
+    return KIND_SIGNS[kind] or kind == "ARENA" and TEAM_SIGNS[size] or "all_pvp"
+end
+-- It jumps in when the queue is a new one, as the answer to the click on that same sign.
+local function newQueueSign(parent, size)
+    local holder = CreateFrame("Frame", nil, parent)
+    holder:SetSize(size, size)
+    local art = ns.edgedPicture(holder, "all_pvp", size)
+    art:SetPoint("CENTER")
+    local jump = art:CreateAnimationGroup()
+    local grow = jump:CreateAnimation("Scale")
+    grow:SetScaleFrom(1.7, 1.7)
+    grow:SetScaleTo(1, 1)
+    grow:SetDuration(0.3)
+    grow:SetSmoothing("OUT")
+    local last
+    function holder.show(queue)
+        art.say(queue.sign or "all_group")
+        if last ~= queue.name then
+            last = queue.name
+            jump:Stop()
+            jump:Play()
+        end
+    end
+    parent:HookScript("OnHide", function() last = nil end)
+    return holder
 end
 -- Beside the queue while your phone will ring. It is switched in the settings, or with /slide phone.
 local phone = CreateFrame("Frame", nil, queueFrame.body)
@@ -1246,14 +1375,16 @@ local function queueRow(i)
     row = CreateFrame("Frame", nil, queueFrame.body)
     row:SetSize(ROW_WIDTH, ROW_HEIGHT)
     row:SetPoint("TOPLEFT", PADDING, -(i - 1) * ROW_HEIGHT - PADDING / 2)
+    row.sign = newQueueSign(row, 30)
+    row.sign:SetPoint("LEFT", 0, 3)
     row.name = ns.text(row, 18, "text", "OUTLINE")
-    row.name:SetPoint("TOPLEFT", 0, -4)
-    row.name:SetWidth(ROW_WIDTH - 100)
+    row.name:SetPoint("TOPLEFT", ROW_SIGN, -4)
+    row.name:SetWidth(ROW_WIDTH - ROW_SIGN - 100)
     row.name:SetJustifyH("LEFT")
     row.time = ns.text(row, 22, "text", "OUTLINE")
     row.time:SetPoint("TOPRIGHT", 0, -2)
     row.note = ns.text(row, 13, "soft", "OUTLINE")
-    row.note:SetPoint("TOPLEFT", 0, -25)
+    row.note:SetPoint("TOPLEFT", ROW_SIGN, -25)
     row.track = ns.block(row, "track", "BORDER")
     row.track:SetSize(ROW_WIDTH, 3)
     row.track:SetPoint("BOTTOMLEFT", 0, 4)
@@ -1295,9 +1426,12 @@ local function drawRow(i, queue)
                 note = note .. ", " .. clock(queue.waited - expected) .. " over"
             end
         end
+    elseif queue.word then
+        time, note = queue.word, ""
     else
         note = "No times for this queue"
     end
+    row.sign.show(queue)
     row.name:SetText(queue.name)
     row.time:SetText(time)
     row.time:SetTextColor(unpack(ns.COLORS[queue.state == "waiting" and "text" or color]))
@@ -1310,22 +1444,44 @@ end
 
 -- The same as text in the look of the FPS: the queue on the left, on the right how long, below it the wait as a bar. Right under
 -- the time of day, so nothing here may look like one: the wait is told with its units.
+local function waitWords(queue) -- how long, the share of the wait that is over, the same in short
+    if queue.state == "ready" then
+        return queue.left and queue.left > 0 and "READY " .. clock(queue.left) or "READY"
+    elseif queue.state == "accepted" then
+        local players = queue.players
+        return players and players.total > 0 and players.accepted .. " / " .. players.total or "READY"
+    elseif queue.state == "paused" then
+        return "paused"
+    elseif queue.state ~= "waiting" then
+        return queue.word or ""
+    end
+    local seconds, expected = math.floor(queue.waited), queue.expected or 0
+    local time = seconds < 60 and ("%dsec"):format(seconds) or ("%dmin %dsec"):format(math.floor(seconds / 60), seconds % 60)
+    if expected <= 0 then
+        return time
+    end
+    local whole = math.max(math.floor(expected / 60 + 0.5), 1)
+    return ("%s of ~%dmin"):format(time, whole), math.min(queue.waited / expected, 1),
+        seconds >= 60 and ("%d of ~%dmin"):format(seconds / 60, whole) or nil
+end
 local function drawLine(i, queue)
     local line = queueLines[i]
     if not line then
         line = CreateFrame("Frame", nil, queueFrame.body)
         line:SetSize(LINE_WIDTH, LINE_HEIGHT)
         line:SetPoint("TOPLEFT", 0, -(i - 1) * LINE_HEIGHT)
+        line.sign = newQueueSign(line, 26)
+        line.sign:SetPoint("LEFT")
         line.name = ns.text(line, 13, "text", "OUTLINE")
-        line.name:SetPoint("BOTTOMLEFT", 0, 9)
-        line.name:SetWidth(LINE_WIDTH - LINE_TIME)
+        line.name:SetPoint("BOTTOMLEFT", LINE_SIGN, 9)
         line.name:SetJustifyH("LEFT")
         line.name:SetWordWrap(false)
         line.time = ns.text(line, 13, "text", "OUTLINE")
         line.time:SetPoint("BOTTOMRIGHT", 0, 9)
+        line.name:SetPoint("BOTTOMRIGHT", line.time, "BOTTOMLEFT", -8, 0)
         line.track = CreateFrame("Frame", nil, line)
-        line.track:SetSize(LINE_WIDTH, 3)
-        line.track:SetPoint("BOTTOMLEFT", 0, 2)
+        line.track:SetSize(LINE_WIDTH - LINE_SIGN, 3)
+        line.track:SetPoint("BOTTOMLEFT", LINE_SIGN, 2)
         local back = ns.block(line.track, "panel", "BACKGROUND")
         back:SetPoint("TOPLEFT", -1, 1)
         back:SetPoint("BOTTOMRIGHT", 1, -1)
@@ -1333,27 +1489,16 @@ local function drawLine(i, queue)
         line.bar:SetPoint("LEFT")
         queueLines[i] = line
     end
-    local time, share = "", nil
-    if queue.state == "ready" then
-        time = queue.left and queue.left > 0 and "READY " .. clock(queue.left) or "READY"
-    elseif queue.state == "accepted" then
-        local players = queue.players
-        time = players and players.total > 0 and players.accepted .. " / " .. players.total or "READY"
-    elseif queue.state == "paused" then
-        time = "paused"
-    elseif queue.state == "waiting" then
-        local seconds, expected = math.floor(queue.waited), queue.expected or 0
-        time = seconds < 60 and ("%dsec"):format(seconds) or ("%dmin %dsec"):format(math.floor(seconds / 60), seconds % 60)
-        if expected > 0 then
-            share = math.min(queue.waited / expected, 1)
-            time = ("%s of ~%dmin"):format(time, math.max(math.floor(expected / 60 + 0.5), 1))
-        end
-    end
+    local time, share, brief = waitWords(queue)
+    line.sign.show(queue)
     line.name:SetText(queue.name)
     line.time:SetText(time)
+    if brief and line.name:GetUnboundedStringWidth() + line.time:GetStringWidth() + 8 > LINE_WIDTH - LINE_SIGN then
+        line.time:SetText(brief) -- a long name has the room of the seconds
+    end
     line.time:SetTextColor(unpack(ns.COLORS[(queue.state == "ready" or queue.state == "accepted") and "gold" or "text"]))
     line.track:SetShown(share ~= nil)
-    line.bar:SetSize(math.max(LINE_WIDTH * (share or 0), 1), 3)
+    line.bar:SetSize(math.max((LINE_WIDTH - LINE_SIGN) * (share or 0), 1), 3)
     line:Show()
 end
 
@@ -1363,7 +1508,7 @@ local gathering -- {accepted, total, roles, ends} while the players confirm
 -- offer: the queue that was ready last, with name, queue, size, ends, full and where its window stood. entered: since when you
 -- wait for the others. small: the window about that is put away for this time.
 local wait = {offer = {}}
-local lastReady
+local lastReady, readySign
 
 local function readyCheck(event, info)
     if event == "PVP_ROLE_POPUP_SHOW" or event == "PVP_ROLE_POPUP_HIDE" and info then
@@ -1381,6 +1526,49 @@ local function shortName(name)
     return ((name or "Queue"):gsub(": All Arenas$", ""):gsub("Battleground", "BG"))
 end
 
+-- What has no window of its own to wait in: your group in the finder, groups you asked, battles in the open world and of pets.
+local GROUP_SIGNS = {[1] = "quest", [2] = "dungeon", [3] = "raid", [4] = "all_pvp", [7] = "all_pvp", [8] = "score", [9] = "score",
+    [114] = "raid", [116] = "quest", [118] = "score", [121] = "dungeon"} -- by the game's number for the category
+local function activity(id)
+    local info = id and C_LFGList.GetActivityInfoTable(id)
+    return id and C_LFGList.GetActivityFullName(id) or "Group", info and GROUP_SIGNS[info.categoryID] or "all_group"
+end
+local function addOthers(add)
+    if C_LFGList.HasActiveEntryInfo() then
+        local entry = C_LFGList.GetActiveEntryInfo()
+        local ids = entry and entry.activityIDs or {}
+        local name, sign = activity(ids[1])
+        add({name = #ids > 1 and ("%s +%d"):format(name, #ids - 1) or name, sign = sign, state = "word", word = "listed"})
+    end
+    local asked, first = 0, nil
+    for _, id in ipairs(C_LFGList.GetApplications()) do
+        if select(2, C_LFGList.GetApplicationInfo(id)) == "applied" then
+            asked, first = asked + 1, first or id
+        end
+    end
+    if first then
+        local info = C_LFGList.GetSearchResultInfo(first)
+        local name, sign = activity(info and info.activityIDs[1])
+        add({name = name, sign = sign, state = "word", word = asked > 1 and ("%d groups asked"):format(asked) or "asked"})
+    end
+    for i = 1, MAX_WORLD_PVP_QUEUES do
+        local status, name, _, _, expected, since, suspended = GetWorldPVPQueueStatus(i)
+        if status == "queued" then
+            add({name = name, sign = "epic", state = suspended and "paused" or "waiting", waited = GetTime() - (since or 0) / 1000, expected = (expected or 0) / 1000})
+        elseif status == "confirm" then
+            add({name = name, sign = "epic", state = "ready"})
+        end
+    end
+    local status, expected, since = C_PetBattles.GetPVPMatchmakingInfo()
+    if status == "queued" then
+        add({name = "Pet Battle", sign = "pet", state = "waiting", waited = since and GetTime() - since or 0, expected = expected})
+    elseif status == "suspended" then
+        add({name = "Pet Battle", sign = "pet", state = "paused"})
+    elseif status then
+        add({name = "Pet Battle", sign = "pet", state = "ready"})
+    end
+end
+
 local function queues()
     local list, inside, instance = {}, IsInInstance()
     local paused, accepted = false, false
@@ -1391,19 +1579,20 @@ local function queues()
         list[#list + 1] = queue
     end
     for i = 1, GetMaxBattlefieldID() do
-        local status, name, _, _, suspended = GetBattlefieldStatus(i)
+        local status, name, size, _, suspended, kind = GetBattlefieldStatus(i)
+        local sign = battleSign(name, kind, size)
         name = shortName(name)
         if status == "confirm" then
-            lastReady = name
-            add({name = name, state = "ready", left = GetBattlefieldPortExpiration(i)})
+            lastReady, readySign = name, sign
+            add({name = name, sign = sign, state = "ready", left = GetBattlefieldPortExpiration(i)})
         elseif status == "queued" and suspended then
             if instance == "arena" then
                 paused = true
             else
-                add({name = name, state = "paused"})
+                add({name = name, sign = sign, state = "paused"})
             end
         elseif status == "queued" then
-            add({name = name, state = "waiting", waited = (GetBattlefieldTimeWaited(i) or 0) / 1000,
+            add({name = name, sign = sign, state = "waiting", waited = (GetBattlefieldTimeWaited(i) or 0) / 1000,
                 expected = (GetBattlefieldEstimatedWaitTime(i) or 0) / 1000})
         elseif status and status ~= "none" and status ~= "active" and not inside then
             accepted = name
@@ -1419,21 +1608,34 @@ local function queues()
             table.remove(list, 1)
         end
         if not (list[1] and list[1].state == "ready") then
-            table.insert(list, 1, {name = accepted or wait.entered and wait.offer.name or lastReady or "Queue", state = "accepted", players = gathering})
+            table.insert(list, 1, {name = accepted or wait.entered and wait.offer.name or lastReady or "Queue", sign = readySign, state = "accepted", players = gathering})
         end
     end
     for category = 1, NUM_LE_LFG_CATEGORYS do
         local mode = GetLFGMode(category)
+        local sign, name = "dungeon", "Dungeon"
+        if category == LE_LFG_CATEGORY_RF then
+            sign, name = "raid", "Raid Finder"
+        elseif category == LE_LFG_CATEGORY_WORLDPVP then
+            sign, name = "epic", "World PvP"
+        end
         if mode == "queued" then
             local stats = {GetLFGQueueStats(category)}
             local since = stats[17]
-            add({name = stats[11] or "Dungeon", state = "waiting", waited = since and GetTime() - since or 0,
+            add({name = stats[11] or name, sign = sign, state = "waiting", waited = since and GetTime() - since or 0,
                 expected = stats[16]})
         elseif mode == "proposal" then
-            add({name = "Dungeon", state = "ready"})
+            add({name = name, sign = sign, state = "ready"})
+        elseif mode == "rolecheck" then
+            add({name = name, sign = sign, state = "word", word = "role check"})
+        elseif mode == "suspended" then
+            add({name = name, sign = sign, state = "paused"})
         end
     end
-    -- Group finder, pet battles and the like have no times.
+    if not inside then
+        addOthers(add)
+    end
+    -- Whatever else the game's eye is there for.
     if #list == 0 and not paused and not inside and eye:IsShown() then
         add({name = "In queue", state = "other"})
     end
@@ -1441,14 +1643,13 @@ local function queues()
 end
 
 local SAMPLES = {
-    {name = ns.forever and "Warsong Gulch" or "Solo Shuffle", state = "waiting", waited = 192, expected = 300},
-    {name = ns.forever and "Deadmines" or "2v2 Arena", state = "ready", left = 48},
+    {name = ns.forever and "Warsong Gulch" or "Solo Shuffle", sign = ns.forever and "score" or "shuffle", state = "waiting", waited = 192, expected = 300},
+    ns.forever and {name = "Deadmines", sign = "dungeon", state = "word", word = "listed"} or {name = "Random Dungeon", sign = "dungeon", state = "ready"},
 }
 local wasReady = 0
 
 -- Only the game's own button may enter, so while its window is open that one says everything: what it is, the time left, Enter.
-local KIND_SIGNS = {RATEDSHUFFLE = "shuffle", BRAWLSHUFFLE = "shuffle", RATEDSOLORBG = "blitz", BRAWLSOLORBG = "blitz", BATTLEGROUND = "blitz"}
-local TEAM_SIGNS = {[2] = "two", [3] = "three"}
+local GATHERS = {RATEDSHUFFLE = true, BRAWLSHUFFLE = true, RATEDSOLORBG = true, BRAWLSOLORBG = true} -- into the others you go at once
 local READY_WIDE, READY_HIGH, ENTER_WIDE, ENTER, LEAVE = 340, 284, 210, 42, 28
 -- What the window for a ready queue and the one for the wait after it have in common.
 local function readyFace(view)
@@ -1463,7 +1664,7 @@ local function readyFace(view)
         title:SetText(name)
         title:SetWidth(0)
         title:SetWidth(math.min(title:GetStringWidth() + 1, READY_WIDE - 90))
-        ns.setSign(kind, KIND_SIGNS[queue] or queue == "ARENA" and TEAM_SIGNS[size] or "all_pvp")
+        ns.setSign(kind, battleSign(name, queue, size))
     end
     function face.time(seconds)
         face.ring.number:SetText(seconds >= 60 and clock(seconds) or seconds > 0 and math.ceil(seconds) or "")
@@ -1552,7 +1753,7 @@ local function dressReady(dialog)
         face.light:SetAlpha(seconds > 10 and 0.6 or 0.7 + 0.3 * math.sin(GetTime() * 6)) -- hurry
     end)
     enter:HookScript("OnClick", function()
-        wait.entered = KIND_SIGNS[wait.offer.queue] and wait.offer.queue ~= "BATTLEGROUND" and GetTime() or nil -- into the others you go at once
+        wait.entered = GATHERS[wait.offer.queue] and GetTime() or nil
         ns.updateQueue()
     end)
     lay()
@@ -1730,6 +1931,7 @@ local function updateQueue()
         list = SAMPLES
     end
     local small = db.queueSmall
+    local spot = small and (select(3, queueFrame.home())) or ""
     for i, queue in ipairs(list) do
         (small and drawLine or drawRow)(i, queue)
     end
@@ -1744,14 +1946,15 @@ local function updateQueue()
     queueFrame:SetShown(#list > 0)
     local rows = math.max(#list, 1)
     queueFrame.fit(small and LINE_WIDTH or ROW_WIDTH + 2 * PADDING, small and rows * LINE_HEIGHT or rows * ROW_HEIGHT + PADDING)
-    if small ~= queueFrame.small then
-        queueFrame.small = small
+    if spot ~= queueFrame.spot then
+        queueFrame.spot = spot
         queueFrame.place()
     end
     if db.queue ~= eyeHidden then
         eyeHidden = db.queue
         eye:SetAlpha(eyeHidden and 0 or 1)
         eye.Eye:SetAlpha(eyeHidden and 0 or 1)
+        QueueStatusFrame:SetAlpha(eyeHidden and 0 or 1) -- its window says the same once more; a right click still opens the menu
         eye:SetHitRectInsets(0, 0, 0, 0)
     end
     placeEye()

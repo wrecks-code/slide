@@ -525,6 +525,31 @@ local function dressBar(own)
     bar.edge.rim:SetPoint("BOTTOMRIGHT", 2, -2)
 end
 
+-- The game's own icon in front of each headline: those of its menu, on the quests those of its map.
+local ICONS = {ObjectiveTrackerFrame = "UI-HUD-MicroMenu-Questlog-Up", AchievementObjectiveTracker = "UI-HUD-MicroMenu-Achievements-Up",
+    ProfessionsRecipeTracker = "UI-HUD-MicroMenu-Professions-Up", InitiativeTasksObjectiveTracker = "UI-HUD-MicroMenu-Housing-Up",
+    MonthlyActivitiesObjectiveTracker = "UI-HUD-MicroMenu-AdventureGuide-Up", AdventureObjectiveTracker = "UI-HUD-MicroMenu-AdventureGuide-Up",
+    ScenarioObjectiveTracker = "UI-HUD-MicroMenu-Groupfinder-Up", QuestObjectiveTracker = "QuestNormal",
+    CampaignQuestObjectiveTracker = "Quest-Campaign-Available", WorldQuestObjectiveTracker = "worldquest-tracker-questmarker",
+    BonusObjectiveTracker = "Bonus-Objective-Star"}
+local ICON_ROOM = 25
+local function addIcon(list, head)
+    local atlas = ICONS[list:GetName() or ""]
+    local info = atlas and C_Texture.GetAtlasInfo(atlas)
+    if not info then
+        return
+    end
+    -- Those of the menu have air around them, the others are only as large as the drawing.
+    local high = atlas:find("MicroMenu", 1, true) and 32 or 18
+    local icon = head:CreateTexture(nil, "ARTWORK")
+    icon:SetAtlas(atlas)
+    icon:SetSize(high * info.width / info.height, high)
+    icon:SetPoint("CENTER", head, "LEFT", 6 + ICON_ROOM / 2 - 2, 0)
+    head.Text:ClearAllPoints()
+    head.Text:SetPoint("LEFT", 7 + ICON_ROOM, 0)
+    head.Text:SetWidth(head.Text:GetWidth() - ICON_ROOM)
+end
+
 local lists = {}
 local function dressList(list)
     local head = list and list.Header
@@ -534,6 +559,7 @@ local function dressList(list)
     lists[head] = true
     head.Background:SetTexture(nil) -- the game brings its alpha back
     head.Text:SetTextColor(unpack(ns.COLORS.text))
+    addIcon(list, head)
     local line = ns.block(head, "soft", "BACKGROUND")
     line:SetPoint("BOTTOMLEFT", 6, 1)
     line:SetPoint("BOTTOMRIGHT", 0, 1)

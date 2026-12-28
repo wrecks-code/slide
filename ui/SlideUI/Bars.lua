@@ -405,7 +405,7 @@ local function overMeter()
     local i = 1
     while _G["DamageMeterSessionWindow" .. i] do
         local window = _G["DamageMeterSessionWindow" .. i]
-        if window:IsVisible() and (window:IsMouseOver() or window.MinimizeContainer.SourceWindow:IsShown()) then
+        if window:IsVisible() and (window:IsMouseOver(0, i == 1 and ns.meterFree or 0, 0, 0) or window.MinimizeContainer.SourceWindow:IsShown()) then
             return true
         end
         i = i + 1

@@ -8,7 +8,7 @@ local findGiven, takeBack
 -- WoW Forever has no arenas, so what only serves those isn't there at all.
 local absent = {}
 if ns.forever then
-    for _, key in ipairs({"calls", "match", "builds", "arena", "sorting", "join", "enemies", "recording", "phone"}) do
+    for _, key in ipairs({"calls", "match", "builds", "arena", "sorting", "enemies", "recording", "phone"}) do
         absent[key] = true
     end
 end
