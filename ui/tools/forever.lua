@@ -357,10 +357,53 @@ do
         alone = alone or group.title:find("Grimoire") ~= nil
     end
     is("pets stand with their level", mixed and not alone, class == "HUNTER" or class == "WARLOCK")
+    -- What a pet has learned: nothing is asked for until it is known, and what the window leaves out counts too.
+    local most = 60
+    local function pets(kind)
+        local list = {}
+        for _, group in ipairs(ns.allToLearn(most)) do
+            for _, one in ipairs(group.title == "Ready to learn" and group.list or {}) do
+                if one.pet == kind then list[#list + 1] = one.spell end
+            end
+        end
+        return #list
+    end
     if class == "WARLOCK" then
-        W.learned = {[7799] = true}
+        is("a demon that can't be called has everything to learn", pets("Imp") > 5, true)
+        W.known = {[688] = true}
+        is("never seen here: it asks for nothing", pets("Imp"), 0)
+        is("and says how to change that", ns.petHint(), "Call once to see its spells: Imp")
+        local count, item, name, rank = C_SpellBook.HasPetSpells, C_SpellBook.GetSpellBookItemInfo, C_Spell.GetSpellName, C_Spell.GetSpellSubtext
+        local names, ranks = {[3110] = "Firebolt", [7799] = "Firebolt", [7800] = "Firebolt", [7801] = "Firebolt", [6307] = "Blood Pact"}, {[7799] = "Rank 2", [7800] = "Rank 3", [7801] = "Rank 4", [6307] = "Rank 1"}
+        local there = {{"Firebolt", "Rank 3"}}
+        C_Spell.GetSpellName, C_Spell.GetSpellSubtext = function(id) return names[id] or name(id) end, function(id) return ranks[id] or rank(id) end
+        C_SpellBook.HasPetSpells = function() return #there end
+        C_SpellBook.GetSpellBookItemInfo = function(i, bank) if bank == Enum.SpellBookSpellBank.Pet then return {name = there[i][1], subName = there[i][2], spellID = 1} end return item(i, bank) end
         send("Learning", "SPELLS_CHANGED")
-        W.learned = nil
+        tick(2)
+        local open = {}
+        for _, group in ipairs(ns.allToLearn(most)) do for _, one in ipairs(group.list) do open[one.spell] = true end end
+        is("seen: what it has and all below is done, the rest is open", tostring(open[7799]) .. tostring(open[7800]) .. tostring(open[7801]) .. tostring(open[6307]), "nilniltruetrue")
+        is("no more hint", ns.petHint(), nil)
+        C_SpellBook.HasPetSpells, C_SpellBook.GetSpellBookItemInfo, C_Spell.GetSpellName, C_Spell.GetSpellSubtext = count, item, name, rank
+        W.known, SlideUIProfiles.petSpells, SlideUIProfiles.petSeen = nil, nil, nil
+    elseif class == "HUNTER" then
+        is("Beast Training never opened: it asks for nothing", pets("Pet"), 0)
+        is("and says so", ns.petHint(), "Pet: open Beast Training once")
+        local all, on = {{4187, "used"}, {24545, "used"}, {4188, "available"}}, {available = true, unavailable = true, used = false}
+        local function shown() local list = {} for _, one in ipairs(all) do if on[one[2]] then list[#list + 1] = one[1] end end return list end
+        local kind, service = C_Trainer.GetTrainerType, C_TooltipInfo.GetTrainerService
+        C_Trainer.GetTrainerType = function() return Enum.TrainerType.Pet end
+        GetNumTrainerServices = function() return #shown() end
+        C_TooltipInfo.GetTrainerService = function(i) return {id = shown()[i]} end
+        GetTrainerServiceTypeFilter = function(filter) return on[filter] end
+        SetTrainerServiceTypeFilter = function(filter, want) on[filter] = want send("Learning", "TRAINER_UPDATE") end
+        send("Learning", "TRAINER_SHOW")
+        is("what your pet has already counts", tostring(SlideUIProfiles.petSpells[UnitGUID("player")][24545]) .. tostring(SlideUIProfiles.petSeen[UnitGUID("player")].Pet), "truetrue")
+        is("the filter is as it was", tostring(on.used), "false")
+        is("now it asks for the rest", pets("Pet") > 5 and ns.petHint(), nil)
+        C_Trainer.GetTrainerType, C_TooltipInfo.GetTrainerService = kind, service
+        SlideUIProfiles.petSpells, SlideUIProfiles.petSeen = nil, nil
     end
     book:SetTab(1)
     is("the game's tab closes it", count("^Page %d+ / %d+$"), 0)
@@ -370,6 +413,11 @@ do
     is("the open tab of the game can be clicked", over ~= nil, true)
     over.scripts.OnClick(over)
     is("and leads back", count("^Page %d+ / %d+$"), 0)
+end
+
+-- Which spells share their diminishing returns there.
+for spell, words in pairs({[853] = "stuns", [408] = "no other stun", [10890] = "fears", [118] = "incapacitates", [1499] = "incapacitates", [2094] = "nil", [6789] = "nil"}) do
+    is("returns of " .. spell, tostring(ns.returnWords(spell)), words)
 end
 
 -- A quest enemy: the number comes from the game's own tooltip, and only from your own lines.

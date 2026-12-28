@@ -103,7 +103,7 @@ for kind, spells in pairs(KINDS) do
     end
 end
 function ns.returnWords(spell)
-    return not ns.forever and WORDS[kindOf[spell] or ""] or nil
+    return WORDS[kindOf[spell] or ""]
 end
 
 function ns.returnTexture(kind)

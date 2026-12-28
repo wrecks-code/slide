@@ -57,41 +57,87 @@ local function inBook(spell)
 end
 
 -- What your pets have learned, by character: a demon that isn't here can't be asked, and a hunter's pet lists it only in the
--- window of Beast Training.
-local function petBook()
-    SlideUIProfiles.petSpells = SlideUIProfiles.petSpells or {}
+-- window of Beast Training. petSeen: the kinds of pets it is really known of, "Pet" for a hunter.
+local function noted(key)
+    SlideUIProfiles[key] = SlideUIProfiles[key] or {}
     local me = UnitGUID("player")
-    SlideUIProfiles.petSpells[me] = SlideUIProfiles.petSpells[me] or {}
-    return SlideUIProfiles.petSpells[me]
+    SlideUIProfiles[key][me] = SlideUIProfiles[key][me] or {}
+    return SlideUIProfiles[key][me]
 end
 
+-- The spell each demon has from the start, and the one that calls it.
+local DEMONS = {{"Imp", 3110, 688}, {"Voidwalker", 3716, 697}, {"Succubus", 7814, 712}, {"Felhunter", 19505, 691}}
 local function readPets()
-    local book
+    local bank, there, many = Enum.SpellBookSpellBank.Pet, {}, C_SpellBook.HasPetSpells()
+    for slot = 1, many or 0 do
+        local item = C_SpellBook.GetSpellBookItemInfo(slot, bank)
+        local name = item and readable(item.name)
+        if name then
+            there[name], there[name .. (readable(item.subName) or "")] = true, true
+        end
+    end
     for _, one in ipairs(offers) do
-        if one.pet and C_SpellBook.IsSpellInSpellBook(one.spell, Enum.SpellBookSpellBank.Pet, false) then
-            book = book or petBook()
-            book[one.spell] = true
+        local name = one.pet and C_Spell.GetSpellName(one.spell)
+        if one.pet and (C_SpellBook.IsSpellInSpellBook(one.spell, bank, false) or name and there[name .. (C_Spell.GetSpellSubtext(one.spell) or "")]) then
+            noted("petSpells")[one.spell] = true
+        end
+    end
+    for _, demon in ipairs(ns.class == "WARLOCK" and DEMONS or {}) do
+        if there[C_Spell.GetSpellName(demon[2]) or ""] then
+            noted("petSeen")[demon[1]] = true
         end
     end
 end
 
-local function readBeastTraining()
-    if C_Trainer.GetTrainerType() ~= Enum.TrainerType.Pet then
+-- The window leaves out what your pet has already unless its filter says otherwise, and that would look as if you had never learned it.
+local FILTERS, reading = {"available", "unavailable", "used"}, false
+local function readBeastTraining(event)
+    if reading or C_Trainer.GetTrainerType() ~= Enum.TrainerType.Pet or event == "TRAINER_UPDATE" and noted("petSeen").Pet then
         return
     end
-    local book = petBook()
-    for i = 1, GetNumTrainerServices() do
+    reading = true -- each change of a filter is told as an update
+    local before = {}
+    for _, filter in ipairs(FILTERS) do
+        before[filter] = GetTrainerServiceTypeFilter(filter) and true or false
+        if not before[filter] then
+            SetTrainerServiceTypeFilter(filter, true)
+        end
+    end
+    local book, many = noted("petSpells"), GetNumTrainerServices()
+    for i = 1, many do
         local data = C_TooltipInfo.GetTrainerService(i)
         local spell = data and readable(data.id)
         if spell then
             book[spell] = true
         end
     end
+    if many > 0 then
+        noted("petSeen").Pet = true
+    end
+    for filter, on in pairs(before) do
+        if not on then
+            SetTrainerServiceTypeFilter(filter, false)
+        end
+    end
+    reading = false
+end
+
+-- Whether it is known what this kind of pet can do. A demon you can't call yet has certainly learned nothing.
+local function isSure(kind)
+    if noted("petSeen")[kind] then
+        return true
+    end
+    for _, demon in ipairs(DEMONS) do
+        if demon[1] == kind then
+            return not inBook(demon[3])
+        end
+    end
+    return false
 end
 
 -- Many a rank leaves the book when the next one comes, so whoever has a rank has all before it.
 local function knownSpells()
-    local known, pets, ranks = {}, petBook(), {}
+    local known, pets, ranks = {}, noted("petSpells"), {}
     for i = #offers, 1, -1 do
         local one = offers[i]
         local kind = one.pet and one.pet .. (C_Spell.GetSpellName(one.spell) or one.spell)
@@ -128,7 +174,7 @@ function ns.toLearn(level)
 end
 
 -- Everything there is still to learn, in the order of the book: {title, note, list}. What a pet can learn stands with its level,
--- behind your own.
+-- behind your own, and only once it is known what it has.
 function ns.allToLearn(level)
     local groups, known, now, cost, byLevel, talents, weapons = {}, knownSpells(), {}, 0, {}, {}, {}
     local function group(name, list, note)
@@ -144,8 +190,10 @@ function ns.allToLearn(level)
         elseif one.talent and not known[one.talent] and not inBook(one.talent) then
             talents[#talents + 1] = one
         elseif one.level <= level then
-            now[#now + 1] = one
-            cost = cost + one.cost
+            if not one.pet or isSure(one.pet) then
+                now[#now + 1] = one
+                cost = cost + one.cost
+            end
         else
             byLevel[one.level] = byLevel[one.level] or {}
             table.insert(byLevel[one.level], one)
@@ -167,9 +215,18 @@ function ns.allToLearn(level)
     return groups
 end
 
--- Until its window was open once, nobody knows what your pet can do already.
+-- Until its window was open once or your demon was here, nobody knows what your pet can do already.
 function ns.petHint()
-    return ns.class == "HUNTER" and not next(petBook()) and "Pet: open Beast Training once" or nil
+    if ns.class == "HUNTER" then
+        return not isSure("Pet") and "Pet: open Beast Training once" or nil
+    end
+    local names = {}
+    for _, demon in ipairs(ns.class == "WARLOCK" and DEMONS or {}) do
+        if not isSure(demon[1]) then
+            names[#names + 1] = demon[1]
+        end
+    end
+    return #names > 0 and "Call once to see its spells: " .. table.concat(names, ", ") or nil
 end
 
 -- The cities that like you well enough to take less.
@@ -289,7 +346,7 @@ ns.module({key = "learning", name = "New spells", text = "Puts new spell ranks o
     end
     events:SetScript("OnEvent", function(_, event, level)
         if event == "TRAINER_SHOW" or event == "TRAINER_UPDATE" then
-            readBeastTraining()
+            readBeastTraining(event)
         elseif event == "PLAYER_LEVEL_UP" then
             local now, cost = ns.toLearn(readable(level) or UnitLevel("player"))
             local count = 0

@@ -276,8 +276,8 @@ ns.module({key = "tooltip", name = "Tooltips", text = ns.forever and "Tooltips w
     local list = {{"tooltipLevel", ns.forever and "Item level" or "Spec and item level", "Of other players, a moment after you point at them."}}
     if not ns.forever then
         list[2] = {"tooltipRating", "PvP ratings", "Solo Shuffle, 2v2, 3v3 and Blitz of other players."}
-        list[3] = {"tooltipReturns", "DR", "Which other crowd control shares its diminishing returns with a spell."}
     end
+    list[#list + 1] = {"tooltipReturns", "DR", "Which other crowd control shares its diminishing returns with a spell."}
     if ns.isOn("auction") then
         list[#list + 1] = {"auctionTips", "Auction prices", C_AddOns.IsAddOnLoaded("Auctionator") and "Auctionator shows them while it is on." or "From your last auction scan."}
     end
