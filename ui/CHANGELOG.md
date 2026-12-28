@@ -17,6 +17,7 @@
 - **Fixed: a new whisper** no longer lit up its tab since the last patch of the game.
 - **Roots** no longer bring up the big icon for crowd control on you, as you can still cast. Switch them on under Crowd control.
 - **Nameplates:** the spec icon, the 1, 2, 3 and the larger health bar of your target can each be switched off. The cross of a healer stays.
+- **Queue buttons at the minimap** unfold when you point at one and show its name and your rating. After the click it says that you are in the queue, and the other buttons stay where they are.
 - **Bags:** currencies you pinned with "Show on Backpack" stand beside your gold. Point at one for the details.
 - **Macros read like words now, the game's own:** `#arena1`, `#enemyhealer`, `#party1` and `#friendlyhealer` instead of `#Slide E1`, `EH`, `P1` and `H`. The Macro builder calls them Arena 1 and Party 1 as well. Yours are changed for you, and FrameSort's marks still work.
 - **Tooltips:** the item level says that it is one, and spec and class have the colour of the class.
