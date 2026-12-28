@@ -12,6 +12,7 @@
 
 Theme.lua
 Suite.lua
+Found.lua
 Former.lua
 Errors.lua
 Spells.lua

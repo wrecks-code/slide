@@ -268,6 +268,8 @@ local GIVES = {
     Bartender4 = {"actionbars", "blocks"}, Dominos = {"actionbars", "blocks"}, SkillCapped = {"everyday"}, MiniAuras = {"plates"},
     idTip = {}, DialogKey = {}, DialogKey_Numy = {}, AdvancedInterfaceOptions = {},
 }
+-- Any other addon is known by what it shows (Found.lua). What was found once is remembered here, with the parts it replaces.
+local FOUND = {} -- [name] = true
 -- With these our module does nothing by itself.
 local YIELDS = {Leatrix_Maps = true, Chattynator = true, BasicMinimap = true, BasicMinimap_Options = true}
 -- One addon in two folders.
@@ -1065,19 +1067,27 @@ local function sayReady()
 end
 
 local function clashing(name)
+    local any = false
     for _, key in ipairs(CLASHES[name]) do
-        if not ns.isOn(key) then
+        any = any or ns.isOn(key)
+        if not ns.isOn(key) and not FOUND[name] then
             return false
         end
     end
-    return true
+    return any or not FOUND[name]
 end
 
--- The modules that make room for an addon, those this character has.
-local function partsOf(name)
+local function isBoth(name, key)
+    local both = ((SlideUIProfiles.setUp or {})[UnitGUID("player")] or {}).both
+    both = both and both[name]
+    return both == true or type(both) == "table" and both[key] == true
+end
+
+-- The modules that make room for an addon, those this character has. every: also those that are off or run beside a found one.
+local function partsOf(name, every)
     local parts = {}
     for _, key in ipairs(GIVES[name] or CLASHES[name] or {}) do
-        if byKey[key] and not absent[key] then
+        if byKey[key] and not absent[key] and (every or not FOUND[name] or (ns.isOn(key) or given[key]) and not isBoth(name, key)) then
             parts[#parts + 1] = key
         end
     end
@@ -1097,6 +1107,14 @@ end
 -- A module stays off only as long as the addon that has its work is on. Without that addon ours is there again by itself, and
 -- the switch in the profile, which other characters use too, is never touched.
 function findGiven()
+    for name in pairs(FOUND) do
+        FOUND[name], CLASHES[name] = nil, nil
+    end
+    for name, parts in pairs(SlideUIProfiles and SlideUIProfiles.found or {}) do
+        if FOUND[name] or not CLASHES[name] then
+            FOUND[name], CLASHES[name] = true, parts
+        end
+    end
     wipe(given)
     for name in pairs(CLASHES) do
         for _, key in ipairs(givenTo(name) or {}) do
@@ -1111,7 +1129,7 @@ end
 local function clashes(asked)
     local me, list = UnitGUID("player"), {}
     for name in pairs(CLASHES) do
-        if name ~= "SharedMediaAdditionalFonts" and not asked[name] and C_AddOns.GetAddOnEnableState(name, me) > 0 and clashing(name) then
+        if name ~= "SharedMediaAdditionalFonts" and not FOUND[name] and not asked[name] and C_AddOns.GetAddOnEnableState(name, me) > 0 and clashing(name) then
             list[#list + 1] = name
         end
     end
@@ -1160,6 +1178,10 @@ local function isPartnerOn(name)
 end
 
 local OURS = {SlideUI = true, SlideBuilds = true, SlideReplay = true}
+function ns.isOurs(name)
+    return OURS[name] or ns.FORMER.addons[name] ~= nil
+end
+
 -- again: also those that are off already, to choose anew.
 local function others(again)
     local me, list = UnitGUID("player"), {}
@@ -1227,7 +1249,7 @@ local function shown(list, all, before)
         seen[name] = true
         if name ~= "SharedMediaAdditionalFonts" and CLASHES[name] and (all or clashing(name) or givenTo(name)) then
             entry.parts = entry.parts or {}
-            for _, key in ipairs(partsOf(name)) do
+            for _, key in ipairs(partsOf(name, all or before)) do
                 if not tContains(entry.parts, key) then
                     table.insert(entry.parts, key)
                 end
@@ -1415,7 +1437,7 @@ local function prepare(list, look, everywhere, kept)
         all.everywhere = all.everywhere or {}
         C_AddOns.EnableAddOn("SlideUI")
         for name in pairs(CLASHES) do
-            if C_AddOns.GetAddOnEnableState(name) > 0 and clashing(name) and not tContains(kept or {}, name)
+            if C_AddOns.GetAddOnEnableState(name) > 0 and not FOUND[name] and clashing(name) and not tContains(kept or {}, name)
                     and (name ~= "SharedMediaAdditionalFonts" or tContains(list, name)) then
                 all.everywhere[name] = true
             end
@@ -1560,7 +1582,7 @@ function ns.everything(on, everywhere, entries)
         ns.leaveLook()
         ns.freeOthers()
         freeCharacter()
-        SlideUIProfiles.setUp, SlideUIProfiles.theirs = nil, nil
+        SlideUIProfiles.setUp, SlideUIProfiles.theirs, SlideUIProfiles.found = nil, nil, nil
         findGiven()
     end
 end
@@ -1791,12 +1813,65 @@ function ns.welcome(choose, again)
     }, again)
 end
 
+local present, told = {}, {} -- since the login: [found addon] = {[module] = true}, and what was asked about, [name] = {[module] = true}
+
+-- With what is known by name in it: an addon that is one of those, belongs to one or needs one.
+local function isKnown(name)
+    if CLASHES[name] and not FOUND[name] then
+        return true
+    end
+    for other in pairs(CLASHES) do
+        if not FOUND[other] and isEnabled(other) and (name:find(other .. "_", 1, true) == 1 or tContains({C_AddOns.GetAddOnDependencies(name)}, other)) then
+            return true
+        end
+    end
+    return false
+end
+
+local function wasTold(name)
+    for _, key in ipairs(partsOf(name)) do
+        if not (told[name] or {})[key] then
+            return false
+        end
+    end
+    return true
+end
+
+-- WeakAuras shows whatever somebody builds with it.
+local function found(name, key)
+    if isKnown(name) or partner(name) or name:find("Auras$") or not isEnabled(name) or not ns.isOn(key) then
+        return false
+    end
+    local all = SlideUIProfiles.found or {}
+    SlideUIProfiles.found, all[name] = all, all[name] or {}
+    FOUND[name], CLASHES[name] = true, all[name]
+    if not tContains(all[name], key) then
+        table.insert(all[name], key)
+    end
+    present[name] = present[name] or {}
+    present[name][key] = true
+    return true
+end
+
 -- Another addon and a module that do the same, both running: which of the two it should be. At login, outside of fights.
 local function doubles(mine)
     local both, names, running = mine.both or {}, {}, {}
+    for name in pairs(FOUND) do
+        for key in pairs(both[name] or {}) do
+            both[name][key] = ns.isOn(key) and isEnabled(name) or nil -- else the next time is a new question
+        end
+    end
     for name in pairs(CLASHES) do
-        if name ~= "SharedMediaAdditionalFonts" and #partsOf(name) > 0 and isEnabled(name) and clashing(name) then
-            if not both[name] and not (YIELDS[name] and mine.asked[name]) then
+        if FOUND[name] then
+            local seen = false
+            for _, key in ipairs(isEnabled(name) and partsOf(name) or {}) do
+                seen = seen or ns.isOn(key) and (present[name] or {})[key]
+            end
+            if seen and not wasTold(name) then
+                names[#names + 1] = name
+            end
+        elseif name ~= "SharedMediaAdditionalFonts" and #partsOf(name) > 0 and isEnabled(name) and clashing(name) then
+            if not both[name] and not (YIELDS[name] and mine.asked[name]) and not wasTold(name) then
                 names[#names + 1] = name
             end
         else
@@ -1848,6 +1923,24 @@ local function iconScene(texture, cut)
 end
 local ourIcon = iconScene("Interface\\AddOns\\SlideUI\\icon", 0)
 
+local looked = {} -- since the login: [alone, party or raid] = true
+
+-- Everything on the screen once: at the login, and when the first group and the first raid come together.
+local function lookAround()
+    local kind = IsInRaid() and "raid" or IsInGroup() and "party" or "alone"
+    if looked[kind] or not UIParent:IsVisible() then
+        return
+    end
+    looked[kind] = true
+    for name, parts in pairs(ns.foundParts()) do
+        for _, module in ipairs(modules) do
+            if parts[module.key] then
+                found(name, module.key)
+            end
+        end
+    end
+end
+
 -- What was switched on by hand last is what is wanted: the module, else the addon that came later. Returns false if it has to wait.
 local function askParts()
     if InCombatLockdown() or IsInInstance() or ns.watching() or card and card:IsShown() or ns.isShowing() then
@@ -1861,15 +1954,22 @@ local function askParts()
     if whole and not (mine.yes or mine.no) or not ns.saved.welcomed and next(ns.saved.modules) == nil then
         return true
     end
+    lookAround()
     local rows, choices = doubles(mine), {}
     if #rows == 0 then
-        mine.picked = nil
+        mine.picked = next(FOUND) and mine.picked or nil -- a found one may still come up later
         return true
     end
     for i, row in ipairs(rows) do
         local titles = {}
         for n, entry in ipairs(row.entries) do
             titles[n] = entry[1]
+            for _, name in ipairs(entry.all) do
+                told[name] = told[name] or {}
+                for _, key in ipairs(entry.parts) do
+                    told[name][key] = true
+                end
+            end
         end
         for _, key in ipairs(row.parts) do
             row.ours = row.ours or (mine.picked or {})[key]
@@ -1911,7 +2011,14 @@ local function askParts()
             for _, row in ipairs(rows) do
                 for _, entry in ipairs(row.entries) do
                     for _, name in ipairs(entry.all) do
-                        mine.both[name] = true
+                        if FOUND[name] then
+                            mine.both[name] = mine.both[name] or {}
+                            for _, key in ipairs(entry.parts) do
+                                mine.both[name][key] = true
+                            end
+                        else
+                            mine.both[name] = true
+                        end
                     end
                 end
             end
@@ -1920,17 +2027,37 @@ local function askParts()
     return true
 end
 
+local ticker
 function ns.askParts()
-    if askParts() then
+    if ticker or askParts() then
         return
     end
-    local ticker
     ticker = C_Timer.NewTicker(2, function()
         if askParts() then
             ticker:Cancel()
+            ticker = nil
         end
     end)
 end
+
+local function tell(name, key)
+    if found(name, key) then
+        ns.askParts()
+    end
+end
+
+local GATHER = 5 -- seconds until everybody has a frame
+local groups = CreateFrame("Frame")
+groups:SetScript("OnEvent", function()
+    local kind = IsInRaid() and "raid" or IsInGroup() and "party"
+    if kind and not looked[kind] and not groups.waiting then
+        groups.waiting = true
+        C_Timer.After(GATHER, function()
+            groups.waiting = false
+            ns.askParts()
+        end)
+    end
+end)
 
 local specs = CreateFrame("Frame")
 specs:RegisterUnitEvent("PLAYER_SPECIALIZATION_CHANGED", "player")
@@ -1958,6 +2085,12 @@ end
 -- A new character sees nothing but the world until it is asked. Its intro is skipped.
 local function greet()
     local mine = setUpOf(UnitGUID("player"))
+    if ticker then
+        ticker:Cancel()
+        ticker = nil
+    end
+    wipe(present) wipe(told) wipe(looked)
+    groups:RegisterEvent("GROUP_ROSTER_UPDATE")
     local covered = not mine.yes and not mine.no and not IsInInstance()
     local ticks, due, ticker = 0, false, nil
     if covered then
@@ -2015,6 +2148,12 @@ function ns.startModules()
                 module.stop()
             end
         end
+    end
+    if started.plates then
+        ns.watchPlates(tell)
+    end
+    if started.bags then
+        ns.watchBags(tell)
     end
 end
 
@@ -2161,7 +2300,7 @@ function ns.turnOff()
         add(saved.addonsOff)
         saved.addonsOff = nil
     end
-    all.theirs = nil
+    all.theirs, all.found = nil, nil
     all.leaving, all.ready = {touched = touched, by = UnitGUID("player"), done = {}, told = {}}, nil
     addonsBack()
     ns.dropLook()
