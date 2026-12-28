@@ -648,7 +648,8 @@ local function startControl()
         end
         local count = readable(C_LossOfControl.GetActiveLossOfControlDataCount()) or 0
         local data = count > 0 and C_LossOfControl.GetActiveLossOfControlData(1)
-        local show = data and readable(data.displayType) ~= 0
+        -- Most roots leave you able to act. What it is may be secret, then it shows: better a root too many than a stun missed.
+        local show = data and readable(data.displayType) ~= 0 and (ns.db.controlRoots or readable(data.locType) ~= "ROOT")
         anchor.body:SetShown(show == true)
         if show then
             icon.art:SetTexture(data.iconTexture)
@@ -1201,12 +1202,13 @@ end
 ns.module({key = "denied", name = "Spell not ready", text = "Press a spell on cooldown and its icon appears with the seconds left.", start = startDenied, page = function(on)
     ns.kit.tell(on, "Cooldowns shorter than 15 seconds are left out.")
 end})
-ns.module({key = "control", name = "Crowd control", text = "A big icon with the time left while you or your healer are stunned, feared or rooted.", default = false, start = function()
+ns.module({key = "control", name = "Crowd control", text = "A big icon with the time left while you or your healer can't act.", default = false, start = function()
     xpcall(ns.watchKicks, geterrorhandler())
     xpcall(startControl, geterrorhandler())
     startHealerHeld()
 end, page = function(on)
-    ns.kit.toggle(on, "controlWord", "Word below the icon", "Such as Stunned or Rooted.")
+    ns.kit.toggle(on, "controlWord", "Word below the icon", "Such as Stunned or Silenced.")
+    ns.kit.toggle(on, "controlRoots", "Show roots too", "You can still cast while rooted, so they are left out at first.")
     ns.kit.choice(on, "controlSound", "Sound", "Plays when it begins on you.", ns.kit.sounds, ns.play)
     ns.kit.toggle(on, "healerheld", "Also when it is on your healer", "With a cross on the icon. Not in raids and battlegrounds.")
     if ns.forever then -- has no enemy frames, where this belongs

@@ -33,7 +33,7 @@ local DEFAULTS = {
     readyScale = 1, readyAlpha = 1, countdownScale = 1, countdownAlpha = 1, shuffleScale = 1, shuffleAlpha = 1, controlScale = 1, controlAlpha = 1, healerheld = true, healerheldScale = 1, healerheldAlpha = 1, castScale = 1, castAlpha = 1,
     playerScale = 1, playerAlpha = 1, targetScale = 1, targetAlpha = 1, focusScale = 1, focusAlpha = 1, resourceScale = 1, resourceAlpha = 1,
     enemiesScale = 1, enemiesAlpha = 1, partyScale = 1, partyAlpha = 1,
-    platesTarget = "both", platesScale = 1, platesMate = 1, platesPet = true, platesFriends = true, platesPetSize = 0.7, meterBack = 0, meterShort = true, mapTurns = false, mapPlaces = true, meterRound = true, platesShape = "square", platesCalm = "rogue", platesIcon = "spec", platesLong = 270, platesTop = 60, platesMineSize = 34, platesName = false, platesMine = true, platesHigh = 32,
+    platesTarget = "both", platesScale = 1, platesMate = 1, platesPet = true, platesFriends = true, platesPetSize = 0.7, meterBack = 0, meterShort = true, mapTurns = false, mapPlaces = true, meterRound = true, platesShape = "square", platesCalm = "rogue", platesIcon = "spec", platesNumber = true, platesLong = 270, platesTop = 60, platesMineSize = 34, platesName = false, platesMine = true, platesHigh = 32,
     enemiesReturns = "own", enemiesPercent = true, partyPercent = true, unitsPercent = true, partyAttackers = true, partySaves = true, enemiesBuffs = true, ownFont = true,
     gameMinionsArena = false, gameMinionsWorld = false, gameGuardiansArena = true, gameGuardiansWorld = false, gamePetsArena = false, gamePetsWorld = true,
     gameTotemsArena = true, gameTotemsWorld = true, gameQueueFits = true,
@@ -44,12 +44,12 @@ local DEFAULTS = {
     barKeys = "hover", barCharges = "dashes", blocksGap = 16, blocksWay = "columns", rowsGap = 4, blocksDown = ns.forever or false,
     blockMainActionBar = 1, blockMultiBarBottomLeft = 1, blockMultiBarBottomRight = 2, blockMultiBarRight = 3, blockMultiBarLeft = 4,
     blockMultiBar5 = 0, blockMultiBar6 = 0, blockMultiBar7 = 0, fadeMultiBarLeft = 0, fadeMultiBarRight = 1,
-    textSize = 1, fadeWhen = "rest", fadeTo = 0.5, fadeBars = true, fadeFrames = true, fadeMap = true, fadeBuffs = true, fadeMeter = true, controlWord = true,
-    chatSize = 14, chatFades = true, chatFade = 10, castLong = 200, castHigh = 22, castName = true, castTime = true, castLate = true, teamOrder = "me healer tank damage", enemyHealer = 1, askHealer = true, cursorWhen = "fight", cursorSize = 52, castIcon = true, platesStar = true, tooltipLevel = true, tooltipRating = true, tooltipReturns = true, chatWhispers = "own", chatParty = "own", chatRaid = "own", chatInstance = "own", chatGuild = "own", chatReminders = true,
-    mapNumbers = true, mapFade = false,
+    textSize = 1, fadeWhen = "rest", fadeTo = 0.5, fadeBars = true, fadeFrames = true, fadeMap = true, fadeBuffs = true, fadeMeter = true, controlWord = true, controlRoots = false,
+    chatSize = 14, chatFades = true, chatFade = 10, castLong = 200, castHigh = 22, castName = true, castTime = true, castLate = true, teamOrder = "me healer tank damage", enemyHealer = 1, askHealer = true, cursorWhen = "fight", cursorSize = 52, castIcon = true, platesStar = true, tooltipLevel = true, tooltipRating = true, tooltipReturns = true, chatWhispers = "both", chatParty = "both", chatRaid = "both", chatInstance = "both", chatGuild = "both", chatLeaves = true, chatReminders = true,
+    mapNumbers = true, mapWheel = true, mapFade = false,
     enemiesLong = 270, enemiesHigh = 56, enemiesName = true, partyLong = 270, partyHigh = 56, partyName = true,
     unitsLong = 270, unitsHigh = 56, unitsName = true, dotsPvP = false,
-    colorSet = "standard", colors = {}, font = "game", barLook = "flat",
+    colorSet = "standard", colors = {}, font = "manrope", barLook = "flat",
     controlSound = "none", kickSound = "none",
     places = {},
     buildsBracket = "2v2",
@@ -2073,6 +2073,13 @@ events:SetScript("OnEvent", function(self, event, spell)
         if not saved.roomy then
             saved.roomy, saved.platesLong = true, 270
         end
+        -- Once, 28 December: what has a tab of its own stands in General as well, nobody missed anything there before.
+        if not saved.bothChats then
+            for _, key in ipairs({"chatWhispers", "chatParty", "chatRaid", "chatInstance", "chatGuild"}) do
+                saved[key] = saved[key] == "own" and "both" or saved[key]
+            end
+        end
+        saved.bothChats = true
         if saved.actionKeys == false then
             saved.barKeys = "never"
         end

@@ -7,21 +7,27 @@ local index = {} -- everything the search finds: {name, hint, words, scroll, she
 ns.ranges = {} -- [setting] = {lowest, highest}
 ns.allowed = {} -- [setting] = {{value, ...}, ...}, the only ones there are
 
--- The list on the left: {group, its icon, pages}. A group only opens and closes there, one at a time, and has no page itself.
+-- The list on the left: {group, its icon, pages}, or {nil, nil, {page}} for one that stands there by itself. The names are those of
+-- the text on CurseForge and the website. A group only opens and closes there, one at a time, and has no page itself.
 -- Inside a group what is most about you comes first, and what belongs together stands together.
 -- A page for each module; what is none has its builder in CARDS.
 local PAGES = {
     {"General", "all_general", {"look", "calm", "game"}},
-    {"Frames", "all_frames", {"units", "party", "raid", "clicks", "enemies", "foes", "plates"}},
-    {"Bars", "all_bars", {"actionbars", "blocks", "castbar", "resource", "experience"}},
-    {"Map and info", "all_screen", {"minimap", "map", "fps", "meter", "cursor"}},
-    {"Combat", "all_combat", {"calls", "procs", "control", "guard", "running", "health", "denied", "pet", "combat", "sorting"}},
-    {"PvP", "all_pvp", {"match", "score", "arena", "nearby", not ns.forever and "app" or nil}},
-    {"Windows", "all_windows", {"bags", "chat", "tooltip", "auction", "windows", "others"}},
+    {"Unit frames", "all_frames", {"units", "party", "raid", "clicks", "enemies", "foes"}},
+    {nil, nil, {"plates"}},
+    {"Action bars", "all_bars", {"actionbars", "blocks", "castbar", "resource", "experience"}},
+    {"Alerts and cooldowns", "all_combat", {"calls", "procs", "control", "guard", "running", "health", "denied", "pet", "combat"}},
+    {"PvP", "all_pvp", {"sorting", "match", "score", "arena", "nearby", not ns.forever and "app" or nil}},
+    {nil, nil, {"minimap"}},
+    {nil, nil, {"map"}},
+    {nil, nil, {"bags"}},
+    {nil, nil, {"chat"}},
+    {nil, nil, {"tooltip"}},
+    {"Info and windows", "all_screen", {"fps", "meter", "cursor", "auction", "windows", "others"}},
 }
-local SHORT = {party = "Party", raid = "Raid", enemies = "Arena"} -- under "Frames" the word needn't stand in every line
+local SHORT = {party = "Party", raid = "Raid", enemies = "Arena", actionbars = "Look and keys", blocks = "Layout"} -- below its group the word needn't stand in every line
 if ns.forever then
-    table.insert(PAGES, 7, {"World", "all_world", {"needs", "learning", "professions"}})
+    table.insert(PAGES, #PAGES, {"World", "all_world", {"needs", "learning", "professions"}})
 end
 local LAST = {"everyday", "macros", "profiles", "about"} -- below the groups, in none of them
 -- What belongs to another page stands there, with a switch of its own if it is a module.
@@ -702,6 +708,12 @@ local function buildCalls(on)
     if kit.cleanse then
         pictured(on, "cleanse", "A team mate held by magic", "In range, and your dispel is ready.", 853, firstKnown(kit.cleanse))
     end
+    heading(on, "Which abilities")
+    if not kit.trap then
+        ns.kit.spells(on, "callHold", "On the enemy healer", "Add or remove what the alert may ask for.")
+    end
+    ns.kit.spells(on, "callHelp", "For a team mate in danger", "Crowd control on the attacker, or protection.")
+    ns.kit.spells(on, "callDefend", "For yourself in danger", "Up to three of your own on top.")
     heading(on, "After you died")
     pictured(on, "stillReady", "What you could still have pressed", "Your defensives that were ready while you could act.", "dots", firstKnown(kit.defend))
     heading(on, "Sound")
@@ -2078,7 +2090,7 @@ function build()
     list:SetSize(SIDE - 2, 1)
     nav:SetScrollChild(list)
     scrollBar(nav, 4)
-    local LINE, HEAD = 28, 36
+    local LINE, HEAD = 28, ns.forever and 30 or 32 -- closed, everything fits without scrolling
     local function scrollTo(at)
         nav.fitBar(list:GetHeight(), at)
     end
@@ -2175,9 +2187,9 @@ function build()
                 inside[#inside + 1] = key
             end
         end
-        groups[i] = {name = about[1], head = newHead(about[1], about[2]), inside = inside}
+        groups[i] = {name = about[1], head = about[1] and newHead(about[1], about[2]), inside = inside}
         for _, key in ipairs(inside) do
-            add(key, about[1])
+            add(key, about[1] or "")
         end
     end
     for _, key in ipairs(LAST) do
@@ -2201,13 +2213,15 @@ function build()
             end
         end
         for _, group in ipairs(groups) do
-            local opened = group.name == unfolded
-            group.head.fold()
-            put(group.head, true)
+            local opened = not group.head or group.name == unfolded
+            if group.head then
+                group.head.fold()
+                put(group.head, true)
+            end
             for _, key in ipairs(group.inside) do
                 put(pages[key].line, opened)
             end
-            y = y + (opened and 8 or 0)
+            y = y + (opened and group.head and 8 or 0)
         end
         y = y + 14
         for _, key in ipairs(LAST) do

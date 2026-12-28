@@ -20,13 +20,17 @@ Slide UI replaces the standard World of Warcraft interface with one clean design
 
 | | |
 |---|---|
-| **Unit frames** | You, target, focus and pet, all in the same look. |
-| **Nameplates** | Your debuffs, enemy casts, a sign on quest enemies, and what your DoTs will still take. Totems and a Psyfiend are icons, the ones to kill at once are big. |
-| **Action bars** | Four layouts, one of them for a mouse with 12 buttons. Keys can hide until the mouse is there. |
-| **CC and cooldowns** | Procs, your running cooldowns and defensives, class resource, health, cast bar, crowd control on you and your healer. |
-| **Windows** | Bags and bank, minimap, world map, chat, tooltip, damage meter, auction house, gear check, teleports. |
-| **Arena frames** | Both teams with trinkets, casts and diminishing returns, and the number your macros use, the same on frames and nameplates. |
-| **Ability alerts** | One icon for what to press now, one at a time: crowd control on the enemy healer, or a defensive when you are in danger. Casts to interrupt, buffs to remove and team mates in danger are there if you want them. For every class. |
+| **Unit frames** | You, target, focus, pet, party and raid, all in the same look, with shields and incoming heals. |
+| **Nameplates** | Shields, your debuffs, enemy casts, a sign on quest enemies, and what your DoTs will still take. Totems and a Psyfiend are icons, the ones to kill at once are big. |
+| **Action bars** | Four layouts, one of them for a mouse with 12 buttons. A small sign on each macro says whom it is for: mouseover, focus, a team mate or an enemy. Charges are lines, and keys can hide until the mouse is there. |
+| **Alerts and cooldowns** | Procs, your running cooldowns and defensives, a spell that isn't ready yet, class resource, health, cast bar, crowd control on you and your healer. |
+| **Bags** | Everything in one window, sorted, with item levels. The bank too. |
+| **Minimap and world map** | A clean square minimap. On the world map the wheel zooms into every zone, and unexplored areas are there. |
+| **Chat** | Short lines, whispers and groups in tabs of their own. |
+| **Tooltips** | Spec, item level, PvP rating, auction prices and which characters have an item. Each can be switched off. |
+| **More windows** | Auction house, gear check, teleports, and the game's damage meter in the same look. |
+| **Arena frames** | Both teams with trinkets, casts and diminishing returns, and the number your macros use. You decide which number the enemy healer has and where you stand. |
+| **Ability alerts** | One icon for what to press now, one at a time: crowd control on the enemy healer, or a defensive when you are in danger. Casts to interrupt, buffs to remove and team mates in danger are there if you want them. For every class, and you can add and remove abilities. |
 | **Arena info** | Rounds won and lost, dampening, Shadow Sight, and the numbers of each round once it is over. |
 | **PvP** | Queue times and quick queue buttons, your own order of you, healer, tank and damage in frames and macros. In battlegrounds score, bases, flag carriers, both teams, and calls with one click, up to 40 against 40. |
 | **Best players** | What the best of your spec wear and choose, next to yours: gear, enchants, gems and talents. The numbers come from [murlok.io](https://murlok.io) and Blizzard through the app Slide Replay. |
@@ -38,8 +42,8 @@ During a round the minimap, chat, tooltips and your own buffs step back. Each ha
 
 - **Mouse:** a ring around it in combat. Shake it, and a big one shows where it is.
 - **Click casting** (off by default): press a mouse button, the wheel or a key, choose what it does, and cast by clicking the frames of your team. If you use Clique, that works too.
-- **Macro generator:** pick a spell and who it should hit (target, mouseover, focus, cursor, you, in Retail also enemy and team 1 to 3), tick what else it does, such as stopcasting, falling back to your target or Shift for your focus, and drag the finished macro onto a bar. You see its text, but never have to write any. The macro window of the game has a button that opens it.
-- **World map:** portals and where they go in Retail, dungeon entrances, ships and zeppelins in WoW Forever.
+- **Macro builder:** pick a spell and who it should hit (target, mouseover, focus, cursor, you, in Retail also enemy 1 to 3 and team mate 1 and 2), tick what else it does, such as stopcasting, falling back to your target or Shift for your focus, and drag the finished macro onto a bar. You see its text, but never have to write any. The macro window of the game has a button that opens it.
+- **World map:** the wheel zooms from the world into a zone and back, portals and where they go in Retail, dungeon entrances, ships and zeppelins in WoW Forever.
 - **Quest enemies:** a sword to kill, a bag to loot, an exclamation mark for anything else, on nameplates and in the tooltip, which also says how many you have.
 - **Your DoTs:** what they still take from an enemy is dark on its health bar, with a skull once that kills it. Only against creatures unless you want it in PvP, and only with English spell texts.
 - **NPC windows:** 1 to 9 choose and Space goes on. The number stands before each choice. Not in fights.
@@ -108,7 +112,7 @@ WOW="/path/to/World of Warcraft/_retail_" ./install.sh
 | `/slide cpu` | What the addon costs, measured while you play |
 | `/slide phone` | Phone alert on or off: *Slide Companion* on your phone rings when a queue is ready |
 
-Profiles can be kept per character or per specialization and shared as text, under General. Font, bars and colours are under Look, with two colour sets for colour blindness.
+Profiles can be kept per character or per specialization and shared as text, under General. The whole interface uses one font. It, the bars and the colours can be changed under Look, with two colour sets for colour blindness.
 
 **[Slide Replay](../replay)** is a separate app for the PC that records arenas and battlegrounds, and **Slide Companion** its app for the phone that rings when a queue is ready. The two switches for them, Recording and Phone alert, are under PvP > Slide Replay app and off at first. With Slide UI the small addon *Slide Replay* is not needed.
 

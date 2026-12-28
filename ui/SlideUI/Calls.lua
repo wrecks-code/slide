@@ -10,10 +10,17 @@ if not kit or ns.forever then
 end
 local readable = ns.readable
 local INTIMIDATION, TRAP, STING, BINDING = 19577, 187650, 356719, 109248
+-- Room for defensives you add on the page. Which they are is only known after the login.
+local FREE = 3
+for _ = 1, FREE do
+    kit.defend[#kit.defend + 1] = {0, 0, heal = true, free = true}
+end
 local WATCHED = kit.trap and {INTIMIDATION, TRAP, STING, BINDING} or {}
 for _, list in ipairs({kit.kick, kit.lock or {}, kit.follow or {}, kit.peel, kit.guard or {}, kit.defend, kit.purge or {}, kit.cleanse or {}}) do
     for _, entry in ipairs(list) do
-        WATCHED[#WATCHED + 1] = type(entry) == "table" and entry[1] or entry
+        if type(entry) ~= "table" or not entry.free then
+            WATCHED[#WATCHED + 1] = type(entry) == "table" and entry[1] or entry
+        end
     end
 end
 local STUN_SECONDS, TICK = 3, 0.1
@@ -168,7 +175,59 @@ local function practicing()
     return ns.db.practice and select(2, IsInInstance()) ~= "arena"
 end
 
+-- The lists as they are after your changes: what was taken out is gone, what was added comes last.
+local mine, may, readAt, readFrom = {}, {}, nil, nil
+local newIcons -- draws the icons of added defensives
+local function readLists()
+    if readAt == ns.listsAt and readFrom == ns.saved.lists then
+        return
+    end
+    readAt, readFrom = ns.listsAt, ns.saved.lists
+    local function sift(list, key)
+        local out = {}
+        for _, entry in ipairs(list or {}) do
+            if key == nil or may[key][type(entry) == "table" and entry[1] or entry] then
+                out[#out + 1] = entry
+            end
+        end
+        return out
+    end
+    local added = {}
+    for _, list in ipairs(ns.LISTS) do
+        if list.key:find("^call") then
+            may[list.key], added[list.key] = ns.spells(list.key), {}
+            for spell in pairs(may[list.key]) do
+                if not tContains(list.spells, spell) then
+                    table.insert(added[list.key], spell)
+                    if not tContains(WATCHED, spell) then
+                        WATCHED[#WATCHED + 1] = spell
+                    end
+                end
+            end
+            table.sort(added[list.key])
+        end
+    end
+    local hold = not kit.trap and "callHold" or nil
+    mine.lock, mine.follow = sift(kit.lock, hold), sift(kit.follow, hold)
+    mine.peel, mine.guard = sift(kit.peel, "callHelp"), sift(kit.guard, "callHelp")
+    for _, spell in ipairs(added.callHold or {}) do
+        table.insert(mine.lock, spell)
+    end
+    for _, spell in ipairs(added.callHelp) do
+        table.insert(ns.aimOf(spell) == "enemy" and mine.peel or mine.guard, ns.aimOf(spell) == "enemy" and spell or {spell})
+    end
+    local place = 0
+    for _, defence in ipairs(kit.defend) do
+        if defence.free then
+            place = place + 1
+            defence[1] = added.callDefend[place] or 0
+        end
+    end
+    newIcons()
+end
+
 local function findMine()
+    readLists()
     for _, spell in ipairs(WATCHED) do
         usable[spell] = ns.known(spell)
     end
@@ -228,7 +287,7 @@ end
 -- One place for what to press now, with one icon at a time. What the game keeps secret can't be compared, so they lie on top of
 -- each other, the most urgent uppermost: your own life, their healer, a mate that is held, a buff to take off.
 local call = ns.anchor("setup", "What to press", -128, -99, 100, 62)
-local LAYER = {defend = 90, setup = 60, cleanse = 30, tranq = 1}
+local LAYER = {defend = 110, setup = 60, cleanse = 30, tranq = 1}
 local asking = CreateFrame("Frame", nil, call.body) -- all of it but what you see after your death
 asking:SetAllPoints()
 local function layer(level, parent)
@@ -299,7 +358,7 @@ if setup then
         sting.number:SetText(healer or "?")
         if not kit.trap then
             local unit = healer and enemies[healer]
-            local spell = not sample and ns.db.setup and unit and readable(HasFullControl()) ~= false and (pick(kit.lock) or burstUntil and now < burstUntil and pick(kit.follow))
+            local spell = not sample and ns.db.setup and unit and readable(HasFullControl()) ~= false and (pick(mine.lock) or burstUntil and now < burstUntil and pick(mine.follow))
             local go = steady("setup", spell, spell and inRange(spell, unit) and not isWorn(unit))
             drawSetup(false, false, sample and ns.db.setup or go)
             sting.texture:SetTexture(C_Spell.GetSpellTexture(spell or (kit.lock or kit.follow)[1]))
@@ -450,7 +509,7 @@ local function drawPeel(row, unit, sample)
     local early = sample and 1 or lowAlpha(unit, HELP + EARLY)
     row.low:SetAlpha(low)
     row.early:SetAlpha(early)
-    local x, scatter = 32, pick(kit.peel)
+    local x, scatter = 32, pick(mine.peel)
     for number, frame in ipairs(row.scatter) do
         local enemy = enemies[number]
         local on = sample and number == 2 or not sample and scatter ~= nil and number ~= healer and enemy ~= nil and inRange(scatter, enemy)
@@ -481,7 +540,7 @@ local function drawPeel(row, unit, sample)
         ns.light("peel" .. unit, BINDING, "any", dim)
     end
     local guard = sample and kit.guard and kit.guard[1][1]
-    for _, entry in ipairs(sample and {} or kit.guard or {}) do
+    for _, entry in ipairs(sample and {} or mine.guard or {}) do
         if not guard and ready(entry[1]) and (entry.own ~= false or unit ~= "player")
             and (not entry.pet or UnitExists("pet") and not readable(UnitIsDead("pet"))) then
             guard = entry[1]
@@ -574,6 +633,9 @@ for _, last in ipairs({true, false}) do
         end
     end
 end
+local function able(defence)
+    return may.callDefend ~= nil and may.callDefend[defence[1]] == true and ready(defence[1])
+end
 local guards, guardedUntil = {}, 0 -- one protection at a time: while your own runs, no other is called for. Heals still are.
 local GUARD_SECONDS = 8 -- if the game's text doesn't say
 local function says(spell) -- how long it lasts, with what your talents add
@@ -651,6 +713,14 @@ still.icons = {}
 for i, defence in ipairs(kit.defend) do
     still.icons[i] = spellIcon(still, 40, defence[1])
 end
+function newIcons()
+    for i, defence in ipairs(kit.defend) do
+        if defence.free and defence[1] ~= 0 then
+            defences[i].texture:SetTexture(C_Spell.GetSpellTexture(defence[1]))
+            still.icons[i].texture:SetTexture(C_Spell.GetSpellTexture(defence[1]))
+        end
+    end
+end
 still.words = ns.text(still, 16, "text", "OUTLINE")
 still.words:SetPoint("TOP", still, "CENTER", 0, -24)
 still.words:SetText("Still ready")
@@ -659,7 +729,7 @@ local function note()
     tick.at = now
     if readable(HasFullControl()) ~= false and readable(UnitIsDeadOrGhost("player")) == false then
         for i, defence in ipairs(kit.defend) do
-            tick[i] = ready(defence[1])
+            tick[i] = able(defence)
         end
     end
     ticks[#ticks + 1] = tick
@@ -700,21 +770,21 @@ local function updateDefend(sample)
     defend:SetShown(on)
     local first
     for i, defence in ipairs(kit.defend) do
-        if not first and not defence.heal and ready(defence[1]) and GetTime() >= guardedUntil then
+        if not first and not defence.heal and able(defence) and GetTime() >= guardedUntil then
             first = i
         end
     end
     -- One at a time, on the bars as well: each only below its own percentage and above that of whatever comes before it.
     local covered, most = 0, 0
     for _, defence in ipairs(kit.defend) do
-        if ready(defence[1]) and (defence.heal or GetTime() >= guardedUntil) then
+        if able(defence) and (defence.heal or GetTime() >= guardedUntil) then
             most = math.max(most, DEFEND - defence[2])
         end
     end
     for _, i in ipairs(inOrder) do
         local defence = kit.defend[i]
         local spell, percent = defence[1], DEFEND - defence[2]
-        local shown = on and percent > covered and ready(spell) and (defence.heal or GetTime() >= guardedUntil)
+        local shown = on and percent > covered and able(defence) and (defence.heal or GetTime() >= guardedUntil)
         defences[i]:SetShown(sample and i == 1 and on and not (setup and ns.db.setup) or not sample and shown)
         if sample then
             defences[i]:SetAlpha(1)
@@ -918,22 +988,22 @@ if kit.cleanse then
     for i, spell in ipairs(kit.cleanse) do
         spells[i] = {spell, {Magic = true}}
     end
-    cleanse, updateCleanse = newRemovals("cleanse", spells, {"player", "party1", "party2"}, HELD)
+    cleanse, updateCleanse = newRemovals("cleanse", spells, {"party1", "party2"}, HELD)
 end
 
 local function enemyOf(number)
     return enemies[number]
 end
 
--- The number of a mate is the one of the team macros. Oneself can't press anything while held.
+-- The number of a mate is the one in macros.
 local mates = {}
 local function mateOf(number)
-    return mates[number] ~= "player" and mates[number] or nil
+    return mates[number]
 end
 
 local function findMates()
     wipe(mates)
-    for number, entry in ipairs(cleanse and ns.team() or {}) do
+    for number, entry in ipairs(cleanse and ns.mates() or {}) do
         mates[number] = entry.unit
     end
 end

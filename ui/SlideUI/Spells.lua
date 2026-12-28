@@ -136,7 +136,7 @@ local PROC_SPELLS = {
 
 -- What keeps you from acting while it is on you, so macros can end it: Ice Block, Divine Shield, Turtle, Dispersion, Netherwalk, Protection.
 ns.ENDS = "45438 642 186265 47585 196555 1022"
--- Buttons of a burst that are named neither in the list above nor in ClassCalls.lua, for the trinket in the macro generator.
+-- Buttons of a burst that are named neither in the list above nor in ClassCalls.lua, for the trinket in the macro builder.
 ns.BURSTS = "13750 31884 49028 50334 102558 106951 107574 114050 114051 121471 191427 216331 228260 360194 375087 384352 385627 389539 1249625"
 
 -- Whom a spell can be cast on, for the page that makes macros. Made by tools/aims.py. others: friends, but not you.
@@ -158,6 +158,10 @@ for _, list in ipairs(ns.LISTS) do
     byKey[list.key] = list
 end
 
+function ns.addList(list)
+    ns.LISTS[#ns.LISTS + 1], byKey[list.key] = list, list
+end
+
 -- [spell id] = true, with what was added or removed in the settings.
 function ns.spells(key)
     local set = {}
@@ -168,6 +172,13 @@ function ns.spells(key)
         set[spell] = on or nil
     end
     return set
+end
+
+-- Icons get their list when they are built, only procs and alerts look anew.
+ns.listsAt = 0
+local function noteChange(key)
+    ns.listsAt = ns.listsAt + 1
+    ns.listsChanged = ns.listsChanged or key ~= "procs" and not key:find("^call")
 end
 
 -- on: true adds, false removes. Stored only where it differs from the list above, so a later version of it still counts.
@@ -182,12 +193,12 @@ function ns.setSpell(key, spell, on)
     if on ~= mine then
         ns.saved.lists[key][spell] = on
     end
-    ns.listsChanged = ns.listsChanged or key ~= "procs" -- icons get their list when they are built
+    noteChange(key)
 end
 
 function ns.resetSpells(key)
     if ns.saved.lists and ns.saved.lists[key] then
         ns.saved.lists[key] = nil
-        ns.listsChanged = ns.listsChanged or key ~= "procs"
+        noteChange(key)
     end
 end

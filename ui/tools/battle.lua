@@ -35,6 +35,7 @@ for _,b in ipairs(ns.frameGroups.raid.blocks) do if b.click.shown then team[#tea
 for _,o in ipairs(allobjs) do if o.key and o.spec and o.healer and visible(o) then foes[#foes+1]=o end if o.says then calls[#calls+1]=o end end
 is("the whole team",#team,count) is("all enemies",#foes,count) is("six calls",#calls,6)
 is("what a call writes",calls[3].attr.macrotext,"/instance Inc 3 Farm")
+W.shield=35 for _,o in ipairs(allobjs) do local f=o.scripts.OnEvent if f and debug.getinfo(f).source:find("Raid.lua") then f(o,"UNIT_ABSORB_AMOUNT_CHANGED","raid2") end end do local seen for _,b in ipairs(ns.frameGroups.raid.blocks) do if b.unit=="raid2" then seen=b.shield.v end end is("shields in the raid",seen,35) end W.shield=nil
 local size=count>15 and "64x28" or "72x32" is("size of a mate",team[1].w.."x"..team[1].h,size)
 is("size of an enemy",foes[1].w.."x"..foes[1].h,count>15 and "64x28" or "190x21")
 local score={} for _,o in ipairs(allobjs) do if o.time and o.name and o.fill and visible(o) then score[#score+1]=o end end

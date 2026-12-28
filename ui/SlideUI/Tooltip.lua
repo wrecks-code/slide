@@ -255,7 +255,7 @@ local function start()
     events:SetScript("OnEvent", function(_, _, guid) onInspect(guid) end)
 end
 
-ns.module({key = "tooltip", name = "Tooltip", text = ns.forever and "Tooltips with class colour and item level of players." or "Tooltips with class colour, spec and item level of players.", default = false, start = start, page = function(on)
+ns.module({key = "tooltip", name = "Tooltips", text = ns.forever and "Tooltips with class colour and item level of players." or "Tooltips with class colour, spec and item level of players.", default = false, start = start, page = function(on)
     ns.kit.inArenas(on, "quietTooltip", "hidden for players during a round")
     local list = {{"tooltipLevel", "gear", ns.forever and "Item level" or "Spec and item level", "Of other players, a moment after you point at them."}}
     if not ns.forever then

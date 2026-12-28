@@ -500,7 +500,7 @@ function ns.barThere(name)
     return name == "PetActionBar" or bar ~= nil and bar:IsShown() and bar.visibility ~= "Hidden"
 end
 ns.FADING = FADING
-ns.module({key = "macros", name = "Macro generator", text = "Pick a spell and who it should hit, then drag it onto a bar.",
+ns.module({key = "macros", name = "Macro builder", text = "Pick a spell and who it should hit, then drag it onto a bar.",
     start = function() ns.startMacros() end, page = function(on) ns.macroPage(on) end})
 
 function ns.updateBars()

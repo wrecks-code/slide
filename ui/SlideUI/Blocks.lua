@@ -879,6 +879,44 @@ function ns.precognition(icon, size)
     return sign
 end
 
+-- On every health bar: frames, nameplates and raid frames.
+function ns.addShield(block, bar)
+    -- Shields fill the missing health, hatched.
+    local shield = CreateFrame("StatusBar", nil, bar.fill)
+    shield:SetStatusBarTexture("Interface\\RaidFrame\\Shield-Overlay")
+    shield:GetStatusBarTexture():SetTexture("Interface\\RaidFrame\\Shield-Overlay", "REPEAT", "REPEAT")
+    shield:GetStatusBarTexture():SetHorizTile(true)
+    shield:GetStatusBarTexture():SetVertTile(true)
+    shield:SetPoint("TOPLEFT", bar.fill:GetStatusBarTexture(), "TOPRIGHT")
+    shield:SetPoint("BOTTOMRIGHT", bar.fill)
+    shield:SetMinMaxValues(0, 1)
+    shield:SetValue(0)
+    shield:SetFrameLevel(bar.fill:GetFrameLevel() + 2)
+    block.shield = shield
+    -- A dark line in front of it, or it could be taken for health on a light class.
+    local front = ns.block(shield, "dark", "OVERLAY")
+    front:SetPoint("TOPLEFT")
+    front:SetPoint("BOTTOMLEFT")
+    front:SetWidth(ns.px(bar, 2))
+    -- More shield than missing health: a bright edge at the end of the bar.
+    block.over = bar.fill:CreateTexture(nil, "OVERLAY")
+    block.over:SetPoint("TOPRIGHT")
+    block.over:SetPoint("BOTTOMRIGHT")
+    block.over:SetWidth(ns.px(bar, 6))
+    block.over:SetColorTexture(1, 1, 1)
+    block.over:SetAlpha(0)
+    block.prediction = CreateUnitHealPredictionCalculator()
+    block.prediction:SetDamageAbsorbClampMode(Enum.UnitDamageAbsorbClampMode.MissingHealth)
+end
+
+function ns.drawShield(block, unit)
+    UnitGetDetailedHealPrediction(unit, nil, block.prediction)
+    block.shield:SetMinMaxValues(0, block.prediction:GetMissingHealth())
+    local amount, more = block.prediction:GetDamageAbsorbs()
+    block.shield:SetValue(amount)
+    ns.alphaFrom(block.over, more, 1, 0)
+end
+
 -- The one sign for healers, everywhere the same: a shield with a cross.
 function ns.healerSign(parent, size)
     local sign = CreateFrame("Frame", nil, parent)

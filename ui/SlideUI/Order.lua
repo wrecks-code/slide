@@ -108,15 +108,37 @@ function ns.team()
     return list
 end
 
--- Who has which number, as said on the page for macros: the words for team mate 1 to 3 in an arena, without a tank.
-function ns.teamWords()
+-- Your team mates alone, in the same order. Numbers in macros count these, as the game does with its party 1 and 2.
+function ns.mates()
+    local list = {}
+    for _, entry in ipairs(ns.team()) do
+        if entry.unit ~= "player" then
+            list[#list + 1] = entry
+        end
+    end
+    return list
+end
+
+-- Who has which number, as said on the page for macros: mate 1 and 2 in an arena, without a tank.
+function ns.mateWords()
     local words = {}
     for word in ns.saved.teamOrder:gmatch("%a+") do
-        if word ~= "tank" then
-            words[#words + 1] = ({me = "You", healer = "Your healer"})[word] or ""
+        if word == "healer" or word == "damage" then
+            words[#words + 1] = word == "healer" and "Your healer" or ""
         end
     end
     return words
+end
+
+-- Your own place in it, without a tank.
+function ns.ownPlace()
+    local place = 0
+    for word in ns.saved.teamOrder:gmatch("%a+") do
+        place = place + (word == "tank" and 0 or 1)
+        if word == "me" then
+            return place
+        end
+    end
 end
 
 function ns.orderPage(on, team, enemies)

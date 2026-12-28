@@ -203,6 +203,33 @@ local function newCoords(map)
     end)
 end
 
+-- The wheel goes on where the game's own zoom ends: in to the zone under the mouse, out to the map around it.
+-- The game opens the map itself, so nothing of its window gets ours. After it has handled the wheel, hence the scale from before.
+local ZONE, PAUSE = 3, 0.25 -- Enum.UIMapType.Zone, and seconds, so one long turn doesn't run through all maps
+local function zoomOn(map)
+    local inside, last = map.ScrollContainer, 0
+    inside:HookScript("OnMouseWheel", function(_, turn)
+        local id, now = map:GetMapID(), GetTime()
+        local about = id and C_Map.GetMapInfo(id)
+        local still = now - last < PAUSE
+        last = now
+        if not about or still or not ns.db.mapWheel or InCombatLockdown() then
+            return
+        end
+        local to
+        if turn < 0 then
+            to = inside:IsAtMinZoom() and about.parentMapID
+        elseif about.mapType < ZONE or inside:IsAtMaxZoom() then
+            local x, y = map:GetNormalizedCursorPosition()
+            local under = x and y and C_Map.GetMapInfoAtPosition(id, x, y)
+            to = under and under.mapID
+        end
+        if to and to > 0 and to ~= id then
+            C_Map.OpenWorldMap(to)
+        end
+    end)
+end
+
 local function dress()
     if WorldMapFrame.BlackoutFrame then
         WorldMapFrame.BlackoutFrame:SetAlpha(0)
@@ -219,6 +246,7 @@ local function start()
     end
     watch(WorldMapFrame)
     newCoords(WorldMapFrame)
+    zoomOn(WorldMapFrame)
     local drawPlaces = newPlaces(WorldMapFrame)
     WorldMapFrame:HookScript("OnShow", function()
         watch(WorldMapFrame)
@@ -254,8 +282,9 @@ local function page(on)
     else
         kit.toggle(on, "mapPlaces", "Portals", "Point at one to see where it goes. Some only open with a quest.")
     end
+    kit.toggle(on, "mapWheel", "Zoom through all maps", "Turn the wheel over a zone to open it, and back to see the map around it.")
     kit.toggle(on, "mapNumbers", "Show coordinates", "Shows your position and that of the mouse.")
     kit.toggle(on, "mapFade", "Fade while you move")
 end
 
-ns.module({key = "map", name = "World map", text = "Shows unexplored areas and coordinates on the map.", default = false, start = start, page = page})
+ns.module({key = "map", name = "World map", text = "Unexplored areas, coordinates, and the wheel zooms into every zone.", default = false, start = start, page = page})

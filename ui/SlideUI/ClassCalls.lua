@@ -39,6 +39,28 @@ ns.callSpells = ({
         defend = {{118038, 0}, {184364, 0}, {871, 0}, {97462, 25}}},
 })[ns.class]
 
+-- What Ability alerts may ask for, to be changed on its page. The stun and trap of hunters belong together and stay as they are.
+if ns.callSpells and not ns.forever then
+    local kit = ns.callSpells
+    local function flat(...)
+        local all, seen = {}, {}
+        for _, list in ipairs({...}) do
+            for _, entry in ipairs(list) do
+                local spell = type(entry) == "table" and entry[1] or entry
+                if not seen[spell] then
+                    seen[spell], all[#all + 1] = true, spell
+                end
+            end
+        end
+        return all
+    end
+    if not kit.trap then
+        ns.addList({key = "callHold", name = "Alerts: crowd control", text = "What to press on the enemy healer.", spells = flat(kit.lock or {}, kit.follow or {})})
+    end
+    ns.addList({key = "callHelp", name = "Alerts: help for your team", text = "What to press when a team mate is in danger.", spells = flat(kit.peel, kit.guard or {})})
+    ns.addList({key = "callDefend", name = "Alerts: defensives", text = "What to press when you are in danger.", spells = flat(kit.defend)})
+end
+
 -- How far you reach, for the enemy frames: the first you know. Ranged specs their usual spell, melee a stun, a throw or a kick.
 ns.reachSpells = ({
     DEATHKNIGHT = {47541}, DEMONHUNTER = {185123, 204157, 217832}, DRUID = {106839, 8921}, EVOKER = {361469}, HUNTER = {147362, 259495},

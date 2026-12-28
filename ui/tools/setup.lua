@@ -437,6 +437,21 @@ do
     new({true, false, false, false, false, true, false})
     click("Never") click("Two rows") go()
     is("both at once", ns.saved.fadeWhen .. ns.barShape(), "nevertwo")
+    -- Whose number is which.
+    if not ns.forever then
+        ns.saved.enemyHealer, ns.saved.teamOrder = 1, "me healer tank damage"
+        new({true, false, false, false, false, true, false})
+        is("order: both 1 at first", chosen(4) .. chosen(5), "11")
+        local ax, ay, aw = rect(SlideUIStage.choices[4]) local bx, by = rect(SlideUIStage.choices[5])
+        is("order: two questions beside each other", ay == by and ax + aw < bx, true)
+        local function pick(row, i) SlideUIStage.choices[row].tiles[i].scripts.OnClick(SlideUIStage.choices[row].tiles[i]) end
+        pick(4, 3) pick(5, 2) go()
+        is("order: as chosen", ns.saved.enemyHealer .. " " .. ns.saved.teamOrder, "3 healer me tank damage")
+        again() is("order: and chosen the next time", chosen(4) .. chosen(5), "32") pick(5, 3) go()
+        is("order: at the bottom", ns.saved.teamOrder, "healer tank damage me")
+        again() pick(5, 1) go() is("order: the others stay as they are", ns.saved.teamOrder, "me healer tank damage")
+        ns.saved.enemyHealer = 1
+    end
     -- How much tells you what to press.
     do
         local EXTRA = {"tranq", "cleanse", "lastStand", "stillReady", "opening"}

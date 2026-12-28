@@ -466,7 +466,7 @@ QuickKeybindFrame=CreateFrame("Frame",nil,UIParent) QuickKeybindFrame:Hide()
 function KeybindFrames_InQuickKeybindMode() return W.binding==true end
 do local kept,n={},0 C_EncodingUtil={SerializeCBOR=function(t) n=n+1; kept[tostring(n)]=CopyTable(t); return tostring(n) end,DeserializeCBOR=function(s) return assert(kept[s]) end,CompressString=function(s) return s end,DecompressString=function(s) return s end,EncodeBase64=function(s) return s end,DecodeBase64=function(s) return s end} end
 -- A page of the settings; the group is only for the reader.
-local SHORT={["Party frames"]="Party",["Raid frames"]="Raid",["Arena frames"]="Arena"} -- in the list under "Frames"
+local SHORT={["Party frames"]="Party",["Raid frames"]="Raid",["Arena frames"]="Arena",["Action bars"]="Look and keys",["Action bar layout"]="Layout"} -- in the list under "Frames"
 function card(p,name) name=name or p for _,o in ipairs(objs) do if o.kind=="text" and o.text==(SHORT[name] or name) and o.parent.y and o.parent.label==o and o.parent.scripts.OnClick then return o.parent.scripts.OnClick(o.parent) end end error("no button or page "..tostring(name)) end
 function buttonOf(c) local p=c.parent local b=p.parent and p.parent.parent return b and b.front==p and b or p end
 function click(t) local o; for _,c in ipairs(objs) do if c.kind=="text" and c.text==t and visible(c) and buttonOf(c).scripts.OnClick then o=o or buttonOf(c) end end; if not o then return card(t) end o.scripts.OnClick(o) end

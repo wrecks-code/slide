@@ -7,6 +7,17 @@
 - **That works with addons Slide UI has never heard of too.** It sees when another addon shows its own player and target frames, party, raid or arena frames, nameplates, action bars or bags beside ours, and asks the same question. Addons that only add something, like icons on the frames, are left alone.
 - **New in the first window: how much help you want in fights.** No alerts, the important ones as before, or more of them: what to dispel, when to use your trinket, when your target can die and what you could still have pressed. Already set up? Type `/slide setup`; what you changed yourself stays as "My own". In WoW Forever you choose whether procs show.
 - **New: Show me a fight.** After the first setup one click shows a made-up fight with everything Slide UI does in it. Click anything there to change it. Done or Esc ends it, and so does a real fight.
+- **New in the first window: who has which number in arenas.** The enemy healer is 1, 2 or 3, and you stand at the top, in the middle or at the bottom of your team. The rest of the order is in the settings under PvP, Targeting.
+- **The numbers of your team changed:** your mates are 1 and 2 now, as in the game itself, and you have no number. Before, they were 2 and 3. Macros with the old numbers are changed for you.
+- **Shields** show on nameplates and raid frames too, not only on the other frames.
+- **You choose the abilities** the alerts ask for (settings, Ability alerts): take one out, or add one of your own. No reload needed.
+- **The world map zooms through all maps:** turn the wheel over a zone to open it, and back to see the map around it.
+- **Chat:** whispers and group messages have their own tab and stand in General as well. When you leave a group, its tab closes. Both can be changed under Chat.
+- **Roots** no longer bring up the big icon for crowd control on you, as you can still cast. Switch them on under Crowd control.
+- **The 1, 2, 3 beside nameplates** can be switched off.
+- **The macro generator is the Macro builder now**, and the settings have the names you look for: Unit frames, Nameplates, Action bars, Alerts and cooldowns, Minimap, World map, Bags, Chat, Tooltips.
+- **Item levels in the bags** are larger, with a stronger outline.
+- **One font everywhere** for everybody new: the one Slide UI brings along. You keep the one you have; it is under Look.
 - What you could still have pressed after a death now stands alone, no other alert shows beside it.
 - **Every screen:** Slide UI fits narrow, small and very wide screens too. On ultrawide the bags stand above the chat, no longer in the middle of the world, and the defensives of others on you stand beside your team. If you have used Slide UI there before, move both once in the game's Edit Mode.
 - **The raid frames in battlegrounds** get every click now. The game's bag bar lay unseen in front of the second column and of the calls for your team; it gives way while they stand there, and your key for the bags works as before.

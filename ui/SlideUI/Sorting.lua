@@ -1,5 +1,5 @@
 -- Marks the enemy healer with one click before the gates open and writes the order into macros: a macro with the line
--- "#Slide E1" gets enemy 1 behind its first @, "T2" is the second of the own team, "x" leaves one out. FrameSort's
+-- "#Slide E1" gets enemy 1 behind its first @, "P1" is your first team mate, "x" leaves one out. FrameSort's
 -- "#FrameSort EF1" and "F2" work as well, so no macro has to change. Does nothing while FrameSort itself runs.
 local _, ns = ...
 local readable = ns.readable
@@ -14,6 +14,15 @@ end
 local function unitFor(word, enemies, team)
     local kind, number = word:lower():match("^(%a+)(%d*)$")
     number = tonumber(number) or 1
+    if kind == "p" then
+        for _, entry in ipairs(team) do
+            number = number - (entry.unit == "player" and 0 or 1)
+            if number == 0 then
+                return entry.unit
+            end
+        end
+        return "none"
+    end
     local list = (kind == "e" or kind == "ef" or kind == "enemyframe") and enemies or (kind == "t" or kind == "f" or kind == "frame") and team
     if list then
         return list[number] and list[number].unit or "none"
@@ -45,7 +54,7 @@ function ns.sortedMacro(body, enemies, team)
 end
 
 -- Macros for the game's "party1" and "party2", which stand for whoever joined first, get a mark, so 1 is your healer there as well.
-local PARTY = {party1 = "T2", party2 = "T3"}
+local PARTY = {party1 = "P1", party2 = "P2"}
 function ns.markedMacro(body)
     if ns.forever or not body:find("@party[12]") or body:find("#[Ss][Ll][Ii][Dd][Ee]") or body:find("#[Ff][Rr][Aa][Mm][Ee][Ss][Oo][Rr][Tt]") or body:find("#[Ff][Ss] ") then
         return nil
@@ -60,8 +69,27 @@ function ns.markedMacro(body)
     return #new <= LONGEST and new or nil
 end
 
+-- Up to 0.8.1 the numbers of the team counted you as well, so your mates were 2 and 3. Also the new name, if it was the number.
+function ns.matedMacro(name, body)
+    local own, changed = ns.ownPlace(), false
+    local new = body:gsub("#[Ss][Ll][Ii][Dd][Ee][^\n]*", function(mark)
+        return (mark:gsub("%f[%w][Tt](%d)%f[%W]", function(number)
+            local mate = tonumber(number) - (tonumber(number) > own and 1 or 0)
+            if tonumber(number) == own or mate < 1 or mate > 2 then
+                return
+            end
+            changed = true
+            name = name == number and tostring(mate) or name
+            return "P" .. mate
+        end))
+    end, 1)
+    if changed then
+        return new, name
+    end
+end
+
 -- Without us nobody writes the names any more: numbers stand for whom the game calls that, and the mark of markedMacro goes.
-local PLAIN = {t1 = "player", t2 = "party1", t3 = "party2", f1 = "player", f2 = "party1", f3 = "party2"}
+local PLAIN = {t1 = "player", t2 = "party1", t3 = "party2", f1 = "player", f2 = "party1", f3 = "party2", p1 = "party1", p2 = "party2"}
 for i = 1, 3 do
     for _, word in ipairs({"e", "ef", "enemyframe"}) do
         PLAIN[word .. i] = "arena" .. i
@@ -78,7 +106,7 @@ function ns.plainMacro(body)
     for word in words:gmatch("%w+") do
         word = word:lower()
         units[#units + 1] = PLAIN[word] or "x"
-        own = own and (word == "x" or word == "t2" or word == "t3")
+        own = own and (word == "x" or word == "t2" or word == "t3" or word == "p1" or word == "p2")
     end
     local at = 0
     local new = body:gsub("@[^%s,%]]+", function(old)
@@ -114,7 +142,7 @@ local function bindParty()
     end
     for i = 1, 2 do
         for _, key in ipairs({GetBindingKey("TARGETPARTYMEMBER" .. i)}) do
-            SetOverrideBindingClick(partyKeys, false, key, "FSTarget" .. i + 1)
+            SetOverrideBindingClick(partyKeys, false, key, "SlideUIMate" .. i)
         end
     end
 end
@@ -124,9 +152,24 @@ local function writeMacros()
         return
     end
     local arena = select(2, IsInInstance()) == "arena"
-    local enemies, team = arena and ns.enemies() or {}, ns.team()
+    local enemies, team, mates = arena and ns.enemies() or {}, ns.team(), ns.mates()
     local account, character = GetNumMacros()
     local first = Constants.MacroConsts.MAX_ACCOUNT_MACROS
+    -- A new name sorts the list anew, so after each it is looked through from the start.
+    local i = 1
+    while i <= account + character do
+        local index = i <= account and i or first + i - account
+        local name, _, body = GetMacroInfo(index)
+        local new, called = nil, nil
+        if body then
+            new, called = ns.matedMacro(name, body)
+        end
+        i = i + 1
+        if new then
+            EditMacro(index, called, nil, new)
+            i = 1
+        end
+    end
     for i = 1, account + character do
         local index = i <= account and i or first + i - account
         local _, _, body = GetMacroInfo(index)
@@ -143,6 +186,12 @@ local function writeMacros()
         button:RegisterForClicks("AnyDown", "AnyUp")
         button:SetAttribute("type", "target")
         button:SetAttribute("unit", team[i] and team[i].unit or "none")
+    end
+    for i = 1, 2 do
+        local button = _G["SlideUIMate" .. i] or CreateFrame("Button", "SlideUIMate" .. i, UIParent, "SecureActionButtonTemplate")
+        button:RegisterForClicks("AnyDown", "AnyUp")
+        button:SetAttribute("type", "target")
+        button:SetAttribute("unit", mates[i] and mates[i].unit or "none")
     end
     bindParty()
 end
@@ -401,7 +450,7 @@ local function targetPlayers()
     bind()
 end
 
--- The macro generator: a spell, whom it is for, what else it does, and the finished macro to pull out. Sign and number are those
+-- The macro builder: a spell, whom it is for, what else it does, and the finished macro to pull out. Sign and number are those
 -- the macro has on the bar later. {name, unit, sign, what stands on the page, what it is called in a macro, how the sentence says it}.
 local WHO = {
     {name = "Target", mark = "enemies", label = "Your target", word = "normal", said = "on your target"},
@@ -414,8 +463,8 @@ if not ns.forever then -- the numbers follow your healer in arenas
     for i = 1, 3 do
         WHO[#WHO + 1] = {name = "Enemy " .. i, unit = PLAIN["e" .. i], side = "E", number = i, said = "on enemy " .. i}
     end
-    for i = 1, 3 do
-        WHO[#WHO + 1] = {name = "Team " .. i, unit = i == 1 and "party1" or PLAIN["t" .. i], sign = "team", side = "T", number = i, said = "on team mate " .. i}
+    for i = 1, 2 do
+        WHO[#WHO + 1] = {name = "Team " .. i, unit = "party" .. i, sign = "team", side = "T", number = i, said = "on team mate " .. i}
     end
 end
 
@@ -444,9 +493,6 @@ local FITS = {enemy = "Target Mouseover Focus E", friend = "Target Mouseover Foc
 -- What the one has to be. Over a friend an attack then still goes to your target.
 local IS = {enemy = "harm,nodead", friend = "help,nodead", others = "help,nodead", both = "exists,nodead", dead = "help,dead"}
 local function fits(who, spell)
-    if who.side == "T" and ns.teamWords()[who.number] == "You" then
-        return false
-    end
     return (" " .. FITS[aimOf(spell)] .. " "):find(" " .. (who.side or who.name) .. " ", 1, true) ~= nil
 end
 
@@ -505,7 +551,7 @@ local function bodyOf(picks, mark)
     mark = mark or function(words) return words end
     local is, lines, ways = IS[aimOf(spell)], {"#showtooltip"}, ""
     if who.number then
-        lines[#lines + 1] = ("#Slide %s%s%d"):format(shift and "x " or "", who.side, who.number)
+        lines[#lines + 1] = ("#Slide %s%s%d"):format(shift and "x " or "", who.side == "T" and "P" or who.side, who.number)
     end
     if off then
         lines[#lines + 1] = mark("/cancelaura " .. name)
@@ -527,7 +573,7 @@ local function bodyOf(picks, mark)
 end
 
 local function heals(who)
-    return who.side == "E" and who.number == ns.saved.enemyHealer or who.side == "T" and ns.teamWords()[who.number] == "Your healer"
+    return who.side == "E" and who.number == ns.saved.enemyHealer or who.side == "T" and ns.mateWords()[who.number] == "Your healer"
 end
 
 -- What a press does. Second: and what it does with Shift.
@@ -544,7 +590,7 @@ local function sentenceOf(picks)
     return words .. ".", has(picks, "shift") and " With Shift " .. (shifted(who, picks.spell) == "focus" and "on your focus" or feet or "on yourself") .. "." or ""
 end
 
--- The one there is already, whoever its number stands for at the moment, also one from before the generator told friend from enemy.
+-- The one there is already, whoever its number stands for at the moment, also one from before the builder told friend from enemy.
 local function alike(body)
     body = body:lower():gsub("#showtooltip[^\n]*\n?", "")
     if body:find("#slide", 1, true) then
@@ -685,7 +731,7 @@ local function newWho(content, who, click)
             label:SetText(heal and "Healer" or who.side == "E" and "Enemy" or "Mate")
             local place = heal and 1 or 2
             for i = 1, heal and 0 or who.number - 1 do -- the second of those who don't heal
-                local other = who.side == "E" and i == ns.saved.enemyHealer or who.side == "T" and ns.teamWords()[i] ~= ""
+                local other = who.side == "E" and i == ns.saved.enemyHealer or who.side == "T" and ns.mateWords()[i] ~= ""
                 place = place + (other and 0 or 1)
             end
             local player = PLAYERS[who.side][math.min(place, 3)]
@@ -1007,11 +1053,11 @@ function ns.startMacros()
         local open = CreateFrame("Button", "SlideUIMacroButton", MacroFrame, "UIPanelButtonTemplate")
         open:SetSize(88, 22)
         open:SetPoint("LEFT", MacroDeleteButton, "RIGHT", 2, 0)
-        open:SetText("Generator")
+        open:SetText("Builder")
         open:SetScript("OnClick", function() ns.openPage("macros") end)
         open:SetScript("OnEnter", function()
             GameTooltip:SetOwner(open, "ANCHOR_TOP")
-            GameTooltip:SetText("Macro generator", 1, 1, 1)
+            GameTooltip:SetText("Macro builder", 1, 1, 1)
             GameTooltip:AddLine("Pick a spell and who it should hit, and Slide UI writes the macro.", nil, nil, nil, true)
             GameTooltip:Show()
         end)
@@ -1034,7 +1080,7 @@ local WORDS = {
     {"@mouseover", "who is under the mouse"}, {"@cursor", "on the ground at the mouse"}, {"@player", "you"}, {"@focus", "your focus"},
     {"[]", "otherwise your target"}, {"mod:shift", "while Shift is held"}, {"harm", "only if it is an enemy"}, {"help", "only if it is a friend"},
     {"#Slide E1", "enemy 1, also E2 and E3", true}, {"#Slide EH", "the enemy healer", true},
-    {"#Slide T2", "team mate 2, also T1 and T3", true}, {"#Slide H", "your healer", true},
+    {"#Slide P1", "team mate 1, also P2", true}, {"#Slide H", "your healer", true},
 }
 local function exampleFor(aim)
     for _, spell in ipairs(castable()) do
@@ -1048,7 +1094,7 @@ end
 function ns.macroHelp(on)
     local kit, content = ns.kit, on.content
     local whole = content:GetWidth()
-    kit.button(content, "Back to the generator", 180, 26, function() ns.openPage("macros") end):SetPoint("TOPLEFT")
+    kit.button(content, "Back to the macro builder", 180, 26, function() ns.openPage("macros") end):SetPoint("TOPLEFT")
     on.y = 34
     kit.heading(on, "Syntax")
     local place = 0

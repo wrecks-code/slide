@@ -1227,11 +1227,11 @@ local function noteChannel(key, who)
     end
 end
 
--- Out of the group: its tab goes, unless something in it is unread or it is open.
+-- Out of the group: its tab goes. If General doesn't have the same, not while something in it is unread or it is open.
 local function leaveChannels()
     for _, channel in ipairs(CHANNELS) do
         for frame, window in pairs(windows) do
-            if tabbed[channel[1]] and channel[5] and channelOf(frame) == channel[1] and not window.news and showing ~= frame and not IsInGroup(channel[5]) then
+            if ns.db.chatLeaves and tabbed[channel[1]] and channel[5] and channelOf(frame) == channel[1] and (ns.db[channel[3]] == "both" or not window.news and showing ~= frame) and not IsInGroup(channel[5]) then
                 closeChannel(frame)
             end
         end
@@ -1356,24 +1356,25 @@ local function page(on)
     local where = {{"own", "Own tab"}, {"both", "Both"}, {"general", "General"}}
     kit.tell(on, "Where messages appear. Click a tab of its own with the right mouse button to close it.", true)
     kit.inArenas(on, "hideChat", "hidden until you start typing")
-    kit.choice(on, "chatWhispers", "Whispers go to", "Own tab: one per person, glows until read.", where, ns.updateChat)
-    for _, channel in ipairs({{"chatParty", "Party", "Own tab: opens with the first message."}, {"chatRaid", "Raid"}, {"chatInstance", "Instance", "Arenas, battlegrounds and dungeons."}, {"chatGuild", "Guild"}}) do
+    kit.choice(on, "chatWhispers", "Whispers go to", "A tab for each person, General, or both.", where, ns.updateChat)
+    for _, channel in ipairs({{"chatParty", "Party", "Its tab opens with the first message."}, {"chatRaid", "Raid"}, {"chatInstance", "Instance", "Arenas, battlegrounds and dungeons."}, {"chatGuild", "Guild"}}) do
         kit.choice(on, channel[1], channel[2], channel[3], where, function()
             if font then
                 sayWindows(nil, true)
             end
         end)
     end
+    kit.toggle(on, "chatLeaves", "Close group tabs when you leave", "Party, raid and instance. The next message opens them again.")
     kit.slider(on, "chatSize", "Text size", 10, 22, 1, kit.pixels)
     local function seconds(value)
         return ("%d s"):format(value)
     end
     kit.toggle(on, "chatFades", "Fade old messages", "Point at the chat to see them again.")
     kit.slider(on, "chatFade", "Fade messages after", 5, 120, 5, seconds)
-    kit.toggle(on, "chatReminders", "Hide spam", "System messages, loot of others, what NPCs say and repeated messages.")
+    kit.toggle(on, "chatReminders", "Shorter and calmer", "Short lines for loot, no system messages, no loot of others, no repeats.")
 end
 
-ns.module({key = "chat", name = "Chat", text = "A clean chat: old lines fade, tabs show on mouseover, spam is hidden.", default = false, start = start, stop = function()
+ns.module({key = "chat", name = "Chat", text = "A clean chat: short lines, old ones fade, tabs show on mouseover.", default = false, start = start, stop = function()
     local who = UnitGUID("player")
     if next((SlideUIProfiles.chatTabs or {})[who] or {}) or SlideUIProfiles.partyTab and SlideUIProfiles.partyTab[who] then
         C_Timer.After(3, function() sayWindows(true) end)

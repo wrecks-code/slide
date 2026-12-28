@@ -152,8 +152,12 @@ local function newPlayer(sample)
     frame.healer:SetFrameLevel(around:GetFrameLevel() + 2) -- the line of the target would cut through the cross
     frame.number = ns.text(frame, 30, "text", "OUTLINE")
     frame.number:SetPoint("LEFT", bar, "RIGHT", 9, 0)
-    frame.name = ns.text(bar.fill, 16, "text", "OUTLINE")
-    frame.name:SetPoint("LEFT", 6, 0)
+    ns.addShield(frame, bar)
+    local over = CreateFrame("Frame", nil, bar.fill)
+    over:SetAllPoints()
+    over:SetFrameLevel(frame.shield:GetFrameLevel() + 2)
+    frame.name = ns.text(over, 16, "text", "OUTLINE")
+    frame.name:SetPoint("LEFT", bar.fill, 6, 0)
     frame.name:SetWidth(width - 14)
     frame.name:SetJustifyH("LEFT")
     if ns.forever then
@@ -560,7 +564,7 @@ local function identify(entry)
     if index then
         number, healer = ns.numberOf("arena" .. index)
     end
-    frame.number:SetText(number or "")
+    frame.number:SetText(ns.db.platesNumber and number or "")
     frame.lock:Draw(index and "arena" .. index or ns.sameUnit(unit, "target") and "target" or nil)
     frame.healer:SetShown(healer == true)
     -- Creatures have a class too, but nobody cares.
@@ -600,6 +604,9 @@ end
 local function drawHealth(entry)
     local health = UnitHealthPercent(entry.unit, true, CurveConstants.ScaleTo100)
     entry.frame.bar.fill:SetValue(health)
+    if entry.frame.shield then
+        ns.drawShield(entry.frame, entry.unit)
+    end
     if entry.kind == "pet" then
         entry.frame.icons:SetHealth(health)
         entry.frame.big:SetHealth(health)
@@ -849,10 +856,11 @@ local function drawSamples()
     local up = ns.forever and 75 or 0 -- the party frames are one higher there
     for i, frame in ipairs(samples) do
         frame.bar.fill:SetStatusBarColor(ns.classShade(i == 1 and "PALADIN" or "PRIEST"))
-        frame.bar.fill:SetValue(i == 1 and 16 or 92)
+        frame.bar.fill:SetValue(i == 1 and 16 or 80)
         ns.sampleIcon(frame.icon.art, i == 1 and "PALADIN" or "PRIEST", i == 1 and 70 or 257)
         frame.healer:SetShown(i == 2)
-        frame.number:SetText(ns.forever and "" or i == 1 and 2 or 1)
+        frame.number:SetText((ns.forever or not ns.db.platesNumber) and "" or i == 1 and 2 or 1)
+        frame.shield:SetValue(i == 2 and 0.6 or 0)
         frame.name:SetText(i == 1 and "Grodan" or "Selwyn")
         if frame.level then
             frame.level:SetPoint("RIGHT", frame.icon, "LEFT", -8, 0)
@@ -1027,7 +1035,7 @@ local function start()
     end)
     local events = CreateFrame("Frame")
     for _, event in ipairs({"NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "PLAYER_TARGET_CHANGED", "UNIT_FACTION",
-            "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_NAME_UPDATE", "UNIT_FLAGS", "ARENA_OPPONENT_UPDATE", "PLAYER_ENTERING_WORLD",
+            "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_ABSORB_AMOUNT_CHANGED", "UNIT_NAME_UPDATE", "UNIT_FLAGS", "ARENA_OPPONENT_UPDATE", "PLAYER_ENTERING_WORLD",
             "CVAR_UPDATE", "PLAYER_REGEN_ENABLED", "PLAYER_FOCUS_CHANGED", "RAID_TARGET_UPDATE", "UPDATE_MOUSEOVER_UNIT",
             "NAME_PLATE_UNIT_BEHIND_CAMERA_CHANGED"}) do
         events:RegisterEvent(event)
@@ -1049,7 +1057,7 @@ local function start()
         end
         unit = readable(unit)
         local entry = unit and attached[plateOf[unit]]
-        if event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" then
+        if event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" or event == "UNIT_ABSORB_AMOUNT_CHANGED" then
             if entry and entry.frame.bar then
                 drawHealth(entry)
             end
@@ -1186,6 +1194,9 @@ local function page(on)
     kit.pictures(on, "platesTarget", "Your target", "The health bar of your target is always a bit larger than the others.",
         {{"both", "Line and arrows", target(true, true)}, {"line", "Line", target(false, true)}, {"arrows", "Arrows", target(true, false)}, {"none", "Only larger", target(false, false)}}, 34)
     kit.toggle(on, "platesName", "Show names")
+    if not ns.forever then
+        kit.toggle(on, "platesNumber", "Show arena numbers", "1, 2 or 3 beside an enemy, the same as on frames and in macros.")
+    end
     kit.toggle(on, "platesMine", "Show your debuffs", "Below the health bar of an enemy.")
     kit.slider(on, "platesMineSize", "Debuff size", 20, 50, 1, kit.pixels)
     kit.choice(on, "platesCalm", "Enemy is out of combat", "Shows the Sap icon beside enemy players you could sap.", {{"rogue", "As rogue"}, {"always", "Always"}, {"never", "Never"}})

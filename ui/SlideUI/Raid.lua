@@ -39,10 +39,10 @@ local function newBlock(index)
     heal:SetMinMaxValues(0, 1)
     heal:SetValue(0)
     block.heal = heal
-    block.prediction = CreateUnitHealPredictionCalculator()
+    ns.addShield(block, bar)
     local top = CreateFrame("Frame", nil, bar)
     top:SetAllPoints()
-    top:SetFrameLevel(heal:GetFrameLevel() + 2)
+    top:SetFrameLevel(block.shield:GetFrameLevel() + 2)
     block.mana = CreateFrame("StatusBar", nil, top)
     block.mana:SetPoint("BOTTOMLEFT", 2, 2)
     block.mana:SetPoint("BOTTOMRIGHT", -2, 2)
@@ -95,7 +95,7 @@ local function drawHealth(block)
     local dead = not gone and readable(UnitIsDeadOrGhost(unit)) == true
     block.bar.fill:SetValue(UnitHealthPercent(unit, true, CurveConstants.ScaleTo100))
     block.state:SetText(gone and "Offline" or dead and "Dead" or "")
-    UnitGetDetailedHealPrediction(unit, nil, block.prediction)
+    ns.drawShield(block, unit)
     block.heal:SetMinMaxValues(0, block.prediction:GetMissingHealth())
     block.heal:SetValue((block.prediction:GetIncomingHeals()))
 end
@@ -333,7 +333,7 @@ local function drawReady(event)
 end
 
 local UNIT_EVENTS = {
-    UNIT_HEALTH = drawHealth, UNIT_MAXHEALTH = drawHealth, UNIT_HEAL_PREDICTION = drawHealth, UNIT_CONNECTION = drawBlock,
+    UNIT_HEALTH = drawHealth, UNIT_MAXHEALTH = drawHealth, UNIT_HEAL_PREDICTION = drawHealth, UNIT_ABSORB_AMOUNT_CHANGED = drawHealth, UNIT_CONNECTION = drawBlock,
     UNIT_POWER_FREQUENT = drawMana, UNIT_MAXPOWER = drawMana, UNIT_NAME_UPDATE = drawBlock,
 }
 
