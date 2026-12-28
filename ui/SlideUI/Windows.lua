@@ -594,8 +594,9 @@ local SYSTEMS = {
 
 -- How the bars stand, chosen in the setup. "mouse" is what SYSTEMS says: two bars for the keyboard as one block, then one of
 -- three by four for each finger of a mouse with twelve buttons. "three" and "two" are plain rows of twelve on the same line above
--- the edge; further bars, if somebody has them on, stand left and right of the rows and are as high as they are. "modern" is two
--- rows and the fourth bar upright at the right edge of the screen, out of sight until the mouse is there.
+-- the edge; further bars, if somebody has them on, stand left and right of the rows and are as high as they are. "classic" is two
+-- rows and the fourth and fifth bar upright at the right edge of the screen, out of sight until the mouse is there. "two", and
+-- "modern" with only the fourth bar there, are no longer offered, but stay for whoever has them.
 local LOW, LINE = 48.6, 37.8
 local function inRows(count)
     local side = "0=0 1=" .. count .. " 2=12 3=3 4=2 5=0 9=1"
@@ -612,8 +613,10 @@ local function inRows(count)
         {25, 0, top, ""},
     }
 end
-local SHAPES = {two = inRows(2), three = inRows(3), modern = inRows(2), mouse = {}}
+local SHAPES = {two = inRows(2), three = inRows(3), modern = inRows(2), classic = inRows(2), mouse = {}}
 SHAPES.modern[4] = {0, 4, {"RIGHT", "UIParent", "RIGHT", -4, 0}, "0=1 1=1 2=12 3=3 4=2 5=0 9=1"}
+SHAPES.classic[4] = SHAPES.modern[4]
+SHAPES.classic[5] = {0, 5, {"RIGHT", "UIParent", "RIGHT", -4 - LINE, 0}, SHAPES.modern[4][4]}
 for _, one in ipairs(SHAPES.two) do
     for _, ours in ipairs(SYSTEMS) do
         if ours[1] == one[1] and ours[2] == one[2] then
@@ -643,17 +646,20 @@ local function putOurs(layout, only, from)
     end
 end
 
--- What stands at the right edge makes room for the bar of "modern": the quests in the layout, unless somebody has moved them, and
+-- What stands at the right edge makes room for the bars there: the quests in the layout, unless somebody has moved them, and
 -- our own things there by themselves (ns.edgeTaken).
 local BESIDE, QUESTS = 28, -277.4
 function ns.edgeTaken()
-    return SlideUIProfiles.edge and BESIDE or 0
+    return SlideUIProfiles.edge == 2 and BESIDE + LINE or SlideUIProfiles.edge and BESIDE or 0
 end
 local function moveQuests(layout)
     for _, system in ipairs(layout.systems) do
         local at = system.system == 12 and system.anchorInfo
-        if at and at.relativePoint == "TOPRIGHT" and (math.abs(at.offsetX - QUESTS) < 0.5 or math.abs(at.offsetX - QUESTS + BESIDE) < 0.5) then
-            at.offsetX = QUESTS - ns.edgeTaken()
+        for _, taken in ipairs(at and at.relativePoint == "TOPRIGHT" and {0, BESIDE, BESIDE + LINE} or {}) do
+            if math.abs(at.offsetX - QUESTS + taken) < 0.5 then
+                at.offsetX = QUESTS - ns.edgeTaken()
+                break
+            end
         end
     end
 end
@@ -731,7 +737,7 @@ function ns.nameLayout()
     end
 end
 
--- What the layout holds right now: "two", "three", "modern", "mouse", or "own" for what somebody made of it. nil without our layout.
+-- What the layout holds right now: "classic", "three", "mouse", the older "two" and "modern", or "own" for what somebody made of it. nil without our layout.
 function ns.barShape()
     local info, ours = layouts()
     if not ours then
@@ -750,7 +756,7 @@ function ns.barShape()
     if moved or lines ~= 1 or buttons ~= 12 then
         return "own"
     elseif values["4:0"] == 1 then
-        return values["4:1"] == 1 and "modern" or "own"
+        return values["4:1"] ~= 1 and "own" or values["5:0"] == 1 and values["5:1"] == 1 and "classic" or "modern"
     end
     return values["4:1"] == 2 and "two" or values["4:1"] == 3 and "three" or "own"
 end
@@ -764,7 +770,7 @@ function ns.setBarShape(shape)
     if again then
         SlideUIProfiles.edge = again.edge
     elseif shape ~= "own" then
-        SlideUIProfiles.edge = shape == "modern" or nil
+        SlideUIProfiles.edge = shape == "classic" and 2 or shape == "modern" and 1 or nil
     end
     if ours then
         local layout, mine = info.layouts[ours], {}
@@ -798,7 +804,7 @@ function ns.setBarShape(shape)
     if again then
         ns.saved.fadeMultiBarLeft = again.last
     else
-        ns.saved.fadeMultiBarLeft = shape == "mouse" and ns.DEFAULTS.fadeMultiBarLeft or 1 -- the block for Ctrl waits for the mouse
+        ns.saved.fadeMultiBarLeft = (shape == "mouse" or shape == "classic") and 0 or 1 -- the block for Ctrl waits for the mouse too
     end
     if SlideUIProfiles.edge ~= edge then
         ns.saved.fadeMultiBarRight = SlideUIProfiles.edge and 0 or 1

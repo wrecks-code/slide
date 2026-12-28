@@ -375,7 +375,7 @@ do
     local function walk()
         new({true, false, false, false, false, true, false})
         local many, seen = #SlideUIStage.asks.choices, {}
-        is("steps: first only two buttons, no question", finds("Quick start") ~= nil and finds("Customize") ~= nil and finds("Modern") == nil and finds("Next") == nil and finds("Back"), nil)
+        is("steps: first only two buttons, no question", finds("Quick start") ~= nil and finds("Customize") ~= nil and finds("Classic") == nil and finds("Next") == nil and finds("Back"), nil)
         click("Customize")
         for i = 1, many do
             seen[i] = SlideUIStage.title.text
@@ -413,25 +413,27 @@ do
     local barBare = ns.barBare
     walk()
     new({true, false, false, false, false, true, false})
-    ns.barBare = function(name) if name == "MultiBarRight" and W.sideBare then return true elseif W.bare ~= nil and name == "MultiBarBottomRight" then return W.bare end return barBare(name) end
+    ns.barBare = function(name) if (name == "MultiBarRight" or name == "MultiBarLeft") and W.sideBare then return true elseif W.bare ~= nil and name == "MultiBarBottomRight" then return W.bare end return barBare(name) end
     W.sideBare = true
-    is("bars: the modern ones are chosen, and faint in cities", chosen(1) .. ", " .. chosen(2), "Modern, In cities and inns")
+    is("bars: the classic ones are chosen, and faint in cities", chosen(1) .. ", " .. chosen(2), "Classic, In cities and inns")
     go()
-    is("two rows, and the fourth bar on", ns.barShape() .. toggles(), "modern1010")
+    is("two rows, and the fourth and fifth bar on", ns.barShape() .. toggles(), "classic1011")
+    local _, other = stand(5)
+    is("the fifth beside the fourth, both wait for the mouse", other.point .. other.offsetX .. " " .. ns.saved.fadeMultiBarLeft, "RIGHT-41.8 0")
     local how, at = stand(4)
     is("upright at the right edge", how .. at.point .. at.relativeTo .. at.offsetX, "1x12RIGHTUIParent-4")
     is("out of sight until the mouse is there", ns.saved.fadeMultiBarRight, 0)
-    is("what stands at the edge makes room", ns.edgeTaken(), 28)
-    again() is("chosen again", chosen(1), "Modern") click("Three rows") go()
-    is("three rows: the edge is free again", ns.barShape() .. toggles() .. ns.edgeTaken() .. ns.saved.fadeMultiBarRight, "three110001")
-    again() click("Modern") go()
-    is("and back", ns.barShape() .. toggles() .. ns.edgeTaken() .. ns.saved.fadeMultiBarRight, "modern1010280")
+    is("what stands at the edge makes room", ns.edgeTaken(), 65.8)
+    again() is("chosen again", chosen(1), "Classic") click("Three rows") go()
+    is("three rows: the edge is free again", ns.barShape() .. toggles() .. ns.edgeTaken() * 10 .. ns.saved.fadeMultiBarRight, "three110001")
+    again() click("Classic") go()
+    is("and back", ns.barShape() .. toggles() .. ns.edgeTaken() * 10 .. ns.saved.fadeMultiBarRight, "classic10116580")
     bare(false)
     new({true, true, false, false, false, true, false})
     is("spells on the third bar: three rows, so none is gone", chosen(1), "Three rows")
     bare(true)
     new({true, true, false, false, false, true, false})
-    is("an empty third bar is nothing to lose", chosen(1), "Modern")
+    is("an empty third bar is nothing to lose", chosen(1), "Classic")
     bare(nil)
     W.sideBare = nil
     new({true, false, false, false, false, true, false})
@@ -442,8 +444,13 @@ do
     is("only what you need is on", toggles(), "1100")
     is("it knows what stands", ns.barShape(), "three")
     is("the fifth bar is no longer hidden", ns.saved.fadeMultiBarLeft, 1)
-    again() click("Two rows") go()
-    is("two rows, the third bar goes", ns.barShape() .. toggles(), "two1000")
+    is("two rows are no longer offered", finds("Two rows"), nil)
+    for old, name in pairs({two = "Two rows", modern = "Two rows and one"}) do
+        SlideUIStage:Hide()
+        ns.setBarShape(old)
+        ns.setUp(true) SlideUIStage.turn(1) is("whoever has them keeps them: " .. old, chosen(1), name) SlideUIStage:Hide()
+        is("and nothing changes: " .. old, ns.barShape(), old)
+    end
     again() click("12-button mouse") go()
     is("blocks for the mouse, all five bars", ns.barShape() .. toggles() .. stand(1) .. " " .. stand(3), "mouse11112x4 4x3")
     is("Shift and Ctrl beside it", stand(4), "3x4")
@@ -454,11 +461,11 @@ do
     do
         local tiles, inside, last = SlideUIStage.choices[1].tiles, true, nil
         local left, _, wide = rect(SlideUIStage)
-        for i = 1, 5 do
+        for i = 1, #SlideUIStage.asks.choices[1].list do
             local x, _, w = rect(tiles[i])
             inside, last = inside and tiles[i].shown and x >= left + 32 and x + w <= left + wide - 32 and (not last or x >= last + 6) and w >= 0.8 * 126, x + w
         end
-        is("five cards beside each other, all inside", inside, true)
+        is("all cards beside each other, all inside", inside and #SlideUIStage.asks.choices[1].list >= 4, true)
     end
     click("Three rows") go()
     is("rows switch the blocks off", ns.barShape() .. tostring(ns.isOn("blocks")), "threefalse")
@@ -471,8 +478,8 @@ do
     click("Three rows") go()
     is("bars you had on stay, beside the rows", toggles() .. stand(4) .. " " .. stand(5), "11113x4 3x4")
     new({true, false, false, false, false, true, false})
-    click("Never") click("Two rows") go()
-    is("both at once", ns.saved.fadeWhen .. ns.barShape(), "nevertwo")
+    click("Never") click("Three rows") go()
+    is("both at once", ns.saved.fadeWhen .. ns.barShape(), "neverthree")
     -- Whose number is which.
     if not ns.forever then
         ns.saved.enemyHealer, ns.saved.teamOrder = 1, "me healer tank damage"
@@ -512,6 +519,28 @@ do
         is("order: at the bottom, the tank keeps its number", ns.saved.teamOrder, "healer damage tank me")
         ns.saved.teamOrder = "me healer tank damage"
         again() go() is("order: untouched, nothing changes", ns.saved.teamOrder, "me healer tank damage")
+        -- You heal yourself: no other healer in your team, but two who deal damage.
+        local heals = ns.youHeal
+        ns.youHeal = function() return true end
+        local function team() local words = {} for i, word in ipairs(SlideUIStage.asks.choices[4].lists[1].list) do words[i] = word end return table.concat(words, " ") end
+        again() is("healer: you and two damage dealers", team(), "me damage second")
+        SlideUIStage.turn(4)
+        do
+            local found
+            for _, o in ipairs(allobjs) do if o.label and o.label.text == "You" and o.scripts.OnDragStart and visible(o) then found = o end end
+            local cursor, scale = GetCursorPosition, found.parent:GetEffectiveScale()
+            GetCursorPosition = function() return 0, -100 * scale end found.scripts.OnDragStart(found)
+            GetCursorPosition = function() return 0, -134 * scale end found.scripts.OnUpdate(found, 0.05) found.scripts.OnDragStop(found)
+            GetCursorPosition = cursor
+        end
+        is("healer: you between them", team(), "damage me second")
+        go() is("healer: kept, and the healer and the tank keep their number", ns.saved.teamOrder, "damage healer tank me damage")
+        is("healer: your place", ns.ownPlace(), 2) is("healer: your mates are both no healer", table.concat(ns.mateWords(), "-"), "-")
+        is("healer: the second one comes after you", ns.placeOf("damage", 2) > ns.placeOf("me") and ns.placeOf("damage") < ns.placeOf("me"), true)
+        again() is("healer: the same the next time", team(), "damage me second") SlideUIStage:Hide()
+        ns.youHeal = heals
+        again() is("and on a character that doesn't heal there is one of each", team(), "damage healer me") SlideUIStage:Hide()
+        ns.saved.teamOrder = "me healer tank damage"
         ns.saved.enemyHealer = 1
     end
     -- How much tells you what to press.
@@ -619,7 +648,7 @@ do
     new(5, 1)
     click(finds("Quick start") and "Quick start" or "Start")
     is("no room there: for this character", names() .. " " .. W.layouts.activeLayout, "1a1 1a2 1a3 1a4 1a5 2c1 2Slide UI 10")
-    is("and it is found there", ns.barShape(), "modern")
+    is("and it is found there", ns.barShape(), "classic")
     new(5, 5)
     local all = names()
     is("no room at all: said first", finds("Edit Mode is full") ~= nil and SlideUIStage.shown and finds("Customize"), nil)

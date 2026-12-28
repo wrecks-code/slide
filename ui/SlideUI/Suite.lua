@@ -369,14 +369,14 @@ function ns.scenes.bars(shape)
         local scene, groups = newScene(parent), {}
         if shape == "mouse" then
             groups = {newKeys(scene, 4, 2, -30, 7 + 2 * KEYS), newKeys(scene, 4, 2, -30, 7), newKeys(scene, 3, 4, 2, 7), newKeys(scene, 3, 4, 32, 7)}
-        elseif shape == "modern" then
-            groups = {newKeys(scene, 11, 1, -8, 7), newKeys(scene, 11, 1, -8, 7 + KEYS), newKeys(scene, 1, CLASSIC_LONG, 50, 7)}
+        elseif shape == "modern" or shape == "classic" then
+            groups = {newKeys(scene, 11, 1, -8, 7), newKeys(scene, 11, 1, -8, 7 + KEYS), newKeys(scene, shape == "classic" and 2 or 1, CLASSIC_LONG, shape == "classic" and 46 or 50, 7)}
         else
             for i = 1, shape == "two" and 2 or 3 do
                 groups[i] = newKeys(scene, 12, 1, 0, 7 + (i - 1) * KEYS)
             end
         end
-        local pointer = shape == "modern" and ns.sign(scene, "sorting", 15, "text")
+        local pointer = (shape == "modern" or shape == "classic") and ns.sign(scene, "sorting", 15, "text")
         function scene.play(time)
             time = time and time % 3.4
             for i, keys in ipairs(groups) do
@@ -507,80 +507,148 @@ local function newMini(parent)
         block:SetPoint("TOPLEFT", x, -y)
         return block
     end
-    local function newTeam(name, x, signs)
-        local frame, rows = part(name, true), {}
-        for i = 1, ns.forever and 4 or 3 do
-            local y = 62 + (i - 1) * 24
-            rows[i] = bar(frame, x, y, 74, 14, "calm")
+    -- Like the real ones: the class, the name and the health. Whoever has a place of their own is told by the word in it.
+    local function newTeam(name, x, people)
+        local frame, rows, high = part(name, true), {}, 18
+        for i = 1, #people do
+            local y = 58 + (i - 1) * 25
+            local row = {back = bar(frame, x, y, 98, high, "dark"), art = frame:CreateTexture(nil, "ARTWORK")}
+            row.art:SetSize(high, high)
+            row.art:SetPoint("TOPLEFT", x, -y)
+            row.fill = frame:CreateTexture(nil, "ARTWORK")
+            row.fill:SetPoint("TOPLEFT", x + high + 1, -y)
+            row.name = ns.text(frame, 10, "text", "OUTLINE")
+            row.name:SetPoint("LEFT", row.fill, 5, 0)
+            rows[i] = row
         end
-        function frame.mark(place, healer)
+        function frame.mark(places)
+            local others = {}
+            local people = places.healer and people or people.heals or people
+            for i, one in ipairs(people) do
+                if not places[one.is] then
+                    others[#others + 1] = i
+                end
+            end
             for i, row in ipairs(rows) do
-                ns.tint(row, ns.COLORS[i == place and (signs and "them" or "us") or "calm"])
-            end
-            if frame.healer then
-                frame.healer:SetPoint("CENTER", rows[healer], signs and "LEFT" or "RIGHT", signs and -12 or 12, 0)
-            end
-            if frame.you then
-                frame.you:SetPoint("LEFT", rows[place], 6, 0)
+                local one
+                for _, each in ipairs(people) do
+                    one = places[each.is] == i and each or one
+                end
+                one = one or people[table.remove(others, 1)]
+                row.art:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                if one.spec then
+                    ns.sampleIcon(row.art, one.class, one.spec)
+                else
+                    row.art:SetAtlas("classicon-" .. one.class:lower())
+                end
+                row.fill:SetSize(79 * one.health, high)
+                row.fill:SetColorTexture(ns.classShade(one.class))
+                row.name:SetText(one.name)
             end
         end
         return frame, rows
     end
-    local team = newTeam("team", 34)
-    if not ns.forever then
-        local foes, rows = newTeam("foes", MINI_WIDE - 112, true)
-        for _, frame in ipairs({team, foes}) do
-            frame.healer = ns.picture(frame, "healer", 16)
-        end
-        team.you = ns.text(team, 12, "dark")
-        team.you:SetText("You")
+    if ns.forever then
+        newTeam("team", 28, {{is = "you", class = ns.class, name = "You", health = 1}, {class = "PRIEST", name = "Selwyn", health = 0.9},
+            {class = "HUNTER", name = "Tessa", health = 0.6}, {class = "MAGE", name = "Morrak", health = 1}}).mark({you = 1})
+    else
+        local spec = C_SpecializationInfo.GetSpecialization()
+        local you = {is = "you", class = ns.class, spec = spec and (C_SpecializationInfo.GetSpecializationInfo(spec)), name = "You", health = 1}
+        local mate = {class = "WARRIOR", spec = 71, name = "Dredge", health = 0.6}
+        newTeam("team", 28, {you, {is = "healer", class = "SHAMAN", spec = 264, name = "Healer", health = 0.85}, mate,
+            heals = {you, mate, {class = "HUNTER", spec = 253, name = "Tessa", health = 0.85}}})
+        local foes, rows = newTeam("foes", MINI_WIDE - 164, {{is = "healer", class = "PRIEST", spec = 257, name = "Healer", health = 0.9},
+            {class = "PALADIN", spec = 70, name = "Grodan", health = 0.55}, {class = "DRUID", spec = 102, name = "Thessa", health = 1}})
         for i, row in ipairs(rows) do
             local number = ns.text(foes, 12)
-            number:SetPoint("LEFT", row, "RIGHT", 6, 0)
+            number:SetPoint("LEFT", row.back, "RIGHT", 6, 0)
             number:SetText(i)
         end
     end
-    bar(part("map", true), MINI_WIDE - 50, 8, 42, 42, "calm")
-    local fight = part("fight")
-    bar(fight, MINI_WIDE / 2 - 30, 40, 60, 9, "them")
-    bar(fight, MINI_WIDE / 2 - 45, 172, 90, 7, "calm")
-    bar(fight, MINI_WIDE / 2 - 45, 172, 56, 7, "text"):SetDrawLayer("OVERLAY")
+    local map = ns.box(CreateFrame("Frame", nil, part("map", true)), "raised")
+    map:SetSize(44, 44)
+    map:SetPoint("TOPRIGHT", mini, -8, -8)
+    ns.picture(map, "minimap", 18):SetPoint("CENTER")
     local help, icons = part("help"), {}
     for much, keys in pairs(CALLS) do
         icons[much] = CreateFrame("Frame", nil, help)
         icons[much]:SetAllPoints()
         for i, key in ipairs(keys) do
-            local row = math.min(#keys, 3)
-            ns.picture(icons[much], key, 22):SetPoint("CENTER", icons[much], "TOP", ((i - 1) % 3 - (row - 1) / 2) * 30, -(112 + math.floor((i - 1) / 3) * 28))
+            local icon, row = CreateFrame("Frame", nil, icons[much]), math.min(#keys, 3)
+            icon:SetSize(22, 22)
+            icon:SetPoint("CENTER", icons[much], "TOP", ((i - 1) % 3 - (row - 1) / 2) * 34, -(#keys > 3 and 78 or 95) - math.floor((i - 1) / 3) * 34)
+            ns.picture(icon, key, 20):SetPoint("CENTER")
+            ns.outline(icon, "gold", 1)
         end
     end
+    -- With what really lies on your bars: slots = where the numbers of each row begin.
     local bars, shapes = part("bars", true), {}
-    local function keys(shape, columns, rows, x, y, quiet)
+    local function key(holder, x, y, size, texture)
+        bar(holder, x, y, size, size, "calm"):SetAlpha(0.45)
+        if texture then
+            local art = holder:CreateTexture(nil, "OVERLAY")
+            art:SetPoint("TOPLEFT", x, -y)
+            art:SetSize(size, size)
+            art:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            art:SetTexture(texture)
+        end
+    end
+    local function onSlot(slot)
+        return C_ActionBar.HasAction(slot) and ns.readable(C_ActionBar.GetActionTexture(slot)) or nil
+    end
+    local function keys(shape, columns, rows, x, y, slots)
         local holder = shapes[shape] or CreateFrame("Frame", nil, bars)
         shapes[shape] = holder
         holder:SetAllPoints()
         for i = 0, columns * rows - 1 do
-            bar(holder, x + i % columns * 12.5, y + math.floor(i / columns) * 12.5, 10.5, 10.5, "calm"):SetAlpha(quiet and 0.35 or 1)
+            key(holder, x + i % columns * 13, y + math.floor(i / columns) * 13, 12, onSlot(slots[math.floor(i / 12) + 1] + i % 12))
         end
     end
     local middle = MINI_WIDE / 2
-    keys("modern", 12, 2, middle - 74, 218)
-    keys("modern", 1, 9, MINI_WIDE - 15, 62, true)
-    keys("three", 12, 3, middle - 74, 205.5)
-    keys("two", 12, 2, middle - 74, 218)
-    keys("mouse", 4, 4, middle - 82, 193)
-    keys("mouse", 3, 4, middle - 26, 193)
-    keys("mouse", 3, 4, middle + 18, 193)
-    -- Your own: which it is nobody can draw, so there is only the sign for it.
-    for holder, y in pairs({[bars] = 218, [help] = 118}) do
-        local own = CreateFrame("Frame", nil, holder)
-        own:SetAllPoints()
-        ns.sign(own, "edit", 30, "soft"):SetPoint("CENTER", own, "TOP", 0, -y)
-        if holder == bars then
-            shapes.own = own
-        else
-            icons.own = own
+    local cast = part("cast")
+    key(cast, middle - 58, 168, 12, onSlot(1) or onSlot(2))
+    bar(cast, middle - 45, 168, 103, 12, "dark")
+    local fill = bar(cast, middle - 45, 168, 60, 12, "cast")
+    fill:SetDrawLayer("OVERLAY")
+    keys("modern", 12, 2, middle - 77.5, 216, {61, 1})
+    keys("modern", 1, 9, MINI_WIDE - 20, 62, {25})
+    keys("classic", 12, 2, middle - 77.5, 216, {61, 1})
+    keys("classic", 1, 9, MINI_WIDE - 20, 62, {25})
+    keys("classic", 1, 9, MINI_WIDE - 33, 62, {37})
+    keys("three", 12, 3, middle - 77.5, 203, {49, 61, 1})
+    keys("two", 12, 2, middle - 77.5, 216, {61, 1})
+    keys("mouse", 4, 4, middle - 70.5, 190, {1, 61})
+    keys("mouse", 3, 4, middle - 14.5, 190, {49})
+    keys("mouse", 3, 4, middle + 28.5, 190, {25})
+    -- Your own: as they stand on your screen right now.
+    shapes.own = CreateFrame("Frame", nil, bars)
+    shapes.own:SetAllPoints()
+    local many = 0
+    if ns.barShape() == "own" then
+        local share = MINI_HIGH / UIParent:GetHeight()
+        for number, prefix in ipairs(ns.BAR_BUTTONS) do
+            local holder = _G[ns.BAR_NAMES[number]]
+            for i = 1, holder and holder:IsShown() and 12 or 0 do
+                local button = _G[prefix .. i]
+                local left, bottom, wide = nil, nil, nil
+                if button and button:IsShown() and button:GetParent():IsShown() then
+                    left, bottom, wide = ns.rectOf(button)
+                end
+                if left then
+                    local x, size = middle + (left - UIParent:GetWidth() / 2) * share, wide * share
+                    local y = MINI_HIGH - bottom * share - size
+                    if x > 0 and y > 0 and x + size < MINI_WIDE and y + size < MINI_HIGH then
+                        key(shapes.own, x, y, size - 1, onSlot(button.action or 0))
+                        many = many + 1
+                    end
+                end
+            end
         end
+    end
+    if many == 0 then
+        local words = ns.text(shapes.own, 12, "soft")
+        words:SetPoint("BOTTOM", 0, 22)
+        words:SetText("Your own bars")
     end
     local signs = {}
     for when, pair in pairs(QUIET) do
@@ -602,11 +670,11 @@ local function newMini(parent)
             holder:SetShown(shape == now.bars)
         end
         for much, holder in pairs(icons) do
-            holder:SetShown(much == now.help)
+            holder:SetShown(much == (now.help == "own" and (ns.forever and "procs" or "main") or now.help))
         end
         if parts.foes then
-            parts.team.mark(now.you, now.mate)
-            parts.foes.mark(now.healer, now.healer)
+            parts.team.mark({you = now.you, healer = now.mate})
+            parts.foes.mark({healer = now.healer})
         end
         shown = now
     end
@@ -619,6 +687,7 @@ local function newMini(parent)
     local fading
     function mini.play(passed, fades)
         time = time + passed
+        fill:SetWidth(math.max(103 * (time % 2.2 / 2.2), 0.1))
         fading = fades and (fading or time) or nil
         local now = fading and (time - fading) % 3.6
         local needed = not now and 1 or now < 1.5 and 0 or now < 3.3 and way(now, 1.5, 0.4) or 1 - way(now, 3.3, 0.3)
@@ -1770,10 +1839,10 @@ local function barsFor(toggles, before)
     local shape = ns.barShape() or SlideUIProfiles.bars or "three"
     toggles[1] = true
     if shape ~= "own" then
-        toggles[2] = shape ~= "two" and shape ~= "modern"
+        toggles[2] = shape == "three" or shape == "mouse"
     end
     for i, name in pairs(SIDES) do
-        toggles[i] = shape == "mouse" or shape == "modern" and i == 3 or toggles[i] and (before[i] or not ns.barBare(name)) or false
+        toggles[i] = shape == "mouse" or shape == "classic" or shape == "modern" and i == 3 or toggles[i] and (before[i] or not ns.barBare(name)) or false
     end
     return toggles
 end
@@ -1803,8 +1872,8 @@ end
 
 local function arrived()
     local toggles, shape = {GetActionBarToggles()}, ns.barShape()
-    return ns.hasLook() and toggles[1] and (toggles[2] or shape == "two" or shape == "modern" or shape == "own")
-        and (shape ~= "modern" or toggles[3]) and (shape ~= "mouse" or toggles[3] and toggles[4])
+    return ns.hasLook() and toggles[1] and (toggles[2] or shape ~= "three" and shape ~= "mouse")
+        and (shape ~= "modern" or toggles[3]) and (shape ~= "mouse" and shape ~= "classic" or toggles[3] and toggles[4])
 end
 
 -- Returns whether they were other ones.
@@ -1903,10 +1972,14 @@ local function newOption(kind, value, label, words)
     return {label, words, value == "own" and ownScene or ns.scenes[kind](value), value = value}
 end
 local BAR_SHAPES = {
-    newOption("bars", "modern", "Modern", "Two rows, and one at the right edge that appears under the mouse."),
+    newOption("bars", "classic", "Classic", "Two rows, and two at the right edge that appear under the mouse."),
     newOption("bars", "three", "Three rows", "Twelve buttons in each row."),
-    newOption("bars", "two", "Two rows", "Twelve buttons in each row."),
     newOption("bars", "mouse", "12-button mouse", "For a mouse with twelve buttons on its side."),
+}
+-- Only for whoever has them already.
+local FORMER_BARS = {
+    modern = newOption("bars", "modern", "Two rows and one", "Two rows, and one at the right edge that appears under the mouse."),
+    two = newOption("bars", "two", "Two rows", "Twelve buttons in each row."),
 }
 local MY_BARS = newOption("bars", "own", "My own", OWN)
 local FADES = {
@@ -1934,15 +2007,16 @@ end
 -- What is chosen before you choose: what most know. Three rows if you have something on the third bar, as nothing may be gone.
 local function firstBars()
     local _, third = GetActionBarToggles()
-    return SlideUIProfiles.bars or third and not ns.barBare("MultiBarBottomRight") and "three" or "modern"
+    return SlideUIProfiles.bars or third and not ns.barBare("MultiBarBottomRight") and "three" or "classic"
 end
 
 -- What most players want in their own way, everything else is on its page.
 local function choices()
     local shape, bars = ns.barShape(), {unpack(BAR_SHAPES)}
     if shape == "own" or ns.keptBars() then
-        bars[5] = MY_BARS
+        bars[#bars + 1] = MY_BARS
     end
+    bars[#bars + 1] = FORMER_BARS[shape or firstBars()]
     local help, much, now = "own", {unpack(MUCH)}, helpNow()
     for _, one in ipairs(MUCH) do
         help = isHelp(now, HELPS[one.value]) and one.value or help

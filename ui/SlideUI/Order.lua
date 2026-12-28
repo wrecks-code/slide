@@ -69,15 +69,42 @@ end
 -- role, or once the spec is.
 local team = {}
 local ROLES = {HEALER = "healer", TANK = "tank"}
-function ns.placeOf(role)
-    local place = 0
+-- count: for the second damage dealer, who has a place of their own if a healer has said so.
+function ns.placeOf(role, count)
+    local place, found = 0, nil
+    count = count or 1
     for word in ns.saved.teamOrder:gmatch("%a+") do
         place = place + 1
         if word == role then
-            return place
+            found, count = place, count - 1
+            if count == 0 then
+                return place
+            end
         end
     end
-    return place + 1
+    return found or place + 1
+end
+
+-- If you heal, your two mates in an arena both deal damage.
+function ns.youHeal()
+    local spec = not ns.forever and C_SpecializationInfo.GetSpecialization()
+    return spec and select(5, C_SpecializationInfo.GetSpecializationInfo(spec)) == "HEALER" or false
+end
+-- The words of the order that count for you: as a healer without another one but with "second", else with one of each.
+local function orderWords()
+    local list, heals, many = {}, ns.youHeal(), 0
+    for word in ns.saved.teamOrder:gmatch("%a+") do
+        many = many + (word == "damage" and 1 or 0)
+        if word == "damage" and many == 2 and heals then
+            list[#list + 1] = "second"
+        elseif (word ~= "damage" or many == 1) and not (heals and word == "healer") then
+            list[#list + 1] = word
+        end
+    end
+    if heals and many < 2 then
+        table.insert(list, (tIndexOf(list, "damage") or #list) + 1, "second")
+    end
+    return list
 end
 local TEAM = ns.forever and {"party1", "party2", "party3", "party4"} or {"player", "party1", "party2"}
 function ns.team()
@@ -97,11 +124,13 @@ function ns.team()
     for place, entry in ipairs(InCombatLockdown() and team or {}) do
         before[entry.unit] = place
     end
+    local dealers = 0
     for place, entry in ipairs(list) do
         local spec = ns.partySpec and ns.partySpec(entry.unit)
         local role = ROLES[ns.readable(UnitGroupRolesAssigned(entry.unit))] or spec and ROLES[select(5, GetSpecializationInfoByID(spec))] or "damage"
         entry.healer = role == "healer"
-        entry.place = before[entry.unit] or place + (api and 0 or 10 * ns.placeOf(entry.unit == "player" and "me" or role))
+        dealers = dealers + (role == "damage" and entry.unit ~= "player" and 1 or 0)
+        entry.place = before[entry.unit] or place + (api and 0 or 10 * ns.placeOf(entry.unit == "player" and "me" or role, role == "damage" and dealers or 1))
     end
     table.sort(list, function(a, b) return a.place < b.place end)
     team = list
@@ -122,8 +151,8 @@ end
 -- Who has which number, as said on the page for macros: mate 1 and 2 in an arena, without a tank.
 function ns.mateWords()
     local words = {}
-    for word in ns.saved.teamOrder:gmatch("%a+") do
-        if word == "healer" or word == "damage" then
+    for _, word in ipairs(orderWords()) do
+        if word == "healer" or word == "damage" or word == "second" then
             words[#words + 1] = word == "healer" and "Your healer" or ""
         end
     end
@@ -133,7 +162,7 @@ end
 -- Your own place in it, without a tank.
 function ns.ownPlace()
     local place = 0
-    for word in ns.saved.teamOrder:gmatch("%a+") do
+    for _, word in ipairs(orderWords()) do
         place = place + (word == "tank" and 0 or 1)
         if word == "me" then
             return place
@@ -144,20 +173,25 @@ end
 -- Both orders as lists to drag. out: a word that isn't shown and keeps its number.
 function ns.orders(out)
     local yours = {key = "teamOrder", name = "Your team",
-        what = {me = {"You", "profiles"}, healer = {"Healer", "healer"}, tank = {"Tank", "guard"}, damage = {"Damage", "all_pvp"}},
+        what = {me = {"You", "profiles"}, healer = {"Healer", "healer"}, tank = {"Tank", "guard"}, damage = {"Damage", "all_pvp"}, second = {"Damage", "all_pvp"}},
         read = function()
-            local list = {}
-            for word in ns.saved.teamOrder:gmatch("%a+") do
-                if word ~= out then
-                    list[#list + 1] = word
-                end
+            local list = orderWords()
+            if tIndexOf(list, out) then
+                table.remove(list, tIndexOf(list, out))
             end
             return list
         end,
         keep = function(list)
-            local all = CopyTable(list)
-            if out then
-                table.insert(all, math.min(ns.placeOf(out), #all + 1), out)
+            local all = {}
+            for i, word in ipairs(list) do
+                all[i] = word == "second" and "damage" or word
+            end
+            local place = 0
+            for word in ns.saved.teamOrder:gmatch("%a+") do
+                place = place + 1
+                if word == out or word == "healer" and ns.youHeal() then
+                    table.insert(all, math.min(place, #all + 1), word)
+                end
             end
             ns.db.teamOrder = table.concat(all, " ")
         end}

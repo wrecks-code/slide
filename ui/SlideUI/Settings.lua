@@ -471,12 +471,17 @@ end
 function ns.dragList(frame, one, left, top, wide, high)
     local step = high + 4
     local tiles, list = {}, one.read()
-    local held, grip
+    local held, grip, newTile
     local function mouse()
         return -select(2, GetCursorPosition()) / frame:GetEffectiveScale() -- grows downwards, like the places
     end
+    -- The words can change: whoever heals has no other healer beside them.
     local function lay()
+        for word, tile in pairs(tiles) do
+            tile:SetShown(tIndexOf(list, word) ~= nil)
+        end
         for i, word in ipairs(list) do
+            tiles[word] = tiles[word] or newTile(word)
             tiles[word].number:SetText(i)
             if word ~= held then
                 tiles[word]:SetPoint("TOPLEFT", left, -top - (i - 1) * step)
@@ -492,7 +497,7 @@ function ns.dragList(frame, one, left, top, wide, high)
             lay()
         end
     end
-    for _, word in ipairs(list) do
+    function newTile(word)
         local tile = button(frame, one.what[word][1], wide, high)
         tile.label:ClearAllPoints()
         tile.label:SetPoint("LEFT", 76, 0)
@@ -522,7 +527,7 @@ function ns.dragList(frame, one, left, top, wide, high)
         end)
         tile:SetScript("OnDragStop", drop)
         tile:HookScript("OnHide", drop)
-        tiles[word] = tile
+        return tile
     end
     return function()
         if not held then

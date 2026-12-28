@@ -374,7 +374,7 @@ local function sampleMouse(frame)
 end
 
 local function page(on)
-    ns.kit.button(ns.kit.row(on, "Order of the bars", "Three rows, two rows, or blocks for a mouse with twelve buttons."), "Choose", 68, 26, function()
+    ns.kit.button(ns.kit.row(on, "Order of the bars", "Classic, three rows, or blocks for a mouse with twelve buttons."), "Choose", 68, 26, function()
         SlideUIWindow:Hide()
         ns.setUp(true)
     end):SetPoint("RIGHT")

@@ -477,6 +477,7 @@ function svg(path,K)
       out[#out+1]=('<linearGradient id="g%d" x1="0" x2="%d" y1="%d" y2="0">%s%s</linearGradient><rect%s x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="url(#g%d)" opacity="%.2f"/>'):format(W.grads,G=="HORIZONTAL" and 1 or 0,G=="VERTICAL" and 1 or 0,stop(0,A),stop(1,B),g,X,Y,WW,H,W.grads,a)
     elseif o.solid and o.corners then local s=o:Local()*K local function at(i,x,y) local by=o.corners[i] or {0,0} return ('%.1f,%.1f '):format(x+by[1]*s,y-by[2]*s) end out[#out+1]=('<polygon%s points="%s" fill="%s" opacity="%.2f"/>'):format(g,at(1,X,Y)..at(3,X+WW,Y)..at(4,X+WW,Y+H)..at(2,X,Y+H),col,a)
     elseif o.solid then out[#out+1]=('<rect%s x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" opacity="%.2f"/>'):format(g,X,Y,WW,H,col,a)
+    elseif W.pictures and type(o.file)=="number" then out[#out+1]=('<image%s x="%.1f" y="%.1f" width="%.1f" height="%.1f" opacity="%.2f" xlink:href="%d.png"/>'):format(g,X,Y,WW,H,a,o.file)
     else out[#out+1]=('<rect%s x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" opacity="%.2f"/>'):format(g,X,Y,WW,H,o.isIcon and ("rgb(%d,%d,%d)"):format((o.grey and 110 or 190)*c[1],110*c[2],(o.grey and 110 or 50)*c[3]) or "#7a3b3b",a) end
   end
   out[#out+1]="</svg>"; local f=io.open(path,"w") f:write(table.concat(out,"\n")) f:close() checkPicture(path:match("([^/]+)%.svg$"))

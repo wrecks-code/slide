@@ -200,6 +200,7 @@ local NAMED = {} -- the bars themselves, in the order of BARS
 for i, prefix in ipairs(BARS) do
     NAMED[i] = i == 1 and "MainActionBar" or prefix:gsub("Button$", "")
 end
+ns.BAR_BUTTONS, ns.BAR_NAMES = BARS, NAMED
 local function blockOf(name)
     local block = ns.isOn("blocks") and ns.saved["block" .. name] or 0
     return block > 0 and block or name
@@ -384,8 +385,15 @@ local function overBlock()
     end
 end
 
+-- Both bars at the right edge come together.
+local EDGE = {MultiBarRight = "MultiBarLeft", MultiBarLeft = "MultiBarRight"}
+local function overEdge(name)
+    local other = SlideUIProfiles.edge == 2 and _G[EDGE[name] or ""]
+    return other and other:IsVisible() and other:IsMouseOver() or false
+end
+
 local function goalOf(name, away)
-    if carrying or _G[name]:IsMouseOver() or editing() then
+    if carrying or overEdge(name) or _G[name]:IsMouseOver() or editing() then
         return 1
     elseif name == "PetActionBar" and ns.db.petBarFade and (ns.inFight() or select(2, IsInInstance()) == "arena") then
         return ns.db.petBarFight

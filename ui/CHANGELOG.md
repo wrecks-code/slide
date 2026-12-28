@@ -1,10 +1,12 @@
 # What is new in Slide UI
 
-## Next
+## 0.8.2
 
-- **The first window is calm now.** It shows a small picture of your new interface and one button, "Quick start". Nothing to read, nothing to decide.
+- **The first window is calm now.** It shows a small picture of your new interface, with the spells from your own bars, and one button, "Quick start". Nothing to read, nothing to decide.
 - **"Customize" asks one thing at a time:** action bars, fading, help in fights, and your order in arenas. The small picture changes with every choice.
 - **Your order in arenas is two lists to drag** in the setup too, your team on the left and the enemies on the right, as in the arena itself.
+- **New: Classic action bars.** Two rows at the bottom and two bars at the right edge that appear together under your mouse. They are chosen for whoever is new, beside three rows and the 12-button mouse. If you have two rows, or two rows and one bar at the edge, they stay as they are.
+- **You are the healer?** Then your order shows you and two damage dealers, and you can stand between them too.
 - **It fits on every screen.** Before, its upper edge could be cut off.
 - **The interface fades in cities and inns** if you are new, no longer everywhere out of combat. Whoever has Slide UI already keeps what they have.
 

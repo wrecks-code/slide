@@ -184,7 +184,7 @@ local function windows(name)
         SlideUIStage.lay(open)
         fits("a long list")
         SlideUIStage:Hide()
-        for _, shape in ipairs({"modern", "own"}) do
+        for _, shape in ipairs({"classic", "modern", "own"}) do
             local before = ns.barShape
             ns.barShape = function() return shape end
             ns.welcome(function() end)
