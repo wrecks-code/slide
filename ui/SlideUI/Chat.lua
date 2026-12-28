@@ -63,7 +63,7 @@ local function inOrder(short, order)
 end
 
 -- "You receive loot: x" is "+ x", "Reputation with x increased by 5." is "x +5", "x whispers: hi" is "x: hi".
-local gains, standings, voices, online
+local gains, standings, voices, online, offline
 -- The other sentences of the game that say little with many words, the longer ones first.
 local SHORTER = {
     {"COMBATLOG_XPGAIN_EXHAUSTION1", "+ %2 XP  %1"}, {"COMBATLOG_XPGAIN_FIRSTPERSON", "+ %2 XP  %1"},
@@ -76,6 +76,7 @@ local SHORTER = {
 local function readSentences()
     gains, standings, voices = {}, {}, {}
     online = type(ERR_FRIEND_ONLINE_SS) == "string" and ERR_FRIEND_ONLINE_SS:match("|h([^|]+)$")
+    offline = type(ERR_FRIEND_OFFLINE_S) == "string" and ERR_FRIEND_OFFLINE_S:match("^%%s(.+)$")
     for _, name in ipairs({"LOOT_ITEM_SELF", "LOOT_ITEM_PUSHED_SELF", "LOOT_ITEM_CREATED_SELF", "CURRENCY_GAINED", "YOU_LOOT_MONEY"}) do
         gains[#gains + 1] = type(_G[name]) == "string" and _G[name]:match("^([^%%]+)%%s") or nil
     end
@@ -96,10 +97,17 @@ local function readSentences()
     end
 end
 
-local function shortSentence(text)
-    if not gains then
-        readSentences()
+-- A friend of yours came or went: the name is enough, without the game's sign and the character they play.
+local function shortFriend(text)
+    for _, last in ipairs({online or nil, offline or nil}) do
+        if text:sub(-#last) == last and text:find("|HBNplayer", 1, true) then
+            return (text:gsub("^|T.-|t%s*", ""):gsub("(|HBNplayer%a*:.-|h%[.-%]).-|h", "%1|h"))
+        end
     end
+    return text
+end
+
+local function shortSentence(text)
     for _, head in ipairs(gains) do
         if text:sub(1, #head) == head then
             return "+ " .. text:sub(#head + 1)
@@ -148,6 +156,10 @@ end
 
 -- mine: a line of yours in the tab of one person, whose name is on the tab already.
 function ns.chatText(text, mine)
+    if not gains then
+        readSentences()
+    end
+    text = shortFriend(text)
     text = text:gsub("|Hchannel:([^|]-)|h%[[^%]]*%]|h(%s?)", shortChannel)
     if mine then
         text = text:gsub("^.-|H%a*player%a*:.-|h.-|h", nameColor(C_ClassColor.GetClassColor(ns.class):GetRGB()) .. "You|r", 1)
@@ -213,11 +225,13 @@ local JUNK = {
     CHAT_MSG_MONSTER_YELL = function() return ns.db.chatReminders end,
     CHAT_MSG_CHANNEL = function(text, who, line) return ns.db.chatReminders and isRepeat(text, who, line) end,
     CHAT_MSG_YELL = function(text, who, line) return ns.db.chatReminders and isRepeat(text, who, line) end,
+    -- Who comes and goes is for General, not for what you two talk about.
+    CHAT_MSG_BN_INLINE_TOAST_ALERT = function(what, _, _, frame) return ns.db.chatReminders and frame.isTemporary and (what == "FRIEND_ONLINE" or what == "FRIEND_OFFLINE") end,
 }
 
 -- The game only asks about lines that aren't secret.
-local function isJunk(_, event, text, who, _, _, _, _, _, _, _, _, line)
-    return JUNK[event](text, who, line) == true
+local function isJunk(frame, event, text, who, _, _, _, _, _, _, _, _, line)
+    return JUNK[event](text, who, line, frame) == true
 end
 
 -- In arenas those lines are secret and pass every filter, so the windows don't listen to the kinds at all: who joins and
@@ -292,6 +306,7 @@ end
 local function clockOf(info)
     return date("%H:%M", time() - math.floor(GetTime() - info.timestamp))
 end
+local CLOCK = "|cff8f949f%s|r " -- in front of each line, quieter than all that is said
 
 -- Every line goes by its own age, so a busy channel doesn't keep all the others. Whispers have a time of their own.
 local FADING = 1.5 -- seconds from there to gone
@@ -334,7 +349,8 @@ local function drawLines(frame)
             local event = info.extraData and readable(info.extraData[4])
             local text = readable(info.message)
             if type(text) == "string" then
-                line:SetText(ns.chatText(text, frame.isTemporary and WHISPERS[event] and event:find("INFORM") ~= nil))
+                text = ns.chatText(text, frame.isTemporary and WHISPERS[event] and event:find("INFORM") ~= nil)
+                line:SetText((ns.db.chatClock and CLOCK:format(clockOf(info)) or "") .. text)
             end
             band:SetShown(event ~= nil and WHISPERS[event] == true and not frame.isTemporary) -- in a tab of its own all are
             band:SetColorTexture(unpack(ns.COLORS.gold))
@@ -487,13 +503,24 @@ local function clear(...)
 end
 
 local FRIEND = 18 -- the sign of a Battle.net friend
-local WIDEST, LONGEST, NARROW = 110, 160, 84 -- a tab whose name is secret, the longest of one, and the least before a second row
-local TAB_GAP, TAB_HIGH, TAB_ROW = 22, 14, 28 -- the name has half the gap on each side
-local TAB_OUT = TAB_GAP / 2 -- the row starts this far left of the text, so that the first name stands right above it
+local WIDEST, LONGEST = 110, 160 -- a tab whose name is secret, and the longest of one
+local TAB_GAP, TAB_NEAR, TAB_HIGH, TAB_ROW = 22, 14, 14, 28 -- the name has half the gap on each side, less with many tabs
 local BADGE, BADGE_ROOM = 16, 22 -- how many are unread
 local ABOVE = 6 -- from the text to the row of tabs
 local tabRows = 1
-local placeTabs
+local placeTabs, placeFriends
+-- What is on a tab. With many of them a person has only the first name there: "Hakke" for "Hakke Atshi" or "Hakke-Everlook".
+local function showName(window)
+    local name = window.tab.Text:GetText()
+    local whole = window.short and readable(name)
+    if whole and window.log then
+        name = "Log"
+    elseif whole and window.person and not whole:find("|", 1, true) then
+        name = whole:match("^[^%s%-]+") or name
+    end
+    window.name:SetText(name)
+end
+
 local function dressTab(window, tab)
     clear(tab.Left, tab.Middle, tab.Right, tab.ActiveLeft, tab.ActiveMiddle, tab.ActiveRight, tab.HighlightLeft,
         tab.HighlightMiddle, tab.HighlightRight, tab.glow)
@@ -520,7 +547,7 @@ local function dressTab(window, tab)
     window.name:SetHeight(TAB_HIGH)
     window.name:SetJustifyH("LEFT")
     window.name:SetPoint("LEFT", TAB_GAP / 2, 0)
-    window.name:SetText(tab.Text:GetText())
+    showName(window)
     -- Unread: how many, until the tab is clicked. It jumps once with each of them.
     window.badge = CreateFrame("Frame", nil, window.plate)
     window.badge:SetSize(BADGE, BADGE)
@@ -543,8 +570,6 @@ local function dressTab(window, tab)
     window.friend:Hide()
     window.line = ns.block(window.plate, "blue")
     window.line:SetHeight(3)
-    window.line:SetPoint("BOTTOMLEFT", TAB_GAP / 2 - 4, 0)
-    window.line:SetPoint("BOTTOMRIGHT", 4 - TAB_GAP / 2, 0)
 end
 
 -- The sheet with the bar for the tabs on top, as high as there are rows. A window that was pulled out has a bar of its own, and
@@ -795,86 +820,126 @@ end
 
 local attic
 -- How wide a tab would like to be. The name of a whisper can be secret.
-local function wishOf(window, sign)
-    window.name:SetText(window.tab.Text:GetText())
+local function wishOf(window, sign, gap)
+    showName(window)
     window.name:SetWidth(0)
     local width = readable(window.name:GetStringWidth())
-    return (width and math.ceil(width) + TAB_GAP + sign or WIDEST) + (window.news > 0 and BADGE_ROOM or 0), width == nil
+    return (width and math.ceil(width) + gap + sign or WIDEST) + (window.news > 0 and BADGE_ROOM or 0), width == nil
 end
 
--- The widest tab with which all of them fit: only the long ones get shorter.
-local function capFor(wishes, room)
-    table.sort(wishes)
-    for i, wish in ipairs(wishes) do
-        local share = room / (#wishes - i + 1)
-        if wish > share then
-            return math.floor(share)
-        end
-        room = room - wish
-    end
-end
-
--- All tabs in the bar on top of the sheet, each as wide as its name. With too little room the long ones get shorter, and what
--- still doesn't fit goes into another row above. The game would scroll them, which leaves half of them out of sight.
+-- All tabs in the bar on top of the sheet, each as wide as its name. With too little room they move together first, then the
+-- names get short, and what still doesn't fit goes into another row above, whole again. No name is ever cut off for the room.
+local TIGHT = {{TAB_GAP, false}, {TAB_NEAR, false}, {TAB_NEAR, true}}
 function placeTabs(dock)
     if dock ~= GENERAL_CHAT_DOCK then
         return
     end
     placeChannels()
-    local all, wishes = {}, {}
-    local room = (readable(dock:GetWidth()) or 0) + 2 * TAB_OUT
-    local function add(frame, fixed)
-        local window = windows[frame]
-        local sign = isFriend(frame) and FRIEND or 0
-        local wish, secret = wishOf(window, sign)
-        all[#all + 1] = {window = window, sign = sign, wish = math.min(wish, LONGEST), long = wish > LONGEST, secret = secret, fixed = fixed}
-    end
+    local all = {}
     for _, frame in ipairs(dock.DOCKED_CHAT_FRAMES) do
         if windows[frame] then
-            add(frame, frame.isStaticDocked)
+            all[#all + 1] = {frame = frame}
         end
     end
     for _, channel in ipairs(CHANNELS) do
         for frame in pairs(windows) do
             if channelOf(frame) == channel[1] and tabbed[channel[1]] then
-                add(frame, true)
+                all[#all + 1] = {frame = frame}
             end
         end
     end
-    local left = room
-    for _, one in ipairs(all) do
-        left = left - (one.fixed and one.wish or 0)
-        if not one.fixed then
-            wishes[#wishes + 1] = one.wish
+    local text = readable((dock.primary or ChatFrame1):GetWidth()) or 0 -- the row itself is wider, by the game's scroll bar
+    local function measure(gap, short)
+        local sum = 0
+        for _, one in ipairs(all) do
+            one.window, one.sign = windows[one.frame], isFriend(one.frame) and FRIEND or 0
+            one.window.short, one.window.person = short, one.frame.isTemporary
+            local wish, secret = wishOf(one.window, one.sign, gap)
+            one.wish, one.cut = math.min(wish, LONGEST), secret or wish > LONGEST
+            sum = sum + one.wish
+        end
+        return sum <= text + gap
+    end
+    local gap, fits = TAB_GAP, false
+    for _, step in ipairs(TIGHT) do
+        if not fits then
+            gap, fits = step[1], measure(step[1], step[2])
         end
     end
-    local cap = capFor(wishes, left)
-    if cap and cap < NARROW then
-        cap = nil -- unreadable: whole names in more rows
+    if not fits then
+        gap = TAB_GAP
+        measure(gap, false)
     end
     dock.overflowButton:Hide()
     local x, row = 0, 0
     for _, one in ipairs(all) do
-        local window, text, width = one.window, one.window.name, one.wish
-        if cap and not one.fixed then
-            width = math.min(width, cap)
-        end
-        if x > 0 and x + width > room then
+        local window, name, width = one.window, one.window.name, one.wish
+        if x > 0 and x + width > text + gap then
             x, row = 0, row + 1
         end
         local tab = window.tab
         tab:SetParent(dock) -- the game keeps most of them in a frame that cuts off
         tab:ClearAllPoints()
-        tab:SetPoint("BOTTOMLEFT", dock, "BOTTOMLEFT", x - TAB_OUT, row * TAB_ROW)
+        tab:SetPoint("BOTTOMLEFT", dock, "BOTTOMLEFT", x - gap / 2, row * TAB_ROW)
         tab:SetSize(width, TAB_ROW)
         x = x + width
-        text:ClearAllPoints()
-        text:SetPoint("LEFT", TAB_GAP / 2 + one.sign, 0)
-        if width < one.wish or one.long or one.secret then
-            text:SetWidth(width - TAB_GAP - one.sign - (window.news > 0 and BADGE_ROOM or 0))
+        name:ClearAllPoints()
+        name:SetPoint("LEFT", gap / 2 + one.sign, 0)
+        if one.cut then
+            name:SetWidth(width - gap - one.sign - (window.news > 0 and BADGE_ROOM or 0))
         end
+        window.line:SetPoint("BOTTOMLEFT", gap / 2 - 4, 0)
+        window.line:SetPoint("BOTTOMRIGHT", 4 - gap / 2, 0)
     end
     tabRows = row + 1
+    placeFriends()
+end
+
+-- The game's own button for the list of friends, above the chat where everybody looks for it, with how many are online.
+local friends
+local FRIENDS_REST = 0.6 -- as long as the mouse isn't there
+local function newFriends()
+    friends = CreateFrame("Frame", nil, UIParent)
+    friends:SetSize(52, 24)
+    friends:SetFrameStrata("LOW")
+    ns.back(friends)
+    friends.sign = ns.sign(friends, "bnet", 17)
+    friends.sign:SetPoint("LEFT", 7, 0)
+    friends.count = ns.text(friends, 13, "text", "OUTLINE")
+    friends.count:SetPoint("LEFT", friends.sign, "RIGHT", 5, 0)
+    local button = QuickJoinToastButton
+    button:SetParent(friends)
+    for _, region in ipairs({button:GetRegions()}) do
+        region:SetParent(attic)
+    end
+    local function put()
+        button:ClearAllPoints()
+        button:SetAllPoints(friends)
+    end
+    put()
+    hooksecurefunc(button, "SetPoint", function(_, _, to) -- the game lines it up with its alerts
+        if to ~= friends then
+            put()
+        end
+    end)
+    -- Its news about groups would come up where the tabs are.
+    button:UnregisterAllEvents()
+    button:HookScript("OnShow", function() button:UnregisterAllEvents() end)
+    local function count()
+        local many = readable(button.FriendCount:GetText()) or "0"
+        friends.count:SetText(many)
+        friends:SetWidth(36 + friends.count:GetStringWidth())
+    end
+    hooksecurefunc(button, "UpdateDisplayedFriendCount", count)
+    button:UpdateDisplayedFriendCount()
+    count()
+end
+
+function placeFriends()
+    if friends then
+        friends:SetPoint("BOTTOMLEFT", ChatFrame1, "TOPLEFT", -SIDE, ABOVE + tabRows * TAB_ROW + 4)
+        friends:SetShown(ns.db.chatFriends)
+    end
 end
 
 -- The combat log has a bar of its own between tabs and text, which pushes both apart. Its filters are in the tab's menu too.
@@ -1042,7 +1107,8 @@ local function stepTab(frame, window, hover, gone)
     fitBar(window, inBar and tabRows or 1, inBar and 0 or 3)
     head:SetShown(tab:IsShown() and (not channel or tabbed[channel] == true))
     head:SetAlpha(alpha)
-    window.name:SetText(tab.Text:GetText())
+    window.short = window.short and inBar
+    showName(window)
     window.name:SetTextColor(unpack(ns.COLORS[(front or news or readable(tab:IsMouseOver()) == true) and "text" or "soft"]))
     window.line:SetShown(front)
     window.friend:SetShown(isFriend(frame) == true)
@@ -1050,6 +1116,10 @@ end
 
 local function update(passed)
     moving = false
+    if friends then
+        friends:SetAlpha(hidden and 0 or readable(friends:IsMouseOver()) == true and 1 or FRIENDS_REST)
+        QuickJoinToastButton:EnableMouse(not hidden)
+    end
     local docked, typing = 0, false
     -- In the game's classic chat style the box of the first window writes for all of them.
     for frame in pairs(windows) do
@@ -1370,9 +1440,11 @@ local function start()
             C_Timer.After(5, sweep)
         end
     end)
-    for _, button in ipairs({ChatFrameMenuButton, ChatFrameChannelButton, QuickJoinToastButton}) do
+    for _, button in ipairs({ChatFrameMenuButton, ChatFrameChannelButton}) do
         button:SetParent(attic)
     end
+    newFriends()
+    placeFriends()
     EventRegistry:RegisterCallback("SetItemRef", function(_, link)
         local url = type(readable(link)) == "string" and link:match("^" .. LINK .. "(.+)")
         if url then
@@ -1414,6 +1486,8 @@ local function page(on)
         end)
     end
     kit.toggle(on, "chatLeaves", "Close group tabs when you leave", "Party, raid and instance. The next message opens them again.")
+    kit.toggle(on, "chatClock", "Show the time", "In front of each message.")
+    kit.toggle(on, "chatFriends", "Friends button", "Above the chat: how many are online. Click it for the list.", function() placeFriends() end)
     kit.slider(on, "chatSize", "Text size", 10, 22, 1, kit.pixels)
     local function seconds(value)
         return ("%d s"):format(value)

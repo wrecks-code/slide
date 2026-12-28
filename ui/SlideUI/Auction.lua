@@ -120,6 +120,9 @@ local function onItem(tooltip, data)
     stack = stack and stack:IsValid() and C_Item.GetStackCount(stack) or 1
     if vendor then
         local each = item and select(11, C_Item.GetItemInfo(item))
+        if stack == 1 and each and each > 0 and vendor % each == 0 then
+            stack = vendor / each -- what a recipe or a quest names in the plural has the price of all of them
+        end
         tooltip:AddLine(" ")
         addPrice(tooltip, "vendor", "Vendor", vendor, stack > 1 and each and each * stack == vendor and each or nil, stack)
     end

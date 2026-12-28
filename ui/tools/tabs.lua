@@ -1,4 +1,4 @@
--- Many chat tabs: they share the room, and only long names get shorter.
+-- Many chat tabs: they move together, then people have their first name only, then there is another row. No name is cut off.
 local function is(what, got, want)
     print((got == want and "ok\t" or "FAIL\t") .. "tabs " .. what .. (got == want and "" or ": " .. tostring(got) .. " ~= " .. tostring(want)))
 end
@@ -7,7 +7,9 @@ fire("PLAYER_LOGIN") fire("PLAYER_ENTERING_WORLD") tick(1)
 ns.setOn("chat", true) ns.startModules() tick(1)
 for i = 4, 8 do CHAT(i) end
 local dock = GENERAL_CHAT_DOCK
-dock:SetSize(390, 26)
+dock:SetSize(405, 26) -- by the game wider than the text, whose room it is
+ChatFrame1:SetSize(390, 150)
+for i = 3, 8 do _G["ChatFrame" .. i].isTemporary = true end
 dock.scrollFrame = CreateFrame("Frame", nil, dock)
 ChatFrame1.isStaticDocked, ChatFrame2.isStaticDocked = true, true
 local names = {"General", "Combat Log", "Gud Like", "Inquisidor Tharolin", "Bo", "Wielki Szutek"}
@@ -28,17 +30,34 @@ local function lay(count)
     end
     return wide, sum
 end
-local free = lay(4)
-local wide, sum = lay(5)
-is("all fit", sum <= 390 + 22, true)
-is("short ones stay whole", wide[5] < 60 and wide[1] == free[1] and wide[2] == free[2], true)
-is("long ones get shorter", wide[4] < free[4] and wide[4] > 84, true)
-names[7], names[8] = "Another Long Name", "One More Of Them"
+local function shown(i)
+    tick(1)
+    for _, o in ipairs(allobjs) do
+        local head = o.kind == "text" and o.h == 14 and o.parent.parent
+        if head and head.pts.TOPLEFT and head.pts.TOPLEFT[1] == _G["ChatFrame" .. i .. "Tab"] then
+            return o.text
+        end
+    end
+end
+local free, sum = lay(4)
+is("a few have all the room", shown(4) .. " " .. free[1], "Inquisidor Tharolin " .. free[1])
+local wide
+wide, sum = lay(5)
+is("more of them move together", table.concat(wide, " ") .. " " .. shown(4), "63 89 67 130 31 Inquisidor Tharolin")
+names[4], names[6] = "Hakke Atshi", "Dredge-Everlook"
+wide, sum = lay(6)
+is("even more: first names", shown(4) .. " " .. shown(6) .. " " .. shown(2) .. " " .. shown(1), "Hakke Dredge Log General")
+is("in one row", sum <= 390 + 14, true)
+names[4] = "|Kq1|k"
+lay(6)
+is("a hidden name stays whole", shown(4), "|Kq1|k")
+names[4], names[7], names[8] = "Inquisidorinquisidor Tharolin", "Anotherlongname One", "Onemoreofthemall Two"
 wide = lay(8)
 local function up(i) return select(2, rect(_G["ChatFrame" .. i .. "Tab"])) end
 is("too many: the rest stands in a row above", up(8) > up(1) and up(2) == up(1), true)
-is("none beyond the edge", (function()
-    local x, _, w = rect(dock)
+is("with whole names", shown(7) .. ", " .. shown(2), "Anotherlongname One, Combat Log")
+is("none beyond the edge of the text", (function()
+    local x, _, w = rect(ChatFrame1)
     for i = 1, 8 do
         local left, _, long = rect(_G["ChatFrame" .. i .. "Tab"])
         if left < x - 11 or left + long > x + w + 11 then return false end
@@ -46,4 +65,5 @@ is("none beyond the edge", (function()
     return true
 end)(), true)
 is("the game's list is not needed", dock.overflowButton.shown, false)
+names[4] = "Inquisidor Tharolin"
 is("and back", (lay(4))[4], free[4])

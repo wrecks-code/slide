@@ -1,5 +1,5 @@
 -- A square minimap with a flat edge. Zone above, time and place below, each always there, under the mouse or never, mail and orders in its corner, the difficulty
--- of a dungeon or raid in the other, and every button that addons hang on it in one drawer.
+-- of a dungeon or raid in the other, and the calendar with every button that addons hang on it in one drawer.
 local _, ns = ...
 local readable = ns.readable
 local SIZE, CELL, ACROSS, ICON = 160, 32, 5, 24
@@ -90,12 +90,36 @@ local function orders()
     return #lines > 0 and MAILFRAME_CRAFTING_ORDERS_TOOLTIP_TITLE, lines
 end
 
-local function invites()
-    return C_Calendar.GetNumPendingInvites() > 0 and "Calendar invites", {}
+-- The calendar is in the drawer. How many invites wait stands on it, and on the button of the drawer, which stays as long as there are any.
+local function setNews(on, count)
+    if not on.news then
+        on.news = CreateFrame("Frame", nil, on)
+        on.news:SetSize(14, 14)
+        on.news:SetPoint("CENTER", on, "TOPRIGHT", -1, -1)
+        local round = on.news:CreateTexture(nil, "ARTWORK")
+        round:SetTexture(ns.ROUND)
+        round:SetVertexColor(unpack(ns.COLORS.gold))
+        round:SetAllPoints()
+        on.count = ns.text(on.news, 11, "dark")
+        on.count:SetPoint("CENTER")
+    end
+    on.count:SetText(count > 9 and "9+" or count)
+    on.news:SetShown(count > 0)
+end
+
+local calendar
+local function updateCalendar()
+    local count = C_Calendar.GetNumPendingInvites()
+    setNews(tools.more, count)
+    tools.more:SetIgnoreParentAlpha(count > 0)
+    if calendar then
+        setNews(calendar, count)
+    end
 end
 
 -- Only what waits for you, from the corner inwards.
 local function updateSigns()
+    updateCalendar()
     local x = -4
     for _, sign in ipairs(signs) do
         local title = sign.ask()
@@ -210,6 +234,32 @@ local function plain(text)
     return (text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("^LibDBIcon10_", ""):gsub("%W", ""):lower())
 end
 local listed = {}
+local function newEntry(text, picture, click)
+    local button = CreateFrame("Button", nil, drawer)
+    button:SetSize(ICON, ICON)
+    local icon = button:CreateTexture(nil, "ARTWORK")
+    local atlas = picture and C_Texture.GetAtlasInfo(picture)
+    if atlas then
+        local part = ICON / math.max(atlas.width, atlas.height) -- few of them are square
+        icon:SetPoint("CENTER")
+        icon:SetSize(atlas.width * part, atlas.height * part)
+        icon:SetAtlas(picture)
+    else
+        icon:SetAllPoints()
+        icon:SetTexture(picture or 134400)
+    end
+    button:RegisterForClicks("AnyUp")
+    button:SetScript("OnClick", click)
+    button:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
+        GameTooltip:SetText(text)
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    collected[#collected + 1] = button
+    return button
+end
+
 local function takeList()
     for _, addon in ipairs(AddonCompartmentFrame and AddonCompartmentFrame.registeredAddons or {}) do
         local name = plain(addon.text)
@@ -219,24 +269,7 @@ local function takeList()
         end
         if not there then
             listed[name] = true
-            local button = CreateFrame("Button", nil, drawer)
-            button:SetSize(ICON, ICON)
-            local icon = button:CreateTexture(nil, "ARTWORK")
-            icon:SetAllPoints()
-            if addon.icon and C_Texture.GetAtlasInfo(addon.icon) then
-                icon:SetAtlas(addon.icon)
-            else
-                icon:SetTexture(addon.icon or 134400)
-            end
-            button:RegisterForClicks("AnyUp")
-            button:SetScript("OnClick", function(self, mouse) addon.func(addon, {buttonName = mouse}, self) end)
-            button:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
-                GameTooltip:SetText(addon.text)
-                GameTooltip:Show()
-            end)
-            button:SetScript("OnLeave", function() GameTooltip:Hide() end)
-            collected[#collected + 1] = button
+            newEntry(addon.text, addon.icon, function(self, mouse) addon.func(addon, {buttonName = mouse}, self) end)
         end
     end
 end
@@ -389,7 +422,6 @@ local function start()
     signs = {
         newSign("ui-hud-minimap-mail-up", mail),
         newSign("ui-hud-minimap-craftingorder-up", orders),
-        newSign("ui-hud-calendar-1-up", invites, function() GameTimeFrame:Click() end),
         newSign("transmog-icon-warning-small", ns.errorSign, ns.showErrors),
     }
 
@@ -413,6 +445,10 @@ local function start()
     tracking:ClearAllPoints()
     tracking:SetPoint("BOTTOMRIGHT", tools, "BOTTOMRIGHT", -4, 4)
     tracking.Background:SetAlpha(0)
+    calendar = newEntry("Calendar", ns.forever and "ui-hud-minimap-calendar-button" or ("ui-hud-calendar-%d-up"):format(C_DateAndTime.GetCurrentCalendarTime().monthDay), function()
+        drawer:Hide()
+        GameTimeFrame:Click()
+    end)
     if ExpansionLandingPageMinimapButton then
         collect(ExpansionLandingPageMinimapButton)
     end
@@ -473,7 +509,7 @@ end
 
 local WHEN = {{"always", "Always"}, {"hover", "Mouse"}, {"never", "Never"}}
 local function page(on)
-    ns.kit.tell(on, "Right-click the map to open the calendar, middle-click it to choose what is tracked.", true)
+    ns.kit.tell(on, "The button with the three dots holds the calendar and what your addons put on the map. Right-click the map for the calendar, middle-click it to choose what is tracked.", true)
     ns.kit.inArenas(on, "hideMap", "hidden")
     ns.kit.toggle(on, "mapTurns", "Rotate minimap", "The top is where you look. Off: the top is north.")
     ns.kit.choice(on, "mapZone", "Show zone name", "Mouse: only while you point at the map.", WHEN)
