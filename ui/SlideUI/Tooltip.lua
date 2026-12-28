@@ -51,22 +51,37 @@ local function levelOf(unit, guid)
     return info and GetTime() - info.at < KEEP and info or nil
 end
 
--- The game writes the spec into newer tooltips by itself.
-local function hasLine(text)
+-- The game's line with this word in it, below the name.
+local function lineWith(word)
     for i = 2, 6 do
         local line = _G["GameTooltipTextLeft" .. i]
         local shown = line and readable(line:GetText())
-        if type(shown) == "string" and shown:find(text, 1, true) then
-            return true
+        if type(shown) == "string" and shown:find(word, 1, true) then
+            return line, shown
         end
     end
-    return false
+end
+
+-- "Frost Mage" in the colour of the class, and nobody needs to read that a player is a player.
+local PLAYER_WORD = " (" .. PLAYER .. ")"
+local function dress(unit)
+    local class = readable((UnitClass(unit)))
+    local line = class and lineWith(class)
+    if line then
+        line:SetTextColor(bar.color[1], bar.color[2], bar.color[3])
+    end
+    local level, shown = lineWith(PLAYER_WORD)
+    if level then
+        level:SetText((shown:gsub(PLAYER_WORD:gsub("%p", "%%%0"), "")))
+    end
 end
 
 local function addLevel(tooltip, info)
-    local spec = info.spec and not hasLine(info.spec) and info.spec or "Item level"
     local soft, text = ns.COLORS.soft, ns.COLORS.text
-    tooltip:AddDoubleLine(spec, ("%d"):format(info.level), soft[1], soft[2], soft[3], text[1], text[2], text[3])
+    if info.spec and not lineWith(info.spec) then
+        tooltip:AddLine(info.spec, text[1], text[2], text[3])
+    end
+    tooltip:AddDoubleLine("Item level", ("%d"):format(info.level), soft[1], soft[2], soft[3], text[1], text[2], text[3])
 end
 
 -- The ratings of a player, with the signs of the queues. Those without a game are left out.
@@ -156,6 +171,7 @@ local function onUnit(tooltip, data)
             bar.color = {C_ClassColor.GetClassColor(class):GetRGB()}
             GameTooltipTextLeft1:SetTextColor(bar.color[1], bar.color[2], bar.color[3])
         end
+        dress(unit)
         if guid then
             local info = levelOf(unit, guid)
             if info then

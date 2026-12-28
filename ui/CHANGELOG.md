@@ -5,7 +5,7 @@
 - **New: keep the addon you like best.** You prefer BetterBlizzPlates, Leatrix Maps or another addon for one thing? Tick it in the first window under "Choose which addons stay on": that part of Slide UI goes off, everything else works as usual.
 - **Two addons for the same thing?** If you switch such an addon on later, Slide UI asks once which of the two you want, for example for your nameplates. No addon goes off without your answer, and if you switch the other one off, the part of Slide UI is back by itself.
 - **That works with addons Slide UI has never heard of too.** It sees when another addon shows its own player and target frames, party, raid or arena frames, nameplates, action bars or bags beside ours, and asks the same question. Addons that only add something, like icons on the frames, are left alone.
-- **New in the first window: how much help you want in fights.** No alerts, the important ones as before, or more of them: what to dispel, when to use your trinket, when your target can die and what you could still have pressed. Already set up? Type `/slide setup`; what you changed yourself stays as "My own". In WoW Forever you choose whether procs show.
+- **New in the first window: how much help you want in fights.** No alerts, the important ones as before, or all of them: also what to kick and dispel, when to use your trinket, when your target can die and what you could still have pressed. Already set up? Type `/slide setup`; what you changed yourself stays as "My own". In WoW Forever you choose whether procs show.
 - **New: Show me a fight.** After the first setup one click shows a made-up fight with everything Slide UI does in it. Click anything there to change it. Done or Esc ends it, and so does a real fight.
 - **New in the first window: who has which number in arenas.** The enemy healer is 1, 2 or 3, and you stand at the top, in the middle or at the bottom of your team. The rest of the order is in the settings under PvP, Targeting.
 - **The numbers of your team changed:** your mates are 1 and 2 now, as in the game itself, and you have no number. Before, they were 2 and 3. Macros with the old numbers are changed for you.
@@ -14,7 +14,12 @@
 - **The world map zooms through all maps:** turn the wheel over a zone to open it, and back to see the map around it.
 - **Chat:** whispers and group messages have their own tab and stand in General as well. When you leave a group, its tab closes. Both can be changed under Chat.
 - **Roots** no longer bring up the big icon for crowd control on you, as you can still cast. Switch them on under Crowd control.
-- **The 1, 2, 3 beside nameplates** can be switched off.
+- **Nameplates:** the spec icon, the 1, 2, 3 and the larger health bar of your target can each be switched off. The cross of a healer stays.
+- **Bags:** currencies you pinned with "Show on Backpack" stand beside your gold. Point at one for the details.
+- **Macros read like words now:** `#enemy1`, `#enemyhealer`, `#mate1` and `#healer` instead of `#Slide E1`, `EH`, `P1` and `H`. Yours are changed for you, and FrameSort's marks still work.
+- **Tooltips:** the item level says that it is one, and spec and class have the colour of the class.
+- **The menu with the addon buttons** at the minimap has larger icons in even rows.
+- **Who is being targeted** (the numbers on your team's frames) is off for everybody new. It is in the settings under Unit frames, Party.
 - **The macro generator is the Macro builder now**, and the settings have the names you look for: Unit frames, Nameplates, Action bars, Alerts and cooldowns, Minimap, World map, Bags, Chat, Tooltips.
 - **Item levels in the bags** are larger, with a stronger outline.
 - **One font everywhere** for everybody new: the one Slide UI brings along. You keep the one you have; it is under Look.

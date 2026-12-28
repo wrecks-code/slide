@@ -543,6 +543,16 @@ local function buildStage()
     stage.stroke:SetPoint("TOPLEFT", stage, "TOP", -110, -84)
     stage.line = ns.text(stage, 16, "soft")
     stage.facts, stage.names, stage.headings = {}, {}, {}
+    stage.part = CreateFrame("Frame", nil, stage)
+    stage.part:SetHeight(20)
+    stage.part.name = ns.text(stage.part, 13, "soft")
+    stage.part.name:SetPoint("CENTER")
+    for i, side in ipairs({"LEFT", "RIGHT"}) do
+        local line = ns.block(stage.part, "edge")
+        line:SetHeight(1)
+        line:SetPoint(side)
+        line:SetPoint(i == 1 and "RIGHT" or "LEFT", stage.part.name, side, i == 1 and -12 or 12, 0)
+    end
     for i = 1, 2 do
         stage.headings[i] = ns.text(stage, 13)
     end
@@ -822,8 +832,17 @@ local function buildStage()
         for i, row in ipairs(stage.choices) do
             row:SetShown(not open and asks.choices ~= nil and asks.choices[i] ~= nil)
         end
+        stage.part:Hide()
         for i in ipairs(not open and asks.choices or {}) do
             local half, second = asks.choices[i].half, asks.choices[i].half and (asks.choices[i - 1] or {}).half
+            if asks.choices[i].part then -- something new begins: a line and its name
+                y = y + 4
+                stage.part:SetPoint("TOPLEFT", SIDE, -y)
+                stage.part:SetPoint("TOPRIGHT", -SIDE, -y)
+                stage.part.name:SetText(asks.choices[i].part)
+                stage.part:Show()
+                y = y + 30
+            end
             stage.choices[i]:SetPoint("TOP", half and (second and 1 or -1) * (stage.inside() / 4 + 6) or 0, -y)
             if not half or second then
                 y = y + stage.choices[i]:GetHeight() + (asks.choices[i].flat and 16 or 18)
@@ -1525,10 +1544,10 @@ local HELP = ns.forever and {procs = true} or {
 local function helpWith(other)
     return setmetatable(other, {__index = HELP})
 end
--- kick and peel have places of their own, and it is one icon at a time in one place: whoever wants them finds them on the page.
+-- kick and peel have places of their own, everything else shares one and shows one icon at a time.
 local HELPS = {
     none = helpWith({calls = false, procs = false}), main = HELP, procs = HELP,
-    more = helpWith({tranq = true, cleanse = true, lastStand = true, stillReady = true, opening = true}),
+    more = helpWith({kick = true, peel = true, tranq = true, cleanse = true, lastStand = true, stillReady = true, opening = true}),
 }
 local function helpNow()
     local now = {}
@@ -1637,7 +1656,7 @@ local MUCH = ns.forever and {
 } or {
     newOption("help", "none", "No alerts", "You still see casts, crowd control and cooldowns."),
     newOption("help", "main", "Important alerts", "Procs, your defensives, and crowd control for their healer."),
-    newOption("help", "more", "More alerts", "Also what to dispel, your trinket, and when a target can die."),
+    newOption("help", "more", "All alerts", "Also what to kick and dispel, your trinket, and when a target can die."),
 }
 local MY_HELP = newOption("help", "own", "My own", OWN)
 local function placeOf(list, value)
@@ -1704,7 +1723,7 @@ local function choices()
         end},
     }
     if not ns.forever then
-        rows[4] = {title = "Enemy healer", list = PLACES, at = ns.saved.enemyHealer, flat = true, half = true, call = function(i) ns.saved.enemyHealer = i end}
+        rows[4] = {part = "Your order in arenas", title = "Enemy healer", list = PLACES, at = ns.saved.enemyHealer, flat = true, half = true, call = function(i) ns.saved.enemyHealer = i end}
         rows[5] = {title = "You in your team", list = MY_PLACES, at = ns.ownPlace(), flat = true, half = true, call = placeMe}
     end
     return rows

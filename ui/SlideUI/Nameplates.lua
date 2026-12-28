@@ -57,7 +57,7 @@ local function placeArrows(frame)
     left:ClearAllPoints()
     right:ClearAllPoints()
     if frame.icon:IsShown() then
-        left:SetPoint("RIGHT", level or frame.icon, "LEFT", -GAP, 0)
+        left:SetPoint("RIGHT", level or ns.db.platesSpec and frame.icon or frame.bar, "LEFT", -GAP, 0)
         local last = frame.calm:IsShown() and frame.calm or frame.number:GetStringWidth() > 0 and frame.number or frame.bar
         right:SetPoint("LEFT", last, "RIGHT", GAP, 0)
     else
@@ -78,6 +78,20 @@ local function placeArrows(frame)
             part:SetShown(line)
         end
     end
+end
+
+-- Without the picture what stands on it stays: a lockout, immunity and Precognition beside the arrow, healer and raid mark on the bar.
+local function dressPlayer(frame)
+    local icon, on = frame.icon, ns.db.platesSpec
+    for _, part in ipairs({icon.rim, icon.back, icon.art, icon.spec}) do
+        part:SetShown(on)
+    end
+    icon:ClearAllPoints()
+    icon:SetPoint("RIGHT", frame.bar, "LEFT", on and -8 or -2 * GAP - ARROW, 0)
+    frame.healer:ClearAllPoints()
+    frame.healer:SetPoint("CENTER", on and icon or frame.bar, on and "BOTTOMRIGHT" or "BOTTOMLEFT", on and -3 or 0, on and 3 or 0)
+    frame.mark:SetPoint("CENTER", on and icon or frame.bar, on and "TOP" or "TOPLEFT")
+    frame.around:SetShown(on and icon:IsShown())
 end
 
 local opponent -- says which of the three somebody is, see below
@@ -135,7 +149,6 @@ local function newPlayer(sample)
     local frame = newRoot(width, height)
     local bar = frame.bar
     frame.icon = ns.flatIcon(frame, height + 10)
-    frame.icon:SetPoint("RIGHT", bar, "LEFT", -8, 0)
     frame.icon.cooldown:Hide()
     frame.mark = ns.raidMark(frame, frame.icon, 26)
     local around = ns.outline(frame.icon, "target")
@@ -148,7 +161,6 @@ local function newPlayer(sample)
     frame.immune = ns.immuneSign(frame.icon, height + 10)
     frame.sure = ns.precognition(frame.icon, height + 10)
     frame.healer = ns.healerSign(frame.icon, 24)
-    frame.healer:SetPoint("CENTER", frame.icon, "BOTTOMRIGHT", -3, 3)
     frame.healer:SetFrameLevel(around:GetFrameLevel() + 2) -- the line of the target would cut through the cross
     frame.number = ns.text(frame, 30, "text", "OUTLINE")
     frame.number:SetPoint("LEFT", bar, "RIGHT", 9, 0)
@@ -574,11 +586,11 @@ local function identify(entry)
     else
         ns.specIcon(frame.icon, unit, index)
     end
-    frame.around:SetShown(frame.icon:IsShown())
+    dressPlayer(frame)
     frame.sure:Draw(unit)
     if frame.level then
         frame.level:ClearAllPoints()
-        frame.level:SetPoint("RIGHT", frame.icon:IsShown() and frame.icon or frame.bar, "LEFT", -8, 0)
+        frame.level:SetPoint("RIGHT", frame.icon:IsShown() and ns.db.platesSpec and frame.icon or frame.bar, "LEFT", -8, 0)
         frame.level:Draw(unit)
     end
     frame.quest:Draw(unit)
@@ -619,11 +631,11 @@ local function drawTarget()
         entry.frame.target:SetShown(plate == target)
         entry.frame.focus:SetAlpha(plate == focus and 1 or 0)
         if entry.frame.around then
-            entry.frame.around:SetShown(entry.frame.icon:IsShown()) -- no empty box where there is no icon
+            entry.frame.around:SetShown(entry.frame.icon:IsShown() and ns.db.platesSpec) -- no empty box where there is no icon
         end
         local size = ns.db[({mate = "platesMate", mine = "platesPetSize", player = "platesScale"})[entry.kind]]
         if size then
-            entry.frame:SetScale(768 / 1440 * size * (plate == target and 1.25 or 1))
+            entry.frame:SetScale(768 / 1440 * size * (plate == target and ns.db.platesGrow and 1.25 or 1))
         end
         if entry.kind == "pet" then
             drawSummoned(entry)
@@ -862,8 +874,9 @@ local function drawSamples()
         frame.number:SetText((ns.forever or not ns.db.platesNumber) and "" or i == 1 and 2 or 1)
         frame.shield:SetValue(i == 2 and 0.6 or 0)
         frame.name:SetText(i == 1 and "Grodan" or "Selwyn")
+        dressPlayer(frame)
         if frame.level then
-            frame.level:SetPoint("RIGHT", frame.icon, "LEFT", -8, 0)
+            frame.level:SetPoint("RIGHT", ns.db.platesSpec and frame.icon or frame.bar, "LEFT", -8, 0)
             frame.level:Sample(i == 1 and "24" or "26+")
         end
         frame.quest:Sample(ns.forever and (i == 1 and "monster" or "item") or nil)
@@ -1191,9 +1204,11 @@ local function page(on)
             end
         end
     end
-    kit.pictures(on, "platesTarget", "Your target", "The health bar of your target is always a bit larger than the others.",
-        {{"both", "Line and arrows", target(true, true)}, {"line", "Line", target(false, true)}, {"arrows", "Arrows", target(true, false)}, {"none", "Only larger", target(false, false)}}, 34)
+    kit.pictures(on, "platesTarget", "Your target", nil,
+        {{"both", "Line and arrows", target(true, true)}, {"line", "Line", target(false, true)}, {"arrows", "Arrows", target(true, false)}, {"none", "Nothing", target(false, false)}}, 34)
+    kit.toggle(on, "platesGrow", "Larger health bar for your target")
     kit.toggle(on, "platesName", "Show names")
+    kit.toggle(on, "platesSpec", ns.forever and "Show class icons" or "Show spec icons", "Beside the health bar of enemy players. The cross of a healer stays.")
     if not ns.forever then
         kit.toggle(on, "platesNumber", "Show arena numbers", "1, 2 or 3 beside an enemy, the same as on frames and in macros.")
     end

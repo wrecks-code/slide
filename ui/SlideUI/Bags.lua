@@ -346,6 +346,7 @@ end
 
 -- The buttons below the bank need as much room as ten slots.
 local LEAST = {bags = 8, bank = 10}
+local MAX_COINS = 10
 local function columnsOf(window)
     return math.max(ns.db[window.key .. "Columns"], LEAST[window.key])
 end
@@ -355,6 +356,60 @@ local function showMoney(window, amount, taken)
     window.money:SetText(GetMoneyString(amount, true))
     if window.money:GetStringWidth() > columnsOf(window) * STEP - GAP + PAD - taken - 8 then
         window.money:SetText(GetMoneyString(amount - amount % 10000, true))
+    end
+end
+
+-- What you ticked "Show on Backpack" for in the game's list of currencies, left of your gold. No room for all: the last ones stay away.
+local function newCoin(window)
+    local coin = CreateFrame("Button", nil, window)
+    coin:SetHeight(20)
+    coin.icon = coin:CreateTexture(nil, "ARTWORK")
+    coin.icon:SetSize(15, 15)
+    coin.icon:SetPoint("RIGHT")
+    coin.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    coin.many = ns.text(coin, 13)
+    coin.many:SetPoint("RIGHT", coin.icon, "LEFT", -4, 0)
+    coin:SetScript("OnEnter", function()
+        GameTooltip:SetOwner(coin, "ANCHOR_TOP")
+        GameTooltip:SetCurrencyByID(coin.id)
+        GameTooltip:Show()
+    end)
+    coin:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    coin:SetScript("OnClick", function()
+        if IsModifiedClick("CHATLINK") then
+            ChatFrameUtil.InsertLink(C_CurrencyInfo.GetCurrencyLink(coin.id))
+        end
+    end)
+    return coin
+end
+local function showCoins(window, taken)
+    local coins = window.coins
+    local room = columnsOf(window) * STEP - GAP + PAD - taken - 8 - window.money:GetStringWidth()
+    local count = 0
+    for i = 1, C_CurrencyInfo.GetBackpackCurrencyInfo and MAX_COINS or 0 do
+        local info = C_CurrencyInfo.GetBackpackCurrencyInfo(i)
+        if not info then
+            break
+        end
+        local coin = coins[count + 1] or newCoin(window)
+        coins[count + 1] = coin
+        coin.id = info.currencyTypesID
+        coin.icon:SetTexture(info.iconFileID)
+        coin.many:SetText(BreakUpLargeNumbers(info.quantity))
+        coin:SetWidth(coin.many:GetStringWidth() + 19)
+        room = room - coin:GetWidth() - 14
+        if room < 0 then
+            break
+        end
+        count = count + 1
+    end
+    -- In the order of the game's list, the last one beside the gold.
+    for i, coin in ipairs(coins) do
+        coin:SetShown(i <= count)
+        coin:ClearAllPoints()
+        if i <= count then
+            coin:SetPoint("RIGHT", i == count and window.money or coins[i + 1], "LEFT", -14, 0)
+        end
     end
 end
 
@@ -874,9 +929,12 @@ local function newBags()
             count = count + box.count
         end
         openAll:SetShown(count > 0)
-        showMoney(window, GetMoney(), PAD + FULL + (count > 0 and 90 or 0))
+        local taken = PAD + FULL + (count > 0 and 90 or 0)
+        showMoney(window, GetMoney(), taken)
+        showCoins(window, taken)
         openAll.label:SetText("Open " .. count)
     end
+    window.coins = {}
     iconButton(window, "close", "Close", 1, function() window:Hide() end)
     window.sorts = iconButton(window, "sort", "Sort", 2, function() sort(window, C_Container.SortBags) end)
     local field = ns.box(CreateFrame("Frame", nil, window), "track")
@@ -1172,6 +1230,14 @@ local function start()
             "BAG_UPDATE_COOLDOWN", "ITEM_LOCK_CHANGED", "ITEM_DATA_LOAD_RESULT", "EQUIPMENT_SETS_CHANGED", "PLAYER_MONEY",
             "BANK_TABS_CHANGED", "PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED"}) do
         events:RegisterEvent(event)
+    end
+    if C_CurrencyInfo.GetBackpackCurrencyInfo then
+        events:RegisterEvent("CURRENCY_DISPLAY_UPDATE")
+        for _, name in ipairs({"SetCurrencyBackpack", "SetCurrencyBackpackByID"}) do
+            if C_CurrencyInfo[name] then
+                hooksecurefunc(C_CurrencyInfo, name, function() redraw() end)
+            end
+        end
     end
     events:SetScript("OnEvent", onEvent)
     bindKeys(events)

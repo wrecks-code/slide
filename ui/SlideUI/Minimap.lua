@@ -2,7 +2,7 @@
 -- of a dungeon or raid in the other, and every button that addons hang on it in one drawer.
 local _, ns = ...
 local readable = ns.readable
-local SIZE, CELL, ACROSS = 160, 31, 5
+local SIZE, CELL, ACROSS, ICON = 160, 32, 5, 24
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local ZOOM_BACK = 10 -- seconds
 local NOT_ADDONS = {ExpansionLandingPageMinimapButton = true}
@@ -152,6 +152,9 @@ local function flatten(button)
                 region:SetAlpha(0)
             end
         end
+        button:SetSize(ICON, ICON)
+        button.icon:ClearAllPoints()
+        button.icon:SetAllPoints()
     end
 end
 
@@ -164,24 +167,30 @@ local function collect(button)
 end
 
 local function layout()
-    local count = 0
+    local count, all = 0, 0
+    for _, button in ipairs(collected) do
+        all = all + (button:IsShown() and 1 or 0)
+    end
+    -- Rows as even as can be: six are two times three, not five and one alone.
+    local across = math.max(math.ceil(all / math.max(math.ceil(all / ACROSS), 1)), 1)
     for _, button in ipairs(collected) do
         if button:IsShown() then
-            local column, row = count % ACROSS, math.floor(count / ACROSS)
+            local column, row = count % across, math.floor(count / across)
             count = count + 1
             local cell = drawer.cells[count]
             if not cell then
                 cell = CreateFrame("Frame", nil, drawer)
-                cell:SetSize(CELL - 4, CELL - 4)
-                cell:SetPoint("TOPLEFT", 6 + column * CELL, -6 - row * CELL)
+                cell:SetSize(ICON + 2, ICON + 2)
+                ns.back(cell)
                 drawer.cells[count] = cell
             end
+            cell:SetPoint("TOPLEFT", 7 + column * CELL, -7 - row * CELL)
             cell:Show()
             -- Addons may have moved it since.
             button:ClearAllPoints()
             button:SetPoint("CENTER", cell, "CENTER")
             button:SetAlpha(1)
-            button:SetScale(math.min(1, (CELL - 6) / math.max(button:GetWidth(), 1)))
+            button:SetScale(math.min(1, ICON / math.max(button:GetWidth(), 1)))
             -- The icon library nails its buttons to a layer below the drawer.
             button:SetFixedFrameStrata(false)
             button:SetFixedFrameLevel(false)
@@ -192,7 +201,7 @@ local function layout()
     for i = count + 1, #drawer.cells do
         drawer.cells[i]:Hide()
     end
-    drawer:SetSize(math.max(math.min(count, ACROSS), 1) * CELL + 8, math.max(math.ceil(count / ACROSS), 1) * CELL + 8)
+    drawer:SetSize(across * CELL + 8, math.max(math.ceil(count / across), 1) * CELL + 8)
     tools.more:SetShown(count > 0)
 end
 
@@ -211,7 +220,7 @@ local function takeList()
         if not there then
             listed[name] = true
             local button = CreateFrame("Button", nil, drawer)
-            button:SetSize(20, 20)
+            button:SetSize(ICON, ICON)
             local icon = button:CreateTexture(nil, "ARTWORK")
             icon:SetAllPoints()
             if addon.icon and C_Texture.GetAtlasInfo(addon.icon) then

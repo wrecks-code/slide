@@ -30,6 +30,7 @@ do
 end
 click("Keep both")
 is("kept", W.addons.BugSack, 2)
+ns.saved.partyAttackers = true -- off for everybody new
 ns.startModules()
 is("asks once", finds("Keep both"), nil)
 W.inst, W.state = "arena", 3

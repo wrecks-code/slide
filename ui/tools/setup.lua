@@ -460,7 +460,7 @@ do
             for _, kind in ipairs({"setup", "defend", "kick", "peel", unpack(EXTRA)}) do on = on .. (ns.saved[kind] and " " .. kind or "") end
             return on
         end
-        local function start() for _, kind in ipairs(EXTRA) do ns.saved[kind] = false end ns.saved.ownHelp = nil new({true, false, false, false, false, true, false}) end
+        local function start() for _, kind in ipairs({"kick", "peel", unpack(EXTRA)}) do ns.saved[kind] = false end ns.saved.ownHelp = nil new({true, false, false, false, false, true, false}) end
         local NORMAL = ns.forever and "procs setup defend" or "calls procs setup defend"
         start()
         is("help: two or three to choose from", #SlideUIStage.asks.choices[3].list, ns.forever and 2 or 3)
@@ -475,10 +475,10 @@ do
         click(ns.forever and "Procs" or "Important alerts") go()
         is("help: and back", help(), NORMAL)
         if not ns.forever then
-            start() click("More alerts") go()
-            is("help: more, but nothing with a place of its own", help(), NORMAL .. " tranq cleanse lastStand stillReady opening")
+            start() click("All alerts") go()
+            is("help: all means all", help(), NORMAL .. " kick peel tranq cleanse lastStand stillReady opening")
             again()
-            is("help: more is chosen the next time", chosen(3), "More alerts")
+            is("help: more is chosen the next time", chosen(3), "All alerts")
             click("No alerts") go()
             is("help: from more to none", help(), " setup defend")
             start() go()
@@ -490,9 +490,9 @@ do
             is("help: changed by hand is your own", chosen(3) .. #SlideUIStage.asks.choices[3].list, "My own4")
             go()
             is("help: which stays", help(), mine)
-            again() click("More alerts") go()
+            again() click("All alerts") go()
             again()
-            is("help: your own is still offered", chosen(3) .. #SlideUIStage.asks.choices[3].list, "More alerts4")
+            is("help: your own is still offered", chosen(3) .. #SlideUIStage.asks.choices[3].list, "All alerts4")
             click("My own") go()
             is("help: and comes back as it was", help(), mine)
             again() click("No alerts") SlideUIStage:Hide()

@@ -68,9 +68,9 @@ local function readMacros()
             end
         end
         local low = body:lower():gsub("%[mod:shift[^%]]*%]", "") -- what Shift does is not what the button is for
-        local number = low:match("#framesort%s+ef(%d)") or low:match("#slide%s+x?%s*e(%d)")
+        local number = low:match("#framesort%s+ef(%d)") or low:match("#slide%s+x?%s*e(%d)") or low:match("#enemy%s?(%d)")
         local aim = low:match("[@=](cursor)") or low:match("[@=](mouseover)") or low:match("[@=](focus)")
-            or (low:find("#slide%s+x?%s*t%d") or low:find("#framesort%s+f%d") or low:find("@party%d")) and "team" or low:match("[@=](player)")
+            or (low:find("#slide%s+x?%s*[tp]%d") or low:find("#mate%s?%d") or low:find("#healer") or low:find("#framesort%s+f%d") or low:find("@party%d")) and "team" or low:match("[@=](player)")
         byName[name] = byName[name] or {}
         table.insert(byName[name], {text = table.concat(lines, "\n"), aim = aim,
             who = tonumber(number) or low:match("@(party%d)") or low:match("@(player)") or "any"})
