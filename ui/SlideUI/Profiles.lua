@@ -8,7 +8,7 @@ local PRIVATE = {"addonsOff", "replaced", "retired", "seen", "dummy", "testing",
     "autoLoot", "windows", "baseSeconds", "ownHelp", "ownView"}
 -- What was changed once and is done. Without them the next login would do it again, over what came with the text.
 local DONE = {}
-for _, key in ipairs({"whole", "trades", "teamed", "calmer", "queueMoved", "castMoved", "platesStay", "oneCall",
+for _, key in ipairs({"whole", "trades", "teamed", "raidLines", "calmer", "queueMoved", "castMoved", "platesStay", "oneCall",
         "soloQueues", "split", "parted", "queueApart", "guardians", "bothChats"}) do
     DONE[key] = true
 end

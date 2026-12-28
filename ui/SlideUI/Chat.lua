@@ -570,10 +570,10 @@ local function dressTab(window, tab)
     window.friend:SetPoint("RIGHT", window.name, "LEFT", -1, 0)
     window.friend:Hide()
     window.line = ns.block(window.plate, "blue")
-    window.line:SetHeight(3)
+    window.line:SetHeight(2)
 end
 
--- The sheet with the bar for the tabs on top, as high as there are rows. A window that was pulled out has a bar of its own, and
+-- The sheet with the tabs on top, as high as there are rows. A window that was pulled out has a bar of its own, and
 -- the game puts its tab a little lower.
 local function fitBar(window, rows, low)
     if window.rows == rows and window.low == low then
@@ -581,8 +581,6 @@ local function fitBar(window, rows, low)
     end
     window.rows, window.low = rows, low
     window.panel:SetPoint("TOPLEFT", -SIDE, ABOVE + rows * TAB_ROW)
-    window.bar:SetHeight(rows * TAB_ROW)
-    window.under:SetHeight(ns.px(window.panel, 2))
     window.plate:SetPoint("BOTTOMLEFT", 0, low)
     window.plate:SetPoint("BOTTOMRIGHT", 0, low)
 end
@@ -715,14 +713,14 @@ local function dressEdit(edit, panel)
     local name = edit:GetName()
     clear(_G[name .. "Left"], _G[name .. "Mid"], _G[name .. "Right"], edit.focusLeft, edit.focusMid, edit.focusRight)
     local flat = CreateFrame("Frame", nil, edit)
-    flat:SetPoint("TOPLEFT", panel, "BOTTOMLEFT", 0, -4)
-    flat:SetPoint("TOPRIGHT", panel, "BOTTOMRIGHT", 0, -4)
+    flat:SetPoint("TOPLEFT", panel, "BOTTOMLEFT")
+    flat:SetPoint("TOPRIGHT", panel, "BOTTOMRIGHT")
     flat:SetHeight(28)
     flat:SetFrameLevel(math.max(edit:GetFrameLevel() - 1, 0))
-    ns.box(flat)
+    ns.block(flat, "raised", "BACKGROUND"):SetAllPoints()
     edit:ClearAllPoints()
-    edit:SetPoint("TOPLEFT", panel, "BOTTOMLEFT", SIDE - 15, -2)
-    edit:SetPoint("TOPRIGHT", panel, "BOTTOMRIGHT", 0, -2)
+    edit:SetPoint("TOPLEFT", panel, "BOTTOMLEFT", SIDE - 15, 2)
+    edit:SetPoint("TOPRIGHT", panel, "BOTTOMRIGHT", 0, 2)
     flat:Hide()
     edit:HookScript("OnEditFocusGained", function() flat:Show() end)
     edit:HookScript("OnEditFocusLost", function() flat:Hide() end)
@@ -830,7 +828,9 @@ end
 
 -- All tabs in the bar on top of the sheet, each as wide as its name. With too little room they move together first, then the
 -- names get short, and what still doesn't fit goes into another row above, whole again. No name is ever cut off for the room.
+-- The first row ends before the button for your friends.
 local TIGHT = {{TAB_GAP, false}, {TAB_NEAR, false}, {TAB_NEAR, true}}
+local friends
 function placeTabs(dock)
     if dock ~= GENERAL_CHAT_DOCK then
         return
@@ -850,6 +850,7 @@ function placeTabs(dock)
         end
     end
     local text = readable((dock.primary or ChatFrame1):GetWidth()) or 0 -- the row itself is wider, by the game's scroll bar
+    local taken = friends and ns.db.chatFriends and friends:GetWidth() + TAB_GAP / 2 or 0
     local function measure(gap, short)
         local sum = 0
         for _, one in ipairs(all) do
@@ -859,7 +860,7 @@ function placeTabs(dock)
             one.wish, one.cut = math.min(wish, LONGEST), secret or wish > LONGEST
             sum = sum + one.wish
         end
-        return sum <= text + gap
+        return sum <= text - taken + gap
     end
     local gap, fits = TAB_GAP, false
     for _, step in ipairs(TIGHT) do
@@ -875,7 +876,7 @@ function placeTabs(dock)
     local x, row = 0, 0
     for _, one in ipairs(all) do
         local window, name, width = one.window, one.window.name, one.wish
-        if x > 0 and x + width > text + gap then
+        if x > 0 and x + width > text - (row == 0 and taken or 0) + gap then
             x, row = 0, row + 1
         end
         local tab = window.tab
@@ -889,25 +890,33 @@ function placeTabs(dock)
         if one.cut then
             name:SetWidth(width - gap - one.sign - (window.news > 0 and BADGE_ROOM or 0))
         end
-        window.line:SetPoint("BOTTOMLEFT", gap / 2 - 4, 0)
-        window.line:SetPoint("BOTTOMRIGHT", 4 - gap / 2, 0)
+        window.line:SetPoint("BOTTOMLEFT", gap / 2, 2)
+        window.line:SetPoint("BOTTOMRIGHT", -gap / 2, 2)
     end
-    tabRows = row + 1
+    if tabRows ~= row + 1 then
+        tabRows = row + 1
+        if ns.raidAnchor then
+            ns.frameGroups.raid.update()
+        end
+    end
     placeFriends()
 end
 
--- The game's own button for the list of friends, above the chat where everybody looks for it, with how many are online.
-local friends
-local FRIENDS_REST = 0.6 -- as long as the mouse isn't there
+-- How high the tabs reach above the text, for what stands above the chat.
+function ns.chatTabs()
+    return ABOVE + tabRows * TAB_ROW
+end
+
+-- The game's own button for the list of friends, as one more word in the row of the tabs, at its other end: how many are online.
+local FRIENDS = 15
 local function newFriends()
     friends = CreateFrame("Frame", nil, UIParent)
-    friends:SetSize(52, 24)
-    friends:SetFrameStrata("LOW")
-    ns.back(friends)
-    friends.sign = ns.sign(friends, "bnet", 17)
-    friends.sign:SetPoint("LEFT", 7, 0)
-    friends.count = ns.text(friends, 13, "text", "OUTLINE")
-    friends.count:SetPoint("LEFT", friends.sign, "RIGHT", 5, 0)
+    friends:SetSize(FRIENDS + 14, TAB_ROW)
+    friends:SetFrameStrata("MEDIUM")
+    friends.sign = ns.sign(friends, "bnet", FRIENDS, "soft")
+    friends.sign:SetPoint("LEFT")
+    friends.count = ns.text(friends, 13, "soft", "OUTLINE")
+    friends.count:SetPoint("LEFT", friends.sign, "RIGHT", 4, 0)
     local button = QuickJoinToastButton
     button:SetParent(friends)
     for _, region in ipairs({button:GetRegions()}) do
@@ -926,30 +935,28 @@ local function newFriends()
     -- Its news about groups would come up where the tabs are.
     button:UnregisterAllEvents()
     button:HookScript("OnShow", function() button:UnregisterAllEvents() end)
+    local function light(on)
+        ns.tint(friends.sign, ns.COLORS[on and "text" or "soft"])
+        friends.count:SetTextColor(unpack(ns.COLORS[on and "text" or "soft"]))
+    end
+    button:HookScript("OnEnter", function() light(true) end)
+    button:HookScript("OnLeave", function() light(false) end)
     local function count()
-        local many = readable(button.FriendCount:GetText()) or "0"
+        local many, wide = readable(button.FriendCount:GetText()) or "0", friends:GetWidth()
         friends.count:SetText(many)
-        friends:SetWidth(36 + friends.count:GetStringWidth())
+        friends:SetWidth(FRIENDS + 4 + math.ceil(friends.count:GetStringWidth()))
+        if friends:GetWidth() ~= wide then
+            placeTabs(GENERAL_CHAT_DOCK)
+        end
     end
     hooksecurefunc(button, "UpdateDisplayedFriendCount", count)
     button:UpdateDisplayedFriendCount()
     count()
 end
 
--- The raid frames begin where it stands.
-local function underRaid()
-    local raid = ns.raidAnchor
-    if not raid or not (ns.frameGroups.raid.live or ns.isSample("raid")) then
-        return false
-    end
-    local left, low, wide, high = ns.rectOf(friends)
-    local left2, low2, wide2, high2 = ns.rectOf(raid)
-    return left ~= nil and left2 ~= nil and left < left2 + wide2 and left2 < left + wide and low < low2 + high2 and low2 < low + high
-end
-
 function placeFriends()
     if friends then
-        friends:SetPoint("BOTTOMLEFT", ChatFrame1, "TOPLEFT", -SIDE, ABOVE + tabRows * TAB_ROW + 4)
+        friends:SetPoint("BOTTOMRIGHT", ChatFrame1, "TOPRIGHT", 0, ABOVE)
         friends:SetShown(ns.db.chatFriends)
     end
 end
@@ -988,18 +995,15 @@ local function dress(frame)
     panel:SetFixedFrameStrata(true)
     panel:SetFrameLevel(0)
     panel:SetFixedFrameLevel(true)
-    -- One quiet sheet under the text, with a lighter bar for the tabs on top.
+    -- Only a shade under tabs and text, without a line around it.
     panel:SetPoint("BOTTOMRIGHT", SIDE, -6)
-    ns.box(panel)
+    local shade = panel:CreateTexture(nil, "BACKGROUND")
+    shade:SetColorTexture(1, 1, 1)
+    shade:SetAllPoints()
+    ns.tint(shade, ns.COLORS.panel)
+    ns.glass(shade)
     panel:SetAlpha(0)
     window.panel = panel
-    window.bar = ns.block(panel, "text", "BORDER")
-    window.bar:SetAlpha(0.05)
-    window.bar:SetPoint("TOPLEFT")
-    window.bar:SetPoint("TOPRIGHT")
-    window.under = ns.block(panel, "edge")
-    window.under:SetPoint("BOTTOMLEFT", window.bar)
-    window.under:SetPoint("BOTTOMRIGHT", window.bar)
     -- Down to the newest line.
     local newest = CreateFrame("Button", nil, frame)
     newest:SetSize(30, 30)
@@ -1128,10 +1132,6 @@ end
 
 local function update(passed)
     moving = false
-    if friends then
-        friends:SetAlpha((hidden or underRaid()) and 0 or readable(friends:IsMouseOver()) == true and 1 or FRIENDS_REST)
-        QuickJoinToastButton:EnableMouse(not hidden)
-    end
     local docked, typing = 0, false
     -- In the game's classic chat style the box of the first window writes for all of them.
     for frame in pairs(windows) do
@@ -1156,6 +1156,10 @@ local function update(passed)
     end
     for frame, window in pairs(windows) do
         stepTab(frame, window, (frame.isDocked or channelOf(frame)) and docked or window.hover, hidden and not typing)
+    end
+    if friends then -- like the tabs beside it
+        friends:SetAlpha(hidden and not typing and 0 or ns.db.chatTabs and 1 or docked)
+        QuickJoinToastButton:EnableMouse(not hidden)
     end
 end
 
@@ -1505,7 +1509,7 @@ local function page(on)
             end
         end
     end)
-    kit.toggle(on, "chatFriends", "Friends button", "Above the chat: how many are online. Click it for the list.", function() placeFriends() end)
+    kit.toggle(on, "chatFriends", "Friends button", "How many are online, beside the tabs. Click it for the list.", function() placeTabs(GENERAL_CHAT_DOCK) end)
     kit.slider(on, "chatSize", "Text size", 10, 22, 1, kit.pixels)
     local function seconds(value)
         return ("%d s"):format(value)

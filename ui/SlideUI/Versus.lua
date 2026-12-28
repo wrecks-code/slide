@@ -172,7 +172,7 @@ local function startCalls()
         end)
         buttons[i] = button
     end
-    ns.overBags(anchor, function() return holder:IsShown() and not ns.isBattleSample() end)
+    ns.overBags(anchor, function() return holder:IsShown() end)
     local where = ns.text(holder, 12, "soft", "OUTLINE")
     where:SetPoint("LEFT", holder, "RIGHT", 8, 0)
     local function update()

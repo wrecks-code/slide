@@ -81,7 +81,7 @@ local function newBlock(key)
     if key ~= "player" then
         block.cast = ns.castBar(block.view, HEIGHT + 5 + WIDTH, ns.CAST, "units")
         if ns.forever then -- the level is below the icon
-            block.cast:SetPoint("TOPLEFT", block.bar, "BOTTOMLEFT", 0, -4)
+            block.cast:SetPoint("TOPLEFT", block.icon, "BOTTOMRIGHT", 5, -4)
         else
             block.cast:SetPoint("TOPLEFT", block.icon, "BOTTOMLEFT", 0, -3) -- as in the arena
         end
@@ -124,7 +124,7 @@ local function newBlock(key)
             function block.pvp.draw()
                 block.pvp:ClearAllPoints()
                 if ns.saved.playerName then
-                    block.pvp:SetPoint("BOTTOMRIGHT", block.bar, "TOPRIGHT", 0, 4)
+                    block.pvp:SetPoint("BOTTOMRIGHT", block.bar, "TOPRIGHT", ns.saved.playerIcon and 0 or -30, 4) -- beside the swords
                 else
                     block.pvp:SetPoint("LEFT", 46, 0)
                 end
@@ -193,7 +193,6 @@ function group.update()
         return
     end
     local sample, arena = ns.isSample("units"), select(2, IsInInstance()) == "arena"
-    bars.pet.click:SetWidth(ns.saved.playerLong)
     for _, bar in pairs(bars) do
         bar.click:EnableMouse(not sample)
     end
@@ -212,6 +211,7 @@ function group.update()
             end
         end
     end
+    bars.pet.click:SetWidth(ns.forever and ns.saved.playerLong or blocks.player.bar:GetWidth()) -- the level stands beside it
     group.sample = sample
     if sample then
         drawSample()
@@ -238,7 +238,7 @@ local EVENTS = {
 
 local function start()
     local player, target, focus = newBlock("player"), newBlock("target"), newBlock("focus")
-    newLine("SlideUIPet", "pet", player, ns.saved.playerLong):SetPoint("TOP", player.bar, "BOTTOM", 0, -4)
+    newLine("SlideUIPet", "pet", player, ns.saved.playerLong):SetPoint("TOPLEFT", player.bar, "BOTTOMLEFT", 0, -4)
     newLine("SlideUITargetTarget", "targettarget", target, 130):SetPoint("LEFT", target.bar, "RIGHT", 8, 0)
     player.click:Show()
     for _, bar in pairs(bars) do
@@ -342,5 +342,5 @@ ns.module({key = "units", name = "Player and target", text = "Your own frame and
     kit.eachSlider(on, "Long", "Width", 180, 400, 10, kit.pixels)
     kit.eachSlider(on, "High", "Height", 40, 72, 2, kit.pixels, "Changes after you reload the interface.")
     kit.heading(on, "What it shows")
-    kit.eachTiles(on, {{"Name", "names", "Name"}, {"Percent", "percent", "Health", "In percent. Point at the frame to see the exact number."}})
+    kit.eachTiles(on, {{"Icon", "units", "Icon", ns.forever and "Class of a player, face of a creature." or "Spec or class of a player, face of a creature."}, {"Name", "names", "Name"}, {"Percent", "percent", "Health", "In percent. Point at the frame to see the exact number."}})
 end})

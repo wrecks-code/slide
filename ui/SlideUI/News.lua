@@ -12,7 +12,7 @@ local LIST = {
     {"bags", "Full bags", "What to sell first"},
     {"preview", "Preview", "Click anything to change it", "eye"},
     {"auction", "Recipes", "What crafting one costs and brings", nil, "retail"},
-    {"party", "Party frames", "Now in dungeons too", nil, "retail"},
+    {"party", "Party and raid frames", "Now everywhere", nil, "retail"},
 }
 
 function news.list()
@@ -50,11 +50,12 @@ local function newCard()
     card:EnableMouse(true)
     card:SetPoint("TOP", 0, -110)
     table.insert(UISpecialFrames, "SlideUINews")
-    local title = ns.headline(card, 18)
-    title:SetPoint("TOPLEFT", 18, -17)
+    ns.brandName(card, 32):SetPoint("TOPLEFT", 16, -14)
+    local title = ns.text(card, 14, "soft")
+    title:SetPoint("LEFT", card, "TOPLEFT", 146, -35)
     title:SetText("What's new")
     ns.closeSign(ns.button(card, "", 26, 26, function() card:Hide() end)):SetPoint("TOPRIGHT", -10, -10)
-    local y = 48
+    local y = 60
     for _, one in ipairs(news.list()) do
         local line = CreateFrame("Button", nil, card)
         line:SetSize(WIDE - 2, LINE)

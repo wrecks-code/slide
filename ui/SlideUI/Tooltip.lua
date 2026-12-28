@@ -14,7 +14,7 @@ local current -- guid of the player in the tooltip
 local bar
 
 local function flatten(tooltip)
-    ns.glassBehind(tooltip, true)
+    ns.tint(ns.glassBehind(tooltip, "tooltip").edge, ns.COLORS.edge, 0.6)
     for _, part in ipairs({"NineSlice", "TopOverlay", "BottomOverlay"}) do
         if tooltip[part] then
             tooltip[part]:SetAlpha(0) -- the game shows them again each time, but leaves the alpha alone
@@ -22,18 +22,17 @@ local function flatten(tooltip)
     end
 end
 
+-- The health is a line along the lower edge.
 local function flattenBar()
     local status = GameTooltipStatusBar
     ns.surface(status)
-    local edge = {}
-    ns.back(edge, status)
-    edge.rim:ClearAllPoints()
-    edge.rim:SetPoint("TOPLEFT", -2, 2)
-    edge.rim:SetPoint("BOTTOMRIGHT", 2, -2)
+    local track = status:CreateTexture(nil, "BACKGROUND")
+    track:SetColorTexture(1, 1, 1, 0.08)
+    track:SetAllPoints()
     status:ClearAllPoints()
-    status:SetPoint("TOPLEFT", GameTooltip, "BOTTOMLEFT", 2, -4)
-    status:SetPoint("TOPRIGHT", GameTooltip, "BOTTOMRIGHT", -2, -4)
-    status:SetHeight(6)
+    status:SetPoint("BOTTOMLEFT", GameTooltip, 2, 2)
+    status:SetPoint("BOTTOMRIGHT", GameTooltip, -2, 2)
+    status:SetHeight(3)
     bar = {status = status, color = {0.72, 0.74, 0.78}}
     -- The game paints it green with every new value.
     status:HookScript("OnValueChanged", function()
@@ -64,6 +63,7 @@ end
 
 -- "Frost Mage" in the colour of the class, and nobody needs to read that a player is a player.
 local PLAYER_WORD = " (" .. PLAYER .. ")"
+local QUIET = {[FRIENDLY or 0] = true, [FACTION_HORDE or 1] = true, [FACTION_ALLIANCE or 2] = true}
 local function dress(unit)
     local class = readable((UnitClass(unit)))
     local line = class and lineWith(class)
@@ -73,6 +73,13 @@ local function dress(unit)
     local level, shown = lineWith(PLAYER_WORD)
     if level then
         level:SetText((shown:gsub(PLAYER_WORD:gsub("%p", "%%%0"), "")))
+        level:SetTextColor(unpack(ns.COLORS.soft))
+    end
+    for i = 2, 8 do -- what matters least steps back
+        local line = _G["GameTooltipTextLeft" .. i]
+        if line and QUIET[readable(line:GetText()) or ""] then
+            line:SetTextColor(unpack(ns.COLORS.soft))
+        end
     end
 end
 
@@ -248,19 +255,30 @@ local function movable()
     end)
 end
 
+-- The one of the aura icons on our bars belongs to the game alone, it only takes a look.
+local seen
+local function fitGame()
+    if seen == ns.saved.tooltipGlass then
+        return
+    end
+    seen = ns.saved.tooltipGlass
+    local r, g, b = unpack(ns.COLORS.panel)
+    AuraContainerInbound.SetTooltipBackdrop({
+        backdropInfo = {bgFile = WHITE, edgeFile = WHITE, edgeSize = 1},
+        centerColor = CreateColor(r, g, b, seen),
+        borderColor = CreateColor(unpack(ns.COLORS.edge)),
+        anchorOffsets = {left = 0, right = 0, top = 0, bottom = 0},
+    })
+end
+
 local function start()
     for _, name in ipairs(BOXES) do
         if _G[name] then
             flatten(_G[name])
         end
     end
-    -- The one of the aura icons on our bars belongs to the game alone, it only takes a look.
-    AuraContainerInbound.SetTooltipBackdrop({
-        backdropInfo = {bgFile = WHITE, edgeFile = WHITE, edgeSize = 1},
-        centerColor = CreateColor(unpack(ns.COLORS.panel)),
-        borderColor = CreateColor(unpack(ns.COLORS.edge)),
-        anchorOffsets = {left = 0, right = 0, top = 0, bottom = 0},
-    })
+    fitGame()
+    hooksecurefunc(ns, "fitGlass", fitGame)
     flattenBar()
     movable()
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, onUnit)
@@ -272,6 +290,7 @@ local function start()
 end
 
 ns.module({key = "tooltip", name = "Tooltips", text = ns.forever and "Tooltips with class colour and item level of players." or "Tooltips with class colour, spec and item level of players.", default = false, start = start, page = function(on)
+    ns.kit.slider(on, "tooltipGlass", "Background", 0.4, 1, 0.05, ns.kit.percent, "Lower lets more of the world shine through.")
     ns.kit.inArenas(on, "quietTooltip", "hidden for players during a round")
     local list = {{"tooltipLevel", ns.forever and "Item level" or "Spec and item level", "Of other players, a moment after you point at them."}}
     if not ns.forever then

@@ -1,7 +1,7 @@
 """Draws SlideUI/signs.tga, the icons of the settings, from Google's Material Symbols (Apache License 2.0).
 The order is the list SIGNS in Theme.lua. Needs Pillow with raqm and the font (Arch: ttf-material-symbols-variable).
 The GitHub mark comes from a Nerd Font (Arch: ttf-jetbrains-mono-nerd), the sign of Slide from ../brand."""
-import pathlib, re
+import math, pathlib, re
 import brand
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
@@ -26,8 +26,8 @@ GLYPHS = dict(
     professions="handyman", apart="auto_fix_high", nearby="radar",
     down="keyboard_arrow_down", won="trophy", lost="heart_broken", control="cyclone", guard="security", running="timelapse", about="info_i",
     crowd="crisis_alert", shuffle="shuffle", blitz="sports_score", two="counter_2", three="counter_3", power="power_settings_new",
-    healer="", friend="", calmed="", replay="", bnet="",
-    far="arrow_range", clicks="mouse", talk="forum", quest="priority_high", film="movie", blur="blur_on", undo="undo", add="add", trash="delete", off="toggle_off", vendor="storefront", warband="warehouse",
+    healer="", tank="", aggro="", friend="", calmed="", replay="", bnet="",
+    far="arrow_range", clicks="mouse", talk="forum", quest="priority_high", film="movie", blur="blur_on", undo="undo", add="add", person="person", book="menu_book", talents="account_tree", scroll="history_edu", help="help", trash="delete", off="toggle_off", vendor="storefront", warband="warehouse",
 )
 # The same icons once more in colour, below the white ones: {colour of the lines, colour of what they enclose}.
 RED, ORANGE, YELLOW, GREEN, MINT, CYAN = "ff7b72", "ff9f45", "ffd23f", "7ddc6b", "4fe0b0", "45d6f0"
@@ -49,7 +49,7 @@ COLORS = dict(
     search=(WHITE, BLUE), move=(CYAN, BLUE), eye=(WHITE, BLUE), professions=(ORANGE, STEEL), apart=(YELLOW, VIOLET), nearby=(GREEN, RED), vendor=(WHITE, GREEN), warband=(WHITE, VIOLET), clicks=(WHITE, CYAN),
     trash=(WHITE, RED), talk=(WHITE, MINT), quest=(YELLOW, ORANGE), film=(WHITE, VIOLET), blur=(CYAN, INDIGO),
 )
-PLAIN = "far down power reload sort close play check undo add off github".split() # only ever in white
+PLAIN = "far down power reload sort close play check undo add off github person book talents scroll help".split() # only ever in white
 CELL, ACROSS, DOWN = 64, 16, 8
 root = pathlib.Path(__file__).resolve().parent.parent / "SlideUI"
 order = re.search(r'local SIGNS = "([^"]+)"', (root / "Theme.lua").read_text()).group(1).split()
@@ -87,17 +87,37 @@ def drawn(key):
     mask, color = Image.new("L", (big, big), 0), Image.new("RGBA", (big, big), (10, 12, 16, 0))
     white, paint = ImageDraw.Draw(mask), ImageDraw.Draw(color)
     dark = (10, 12, 16, 255)
-    if key == "healer": # a shield with a plus
+    if key in ("healer", "tank"): # a shield with a plus, one in quarters
         shield = at((32, 2), (58, 11), (58, 30), (54, 42), (46, 52), (32, 62), (18, 52), (10, 42), (6, 30), (6, 11))
         inner = at((32, 7.5), (53, 14.5), (53, 30), (49.5, 39.5), (43, 47.5), (32, 55.5), (21, 47.5), (14.5, 39.5), (11, 30), (11, 14.5))
         paint.polygon(shield, dark)
-        paint.polygon(inner, (*rgb("12b886"), 255))
+        paint.polygon(inner, (*rgb("12b886" if key == "healer" else "2f7cf6"), 255))
         white.polygon(shield, 255)
-        for box in ((26.5, 14, 37.5, 47), (15.5, 25, 48.5, 36)):
+        if key == "tank":
+            for quarter in ((0, 0, 32, 30), (32, 30, 64, 64)):
+                part = Image.new("L", (big, big), 0)
+                ImageDraw.Draw(part).polygon(inner, 255)
+                piece = Image.new("L", (big, big), 0)
+                piece.paste(part.crop([v * 8 for v in quarter]), (quarter[0] * 8, quarter[1] * 8))
+                color.paste((255, 255, 255, 255), mask=piece)
+                mask.paste(0, mask=piece)
+        for box in () if key == "tank" else ((26.5, 14, 37.5, 47), (15.5, 25, 48.5, 36)):
             paint.rounded_rectangle([v * 8 for v in box], 16, (255, 255, 255, 255))
             white.rounded_rectangle([v * 8 for v in box], 16, 0)
+    elif key == "aggro": # three cuts of a claw: thick in the middle, a point at both ends
+        def cut(x, short, rim):
+            sides = [[], []]
+            for i in range(25):
+                bend = math.sin(math.pi * i / 24)
+                y = 6 + short + (52 - 2 * short) * i / 24 + (-rim if i == 0 else rim if i == 24 else 0)
+                for side, sign in zip(sides, (1, -1)):
+                    side.append((x + 11 - 22 * i / 24 + 5 * bend + sign * (5.2 * bend ** 0.7 + rim * (0.55 + 0.45 * bend)), y))
+            return at(*sides[0], *reversed(sides[1]))
+        for rim, ink in ((3.6, dark), (0, (255, 255, 255, 255))):
+            for x, short in ((15, 5), (31, 0), (47, 5)):
+                paint.polygon(cut(x, short, rim), ink)
+                white.polygon(cut(x, short, rim), 255)
     elif key == "friend": # a star
-        import math
         def star(far, near):
             return [((32 + (far if i % 2 == 0 else near) * math.sin(i * math.pi / 5)) * 8, (34 - (far if i % 2 == 0 else near) * math.cos(i * math.pi / 5)) * 8) for i in range(10)]
         paint.polygon(star(33, 17), dark)

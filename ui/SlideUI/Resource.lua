@@ -75,7 +75,7 @@ local function amount(kind)
 end
 
 local function start()
-    local anchor = ns.anchor("resource", "Class resource", 0, -161, WIDTH + 4, HEIGHT + 4)
+    local anchor = ns.anchor("resource", "Class resource", 0, -173, WIDTH + 4, HEIGHT + 4)
     anchor.place()
     anchor.fit()
     local fields, count = {}, 0

@@ -2,24 +2,35 @@
 -- the game shows it by itself, so whoever joins in a fight has a frame. Only the places wait for the end of the fight.
 local _, ns = ...
 local readable, alphaFrom = ns.readable, ns.alphaFrom
-local GAP, MOST, ROW, POWER, TEND, DISPEL, FAR = 4, 40, 5, 4, 13, 18, 0.45
-local FEW, SMALL, LOW = 3, 64, 28 -- more groups than that are smaller
-local EDGE, ABOVE_CHAT = 16, 225
+local GAP, MOST, ROW, POWER = 4, 40, 5, 4
+local TEND, SIDE, CORNER = 11, 13, 14 -- icons: your own heals, the two on the right, and in the corner
+local FEW, SMALL, LOW = 3, 64, 32 -- more groups than that are smaller
+local EDGE, ABOVE_CHAT, CHAT = 16, 225, 178 -- the last: how high our layout puts its text
 local NUMBER = 12 -- for the number of the group before each row, which stands in the edge the frames keep to the screen
 local MANA = {PRIEST = true, PALADIN = true, SHAMAN = true, DRUID = true}
 local READY = {ready = "Interface\\RaidFrame\\ReadyCheck-Ready", notready = "Interface\\RaidFrame\\ReadyCheck-NotReady",
     waiting = "Interface\\RaidFrame\\ReadyCheck-Waiting"}
--- For the preview: up to 40 made-up ones, the first ten with something to see.
+-- For the preview: up to 40 made-up ones, the first ten with something to see. tended: how many of your heals, side: what stands on
+-- the right, "free" is a debuff you can remove.
 local SAMPLES = {
-    {"Dredge", "WARRIOR", 74, aggro = true}, {"Selwyn", "PRIEST", 100, 82}, {"Tessa", "HUNTER", 28}, {"Morrak", "MAGE", 92}, {"Grodan", "PALADIN", 100, 60},
-    {"Thessa", "DRUID", 88, 45}, {"Vex", "ROGUE", 0, dead = true}, {"Kael", "WARLOCK", 100}, {"Runa", "SHAMAN", 63, 90}, {"Orin", "WARRIOR", 100, far = true},
+    {"Dredge", "WARRIOR", 74, tank = true, aggro = true, tended = 2, side = {871}}, {"Selwyn", "PRIEST", 100, 82, healer = true}, {"Tessa", "HUNTER", 28, tended = 3, target = true},
+    {"Morrak", "MAGE", 92, side = {"free"}}, {"Grodan", "PALADIN", 100, 60, healer = true},
+    {"Thessa", "DRUID", 88, 45, healer = true, tended = 1}, {"Vex", "ROGUE", 0, state = "Dead"}, {"Kael", "WARLOCK", 100, mark = 8}, {"Runa", "SHAMAN", 63, 90, healer = true, side = {"free", 1022}},
+    {"Orin", "WARRIOR", 100, tank = true, far = true},
 }
 local CLASSES = {"PRIEST", "WARRIOR", "HUNTER", "MAGE", "ROGUE", "PALADIN", "WARLOCK", "DRUID", "HUNTER", "SHAMAN", "MAGE", "WARRIOR"}
 for name in ("Bram Ilya Sorn Maeve Tarkas Wilda Fenn Lyra Hask Odra Pell Quill Rook Sable Tamsin Ulric Vane Wren Yorin Zara Aldo Brisa Corin Dara Edda Falk Gwen Hale Isolde Jorn"):gmatch("%a+") do
     local i = #SAMPLES
     local class = CLASSES[i % #CLASSES + 1]
     SAMPLES[i + 1] = {name, class, i % 7 == 0 and 41 or i % 4 == 0 and 83 or 100, (class == "PRIEST" or class == "PALADIN" and i % 5 ~= 0) and 40 + i or nil, far = i % 11 == 0}
+    SAMPLES[i + 1].healer = SAMPLES[i + 1][4] ~= nil
+    SAMPLES[i + 1].side = i % 9 == 3 and {i % 2 == 0 and 871 or 1022} or nil
+    SAMPLES[i + 1].tended = i % 5 == 1 and 1 + i % 3 or nil
 end
+SAMPLES[13].state, SAMPLES[13][3], SAMPLES[22].state = "Rezzing", 0, "Offline"
+local OFFLINE = {0.3, 0.31, 0.34}
+local SUMMONS = {[1] = "Summon", [2] = "Accepted", [3] = "Declined"}
+local REMOVABLE = "HARMFUL|RAID_PLAYER_DISPELLABLE"
 local group = {blocks = {}, numbers = {}}
 local anchor, holder
 
@@ -39,14 +50,7 @@ local function newBlock(index)
     bar:SetAllPoints()
     bar.fill:SetMinMaxValues(0, 100)
     local block = {click = click, view = view, bar = bar, unit = "raid" .. index}
-    local heal = CreateFrame("StatusBar", nil, bar.fill)
-    heal:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-    heal:SetStatusBarColor(1, 1, 1, 0.3)
-    heal:SetPoint("TOPLEFT", bar.fill:GetStatusBarTexture(), "TOPRIGHT")
-    heal:SetPoint("BOTTOMRIGHT", bar.fill)
-    heal:SetMinMaxValues(0, 1)
-    heal:SetValue(0)
-    block.heal = heal
+    ns.addHeals(block, bar)
     ns.addShield(block, bar)
     local top = CreateFrame("Frame", nil, bar)
     top:SetAllPoints()
@@ -63,27 +67,42 @@ local function newBlock(index)
     back:SetPoint("TOPRIGHT", 0, 2)
     block.mana:SetMinMaxValues(0, 100)
     block.name = ns.text(top, 12, "text", "OUTLINE")
-    block.name:SetPoint("TOPLEFT", 5, -4)
+    block.name:SetPoint("TOPLEFT", 5, -3)
     block.name:SetJustifyH("LEFT")
     block.state = ns.text(top, 10, "soft", "OUTLINE")
     block.state:SetPoint("BOTTOMRIGHT", -5, 5)
-    block.tend = ns.auras(top, TEND, "RIGHT", {{filter = "HELPFUL|PLAYER", count = 3, spells = ns.spells("hots")}})
-    block.tend:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 4, 8)
-    block.free = ns.auras(top, DISPEL, "LEFT", {{filter = "HARMFUL|RAID_PLAYER_DISPELLABLE", count = 1}})
-    block.free:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
+    -- Everything has its own place, so nothing covers anything: your heals below the name, on the right of them the two most important
+    -- others (what comes after those is cut off), and one sign in the corner beside the name.
+    for _, part in ipairs({"left", "right", "corner"}) do
+        block[part] = CreateFrame("Frame", nil, top)
+    end
+    block.left:SetSize(3 * TEND + 4, TEND)
+    block.right:SetSize(2 * SIDE + 2, SIDE)
+    block.right:SetClipsChildren(true)
+    block.corner:SetSize(CORNER, CORNER)
+    block.tend = ns.auras(block.left, TEND, "RIGHT", {{filter = "HELPFUL|PLAYER", count = 3, gap = 2, spells = ns.spells("hots")}})
+    block.tend:SetPoint("BOTTOMLEFT")
+    block.side = ns.auras(block.right, SIDE, "LEFT", ns.forever and {{filter = REMOVABLE, count = 1, gap = 3, edge = "us"}, {filter = "HELPFUL", count = 1, gap = 3, spells = ns.spells("friends"), edge = "gold"}}
+        or {{filter = REMOVABLE, count = 1, gap = 3, edge = "us"}, {filter = "HELPFUL|BIG_DEFENSIVE", count = 1, gap = 3, edge = "gold"},
+            {filter = "HELPFUL|EXTERNAL_DEFENSIVE|!BIG_DEFENSIVE", count = 1, gap = 3, edge = "gold"}, {filter = ns.BOSS, count = 1, gap = 3}})
+    block.side:SetPoint("BOTTOMRIGHT")
+    block.free = ns.auras(top, 1, "RIGHT", {{filter = REMOVABLE, count = 1, around = bar}})
+    block.free:SetPoint("CENTER", bar)
+    block.role = CreateFrame("Frame", nil, block.corner)
+    block.role:SetAllPoints()
+    block.role.art = ns.picture(block.role, "healer", CORNER)
+    block.role.art:SetAllPoints()
+    block.role:Hide()
+    block.mark = ns.raidMark(block.corner, block.corner, CORNER)
+    if ns.aggroSign then -- while it lasts these two are more important than the role
+        block.aggro = ns.aggroSign(block.corner, CORNER)
+        block.aggro:SetAllPoints()
+    end
     if not ns.forever then
-        block.boss = ns.bossDebuffs(top, DISPEL, "LEFT")
-        block.boss:SetPoint("RIGHT", bar, "RIGHT", -8 - DISPEL, 0)
-        block.boss.hidden:SetPoint("RIGHT", bar, "RIGHT", -12 - 2 * DISPEL, 0)
+        block.hidden = ns.hiddenDebuff(block.corner, CORNER)
+        block.hidden:SetPoint("CENTER")
+        block.hidden:SetFrameLevel(block.corner:GetFrameLevel() + 14)
     end
-    if ns.aggroSign then
-        block.aggro = ns.aggroSign(view, "!", 11)
-        block.aggro:SetPoint("CENTER", bar, "TOPRIGHT", -10, 0)
-    end
-    block.healer = ns.healerSign(top, 17)
-    block.healer:SetPoint("TOPRIGHT", -4, -4)
-    block.healer:Hide()
-    block.mark = ns.raidMark(view, bar, 16)
     block.ready = CreateFrame("Frame", nil, top)
     block.ready:SetSize(20, 20)
     block.ready:SetPoint("CENTER")
@@ -94,31 +113,89 @@ local function newBlock(index)
     block.target:Show()
     block.target:SetAlpha(0)
     ns.hover(click, bar)
+    ns.unitTip(click, true) -- names are often cut off
     return block
 end
 
--- The name ends before the sign in the corner.
+-- The name ends before the signs in the corner.
 local function room(block)
-    block.name:SetWidth(group.wide - 10 - (block.healer:IsShown() and block.healer:GetWidth() + 1 or block.aggro and 13 or 0))
+    local hunted = block.aggro ~= nil and block.aggro:IsShown()
+    block.role:SetAlpha(hunted and 0 or 1)
+    local signs = (block.role:IsShown() or hunted) and 1 or 0
+    block.mark:ClearAllPoints()
+    block.mark:SetPoint("TOPRIGHT", -signs * (CORNER + 1), 0)
+    signs = signs + (block.mark:IsShown() and 1 or 0)
+    block.name:SetWidth(group.wide - 9 - signs * (CORNER + 1) * block.scale)
 end
 
+-- The icons stand above the mana.
+local function seat(block)
+    local low = block.mana:IsShown() and 6.5 or 4
+    if block.low ~= low and not InCombatLockdown() then
+        block.low = low
+        for part, at in pairs({left = {"BOTTOMLEFT", 4, low}, right = {"BOTTOMRIGHT", -4, low}, corner = {"TOPRIGHT", -4, -3}}) do
+            block[part]:ClearAllPoints()
+            block[part]:SetPoint(at[1], at[2] / block.scale, at[3] / block.scale)
+        end
+    end
+end
+
+local function drawRole(block, role)
+    block.role:SetShown(ns.saved.raidRoles and role ~= nil)
+    if role then
+        ns.setSign(block.role.art, role)
+    end
+    room(block)
+end
+
+local function roleOf(unit)
+    local role = readable(UnitGroupRolesAssigned(unit))
+    return role == "HEALER" and "healer" or (role == "TANK" or GetPartyAssignment and readable(GetPartyAssignment("MAINTANK", unit)) == true) and "tank" or nil
+end
+
+-- What keeps somebody from playing along, and whether auras say nothing about them then.
+local function stateOf(block)
+    local unit = block.unit
+    if readable(UnitIsConnected(unit)) == false then
+        return "Offline", true
+    elseif readable(UnitIsDeadOrGhost(unit)) == true then
+        return UnitHasIncomingResurrection and readable(UnitHasIncomingResurrection(unit)) and "Rezzing" or readable(UnitIsGhost(unit)) and "Ghost" or "Dead", true
+    elseif block.away then
+        if C_IncomingSummon and readable(C_IncomingSummon.HasIncomingSummon(unit)) then
+            return SUMMONS[readable(C_IncomingSummon.IncomingSummonStatus(unit)) or 0] or "", false
+        end
+        return UnitPhaseReason and type(readable(UnitPhaseReason(unit))) ~= "nil" and "Phased" or "", false
+    end
+    return "", false
+end
+
+local watch, drawMana
 local function drawHealth(block)
     local unit = block.unit
-    local gone = readable(UnitIsConnected(unit)) == false
-    local dead = not gone and readable(UnitIsDeadOrGhost(unit)) == true
+    local state, still = stateOf(block)
     block.bar.fill:SetValue(UnitHealthPercent(unit, true, CurveConstants.ScaleTo100))
-    block.state:SetText(gone and "Offline" or dead and "Dead" or "")
+    block.state:SetText(state)
+    if state == "Offline" then
+        block.bar.fill:SetStatusBarColor(unpack(OFFLINE))
+    end
+    if still ~= block.still then
+        block.still = still
+        watch(block, true)
+        drawMana(block)
+    end
     ns.drawShield(block, unit)
     block.heal:SetMinMaxValues(0, block.prediction:GetMissingHealth())
     block.heal:SetValue((block.prediction:GetIncomingHeals()))
+    block.eaten:SetMinMaxValues(0, block.prediction:GetCurrentHealth())
+    block.eaten:SetValue((block.prediction:GetHealAbsorbs()))
 end
 
-local function drawMana(block)
-    local healer = readable(UnitGroupRolesAssigned(block.unit)) == "HEALER"
-    local on = healer or ns.forever and MANA[readable(UnitClassBase(block.unit)) or ""] == true
-    block.healer:SetShown(healer)
-    room(block)
+function drawMana(block)
+    local role = roleOf(block.unit)
+    local on = ns.saved.raidMana and not block.still and (role == "healer" or ns.forever and MANA[readable(UnitClassBase(block.unit)) or ""] == true)
+    drawRole(block, role)
     block.mana:SetShown(on)
+    seat(block)
     if on then
         block.mana:SetStatusBarColor(ns.powerColor("MANA", readable(UnitClassBase(block.unit))))
         block.mana:SetValue(UnitPowerPercent(block.unit, Enum.PowerType.Mana, false, CurveConstants.ScaleTo100))
@@ -129,13 +206,17 @@ end
 local function drawView(block)
     local unit = block.unit
     if block.aggro then
+        local was = block.aggro:IsShown()
         block.aggro:Draw(unit)
+        if was ~= block.aggro:IsShown() then
+            room(block)
+        end
     end
     alphaFrom(block.target, C_Secrets.CanCompareUnitTokens(unit, "target") and UnitIsUnit(unit, "target") or false, 1, 0)
     if not ns.sameUnit(unit, "player") then
         local near, asked = UnitInRange(unit)
         if issecretvalue(asked) or asked then
-            alphaFrom(block.view, near, 1, FAR)
+            alphaFrom(block.view, near, 1, ns.saved.raidFar)
             return
         end
     end
@@ -246,12 +327,19 @@ local function size(rows)
     if small then
         group.wide, group.high = math.min(group.wide, SMALL), math.min(group.high, LOW)
     end
+    -- Icons as large as the line below the name, as five of them fit beside each other, and as the sign in the corner fits above.
+    local scale = math.min((group.wide - 8) / 65, (group.high - (small and 21 or 23)) / SIDE, (group.high - 9.5) / (CORNER + SIDE))
+    scale = math.max(0.7, math.min(scale, 1.8))
     for _, block in ipairs(group.blocks) do
         block.click:SetSize(group.wide, group.high)
-        if block.small ~= small then
-            block.small = small
-            ns.fitName(block.name, block.healer, small)
+        if block.small ~= small or block.scale ~= scale then
+            block.small, block.scale, block.low = small, scale, nil
+            block.name:SetFont(ns.FONT, small and 10 or 12, "OUTLINE")
+            for _, part in ipairs({"left", "right", "corner"}) do
+                block[part]:SetScale(scale)
+            end
         end
+        seat(block)
         room(block)
     end
 end
@@ -270,13 +358,20 @@ local function inBattle()
     return select(2, IsInInstance()) == "pvp"
 end
 
-local function watch(block, on)
+function watch(block, on)
     block.away = on and block.unit ~= nil and readable(UnitIsVisible(block.unit)) == false -- as in the party frames
-    local unit = on and not block.away and block.unit or nil
-    block.tend:Watch(unit)
-    block.free:Watch(unit)
-    if block.boss then
-        block.boss:Watch(not inBattle() and unit or nil)
+    local unit = on and not block.away and not block.still and block.unit or nil
+    local saved, boss = ns.saved, not ns.forever and ns.saved.raidBoss and not inBattle()
+    if not InCombatLockdown() then
+        for i, shown in ipairs(ns.forever and {saved.raidFree, saved.raidSaves} or {saved.raidFree, saved.raidSaves, saved.raidSaves, boss}) do
+            block.side:SetAuraGroupEnabled("Group" .. i, shown)
+        end
+    end
+    block.tend:Watch(saved.raidTend and unit or nil)
+    block.free:Watch(saved.raidFree and unit or nil)
+    block.side:Watch((saved.raidFree or saved.raidSaves or boss) and unit or nil)
+    if block.hidden then
+        block.hidden:Watch(boss and unit or nil)
     end
 end
 
@@ -292,6 +387,47 @@ function ns.raidSize(value)
     return chosen[at] or at == "raid" and SIZES[2] or SIZES[1]
 end
 
+-- The icons of somebody in the preview.
+local function drawIcons(block, data)
+    if not block.samples then
+        block.samples = {tend = {}, side = {}, free = CreateFrame("Frame", nil, block.free:GetParent())}
+        block.samples.free:SetAllPoints(block.bar)
+        ns.outline(block.samples.free, "dark", -3):Show()
+        ns.outline(block.samples.free, "us", 0):Show()
+        for i = 1, 3 do
+            block.samples.tend[i] = ns.flatIcon(block.left, TEND)
+            block.samples.tend[i]:SetPoint("BOTTOMLEFT", (i - 1) * (TEND + 1.3), 0)
+        end
+        for i = 1, 2 do
+            local icon = ns.flatIcon(block.right, SIDE)
+            icon:SetPoint("BOTTOMRIGHT", (1 - i) * (SIDE + 2), 0)
+            icon.edges = {gold = ns.outline(icon, "gold", 0), us = ns.outline(icon, "us", 0)}
+            block.samples.side[i] = icon
+        end
+    end
+    local spells, saved = ns.TENDED[ns.class], ns.saved
+    for i, icon in ipairs(block.samples.tend) do
+        icon:SetShown(data ~= nil and saved.raidTend and spells ~= nil and i <= (data.tended or 0))
+        icon.art:SetTexture(spells and C_Spell.GetSpellTexture(spells[(i - 1) % 2 + 1]))
+    end
+    local side, free = {}, false
+    for _, what in ipairs(data and data.side or {}) do
+        if what == "free" then
+            free = saved.raidFree
+        end
+        if what == "free" and saved.raidFree or what ~= "free" and saved.raidSaves then
+            side[#side + 1] = what
+        end
+    end
+    block.samples.free:SetShown(free)
+    for i, icon in ipairs(block.samples.side) do
+        icon:SetShown(side[i] ~= nil)
+        icon.edges.gold:SetShown(side[i] ~= "free")
+        icon.edges.us:SetShown(side[i] == "free")
+        icon.art:SetTexture(side[i] and C_Spell.GetSpellTexture(side[i] == "free" and 589 or side[i]))
+    end
+end
+
 local function drawSamples()
     local many = ns.raidSize()
     local rows = math.ceil(many / ROW)
@@ -302,21 +438,30 @@ local function drawSamples()
         if data then
             put(block, math.ceil(index / ROW), (index - 1) % ROW + 1)
             block.name:SetText(data[1])
-            block.bar.fill:SetStatusBarColor(ns.classShade(data[2]))
+            if data.state == "Offline" then
+                block.bar.fill:SetStatusBarColor(unpack(OFFLINE))
+            else
+                block.bar.fill:SetStatusBarColor(ns.classShade(data[2]))
+            end
             block.bar.fill:SetValue(data[3])
             block.heal:SetValue(0)
-            block.mana:SetShown(data[4] ~= nil)
+            block.eaten:SetValue(0)
+            block.mana:SetShown(data[4] ~= nil and not data.state and ns.saved.raidMana)
             block.mana:SetValue(data[4] or 0)
-            block.state:SetText(data.dead and "Dead" or "")
+            block.state:SetText(data.state or "")
             if block.aggro then
                 block.aggro:SetShown(data.aggro == true and ns.saved.partyThreat)
             end
-            block.healer:SetShown(data[4] ~= nil)
-            room(block)
-            block.mark:Draw(nil)
+            block.mark:SetShown(data.mark ~= nil)
+            if data.mark then
+                block.mark.art:SetSpriteSheetCell(data.mark, 4, 4)
+            end
+            seat(block)
+            drawRole(block, data.healer and "healer" or data.tank and "tank" or nil)
+            drawIcons(block, not data.state and data or nil)
             block.ready:Hide()
-            block.target:SetAlpha(index == 3 and 1 or 0)
-            block.view:SetAlpha(data.far and FAR or 1)
+            block.target:SetAlpha(data.target and 1 or 0)
+            block.view:SetAlpha(data.far and ns.saved.raidFar or 1)
         end
     end
     local teams = {}
@@ -365,6 +510,9 @@ local function update()
         end
         block.click:EnableMouse(not sample)
         watch(block, live)
+        if block.samples and not sample then
+            drawIcons(block, nil)
+        end
     end
     group.live = live
     hideOld(live)
@@ -407,8 +555,9 @@ local function start()
             left, low, _, high = ns.rectOf(SlideUIPlayer)
         end
         local width, height = anchor:GetSize()
-        local over = left and left < EDGE - margin() + width and low < ABOVE_CHAT + 1.5 * height
-        return "BOTTOMLEFT", UIParent, "BOTTOMLEFT", EDGE - margin(), over and low + high + 12 or ABOVE_CHAT
+        local above = math.max(ABOVE_CHAT, ns.chatTabs and CHAT + ns.chatTabs() + 8 or 0) -- with many tabs they need a second row
+        local over = left and left < EDGE - margin() + width and low < above + 1.5 * height
+        return "BOTTOMLEFT", UIParent, "BOTTOMLEFT", EDGE - margin(), over and low + high + 12 or above
     end
     ns.raidAnchor = anchor
     ns.overBags(anchor, function() return group.live end)
@@ -429,14 +578,19 @@ local function start()
     end)
     local events = CreateFrame("Frame")
     for _, event in ipairs({"GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "RAID_TARGET_UPDATE", "PLAYER_TARGET_CHANGED",
-            "READY_CHECK", "READY_CHECK_CONFIRM", "READY_CHECK_FINISHED"}) do
+            "READY_CHECK", "READY_CHECK_CONFIRM", "READY_CHECK_FINISHED", "INCOMING_RESURRECT_CHANGED", "INCOMING_SUMMON_CHANGED"}) do
         events:RegisterEvent(event)
     end
     events:SetScript("OnEvent", function(_, event)
         if event:find("^READY") then
             drawReady(event)
         elseif event == "RAID_TARGET_UPDATE" then
-            each(function(block) block.mark:Draw(block.unit) end)
+            each(function(block)
+                block.mark:Draw(block.unit)
+                room(block)
+            end)
+        elseif event:find("^INCOMING") then
+            each(drawHealth)
         elseif event == "PLAYER_TARGET_CHANGED" then
             each(drawView)
         elseif event ~= "PLAYER_REGEN_ENABLED" or group.late then
@@ -452,6 +606,7 @@ local function start()
             drawView(block)
             if (readable(UnitIsVisible(block.unit)) == false) ~= block.away then
                 watch(block, true)
+                drawHealth(block)
             end
         end)
     end)
@@ -474,6 +629,17 @@ ns.module({key = "raid", name = "Raid frames", text = ns.forever and "Compact fr
         kit.control(function() ns.lit(pick, ns.raidSize() == many) end)
     end
     kit.slider(on, "raidLong", "Width", 60, 140, 2, kit.pixels, "Narrower with four or more groups.")
-    kit.slider(on, "raidHigh", "Height", 28, 60, 2, kit.pixels)
-    kit.toggle(on, "raidNumbers", "Group numbers", "Before each row. Your own group is brighter.")
+    kit.slider(on, "raidHigh", "Height", 32, 60, 2, kit.pixels)
+    kit.slider(on, "raidFar", "Out of range", 0.2, 1, 0.05, kit.percent, "How visible they stay.")
+    kit.heading(on, "What it shows")
+    local shows = {{"raidFree", "crowd", "Dispel", "Debuffs you can remove, with a light blue frame around the player."},
+        {"raidSaves", "guard", "Defensives", "Such as Divine Shield, with a golden edge."},
+        {"raidTend", "healer", "Your heals", "Up to three of your own heals and shields."}}
+    if not ns.forever then
+        shows[4] = {"raidBoss", "dots", "Boss debuffs", "What the boss put on them. Not in battlegrounds."}
+    end
+    tAppendAll(shows, {{"raidRoles", "tank", "Roles", "A sign for tanks and healers."}, {"raidMana", "resource", "Mana", ns.forever and "Of everybody who can heal." or "Of healers."},
+        {"raidNumbers", "number", "Group numbers", "Before each row. Your own group is brighter."}})
+    kit.tiles(on, shows)
+    kit.elsewhere(on, "Which heals and defensives", "The same ones as on the party frames.", "party")
 end})

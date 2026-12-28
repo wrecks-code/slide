@@ -555,36 +555,42 @@ local SYSTEMS = {
     {0, 8, {"TOPLEFT", "UIParent", "TOPLEFT", 0, 0}, "0=1 1=1 2=12 3=5 4=2 5=0 9=0"},
     {0, 11, {"BOTTOM", "UIParent", "BOTTOM", 0, 202}, "0=0 1=1 3=5 4=2"}, -- stances: nobody has them and a pet
     {0, 12, {"BOTTOM", "UIParent", "BOTTOM", 0, 202}, "0=0 1=1 3=5 4=2 9=0"},
-    {0, 13, false, "0=0 1=1 3=5 4=2"},
+    {0, 13, {"BOTTOM", "UIParent", "BOTTOM", 322, 202}, "0=0 1=1 3=5 4=2"}, -- beside the pet you control with it
     {1, 0, {"CENTER", "UIParent", "CENTER", 0, -227.2}, "0=0 1=0 2=0"},
     {2, 0, false, "0=0 1=0 2=5 3=5"},
+    -- What bosses, quests and vehicles bring stands on the action bars or the quests if the game places it. The large button has its
+    -- icon in the middle of 256 x 128. Boss frames are the only thing beside the party and above the raid.
+    {3, 6, {"TOPRIGHT", "UIParent", "TOPLEFT", 150, -122}, ""},
+    {4, 0, {"TOP", "UIParent", "BOTTOM", -288, 258}, ""},
+    {5, 0, {"BOTTOMLEFT", "UIParent", "BOTTOM", 16.5, 218}, ""},
     {6, 1, {"TOPLEFT", "UIParent", "TOP", 246, -22}, "0=0 1=0 2=0 3=11 5=5 6=5"},
     {6, 2, {"TOPRIGHT", "BuffFrame", "BOTTOMRIGHT", -15, -4}, "0=0 1=0 2=0 4=8 5=5 6=5 10=1"},
-    {6, 3, {"TOPLEFT", "UIParent", "CENTER", -370.1, 22.5}, "0=0 1=0 2=0 3=11 5=5 6=5 8=0"},
-    {7, 0, {"TOP", "UIParent", "TOP", -33, -162}, ""},
+    {6, 3, {"TOPLEFT", "UIParent", "CENTER", -336, 58}, "0=0 1=0 2=0 3=11 5=5 6=5 8=0"},
+    {7, 0, {"TOP", "UIParent", "CENTER", -55, 314}, ""},
     {8, 0, {"TOPLEFT", "UIParent", "BOTTOMLEFT", 40.3, 178}, "0=3 1=89 2=1 3=20"},
-    {9, 0, {"TOPLEFT", "UIParent", "BOTTOM", -278, 394}, ""},
+    {9, 0, {"TOPLEFT", "UIParent", "BOTTOM", 357, 234}, ""},
     {11, 0, {"TOPLEFT", "UIParent", "BOTTOMRIGHT", -307.4, 304}, ""},
     {12, 0, {"TOPLEFT", "UIParent", "TOPRIGHT", -277.4, -211}, "0=0 1=0 2=0"},
     {13, 0, {"TOP", "UIParent", "BOTTOM", 0, 38}, "0=0 1=0 2=3"},
-    -- In WoW Forever the raid is above the chat, so the bags go into the corner, the first one outermost.
-    {14, 0, ns.forever and {"BOTTOMRIGHT", "UIParent", "BOTTOMRIGHT", -19, 4} or {"BOTTOM", "UIParent", "BOTTOMLEFT", 119.3, 282}, ns.forever and "0=0 1=0 2=5" or "0=0 1=1 2=5"},
+    -- Above the chat are the raid and the calls for your team, so the bags go into the corner, the first one outermost.
+    {14, 0, {"BOTTOMRIGHT", "UIParent", "BOTTOMRIGHT", -19, 4}, "0=0 1=0 2=5"},
     {15, 1, {"TOP", "UIParent", "TOP", 0, -2}, "3=10"},
     {15, 2, {"TOP", "UIParent", "TOP", 0, -2}, "3=10"},
     {16, 0, {"TOPRIGHT", "MainActionBar", "TOPLEFT", -4, 0}, "0=5"},
     {17, 0, false, "0=0"},
-    {18, 0, false, "0=10"},
-    {19, 0, false, "0=0"},
+    {18, 0, {"TOPLEFT", "UIParent", "TOPLEFT", 200, -140}, "0=10"},
+    {19, 0, {"TOP", "UIParent", "BOTTOM", -288, 258}, "0=0"},
     {20, 1, {"CENTER", "UIParent", "CENTER", 0, 100.4}, "0=0 1=12 2=1 3=5 4=2 6=0 8=1 9=1 10=1"},
     {20, 2, {"CENTER", "UIParent", "CENTER", 0, 0}, "0=0 1=7 2=1 3=5 4=2 6=0 8=1 9=1 10=1"},
     {20, 3, {"CENTER", "UIParent", "CENTER", 0, 200}, "0=1 1=1 2=1 3=4 4=5 6=0 8=0 9=1 10=1"},
     {20, 4, false, "0=1 1=1 2=0 3=5 4=5 6=2 7=0 8=1 9=1 10=1"},
     {21, 0, {"TOPLEFT", "UIParent", "BOTTOM", -77, 414.1}, "0=1 2=1 3=0 4=5 5=5 6=0 8=0 9=3 10=0 11=0 12=5 13=0 14=1 15=0"},
-    {22, 1, {"TOPLEFT", "UIParent", "TOP", 206.6, -192.6}, "0=1 1=1 2=0 3=5 4=3 5=0 6=50 7=1 8=1 9=1 10=1 11=0 12=50 13=0"},
+    {22, 1, {"TOPLEFT", "UIParent", "TOP", 232, -192.6}, "0=1 1=1 2=0 3=5 4=3 5=0 6=50 7=1 8=1 9=1 10=1 11=0 12=50 13=0"},
     {22, 2, false, "3=5 4=3 6=50 7=0 8=1"},
     {22, 3, false, "3=5 4=3 6=50 7=0 8=1"},
     {22, 4, false, "3=5 4=3 6=50 7=0 8=1"},
     {23, 0, {"BOTTOMRIGHT", "UIParent", "BOTTOMRIGHT", -19, 42.8}, "0=0 1=0 2=1 4=29 5=2 6=50 8=1 9=1 10=1 11=5 12=50"},
+    {24, 0, {"TOP", "UIParent", "CENTER", 0, 158}, ""},
     {25, 0, {"BOTTOM", "UIParent", "BOTTOM", 0, 202}, ""}, -- totems, where others have their pet
     {26, 1, false, "0=1"}, -- the two gryphons, in WoW Forever a part of their own
     {26, 2, false, "0=1"},
@@ -628,7 +634,8 @@ for _, one in ipairs(SHAPES.two) do
 end
 
 -- only: just these systems, else all. A number of its own, as "0:11", is one of several.
-local function putOurs(layout, only, from)
+-- place: only where they stand, how they look stays.
+local function putOurs(layout, only, from, place)
     for _, system in ipairs(layout.systems) do
         for _, ours in ipairs(from or SYSTEMS) do
             if (not only or only[ours[1]] or only[ours[1] .. ":" .. ours[2]]) and ours[1] == system.system and ours[2] == (system.systemIndex or 0) then
@@ -637,7 +644,7 @@ local function putOurs(layout, only, from)
                     system.anchorInfo = {point = at[1], relativeTo = at[2], relativePoint = at[3], offsetX = at[4], offsetY = at[5]}
                     system.anchorInfo2, system.isInDefaultPosition = nil, false
                 end
-                for setting, value in ours[4]:gmatch("(%d+)=(%d+)") do
+                for setting, value in (place and "" or ours[4]):gmatch("(%d+)=(%d+)") do
                     values[tonumber(setting)] = tonumber(value)
                 end
                 for _, setting in ipairs(system.settings) do
@@ -666,12 +673,36 @@ local function moveQuests(layout)
     end
 end
 
+-- On a narrow screen the chat ends where the fifth bar begins, left of the rows, and between a raid and that of your pet is no
+-- room for the energy of a boss. The width of the chat is written in two parts.
+local CHAT, LEFTMOST, NARROW = 389, 430, 1640
+local function chatWidth(system)
+    local wide = 0
+    for _, setting in ipairs(system.settings) do
+        wide = wide + (setting.setting == 0 and setting.value * 100 or setting.setting == 1 and setting.value or 0)
+    end
+    return wide
+end
+local function fitNarrow(layout, energy)
+    local all = UIParent:GetWidth()
+    local wide = math.floor(math.min(CHAT, all / 2 - LEFTMOST))
+    for _, system in ipairs(all < NARROW and layout.systems or {}) do
+        for _, setting in ipairs(system.system == 8 and wide >= 300 and chatWidth(system) == CHAT and system.settings or {}) do
+            setting.value = setting.setting == 0 and math.floor(wide / 100) or setting.setting == 1 and wide % 100 or setting.value
+        end
+        if system.system == 4 and energy then
+            system.anchorInfo = {point = "TOPLEFT", relativeTo = "UIParent", relativePoint = "TOPLEFT", offsetX = 350, offsetY = -20}
+        end
+    end
+end
+
 local function newLayout(kind)
     local layout = EditModePresetLayoutManager:GetCopyOfPresetLayouts()[1]
     layout.layoutName, layout.layoutType, layout.layoutIndex = LAYOUT, kind, nil
     putOurs(layout)
     putOurs(layout, nil, SHAPES[SlideUIProfiles.bars or "three"])
     moveQuests(layout)
+    fitNarrow(layout, true)
     return layout
 end
 
@@ -706,6 +737,30 @@ function ns.lookFits()
     return (ours or former or place) ~= nil
 end
 
+-- What you have of your own in edit mode, as the list of the first window wants it.
+function ns.ownLayouts()
+    local info, list = layouts(), {}
+    for _, layout in ipairs(info.layouts) do
+        if layout.layoutType ~= Enum.EditModeLayoutType.Preset then
+            list[#list + 1] = {layout.layoutName, 134269, keep = true, parts = {}, kind = layout.layoutType}
+        end
+    end
+    return list
+end
+
+-- The way the game's own window deletes one.
+function ns.deleteLayout(name, kind)
+    local info = layouts()
+    for i, layout in ipairs(info.layouts) do
+        if layout.layoutName == name and layout.layoutType == kind then
+            table.remove(info.layouts, i)
+            C_EditMode.SaveLayouts(info)
+            C_EditMode.OnLayoutDeleted(i)
+            return
+        end
+    end
+end
+
 function ns.renameLayout()
     local info, ours, former = layouts()
     if former and not ours then
@@ -728,6 +783,40 @@ local function splitClassic()
     SlideUIProfiles.classicThree = true
 end
 
+-- Where a part of the game hangs, from the lower left corner. The game writes the same place in other words when it saves.
+local function spot(system)
+    local at = system.anchorInfo
+    if at.relativeTo ~= "UIParent" then
+        return 0, 0
+    end
+    local to, wide, high = at.relativePoint, UIParent:GetSize()
+    return at.offsetX + (to:find("LEFT") and 0 or to:find("RIGHT") and wide or wide / 2),
+        at.offsetY + (to:find("BOTTOM") and 0 or to:find("TOP") and high or high / 2)
+end
+
+-- Up to 0.8.2 some parts stood on others: here is where, from the middle of the screen and from its lower edge, or from the upper
+-- one if that is less than zero. What bosses and quests bring was where the game puts it. Elsewhere it was you who put them there.
+local WAS = {["6:3"] = {-370.1, 502.5}, ["7:0"] = {-33, -162}, ["9:0"] = {-278, 394}, ["22:1"] = {206.6, -192.6}}
+local BROUGHT = {["0:13"] = true, ["3:6"] = true, ["4:0"] = true, ["5:0"] = true, ["18:0"] = true, ["19:0"] = true, ["24:0"] = true}
+local function freePlaces(layout)
+    local only = {}
+    for _, system in ipairs(layout.systems) do
+        local number, name = system.system, system.system .. ":" .. (system.systemIndex or 0)
+        local x, y = spot(system)
+        local was, wide, high = WAS[name], UIParent:GetSize()
+        if was and math.abs(x - wide / 2 - was[1]) < 1 and math.abs(y - was[2] - (was[2] < 0 and high or 0)) < 1
+            or number == 14 and x > 20 and x < 220 and y > 275 and y < 330
+            or BROUGHT[name] and system.isInDefaultPosition then
+            only[name] = true
+        end
+    end
+    putOurs(layout, only, nil, true)
+    if only["14:0"] then -- upright on others before, now lying in the corner
+        putOurs(layout, {[14] = true})
+    end
+    fitNarrow(layout, only["4:0"])
+end
+
 function ns.nameLayout()
     local info, ours = layouts()
     splitClassic()
@@ -741,6 +830,11 @@ function ns.nameLayout()
         putOurs(info.layouts[ours], {[14] = true})
         C_EditMode.SaveLayouts(info)
         SlideUIProfiles.bagsLeft = true
+    end
+    if ours and not SlideUIProfiles.freePlaces then
+        freePlaces(info.layouts[ours])
+        C_EditMode.SaveLayouts(info)
+        SlideUIProfiles.freePlaces = true
     end
     if ours and not SlideUIProfiles.stancesMiddle then
         for _, system in ipairs(info.layouts[ours].systems) do
@@ -873,7 +967,7 @@ function ns.takeLook()
     elseif place then
         table.insert(info.layouts, place.at, newLayout(place.kind))
         fitLetters()
-        SlideUIProfiles.noGryphons, SlideUIProfiles.bagsLeft, SlideUIProfiles.stancesMiddle = true, true, true
+        SlideUIProfiles.noGryphons, SlideUIProfiles.bagsLeft, SlideUIProfiles.freePlaces, SlideUIProfiles.stancesMiddle = true, true, true, true
         C_EditMode.SaveLayouts(info)
         C_EditMode.OnLayoutAdded(place.at, true, false)
     else

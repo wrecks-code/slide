@@ -538,6 +538,8 @@ end
 -- only works for debuffs on enemies and buffs on friends, elsewhere it would hide everything. An aura that fits two groups
 -- shows twice, so filters exclude each other with "!". Nothing inside may be touched once auras are secret: everything is
 -- finished here. A group may have a size of its own, skip = {[id] = true} and be lit. grow: "LEFT", "RIGHT" or "CENTER".
+-- gap: pixels between two of them. edge: the colour of a thin line in it. around: no icon but a thick frame around that one, for as
+-- long as there is such an aura. What you can remove is light blue on all frames, protections are golden.
 -- healer: with the sign for healers on it. A group with a face shows that texture in place of the aura's own, one with stacks their number.
 -- tip: where the tooltip stands, "TOP" or "BOTTOM". Only for rows beside what is clicked: an icon takes the mouse from what lies below.
 local GROW = {LEFT = {"TOPRIGHT", "Left"}, RIGHT = {"TOPLEFT", "Right"}, CENTER = {"TOPLEFT", "Right"},
@@ -550,7 +552,7 @@ function ns.auras(parent, size, grow, groups, tip)
     row:SetFlowLayoutAnchorPoint(GROW[grow][1])
     row:SetFlowLayoutGrowthDirection(AnchorUtil.FlowDirection[GROW[grow][2]], AnchorUtil.FlowDirection[GROW[grow][3] or "Down"])
     for i, group in ipairs(groups) do
-        local size, gap = group.size or size, ns.px(parent, group.lit and ns.LIT_GAP or 5)
+        local size, gap = group.size or size, ns.px(parent, group.gap or group.lit and ns.LIT_GAP or 5)
         row:AddAuraGroup("Group" .. i, group.filter, {
             maxFrameCount = group.count or 3,
             candidateFilters = (group.spells or group.skip) and {includeSpellIDs = group.spells, excludeSpellIDs = group.skip} or group.candidates,
@@ -560,6 +562,13 @@ function ns.auras(parent, size, grow, groups, tip)
             initializeFrame = function(button)
                 button:SetSize(size, size)
                 button:EnableMouse(false)
+                if group.around then
+                    local whole = CreateFrame("Frame", nil, button)
+                    whole:SetAllPoints(group.around)
+                    ns.outline(whole, "dark", -3):Show()
+                    ns.outline(whole, "us", 0):Show()
+                    return
+                end
                 if tip then
                     button:SetMouseMotionEnabled(true) -- clicks still go through
                     button:SetTooltipAnchorPoint("ANCHOR_" .. tip, 0, tip == "TOP" and 6 or -6)
@@ -587,6 +596,9 @@ function ns.auras(parent, size, grow, groups, tip)
                 end
                 if group.lit then
                     ns.runningGlow(button)
+                end
+                if group.edge then
+                    ns.outline(button, group.edge, 0):Show()
                 end
             end,
         })
@@ -619,15 +631,23 @@ function ns.auras(parent, size, grow, groups, tip)
 end
 
 -- What the game's own group frames show of a boss, in retail: what is marked for them, and beside it what it tells no addon.
--- That one it draws by itself, at hidden, a frame of the size of the icon.
+ns.BOSS = "HARMFUL|!CROWD_CONTROL|!RAID_PLAYER_DISPELLABLE|RAID_IN_COMBAT"
 function ns.bossDebuffs(parent, size, grow)
-    local row = ns.auras(parent, size, grow, {{filter = "HARMFUL|!CROWD_CONTROL|!RAID_PLAYER_DISPELLABLE|RAID_IN_COMBAT", count = 1}})
-    local hidden = CreateFrame("Frame", nil, parent)
-    hidden:SetSize(size, size)
-    row.hidden = hidden
-    local watch, watched, anchor = row.Watch, nil, nil
+    local row = ns.auras(parent, size, grow, {{filter = ns.BOSS, count = 1}})
+    row.hidden = ns.hiddenDebuff(parent, size)
+    local watch = row.Watch
     function row:Watch(unit)
         watch(row, unit)
+        row.hidden:Watch(unit)
+    end
+    return row
+end
+
+-- The game draws it by itself, on this frame.
+function ns.hiddenDebuff(parent, size)
+    local hidden, watched, anchor = CreateFrame("Frame", nil, parent), nil, nil
+    hidden:SetSize(size, size)
+    function hidden:Watch(unit)
         if unit == watched then
             return
         end
@@ -641,7 +661,7 @@ function ns.bossDebuffs(parent, size, grow)
             iconInfo = {iconAnchor = {point = "CENTER", relativeTo = hidden, relativePoint = "CENTER", offsetX = 0, offsetY = 0}, iconWidth = size, iconHeight = size},
         }) or nil
     end
-    return row
+    return hidden
 end
 
 -- A sign with a dark rim, so it can be seen over anything.
@@ -933,6 +953,26 @@ function ns.addShield(block, bar)
     block.over:SetAlpha(0)
     block.prediction = CreateUnitHealPredictionCalculator()
     block.prediction:SetDamageAbsorbClampMode(Enum.UnitDamageAbsorbClampMode.MissingHealth)
+end
+
+function ns.addHeals(block, bar)
+    -- What is being healed right now, faint behind the health, and what swallows healing, dark over its end.
+    local heal = CreateFrame("StatusBar", nil, bar.fill)
+    heal:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+    heal:SetStatusBarColor(1, 1, 1, 0.3)
+    heal:SetPoint("TOPLEFT", bar.fill:GetStatusBarTexture(), "TOPRIGHT")
+    heal:SetPoint("BOTTOMRIGHT", bar.fill)
+    heal:SetMinMaxValues(0, 1)
+    heal:SetValue(0)
+    block.heal = heal
+    local eaten = CreateFrame("StatusBar", nil, bar.fill)
+    eaten:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+    eaten:SetStatusBarColor(0.043, 0.047, 0.059, 0.7)
+    eaten:SetReverseFill(true)
+    eaten:SetAllPoints(bar.fill:GetStatusBarTexture())
+    eaten:SetMinMaxValues(0, 1)
+    eaten:SetValue(0)
+    block.eaten = eaten
 end
 
 function ns.drawShield(block, unit)

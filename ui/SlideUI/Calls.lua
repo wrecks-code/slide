@@ -417,7 +417,7 @@ end
 -- Kick: only important casts that can be stopped, in one place. Just the bar and no "kick now": nothing here can
 -- tell a fake from a real cast, so when to press is for you to read.
 local BAR = 84
-local kick = ns.anchor("kick", "Casts to kick", 190, -62, 130, 3 * 34)
+local kick = ns.anchor("kick", "Casts to kick", 202, -62, 130, 3 * 34)
 local kickRows = {}
 for i = 1, 3 do
     local row = CreateFrame("Frame", nil, kick.body)

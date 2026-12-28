@@ -69,13 +69,11 @@ function ns.drawThreat(frame, unit)
 end
 
 -- On a mate, once a creature is after them. Where the game keeps that secret the sign stays away.
-function ns.aggroSign(parent, word, size)
-    local sign = ns.box(CreateFrame("Frame", nil, parent), "dark", "low")
+function ns.aggroSign(parent, size)
+    local sign = CreateFrame("Frame", nil, parent)
     sign:SetFrameLevel(parent:GetFrameLevel() + 12)
-    sign.text = ns.text(sign, size, "text")
-    sign.text:SetPoint("CENTER")
-    sign.text:SetText(word)
-    sign:SetSize(math.max(size + 4, #word * size * 0.6 + 10), size + 4)
+    sign:SetSize(size, size)
+    ns.picture(sign, "aggro", size):SetAllPoints()
     sign:Hide()
     function sign:Draw(unit)
         local status = ns.saved.partyThreat and unit and UnitExists(unit) and readable(UnitThreatSituation(unit)) or 0

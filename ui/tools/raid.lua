@@ -1,0 +1,112 @@
+-- The frames of a raid while you play: what keeps somebody from playing along, what everybody has a sign for, and every switch.
+local function is(what, got, want)
+    print((got == want and "ok\t" or "FAIL\t") .. (W.forever and "Forever " or "") .. "raid " .. what .. (got == want and "" or ": " .. tostring(got) .. " ~= " .. tostring(want)))
+end
+geterrorhandler = function() return function(text) print("FAIL raid " .. tostring(text)) end end
+UIWidgetTopCenterContainerFrame.widgetFrames = {}
+SlideUISettings = {welcomed = true, modules = {}}
+for _, module in ipairs(ns.modules()) do SlideUISettings.modules[module.key] = module.key == "raid" end
+local CLASSES = {"PRIEST", "WARRIOR", "MAGE", "DRUID", "ROGUE", "PALADIN", "HUNTER", "SHAMAN", "WARLOCK", "PRIEST"}
+local ROLES = {"HEALER", "TANK", "DAMAGER", "DAMAGER", "DAMAGER", "HEALER", "DAMAGER", "DAMAGER", "DAMAGER", "DAMAGER"}
+local gone, dead, ghost, rez, summon, phased = {}, {}, {}, {}, {}, {}
+local function number(unit) return tonumber(tostring(unit):match("^raid(%d+)$")) end
+IsInRaid, IsInGroup, GetNumGroupMembers = function() return true end, function() return true end, function() return 10 end
+W.inst, W.roster = "raid", {}
+for i = 1, 10 do W.roster[i] = math.ceil(i / 5) end
+GetRaidRosterInfo = function(i) if W.roster[i] then return "Mate" .. i, 0, W.roster[i] end end
+UnitName = function(unit) return "Mate" .. (number(unit) or "") end
+UnitExists = function(unit) local i = number(unit) return i ~= nil and i <= 10 or unit == "player" end
+UnitClassBase = function(unit) return CLASSES[number(unit) or 1] end
+UnitGroupRolesAssigned = function(unit) return ROLES[number(unit) or 1] end
+UnitIsConnected = function(unit) return not gone[unit] end
+UnitIsDeadOrGhost = function(unit) return dead[unit] == true or ghost[unit] == true end
+UnitIsGhost = function(unit) return ghost[unit] == true end
+UnitHasIncomingResurrection = function(unit) return rez[unit] == true end
+C_IncomingSummon = {HasIncomingSummon = function(unit) return summon[unit] ~= nil end, IncomingSummonStatus = function(unit) return summon[unit] end}
+UnitPhaseReason = function(unit) return phased[unit] end
+fire("PLAYER_LOGIN") fire("PLAYER_ENTERING_WORLD") fire("GROUP_ROSTER_UPDATE") tick(1)
+
+local blocks, watched = {}, {}
+for _, block in ipairs(ns.frameGroups.raid.blocks) do
+    local i = number(block.unit)
+    if i and i <= 10 then
+        blocks[i] = block
+        for _, part in ipairs({"tend", "free", "side"}) do
+            local watch = block[part].Watch
+            block[part].Watch = function(self, unit, ...) watched[block[part]] = unit or false return watch(self, unit, ...) end
+        end
+    end
+end
+is("everybody has a frame", #blocks, 10)
+local function all(event) for _, o in ipairs(allobjs) do if o.scripts.OnEvent and debug.getinfo(o.scripts.OnEvent).source:find("Raid.lua") then for i = 1, 10 do o.scripts.OnEvent(o, event, "raid" .. i) end end end tick(1) end
+local function anew() ns.apply() fire("GROUP_ROSTER_UPDATE") all("UNIT_CONNECTION") all("UNIT_HEALTH") end
+anew()
+local function watches(i) local block, list = blocks[i], {} for _, part in ipairs({"tend", "free", "side"}) do list[#list + 1] = watched[block[part]] and part or nil end return table.concat(list, " ") end
+
+is("a sign for healers and tanks only", (function() local n = 0 for i = 1, 10 do n = n + (blocks[i].role:IsShown() and 1 or 0) end return n end)(), 3)
+is("mana of healers, in WoW Forever of all who could", tostring(blocks[1].mana:IsShown()) .. tostring(blocks[2].mana:IsShown()) .. tostring(blocks[4].mana:IsShown()), "truefalse" .. tostring(W.forever == true))
+is("all three rows of icons", watches(3), "tend free side")
+
+-- The name ends before the sign beside it.
+is("a name has less room beside a sign", blocks[1].name.w < blocks[3].name.w, true)
+
+local function state(i) return blocks[i].state.text or "" end
+gone.raid3, dead.raid4, dead.raid5, rez.raid5, ghost.raid7 = true, true, true, true, true
+anew()
+is("states", table.concat({state(3), state(4), state(5), state(7), state(8)}, ","), "Offline,Dead,Rezzing,Ghost,")
+is("no icons on who is away", watches(4) .. watches(3), "")
+is("and none lost on the others", watches(8), "tend free side")
+gone.raid3, dead.raid4, dead.raid5, rez.raid5, ghost.raid7 = nil, nil, nil, nil, nil
+anew()
+is("back again", state(3) .. state(4) .. state(5) .. state(7) .. watches(3) .. watches(4), "tend free sidetend free side")
+
+-- Every switch.
+local function with(key, look) ns.saved[key] = false anew() local got = look() ns.saved[key] = true anew() return got end
+is("without signs for roles", with("raidRoles", function() return blocks[1].role:IsShown() end), false)
+is("without mana", with("raidMana", function() return blocks[1].mana:IsShown() end), false)
+is("without your heals", with("raidTend", function() return watches(3) end), "free side")
+is("without what you can remove", with("raidFree", function() return watches(3) .. tostring(blocks[3].side.off and blocks[3].side.off.Group1) end), "tend sidetrue")
+is("without protections", with("raidSaves", function() return tostring(blocks[3].side.off and blocks[3].side.off.Group2) end), "true")
+is("all back on", watches(3) .. tostring(blocks[3].side.off.Group1) .. tostring(blocks[3].side.off.Group2) .. tostring(blocks[1].role:IsShown()), "tend free sidefalsefalsetrue")
+
+-- Nothing inside a frame lies on anything else, in every size there is, drawn with made-up players.
+ns.setPreview(true)
+for _, place in ipairs({"raid", "pvp"}) do
+    for _, many in ipairs({10, 25, 40}) do
+        for _, size in ipairs({{64, 32}, {72, 36}, {100, 40}, {160, 60}}) do
+            ns.saved.raidLong, ns.saved.raidHigh = size[1], size[2]
+            ns.setEditPlace(place)
+            ns.raidSize(many)
+            ns.apply()
+            tick(1)
+            local hit, looked = nil, 0
+            for _, block in ipairs(ns.frameGroups.raid.blocks) do
+                local parts = {}
+                local function add(name, o, wide)
+                    if o and visible(o) then
+                        local x, y, w, h = rect(o)
+                        parts[#parts + 1] = {name, x, y, wide or w, h}
+                    end
+                end
+                if block.click and visible(block.click) then
+                    looked = looked + 1
+                    if (block.state.text or "") ~= "" then add("state", block.state) end
+                    if block.role.alpha ~= 0 then add("role", block.role) end add("mark", block.mark) add("aggro", block.aggro)
+                    for i, icon in ipairs(block.samples and block.samples.tend or {}) do add("heal " .. i, icon) end
+                    for i, icon in ipairs(block.samples and block.samples.side or {}) do add("side " .. i, icon) end
+                    if visible(block.mana) then add("mana", block.mana) end
+                    local x, y, w, h = rect(block.click)
+                    for i, one in ipairs(parts) do
+                        if one[2] < x - 1 or one[2] + one[4] > x + w + 1 or one[3] < y - 1 or one[3] + one[5] > y + h + 1 then hit = one[1] .. " sticks out" end
+                        for j = i + 1, #parts do
+                            local two = parts[j]
+                            if one[2] < two[2] + two[4] - 0.6 and two[2] < one[2] + one[4] - 0.6 and one[3] < two[3] + two[5] - 0.6 and two[3] < one[3] + one[5] - 0.6 then hit = one[1] .. " on " .. two[1] end
+                        end
+                    end
+                end
+            end
+            is(place .. " " .. many .. " in " .. size[1] .. "x" .. size[2] .. " looked at", looked, place == "pvp" and many == 10 and looked or many)
+            is(place .. " " .. many .. " in " .. size[1] .. "x" .. size[2], hit, nil)
+        end
+    end
+end

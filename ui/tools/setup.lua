@@ -484,6 +484,100 @@ do
     is("whoever had the classic one with two rows keeps it", ns.barShape() .. tostring(SlideUIProfiles.barsKept.classic) .. type(SlideUIProfiles.barsKept.sides), "sidesniltable")
     ns.nameLayout()
     is("only once", ns.barShape(), "sides")
+    -- Up to 0.8.2 some parts of the game stood on others. The update puts them aside once, and nothing that you have moved.
+    do
+        local keep, presets = SlideUIProfiles.bagsLeft, EditModePresetLayoutManager.GetCopyOfPresetLayouts
+        EditModePresetLayoutManager.GetCopyOfPresetLayouts = function() -- with everything the game has
+            local list = {}
+            for i = 1, 3 do
+                list[i] = {layoutName = "Game " .. i, layoutType = 0, systems = {}}
+                for system = 0, 28 do
+                    for index = 0, 13 do table.insert(list[i].systems, {system = system, systemIndex = index, anchorInfo = {relativeTo = "none"}, settings = {}}) end
+                end
+            end
+            return list
+        end
+        local OLD = {
+            ["0:13"] = {"BOTTOM", "BOTTOM", 0, 45, true}, ["3:6"] = {"RIGHT", "RIGHT", -120, 0, true}, ["4:0"] = {"TOP", "TOP", 0, -140, true},
+            ["5:0"] = {"BOTTOM", "BOTTOM", 0, 160, true}, ["18:0"] = {"TOPRIGHT", "TOPRIGHT", -300, -300, true}, ["19:0"] = {"TOP", "TOP", 0, -200, true},
+            ["24:0"] = {"TOP", "TOP", 0, -120, true}, ["6:3"] = {"TOPLEFT", "BOTTOM", -370.1, 502.5}, ["7:0"] = {"TOP", "TOP", -33, -162},
+            ["9:0"] = {"TOPLEFT", "BOTTOM", -278, 394}, ["22:1"] = {"TOPLEFT", "TOP", 206.6, -192.6}, ["14:0"] = {"BOTTOM", "BOTTOMLEFT", 119.3, 282},
+        }
+        local function each(run) for _, one in ipairs(W.layouts.layouts[1].systems) do run(one, one.system .. ":" .. (one.systemIndex or 0)) end end
+        local function told() local all = {} each(function(one, name) local at = one.anchorInfo all[name] = ("%s %s %.1f %.1f"):format(at.point or "", at.relativePoint or "", at.offsetX or 0, at.offsetY or 0) end) return all end
+        local function update(change)
+            W.layouts = {activeLayout = 1, layouts = {}}
+            SlideUIProfiles.bars = "three"
+            ns.takeLook()
+            local new = told()
+            each(function(one, name)
+                local old = OLD[name]
+                if old then
+                    one.anchorInfo = {point = old[1], relativeTo = "UIParent", relativePoint = old[2], offsetX = old[3], offsetY = old[4]}
+                    one.isInDefaultPosition = old[5]
+                end
+                if change then change(one, name) end
+            end)
+            SlideUIProfiles.freePlaces, SlideUIProfiles.bagsLeft = nil, true
+            local before = told()
+            ns.nameLayout()
+            return told(), new, before
+        end
+        local count = 0
+        local now, new = update()
+        for name in pairs(new) do
+            if now[name] ~= new[name] then is("update: " .. name .. " where a new layout has it", now[name], new[name]) end
+            count = count + (OLD[name] and now[name] == new[name] and 1 or 0)
+        end
+        is("update: everything that stood on something else moves", count, 12)
+        -- The game writes a place that was saved from the upper left corner of the screen.
+        now, new = update(function(one, name)
+            if OLD[name] and not OLD[name][5] and name ~= "14:0" then
+                local at, wide, high = one.anchorInfo, UIParent:GetSize()
+                at.offsetX, at.offsetY = at.offsetX + wide / 2, at.relativePoint == "BOTTOM" and at.offsetY - high or at.offsetY
+                at.relativePoint = "TOPLEFT"
+            end
+        end)
+        for name, old in pairs(OLD) do
+            if new[name] and now[name] ~= new[name] then is("update: " .. name .. " however the game wrote it", now[name], new[name]) end
+        end
+        -- What you have moved, and how something looks, stays.
+        local seven
+        local before
+        now, new, before = update(function(one, name)
+            if name == "7:0" or name == "3:6" or name == "14:0" then
+                one.anchorInfo = {point = "CENTER", relativeTo = "UIParent", relativePoint = "CENTER", offsetX = 41, offsetY = -7}
+                one.isInDefaultPosition = false
+            elseif name == "6:3" then
+                one.settings = {{setting = 0, value = 77}}
+                seven = one.settings
+            end
+        end)
+        is("update: what you have moved stays", now["7:0"] .. now["3:6"] .. now["14:0"], before["7:0"] .. before["3:6"] .. before["14:0"])
+        is("update: and how it looks", seven and seven[1].value or 77, 77)
+        -- Only once: moved back there by hand it stays.
+        each(function(one, name) if name == "7:0" then one.anchorInfo = {point = "TOP", relativeTo = "UIParent", relativePoint = "TOP", offsetX = -33, offsetY = -162} end end)
+        before = told()["7:0"]
+        ns.nameLayout()
+        is("update: only once", told()["7:0"], before)
+        -- Somebody else's layout is none of ours.
+        update()
+        table.insert(W.layouts.layouts, CopyTable(W.layouts.layouts[1]))
+        local other = W.layouts.layouts[2]
+        other.layoutName = "Raid night"
+        for _, one in ipairs(other.systems) do
+            if one.system == 7 then one.anchorInfo = {point = "TOP", relativeTo = "UIParent", relativePoint = "TOP", offsetX = -33, offsetY = -162} end
+        end
+        SlideUIProfiles.freePlaces = nil
+        ns.nameLayout()
+        for _, one in ipairs(W.layouts.layouts[2].systems) do
+            if one.system == 7 then is("update: another layout is left alone", one.anchorInfo.offsetX, -33) end
+        end
+        SlideUIProfiles.bagsLeft, EditModePresetLayoutManager.GetCopyOfPresetLayouts = keep, presets
+        W.layouts = {activeLayout = 1, layouts = {}}
+        SlideUIProfiles.bars = "sides"
+        ns.takeLook()
+    end
     -- Whose number is which.
     if not ns.forever then
         ns.saved.enemyHealer, ns.saved.teamOrder = 1, "me healer tank damage"
@@ -656,7 +750,7 @@ do
     new(5, 5)
     local all = names()
     is("no room at all: said first", finds("Edit Mode is full") ~= nil and SlideUIStage.shown and finds("Customize"), nil)
-    click("Okay")
+    click("Go on")
     is("nothing is touched", names() == all and not SlideUIStage.shown, true)
     EventRegistry:TriggerEvent("EditMode.Exit")
     tick(1)
@@ -667,6 +761,13 @@ do
     is("one deleted: the setup is there", SlideUIStage.shown and finds("Customize") ~= nil, true)
     click(finds("Quick start") and "Quick start" or "Start")
     is("and takes that place", names(), "1a1 1a2 1a4 1a5 1Slide UI 2c1 2c2 2c3 2c4 2c5")
+    new(5, 5)
+    local tick = finds("a4").parent
+    tick.scripts.OnClick(tick)
+    is("one without its tick is still there", names(), all)
+    click("Go on")
+    is("and goes with the button", names(), "1a1 1a2 1a3 1a5 2c1 2c2 2c3 2c4 2c5")
+    is("then the setup is there", SlideUIStage.shown and finds("Customize") ~= nil, true)
     SlideUIStage:Hide()
 end
 -- The game says of a deleted character that everything is on. That is no choice.

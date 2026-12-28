@@ -752,7 +752,7 @@ end
 
 local function startCast()
     local width, height = ns.db.castLong, ns.db.castHigh
-    local anchor = newAnchor("cast", "Cast bar", 0, -200, width, height)
+    local anchor = newAnchor("cast", "Cast bar", 0, -209, width, height)
     local bar = ns.castBar(anchor.body, width, height)
     bar:SetPoint("CENTER")
     bar.color = ns.COLORS.us
@@ -879,7 +879,18 @@ end
 
 -- Outside arenas the player frame shows these.
 local function startRunning()
-    local anchor = newAnchor("running", "Your cooldowns", 0, -240, 120, 36)
+    local anchor = newAnchor("running", "Your cooldowns", 0, -242, 120, 36)
+    -- With the bars for a mouse the pet or the stances reach up to here: then it stands beside them.
+    function anchor.home()
+        for _, bar in ipairs({PetActionBar or false, StanceBar or false}) do
+            local left, low, wide, high = ns.rectOf(bar or anchor)
+            local middle = UIParent:GetWidth() / 2
+            if bar and bar:IsVisible() and left and left < middle and left + wide > middle and low + high > UIParent:GetHeight() / 2 - 260 and low + high < UIParent:GetHeight() / 2 then
+                return "BOTTOMLEFT", UIParent, "BOTTOMLEFT", math.max(left + wide, middle + 60) + 8, low
+            end
+        end
+    end
+    anchor.place()
     local row = ns.auras(anchor.body, 36, "CENTER", {{filter = "HELPFUL|IMPORTANT|!BIG_DEFENSIVE|!EXTERNAL_DEFENSIVE", count = 3, lit = true},
         {filter = "HELPFUL|!IMPORTANT|!BIG_DEFENSIVE|!EXTERNAL_DEFENSIVE", count = 2, spells = ns.spells("burst"), lit = true}})
     row:SetPoint("CENTER")
@@ -907,6 +918,13 @@ local function startRunning()
     local events = CreateFrame("Frame")
     events:RegisterEvent("PLAYER_ENTERING_WORLD")
     events:SetScript("OnEvent", update)
+    for _, bar in ipairs({PetActionBar or false, StanceBar or false}) do
+        if bar then
+            for _, when in ipairs({"OnShow", "OnHide", "OnSizeChanged"}) do
+                bar:HookScript(when, function() C_Timer.After(0, anchor.place) end)
+            end
+        end
+    end
     updates[#updates + 1] = update
     update()
 end
@@ -1021,7 +1039,7 @@ function ns.startPetHeld()
     if not orders then
         return
     end
-    local anchor = newAnchor("petheld", "Pet stunned", -239, -6, 40, 40)
+    local anchor = newAnchor("petheld", "Pet stunned", -250, -6, 40, 40)
     local icon = ns.flatIcon(anchor.body, 40)
     icon:SetPoint("TOP")
     -- The game may not count the pet's as lost control, then the debuff itself is shown.
@@ -1263,7 +1281,7 @@ end, page = function(on)
     ns.kit.toggle(on, "controlRoots", "Show roots too", "You can still cast while rooted, so they are left out at first.")
     ns.kit.choice(on, "controlSound", "Sound", "Plays when it begins on you.", ns.kit.sounds, ns.play)
     ns.kit.toggle(on, "healerheld", "Also when it is on your healer", "With a cross on the icon. Not in raids and battlegrounds.")
-    ns.kit.spells(on, "control", "On enemies", ns.forever and "What nameplates show." or "What nameplates and arena frames show. Stuns and the like always count.")
+    ns.kit.spells(on, "control", "On enemies", ns.forever and "What nameplates show." or "On nameplates and arena frames. Stuns always count.")
     if ns.forever then -- has no enemy frames, where this belongs
         ns.kit.spells(on, "kicks", "Which interrupts", "Yours, so nameplates can show whether one hit.")
     end
@@ -1276,7 +1294,7 @@ ns.module({key = "running", name = "My cooldowns", text = "Your big cooldowns wh
     startBuffs()
 end, page = function(on)
     ns.kit.spells(on, "burst", "Which cooldowns", (ns.forever and "" or "The big ones always count. ") .. "Add or remove some here.")
-    ns.kit.spells(on, "buffs", "Which short buffs", "Others you want to see with their time, in a row of their own. Empty at first.")
+    ns.kit.spells(on, "buffs", "Which short buffs", "More buffs to see with their time. Empty at first.")
 end})
 ns.module({key = "match", name = "Arena info", text = "Countdown to the start, who is ready, dampening and rounds.", default = false, start = function()
     for _, start in ipairs({startTop, startCountdown, startReady}) do

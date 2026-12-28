@@ -125,7 +125,7 @@ local function corner(index)
     return math.floor(x - left + 0.5) .. " " .. math.floor(top - y + 0.5)
 end
 is("same group beside each other", corner(2), "76 0")
-is("the next group below, the empty one takes no room", corner(3) .. ", " .. corner(5), "0 36, 152 36")
+is("the next group below, the empty one takes no room", corner(3) .. ", " .. corner(5), "0 40, 152 40")
 is("a free place for who comes in a fight", corner(6), "152 0")
 is("names in the raid", raiders.blocks[4].name.text, "raid4")
 do

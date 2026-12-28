@@ -16,7 +16,7 @@ local function is(what, got, want)
         print("FAIL", what, tostring(got) .. " ~= " .. tostring(want))
     end
 end
-geterrorhandler = function() return function(text) print("FAIL screens " .. tostring(text)) end end
+geterrorhandler = function() return function(text) print("FAIL screens " .. tostring(text) .. (os.getenv("TRACE") and debug.traceback() or "")) end end
 
 local function through(size, run)
     PW, PH, US = unpack(size)
@@ -47,7 +47,7 @@ do
     local all = {}
     for system = 0, 28 do
         for index = 0, 13 do
-            all[#all + 1] = {system = system, systemIndex = index, anchorInfo = {relativeTo = "none"}, settings = {}}
+            all[#all + 1] = {system = system, systemIndex = index, anchorInfo = {relativeTo = "none"}, settings = system == 8 and {{setting = 0, value = 4}, {setting = 1, value = 0}} or {}}
         end
     end
     EditModePresetLayoutManager.GetCopyOfPresetLayouts = function()
@@ -74,14 +74,46 @@ SlideUIWindow:Hide()
 ns.takeLook()
 ns.apply()
 UIParent:SetAlpha(1) -- unseen until the first question is answered
-local PARTS = {[8] = {"Chat", 389, 120}, [13] = {"Menu", 250, 30}, [14] = {"Bags", 30, 160}, [12] = {"Quests", 235, 300}, [23] = {"Damage meter", 280, 150}, [6] = {"Their defensives on you", 110, 36}}
+-- What the game itself has there: its name, how large it is, what of it is seen (from the left, from below, wide, high) if that is
+-- less, and where it is at all, else everywhere. Measured in the game's own code, at the size our layout gives it.
+local INSTANCE, BATTLE = {world = true, dungeon = true, raid = true}, {arena = true, pvp = true}
+local PARTS = {
+    ["8:0"] = {"Chat", 389, 120}, ["13:0"] = {"Menu", 250, 30}, ["14:0"] = {"Bags", 156, 36}, ["23:0"] = {"Damage meter", 280, 150},
+    ["0:12"] = {"Bar of the pet", 318, 30}, ["12:0"] = {"Quests", 235, 400, in_ = INSTANCE}, ["6:3"] = {"Their defensives on you", 110, 36},
+    ["0:13"] = {"Bar of whom you control", 62, 30}, ["3:6"] = {"Boss frames", 149, 325, {30, 0, 144, 325}, in_ = INSTANCE},
+    ["4:0"] = {"Boss energy", 250, 58, in_ = INSTANCE}, ["5:0"] = {"Large button", 256, 120, {102, 30, 52, 112}, in_ = {world = true, dungeon = true, raid = true, pvp = true}},
+    ["7:0"] = {"Somebody who talks", 570, 155, in_ = INSTANCE}, ["9:0"] = {"Out of the vehicle", 32, 32}, ["18:0"] = {"Seats", 128, 128, in_ = {world = true, dungeon = true, raid = true, pvp = true}},
+    ["22:1"] = {"What the boss does next", 256, 300, in_ = {dungeon = true, raid = true}}, ["24:0"] = {"Raid warning", 460, 90},
+}
 local places = {}
-for _, one in ipairs(W.layouts.layouts[1].systems) do
-    local part = PARTS[one.system]
-    if part and one.anchorInfo.relativeTo == "UIParent" and (one.system ~= 6 or one.systemIndex == 3) then
-        places[part[1]] = {one.anchorInfo, part[2], part[3]}
+-- shape: how the action bars stand. The pet bar is shown above them.
+local function readPlaces(shape)
+    SlideUIProfiles.bars, W.layouts = shape, {activeLayout = 1, layouts = {}}
+    ns.takeLook()
+    wipe(places)
+    for _, one in ipairs(W.layouts.layouts[1].systems) do
+        local part = PARTS[one.system .. ":" .. one.systemIndex]
+        local at = one.anchorInfo
+        if part and at.relativeTo == "UIParent" then
+            local wide = one.system == 8 and one.settings[1].value * 100 + one.settings[2].value or part[2]
+            places[part[1]] = {at, wide, part[3], part[4], part.in_}
+        end
+        if one.system == 0 and one.systemIndex == 12 then
+            PetActionBar:SetSize(318, 30)
+            PetActionBar:ClearAllPoints()
+            PetActionBar:SetPoint(at.point, UIParent, at.relativePoint, at.offsetX, at.offsetY)
+            PetActionBar:Show()
+        end
     end
+    for _, part in pairs(PARTS) do
+        is("our layout has a place for " .. part[1], places[part[1]] ~= nil, true)
+    end
+    -- With every bar the shape has.
+    places["Action bars"] = shape == "mouse" and {{point = "BOTTOMLEFT", relativePoint = "BOTTOM", offsetX = -190, offsetY = 48}, 615, 150}
+        or {{point = "BOTTOM", relativePoint = "BOTTOM", offsetX = 0, offsetY = 48.6}, 772, 113}
+    ns.placeAll()
 end
+readPlaces("three")
 -- The bars stand where the layout puts them, else the experience below them lies on the menu.
 for _, one in ipairs(W.layouts.layouts[1].systems) do
     local at = one.anchorInfo
@@ -94,13 +126,17 @@ for _, one in ipairs(W.layouts.layouts[1].systems) do
     end
 end
 local function placeOf(name)
-    local at, wide, high = unpack(places[name])
+    local at, wide, high, seen = unpack(places[name])
     local function share(point)
         return point:find("LEFT") and 0 or point:find("RIGHT") and 1 or 0.5, point:find("TOP") and 1 or point:find("BOTTOM") and 0 or 0.5
     end
     local x, y = share(at.relativePoint)
     local across, up = share(at.point)
-    return x * UW + at.offsetX - across * wide, y * UH + at.offsetY - up * high, wide, high
+    x, y = x * UW + at.offsetX - across * wide, y * UH + at.offsetY - up * high
+    if seen then
+        return x + seen[1], y + seen[2], seen[3], seen[4]
+    end
+    return x, y, wide, high
 end
 
 local function onScreen(o)
@@ -134,7 +170,9 @@ local function shownAt(place)
     return all, keys
 end
 -- Open: only with the interface at its largest, where 768 units aren't high enough for everything.
-local OPEN = {["raid Their defensives on you"] = true, ["versus Damage meter"] = true, ["focus Damage meter"] = true, ["target Quests"] = true, ["buffs Chat"] = true, ["pvp petheld raid"] = true}
+local OPEN = {["cast Bar of the pet"] = true, ["buffs Bar of the pet"] = true, ["dungeon focus running"] = true, ["pvp focus running"] = true, ["raid focus running"] = true, ["world focus running"] = true,
+    ["Action bars Chat"] = true, ["Action bars Damage meter"] = true, ["Action bars Quests"] = true,
+    ["focus Quests"] = true, ["raid petheld raid"] = true, ["Damage meter Quests"] = true, ["raid Their defensives on you"] = true, ["versus Damage meter"] = true, ["focus Damage meter"] = true, ["target Quests"] = true, ["buffs Chat"] = true, ["pvp petheld raid"] = true}
 -- What may lie on each other, as it never shows at the same time. Everything else is a mistake, on every screen.
 local NOT_TOGETHER = {
     ["world countdown nearby"] = true, -- the warning steps below a running countdown: tests.lua
@@ -207,26 +245,45 @@ local function gameParts(name)
         local x, y, w, h = placeOf(part)
         is(name .. ", " .. part .. " on the screen", x >= 0 and y >= -1 and x + w <= UW and y + h <= UH, true)
     end
-    local chat, _, wide = placeOf("Chat")
     local bags, low, across = placeOf("Bags")
-    is(name .. ", the bags stand above the chat", W.forever or bags >= chat and bags + across <= chat + wide and low >= 178, true)
+    is(name .. ", the bags in the lower right corner", UW - bags - across < 20 and low < 5, true)
     is(name .. ", the menu at the bottom edge", select(2, placeOf("Menu")) < 20, true)
 end
 
--- What the game has and we stand on, with the reason. Everything else is a mistake, here and at 2560x1440.
+-- What of the game may be under something of ours, with the reason. Everything else is a mistake, here and at 2560x1440.
+-- At the largest size of the interface (the setup makes it smaller) only what always stands there has to fit.
+local BRIEF = {["Bar of whom you control"] = true, ["Boss frames"] = true, ["Boss energy"] = true, ["Large button"] = true, ["Somebody who talks"] = true,
+    ["Out of the vehicle"] = true, ["Seats"] = true, ["What the boss does next"] = true, ["Raid warning"] = true}
 local MAY = {
-    ["raid Bags"] = true, ["say Bags"] = true, ["party Bags"] = true, -- the bag bar gives way: battle.lua, and below
-    ["enemies Quests"] = true, ["versus Quests"] = true, -- the game has none in arenas, and we hide them in battlegrounds
-    ["party Their defensives on you"] = true, -- icons for a moment, beside the third of the team
+    ["combat Somebody who talks"] = true, ["countdown Somebody who talks"] = true, -- both for a moment, and ours in front
+    ["needs Somebody who talks"] = true, -- ours goes as long as somebody talks: Needs.lua
 }
+-- The parts of the game among themselves, wherever they are at the same time.
+local function gameAlone(name)
+    local list = {}
+    for part in pairs(places) do list[#list + 1] = part end
+    table.sort(list)
+    for i, one in ipairs(list) do
+        for k = i + 1, #list do
+            local other = list[k]
+            local here, there, together = places[one][5], places[other][5], false
+            for _, place in ipairs(PLACES) do
+                together = together or (not here or here[place]) and (not there or there[place])
+            end
+            if together and not ((BRIEF[one] or BRIEF[other] or OPEN[one .. " " .. other]) and US == 1) and lies({placeOf(one)}, {placeOf(other)}) then
+                is(name .. ": the game's " .. one .. " on its " .. other, "on each other", "apart")
+            end
+        end
+    end
+end
 local function besideGame(name)
     ns.setUnlocked(true)
     for _, place in ipairs(PLACES) do
         local all, keys = shownAt(place)
         for _, key in ipairs(keys) do
-            for part in pairs(places) do
+            for part, about in pairs(places) do
                 local pair = key .. " " .. part
-                if key ~= "chat" and not MAY[pair] and not (OPEN[pair] and US == 1) and lies(all[key], {placeOf(part)}) then
+                if key ~= "chat" and (not about[5] or about[5][place]) and not MAY[pair] and not ((BRIEF[part] or OPEN[pair]) and US == 1) and lies(all[key], {placeOf(part)}) then
                     is(name .. ", " .. place .. ": " .. key .. " on the game's " .. part, "on each other", "apart")
                 end
             end
@@ -242,6 +299,81 @@ local function faint(o)
     end
     return alpha <= 0.05
 end
+-- Not only the frames, but what is really drawn: each picture and each word of the preview against those of every other element, and
+-- against what the game has there. A name that runs out of its frame is found here, or an icon beside one.
+local function ownerOf(o)
+    while o and o ~= UIParent do
+        if o.belongs then return o.belongs end
+        o = o.parent
+    end
+end
+local function drawn()
+    local parts = {}
+    for key in pairs(ns.elements()) do
+        local frame = ns.elementFrame(key)
+        if frame then frame.belongs = not ON_TOP[key] and ns.isSample(key) and key or nil end
+    end
+    for _, o in ipairs(allobjs) do
+        if (o.kind == "tex" or o.kind == "text") and visible(o) and (o.solid or not o.cleared) and not faint(o) then
+            local key = ownerOf(o)
+            if key and not (o.kind == "text" and (o.text or "") == "") then
+                local x, y, w, h = rect(o)
+                if o.kind == "text" then y, h = y + h * 0.2, h * 0.6 end -- the line without its air
+                if o.atlas and o.atlas:find("Proc") then x, y, w, h = x + w * 0.13, y + h * 0.13, w * 0.74, h * 0.74 end -- the glow in its picture
+                if w > 1 and h > 1 then
+                    parts[key] = parts[key] or {}
+                    table.insert(parts[key], {x, y, w, h, o})
+                end
+            end
+        end
+    end
+    return parts
+end
+local function said(one)
+    local o = one[5]
+    return ("%s %d,%d %dx%d"):format(tostring(o.text or o.file or o.atlas or o.id):gsub("^.*[\\/]", ""), one[1], one[2], one[3], one[4])
+end
+local function besideDrawn(name)
+    ns.setPreview(true)
+    tick(1) -- what edit mode showed before is gone
+    local stops = {}
+    for _, place in ipairs(PLACES) do
+        for _, many in ipairs((place == "raid" or place == "pvp") and {10, 25, 40} or {0}) do stops[#stops + 1] = {place, many} end
+    end
+    for _, stop in ipairs(stops) do
+        local place, many = unpack(stop)
+        if many > 0 then ns.raidSize(many) end
+        ns.setEditPlace(place)
+        tick(0.6)
+        local parts, keys = drawn(), {}
+        for key in pairs(parts) do keys[#keys + 1] = key end
+        table.sort(keys)
+        for i, key in ipairs(keys) do
+            for part, about in pairs(places) do
+                local box = {placeOf(part)}
+                for _, one in ipairs(key ~= "chat" and (not about[5] or about[5][place]) and not MAY[key .. " " .. part] and parts[key] or {}) do
+                    if lies(one, box) then
+                        is(name .. ", preview " .. place .. ": " .. key .. " (" .. said(one) .. ") on the game's " .. part, "on each other", "apart")
+                        break
+                    end
+                end
+            end
+            for j = i + 1, #keys do
+                local hit
+                for _, one in ipairs(parts[key]) do
+                    for _, other in ipairs(parts[keys[j]]) do
+                        hit = hit or lies(one, other) and said(one) .. " / " .. said(other)
+                    end
+                end
+                if hit then
+                    is(name .. ", preview " .. place .. ": " .. key .. " and " .. keys[j] .. " (" .. hit .. ")", "on each other", "apart")
+                end
+            end
+        end
+    end
+    ns.setPreview(false)
+end
+
 local function smallest()
     local sizes = {}
     for _, o in ipairs(allobjs) do
@@ -257,15 +389,13 @@ end
 local shots, wanted = os.getenv("SHOTS"), os.getenv("SCREEN")
 if shots then
     local K = US * PH / 768
-    local bags
-    for _, name in ipairs({"Chat", "Menu", "Bags", "Quests", "Damage meter", "Their defensives on you"}) do
-        if places[name] then
+    for name in pairs(places) do
+        do
             local x, y, w, h = placeOf(name)
             local box = CreateFrame("Frame", nil, UIParent)
             box:SetSize(w, h)
             box:SetPoint("BOTTOMLEFT", x, y)
             box:SetFrameStrata("BACKGROUND")
-            bags = name == "Bags" and box or bags
             local back = box:CreateTexture()
             back:SetColorTexture(0.2, 0.2, 0.2, 0.6)
             back:SetAllPoints()
@@ -279,7 +409,6 @@ if shots then
     for _, place in ipairs(PLACES) do
         ns.setEditPlace(place)
         ns.select(place == "arena" and "enemies" or nil)
-        bags:SetShown(place ~= "pvp") -- it gives way there
         svg(file .. place .. ".svg", K)
     end
     ns.select(nil)
@@ -290,9 +419,7 @@ if shots then
     SlideUIWindow:Hide()
     W.names.party1, W.names.party2 = "Ann", "Bo"
     ns.setPreview(true)
-    bags:Hide()
     svg(file .. "preview.svg", K)
-    bags:Show()
     ns.setPreview(false)
     ns.ask({title = ns.NAME, line = "Welcome, Tessa", list = {{"Details", 1, on = true}}, listName = "Choose which addons stay on", action = {"Start"}, other = {"Not now"}})
     for _ = 1, 40 do SlideUIStage.scripts.OnUpdate(SlideUIStage, 0.05) end
@@ -322,13 +449,17 @@ do -- did it look at all of it?
     end
     ns.setUnlocked(false)
 end
-for _, scale in ipairs(SCALES) do
+-- PART: 1 to 3 for one of the sizes of the interface, 4 and 5 for what is drawn in the preview. Without it everything, one after another.
+local PART = tonumber(os.getenv("PART"))
+for _, scale in ipairs(not PART and SCALES or {SCALES[PART]}) do
     for _, size in ipairs(SCREENS) do
         through({size[1], size[2], scale}, function(name)
+            readPlaces("three")
             look(name)
             windows(name)
             gameParts(name)
             besideGame(name)
+            gameAlone(name)
             if os.getenv("TELL") then
                 ns.setPreview(true)
                 local all = smallest()
@@ -338,7 +469,20 @@ for _, scale in ipairs(SCALES) do
         end)
     end
 end
-through(OURS, function() end)
+local SOME = {OURS, {1366, 768, 0.8}, {2560, 1600, 0.8}, {5120, 1440, 0.8}}
+for _, size in ipairs((PART or 4) == 4 and SOME or {}) do
+    through(size, function(name)
+        readPlaces("three")
+        besideDrawn(name)
+    end)
+end
+for _, size in ipairs((PART or 5) == 5 and SOME or {}) do
+    through(size, function(name)
+        readPlaces("mouse")
+        for _, check in ipairs({look, besideGame, gameAlone, besideDrawn}) do check(name .. " with a mouse") end
+    end)
+end
+through(OURS, function() readPlaces("three") end)
 
 -- The interface size you choose in the game after the setup is yours: another character or specialization doesn't take it back.
 do

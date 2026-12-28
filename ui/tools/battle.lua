@@ -18,7 +18,7 @@ W.bgzone=count>15 and 30 or 2107
 W.pois=count>15 and {{name="Stonehearth Bunker",textureIndex=11},{name="Snowfall Graveyard",textureIndex=8},{name="Tower Point",textureIndex=10},{name="Icewing Bunker",textureIndex=11}} or {{name="Farm",textureIndex=31},{name="Stables",textureIndex=36}}
 C_UIWidgetManager=setmetatable({GetTopCenterWidgetSetID=function() return 1 end,GetAllWidgetsBySetID=function() return count>15 and {} or {{widgetID=5,widgetType=3}} end,GetDoubleStatusBarWidgetVisualizationInfo=function() W.l=(W.l or 800)+20 return {leftBarMax=1500,leftBarValue=W.l,rightBarValue=W.l*.6} end},{__index=C_UIWidgetManager}) Enum.UIWidgetVisualizationType=Enum.UIWidgetVisualizationType or {} Enum.UIWidgetVisualizationType.DoubleStatusBar=3
 
--- The game's bag bar where our layout puts it, with the mouse on it: in front of our frames.
+-- The game's bag bar with the mouse on it: in WoW Forever in the corner where our layout has it, in Retail moved by hand into our frames.
 StatusTrackingBarInfo=StatusTrackingBarInfo or {BarsEnum={}} BagsBar:SetSize(W.forever and 160 or 30,W.forever and 30 or 160) BagsBar:ClearAllPoints() if W.forever then BagsBar:SetPoint("BOTTOMRIGHT",UIParent,"BOTTOMRIGHT",-19,4) else BagsBar:SetPoint("BOTTOM",UIParent,"BOTTOMLEFT",119.3,282) end W.over=BagsBar
 fire("PLAYER_LOGIN") fire("PLAYER_ENTERING_WORLD") fire("GROUP_ROSTER_UPDATE") for i=1,12 do tick(1) end
 if count>15 then W.pois[1].textureIndex=12 W.pois[2].textureIndex=4 tick(1) W.pois[3].textureIndex=9 else W.pois[1].textureIndex=32 tick(1) W.pois[2].textureIndex=39 end
@@ -36,7 +36,7 @@ for _,o in ipairs(allobjs) do if o.key and o.spec and o.healer and visible(o) th
 is("the whole team",#team,count) is("all enemies",#foes,count) is("six calls",#calls,6)
 is("what a call writes",calls[3].attr.macrotext,"/instance Inc 3 Farm")
 W.shield=35 for _,o in ipairs(allobjs) do local f=o.scripts.OnEvent if f and debug.getinfo(f).source:find("Raid.lua") then f(o,"UNIT_ABSORB_AMOUNT_CHANGED","raid2") end end do local seen for _,b in ipairs(ns.frameGroups.raid.blocks) do if b.unit=="raid2" then seen=b.shield.v end end is("shields in the raid",seen,35) end W.shield=nil
-local size=count>15 and "64x28" or "72x32" is("size of a mate",team[1].w.."x"..team[1].h,size)
+local size=count>15 and "64x32" or "72x36" is("size of a mate",team[1].w.."x"..team[1].h,size)
 is("size of an enemy",foes[1].w.."x"..foes[1].h,count>15 and "64x28" or "190x21")
 local score={} for _,o in ipairs(allobjs) do if o.time and o.name and o.fill and visible(o) then score[#score+1]=o end end
 is("bases",#score,count>15 and 3 or 2)

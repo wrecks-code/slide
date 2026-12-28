@@ -71,6 +71,11 @@ done
 { FOREVER=1 CLASS=ROGUE luajit "$here/sim.lua" "$addon" "$here/professions.lua" 2>&1 || echo "FAIL professions broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/professions" &
 { luajit "$here/sim.lua" "$addon" "$here/news.lua" 2>&1 || echo "FAIL news broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/news" &
 { FOREVER=1 CLASS=MAGE luajit "$here/sim.lua" "$addon" "$here/news.lua" 2>&1 || echo "FAIL Forever news broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/news_forever" &
+for look in NONE=1 BAGS=1 FOREVER=1; do
+    { env "$look" luajit "$here/sim.lua" "$addon" "$here/dressed.lua" 2>&1 || echo "FAIL dressed $look broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/dressed_$look" &
+done
+{ CLASS=PRIEST luajit "$here/sim.lua" "$addon" "$here/raid.lua" 2>&1 || echo "FAIL raid broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/raid" &
+{ FOREVER=1 CLASS=PRIEST luajit "$here/sim.lua" "$addon" "$here/raid.lua" 2>&1 || echo "FAIL Forever raid broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/raid_forever" &
 { FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/nearby.lua" 2>&1 || echo "FAIL nearby broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/nearby" &
 for game in CLASS=HUNTER FOREVER=1 CLIQUE=1; do
     { env "$game" luajit "$here/sim.lua" "$addon" "$here/clicks.lua" 2>&1 || echo "FAIL click casting $game broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/clicks_$game" &
@@ -84,8 +89,10 @@ for place in arena pvp party none; do
 done
 { python3 "$here/targets.py" --test 2>&1 || echo "FAIL the target table broke off"; } | grep "^FAIL" > "$parts/targets" &
 # Other screens and interface sizes: what lies where, and once drawn, because only that finds words that run into each other.
-{ CLASS=WARLOCK luajit "$here/sim.lua" "$addon" "$here/screens.lua" 2>&1 || echo "FAIL screens broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/screens" &
-{ FOREVER=1 CLASS=WARLOCK luajit "$here/sim.lua" "$addon" "$here/screens.lua" 2>&1 || echo "FAIL Forever screens broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/screens_forever" &
+for part in 1 2 3 4 5; do
+    { PART=$part CLASS=WARLOCK luajit "$here/sim.lua" "$addon" "$here/screens.lua" 2>&1 || echo "FAIL screens $part broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/screens_part$part" &
+    { PART=$part FOREVER=1 CLASS=WARLOCK luajit "$here/sim.lua" "$addon" "$here/screens.lua" 2>&1 || echo "FAIL Forever screens $part broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/screens_forever$part" &
+done
 for screen in 1366x768@0.8 2560x1600@0.8 5120x1440@0.8 2560x1440@1 1920x1080@0.64; do
     { SHOTS="$drawn/" SCREEN=$screen luajit "$here/sim.lua" "$addon" "$here/screens.lua" 2>&1 || echo "FAIL $screen broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/screens_$screen" &
 done

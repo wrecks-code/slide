@@ -129,7 +129,7 @@ local function layout()
     for _, scroll in pairs(pages) do
         local y = 0
         for _, part in ipairs(scroll.sheets) do
-            local shown = not part.view or part.view == scroll.view
+            local shown = not part.folded and (not part.view or part.view == scroll.view)
             part.content:SetShown(shown)
             if shown then
                 part.top = y
@@ -1117,12 +1117,47 @@ local function elsewhere(on, name, hint, key)
     table.remove(index)
 end
 
+-- A line that opens what lies below it. Returns the line, the words at its right end and the arrow.
+local function opener(on, name, hint, click)
+    local head = row(on, name, hint, 200)
+    local words, arrow = ns.text(head, 13, "soft"), ns.sign(head, "play", 16, "soft")
+    words:SetPoint("RIGHT", -32, 0)
+    arrow:SetPoint("RIGHT", -6, 0)
+    local over = ns.block(head, "raised", "BACKGROUND")
+    over:SetAllPoints()
+    over:Hide()
+    head.cover = CreateFrame("Button", nil, head)
+    head.cover:SetAllPoints()
+    head.cover:SetScript("OnEnter", function() over:Show() end)
+    head.cover:SetScript("OnLeave", function() over:Hide() end)
+    head.cover:SetScript("OnClick", function()
+        click()
+        refresh()
+    end)
+    return head, words, arrow
+end
+
+-- What only few want to change, folded away below one line. Returns what its rows go on. said(): what the line says about it.
+-- The search opens it.
+local function fold(on, name, hint, said)
+    local inner
+    local head, words, arrow = opener(on, name, hint, function() inner.folded = not inner.folded end)
+    inner = sheet(on.page)
+    inner.view, inner.folded, inner.head = on.view, true, head
+    controls[#controls + 1] = function()
+        words:SetText(said())
+        ns.setArrow(arrow, not inner.folded)
+    end
+    return inner
+end
+
+local WHEN = {{"never", "Never", "Nothing fades"}, {"city", "In cities", "Fades in cities and inns"}, {"rest", "Out of combat", "Fades out of combat"}}
 local function buildCalm(on)
     local views, says = {}, nil
     for i, one in ipairs(ns.VIEWS) do
         views[i] = {one.value, one[1], one[3]}
     end
-    pictures(on, "view", "How much you see", "Sets everything about it at once. You can still change each thing by itself.", views, 58, nil,
+    pictures(on, "view", "How much you see", "One choice for the whole screen.", views, 58, nil,
         {now = ns.viewNow, set = ns.setView, can = function(value) return value ~= "own" or ns.saved.ownView ~= nil or ns.viewNow() == "own" end})
     says = tell(on, ns.VIEWS[1][2], true)
     controls[#controls + 1] = function()
@@ -1132,17 +1167,22 @@ local function buildCalm(on)
             end
         end
     end
-    heading(on, "Fading")
-    local drawn = ns.scenes.fade
-    pictures(on, "fadeWhen", "When", nil, {{"rest", "Out of combat", drawn("rest")}, {"city", "In cities and inns", drawn("city")}, {"never", "Never", drawn("never")}}, 58)
-    slider(on, "fadeTo", "How visible things stay", 0, 0.95, 0.05, percent)
-    heading(on, "What fades")
-    tiles(on, {{"fadeBars", "actionbars", "Action bars"}, {"fadeFrames", "units", "Frames"}, {"fadeMap", "minimap", "Minimap"}, {"fadeBuffs", "auras", "Buffs"}, {"fadeMeter", "meter", "Damage"}})
-    tell(on, "Whatever you point at is fully visible. Nothing fades in arenas and battlegrounds.", true)
-    heading(on, "Only under the mouse")
-    elsewhere(on, "Action bars", "Keybinds, the outer bars, bag bar and experience.", "actionbars")
-    elsewhere(on, "Minimap", "Buttons, zone name and coordinates.", "minimap")
-    elsewhere(on, "Chat", "Tabs, and when old messages fade.", "chat")
+    local more = fold(on, "Fine-tune", "Change single things. The choice above is My own then.", function()
+        for _, one in ipairs(WHEN) do
+            if one[1] == ns.saved.fadeWhen then
+                return one[3]
+            end
+        end
+    end)
+    choice(more, "fadeWhen", "Fade things", "Until you point at them.", WHEN, nil, 104)
+    slider(more, "fadeTo", "How visible they stay", 0, 0.95, 0.05, percent)
+    heading(more, "What fades")
+    tiles(more, {{"fadeBars", "actionbars", "Action bars"}, {"fadeFrames", "units", "Frames"}, {"fadeMap", "minimap", "Minimap"}, {"fadeBuffs", "auras", "Buffs"}, {"fadeMeter", "meter", "Damage"}})
+    tell(more, "Nothing fades in arenas and battlegrounds.", true)
+    heading(more, "Only under the mouse")
+    elsewhere(more, "Action bars", "Keybinds, the outer bars, bag bar and experience.", "actionbars")
+    elsewhere(more, "Minimap", "Buttons, zone name and coordinates.", "minimap")
+    elsewhere(more, "Chat", "Tabs, and when old messages fade.", "chat")
 end
 
 local CARDS
@@ -1302,23 +1342,10 @@ local function spells(from, key, name, hint)
     end
     local on = sheet(from.page)
     on.view = from.view
-    local width, head = on.content:GetWidth(), row(on, name, hint, 130)
+    local width = on.content:GetWidth()
+    local head, many, arrow = opener(on, name, hint, function() unfolded = not unfolded end)
+    head.list = key
     index[#index].words = "spell spells list add remove own " .. mine.name
-    local many, arrow = ns.text(head, 13, "soft"), ns.sign(head, "play", 16, "soft")
-    many:SetPoint("RIGHT", -32, 0)
-    arrow:SetPoint("RIGHT", -6, 0)
-    local over = ns.block(head, "raised", "BACKGROUND")
-    over:SetAllPoints()
-    over:Hide()
-    local cover = CreateFrame("Button", nil, head)
-    cover:SetAllPoints()
-    cover:SetScript("OnEnter", function() over:Show() end)
-    cover:SetScript("OnLeave", function() over:Hide() end)
-    cover:SetScript("OnClick", function()
-        unfolded = not unfolded
-        refresh()
-    end)
-    head.list, head.cover = key, cover
     local body = CreateFrame("Frame", nil, on.content)
     body:SetSize(width, 1)
     body:SetPoint("TOPLEFT", 0, -on.y)
@@ -1435,7 +1462,7 @@ local LINE, HEAD, TOP, LOW = 24, 28, 92, 164
 local editBar, reopen
 -- What the panel of an element offers beside size, opacity and texts. The rest is on its page.
 local QUICK = {
-    player = {"playerLong", "playerName", "playerPercent"}, target = {"targetLong", "targetName", "targetPercent"}, focus = {"focusLong", "focusName", "focusPercent"},
+    player = {"playerLong", "playerIcon", "playerName", "playerPercent"}, target = {"targetLong", "targetIcon", "targetName", "targetPercent"}, focus = {"focusLong", "focusIcon", "focusName", "focusPercent"},
     party = {"partyLong", "partyName", "partyPercent"}, enemies = {"enemiesLong", "enemiesName", "enemiesPercent"},
     health = {"energy"}, low = {"lowPercent"}, control = {"controlSound"}, cast = {"castLong", "castHigh", "castName"},
     setup = {"trapSound"}, kick = {"kickSound"}, nearby = {"nearbySound", "nearbyWeak"}, pet = {"petSound"}, queue = {"queueSmall", "queueSound"}, procs = {"ignored"},
@@ -2148,6 +2175,9 @@ local function show(entry)
     search:SetText("")
     search:ClearFocus()
     entry.scroll.view = entry.sheet and entry.sheet.view or entry.scroll.view
+    if entry.sheet and entry.sheet.folded then
+        entry.sheet.folded = false
+    end
     open(entry.scroll.key)
     if entry.frame then
         entry.scroll:SetVerticalScroll(math.max(0, entry.sheet.top + entry.y - 2 * ROW))

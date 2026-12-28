@@ -347,8 +347,8 @@ local function wanted()
     if select(2, IsInInstance()) == "pvp" and ns.readable(C_PvP.GetActiveMatchState()) == Enum.PvPMatchState.Engaged then
         return list -- the bases and the flags are there now
     end
-    if UnitIsDeadOrGhost("player") or UnitOnTaxi("player") or UnitInVehicle("player") then
-        return list
+    if UnitIsDeadOrGhost("player") or UnitOnTaxi("player") or UnitInVehicle("player") or TalkingHeadFrame and TalkingHeadFrame:IsShown() then
+        return list -- somebody who talks stands in the same place
     end
     local saved, town, riding = ns.saved, IsResting(), IsMounted()
     if not town and not riding then

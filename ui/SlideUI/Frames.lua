@@ -162,23 +162,7 @@ function ns.unitBlock(name, parent, own, key)
     bar.fill:SetMinMaxValues(0, 100)
     block.bar = bar
     ns.addShield(block, bar)
-    -- What is being healed right now, faint behind the health, and what swallows healing, dark over its end.
-    local heal = CreateFrame("StatusBar", nil, bar.fill)
-    heal:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-    heal:SetStatusBarColor(1, 1, 1, 0.3)
-    heal:SetPoint("TOPLEFT", bar.fill:GetStatusBarTexture(), "TOPRIGHT")
-    heal:SetPoint("BOTTOMRIGHT", bar.fill)
-    heal:SetMinMaxValues(0, 1)
-    heal:SetValue(0)
-    block.heal = heal
-    local eaten = CreateFrame("StatusBar", nil, bar.fill)
-    eaten:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-    eaten:SetStatusBarColor(0.043, 0.047, 0.059, 0.7)
-    eaten:SetReverseFill(true)
-    eaten:SetAllPoints(bar.fill:GetStatusBarTexture())
-    eaten:SetMinMaxValues(0, 1)
-    eaten:SetValue(0)
-    block.eaten = eaten
+    ns.addHeals(block, bar)
     local top = CreateFrame("Frame", nil, bar)
     top:SetAllPoints()
     top:SetFrameLevel(block.shield:GetFrameLevel() + 2)
@@ -270,10 +254,12 @@ function ns.unitBlock(name, parent, own, key)
         if InCombatLockdown() then
             return
         end
-        local width = ns.saved[key .. "Long"]
-        extra = width - 270
-        click:SetSize(HEIGHT + GAP + width, HEIGHT)
-        bar:SetWidth(width)
+        local width, bare = ns.saved[key .. "Long"], ns.saved[key .. "Icon"] == false
+        local whole = HEIGHT + GAP + width
+        extra = (bare and whole or width) - 270
+        click:SetSize(whole, HEIGHT)
+        block.icon:SetAlpha(bare and 0 or 1) -- the bar takes its room, so nothing else moves
+        bar:SetWidth(bare and whole or width)
         point(block.pointed)
     end
     block.fit()
@@ -281,10 +267,10 @@ function ns.unitBlock(name, parent, own, key)
 end
 
 -- Who it is, in the game's own tooltip at its usual place.
-function ns.unitTip(click)
+function ns.unitTip(click, calm) -- calm: not in fights
     click:HookScript("OnEnter", function()
         local unit = click:GetAttribute("unit")
-        if unit and readable(UnitExists(unit)) and not ns.isSample() then
+        if unit and readable(UnitExists(unit)) and not ns.isSample() and not (calm and InCombatLockdown()) then
             GameTooltip_SetDefaultAnchor(GameTooltip, click)
             GameTooltip:SetUnit(unit)
         end
@@ -392,7 +378,7 @@ local function newBlock(group, row)
         -- For healers: their own healing on this mate, and on the other side what they can take off.
         block.tend = ns.auras(view, TEND, "RIGHT", {{filter = "HELPFUL|PLAYER", count = 5, spells = ns.spells("hots")}}, "BOTTOM")
         block.tend:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -5)
-        block.free = ns.auras(view, TEND, "LEFT", {{filter = "HARMFUL|!CROWD_CONTROL|RAID_PLAYER_DISPELLABLE", count = 2}}, "BOTTOM")
+        block.free = ns.auras(view, TEND, "LEFT", {{filter = "HARMFUL|!CROWD_CONTROL|RAID_PLAYER_DISPELLABLE", count = 2, edge = "us"}}, "BOTTOM")
         block.free:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT", 0, -5)
         if not ns.forever then -- where the trinket is in arenas
             block.boss = ns.bossDebuffs(view, HEIGHT, "LEFT")
@@ -400,13 +386,16 @@ local function newBlock(group, row)
             block.boss.hidden:SetPoint("RIGHT", block.trinket, "LEFT", -GAP, 0)
         end
         if ns.forever then
-            block.aggro = ns.aggroSign(view, "Aggro", 16)
-            block.aggro:SetPoint("CENTER", bar, "TOPRIGHT", -34, 0)
+            block.aggro = ns.aggroSign(view, 34)
+            block.aggro:SetPoint("RIGHT", bar, "LEFT", -5, 0)
         end
         block.tendSamples = {}
         for i = 1, 3 do
             local icon = ns.flatIcon(view, TEND)
             icon:SetPoint(i < 3 and "TOPLEFT" or "TOPRIGHT", bar, i < 3 and "BOTTOMLEFT" or "BOTTOMRIGHT", i < 3 and (i - 1) * (TEND + 5) or 0, -5)
+            if i == 3 then
+                ns.outline(icon, "us", 0):Show()
+            end
             icon:Hide()
             block.tendSamples[i] = icon
         end
@@ -764,7 +753,8 @@ end
 -- [class] = two of its own heals and something it could dispel, for the preview.
 local TENDED = {DRUID = {774, 33763, 589}, PRIEST = {194384, 139, 980}, PALADIN = {156322, 53563, 589}, SHAMAN = {61295, 974, 980},
     MONK = {119611, 124682, 589}, EVOKER = {366155, 364343, 589}}
-TENDED = ns.TENDED or TENDED
+ns.TENDED = ns.TENDED or TENDED
+TENDED = ns.TENDED
 local function sampleOrder(key)
     local list = {unpack(SAMPLES[key])}
     if key == "enemies" then
@@ -1094,7 +1084,7 @@ local function start(key, title, own)
         group.blocks[row] = newBlock(group, row)
     end
     if own then
-        ns.overBags(anchor, function() return group.blocks[1].unit ~= nil and not group.sample end)
+        ns.overBags(anchor, function() return group.blocks[1].unit ~= nil end)
     end
     if own and not ns.forever then
         group.pet = ns.unitLine("SlideUIPartyPet", "pet", group.blocks[1].click, WIDTH, PET, key)
@@ -1261,7 +1251,7 @@ function ns.framePage(key)
             tAppendAll(shows, {{"partyLow", "health", "Blink when low", (ns.forever and "" or "Yours blinks too. ") .. "The limit is set under Alerts and cooldowns > Health."},
                 {"partySaves", "guard", "Defensives", "Lit icons beside a team mate, such as Divine Shield."}})
             if ns.forever then
-                shows[#shows + 1] = {"partyThreat", "crowd", "Aggro", "Marks the group member being attacked. Also in raids."}
+                shows[#shows + 1] = {"partyThreat", "crowd", "Aggro", "Three claw marks on who is being attacked. Also in raids."}
             end
         else
             tAppendAll(shows, {{"enemiesImmune", "guard", "Immune", "A crossed out shield on their icon."},
@@ -1303,7 +1293,7 @@ function ns.framePage(key)
                 kit.elsewhere(on, "Order of your team", "Set under PvP > Targeting, together with the enemies.", "sorting")
             end
             kit.elsewhere(on, "Which defensives", "The same ones as under Defensives on me.", "guard")
-            kit.spells(on, "hots", "Which heals", "As a healer you see your own heals below each frame, in raids too.")
+            kit.spells(on, "hots", "Which heals", "Your own heals below each frame, in raids too.")
         else
             kit.elsewhere(on, "Order of the enemies", "Set under PvP > Targeting, together with your team.", "sorting")
             local function drawn(way)

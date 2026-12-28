@@ -410,41 +410,6 @@ function ns.scenes.bars(shape)
     end
 end
 
--- A small screen with frames, bars and minimap. First where nothing happens, then where they are needed.
-local QUIET = {never = {"calmed", "all_pvp"}, rest = {"calmed", "all_pvp"}, city = {"teleports", "all_world"}}
-function ns.scenes.fade(when)
-    return function(parent)
-        local scene = newScene(parent)
-        local parts = CreateFrame("Frame", nil, scene)
-        parts:SetAllPoints()
-        for i = 1, 3 do
-            for side = -1, 1, 2 do
-                local bar = ns.block(parts, side < 0 and "us" or "them")
-                bar:SetSize(22, 5)
-                bar:SetPoint("CENTER", side * 38, 20 - i * 8)
-            end
-        end
-        local map = ns.block(parts, "calm")
-        map:SetSize(11, 11)
-        map:SetPoint("TOPRIGHT", -5, -5)
-        newKeys(parts, 12, 1, 0, 6)
-        local signs = {}
-        for i, key in ipairs(QUIET[when]) do
-            signs[i] = ns.picture(scene, key, 24)
-            signs[i]:SetPoint("CENTER", 0, 6)
-        end
-        function scene.play(time)
-            time = time and time % 3.6 or 0
-            local needed = time < 1.5 and 0 or time < 3.3 and way(time, 1.5, 0.4) or 1 - way(time, 3.3, 0.3)
-            signs[1]:SetAlpha(1 - needed)
-            signs[2]:SetAlpha(needed)
-            parts:SetAlpha(when == "never" and 1 or 0.22 + 0.78 * needed)
-        end
-        scene.play(nil)
-        return scene
-    end
-end
-
 -- A small screen where nothing happens: frames, chat, bars and the map with its small signs. The mouse goes to the map and to the chat.
 function ns.scenes.much(view)
     return function(parent)
@@ -2190,8 +2155,8 @@ local FORMER_BARS = {
 local MY_BARS = newOption("bars", "own", "My own", OWN)
 ns.VIEWS = {
     newOption("much", "all", "Show all", "Everything is always there. Nothing fades or hides."),
-    newOption("much", "balanced", "Balanced", "Old chat lines fade. Map buttons and chat tabs show under the mouse."),
-    newOption("much", "few", "Minimal", "Out of combat almost everything steps back until you point at it."),
+    newOption("much", "balanced", "Balanced", "Nothing fades but old chat lines. Map buttons and chat tabs show under the mouse."),
+    newOption("much", "few", "Minimal", "Out of combat, bars, frames, map and buffs fade until you point at them."),
     newOption("much", "own", "My own", OWN),
 }
 local MUCH = {
@@ -2256,12 +2221,28 @@ local function askWithRoom(asks, again)
         ns.ask(asks)
         return
     end
+    local mine = ns.ownLayouts()
     ns.ask({
         alone = true, title = "Edit Mode is full", line = "Slide UI needs one free place there for its layout.",
-        note = "Press Esc, open Edit Mode and delete a layout you no longer use. Close it, and the setup goes on. "
-            .. "Slide UI never deletes a layout of yours.",
-        action = {"Okay", function() waiting = {again = again} end}, other = asks.other,
+        list = mine, listName = "Choose which layouts stay",
+        note = "Take the tick off a layout you no longer use. It is deleted for good, and the setup goes on. "
+            .. "With all ticks on nothing is deleted: then make room in Edit Mode yourself.",
+        action = {"Go on", function()
+            for _, one in ipairs(mine) do
+                if not one.keep then
+                    ns.deleteLayout(one[1], one.kind)
+                end
+            end
+            if ns.lookFits() then
+                C_Timer.After(0.5, function() ns.setUp(again) end)
+            else
+                waiting = {again = again}
+            end
+        end}, other = asks.other,
     })
+    if stage then
+        stage.lay(true)
+    end
 end
 EventRegistry:RegisterCallback("EditMode.Exit", function()
     local now = waiting

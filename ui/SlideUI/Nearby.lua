@@ -97,6 +97,7 @@ ns.module({key = "nearby", name = "Nearby enemies", text = "Warns you when an en
         local sample = ns.isSample("nearby")
         if sample then
             show("ROGUE", UnitLevel("player"), "Sneaky")
+            note:SetPoint("TOPLEFT") -- a countdown may still stand there from the place looked at before
         elseif sampled then
             note:Hide()
         end

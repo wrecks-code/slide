@@ -23,10 +23,11 @@ local DEFAULTS = {
     opening = false, lastStand = false, stillReady = false,
     tranq = false, cleanse = false, -- the first two are the important ones, the rest is an offer
     auctionTips = true, auctionSell = true, auctionCraft = true, auctionSpace = true, auctionCut = 0, auctionHours = 2,
-    everydayLoot = true, everydaySparkle = true, everydayYes = true, everydayRelease = true, everydayTab = true, everydaySell = true, everydayRepair = true, othersQuests = true, othersDungeons = true, everydayErrors = true, everydayCorners = false, everydayTalk = true, everydayQuests = false, everydayFilms = false, everydayDelete = true, everydayCalm = false,
+    everydayLoot = true, everydayMenu = true, everydaySparkle = true, everydayYes = true, everydayRelease = true, everydayTab = true, everydaySell = true, everydayRepair = true, othersQuests = true, othersDungeons = true, everydayErrors = true, everydayCorners = false, everydayTalk = true, everydayQuests = false, everydayFilms = false, everydayDelete = true, everydayCalm = false,
     runningScale = 1, runningAlpha = 1, guardScale = 1, guardAlpha = 1, petheldScale = 1, petheldAlpha = 1, combatScale = 1, combatAlpha = 1, nearbyScale = 1, nearbyAlpha = 1, nearbySound = "none", nearbyWeak = false, deniedScale = 1, deniedAlpha = 1, scoreScale = 1, scoreAlpha = 1, basesScale = 1, basesAlpha = 1,
     versusScale = 1, versusAlpha = 1, flagScale = 1, flagAlpha = 1, sayScale = 1, sayAlpha = 1, versus = true, flag = true, say = true,
-    raidScale = 1, raidAlpha = 1, raidLong = 72, raidHigh = 32, raidNumbers = true,
+    raidScale = 1, raidAlpha = 1, raidLong = 72, raidHigh = 36, raidNumbers = true, raidFar = 0.45,
+    raidRoles = true, raidMana = true, raidTend = true, raidFree = true, raidSaves = true, raidBoss = true,
     healerScale = 1, healerAlpha = 1,
     fpsScale = 1, fpsAlpha = 1, experienceScale = 1, experienceAlpha = 1, buffsScale = 1, buffsAlpha = 1,
     minimapScale = 1, minimapAlpha = 1, tooltipScale = 1, tooltipAlpha = 1, rollsScale = 1, rollsAlpha = 1,
@@ -39,7 +40,7 @@ local DEFAULTS = {
     gameTotemsArena = true, gameTotemsWorld = true,
     gameRangeArena = 60, gameRangeWorld = 44, gameDamageArena = false, gameDamageWorld = true, gameDotsArena = false, gameDotsWorld = true, gameHealingArena = false, gameHealingWorld = false,
     bagsOpen = true, bagsCheapest = true, bagsSort = true, bagsNew = true, bagsBoxes = "new", bagsColumns = 12, bagsScale = 0.95, bagsAlpha = 1, bankColumns = 12, bankScale = 0.95, bankAlpha = 1,
-    glass = 0.8, editPlace = "arena", newsPop = true, mapZone = "hover", mapTools = "hover", mapDay = "hover", fpsMore = "hover", fpsClock = true, fpsRatings = true, fpsCoins = true, queueSmall = true, mapCoords = "hover",
+    glass = 0.8, tooltipGlass = 0.85, editPlace = "arena", newsPop = true, mapZone = "hover", mapTools = "hover", mapDay = "hover", fpsMore = "hover", fpsClock = true, fpsRatings = true, fpsCoins = true, queueSmall = true, mapCoords = "hover",
     practice = false, buttonGlow = true, petBarFade = true, petBarFight = 0, hideMacroNames = true,
     barKeys = "always", barCharges = "dashes", blocksGap = 16, blocksWay = "columns", rowsGap = 4, blocksDown = ns.forever or false,
     blockMainActionBar = 1, blockMultiBarBottomLeft = 1, blockMultiBarBottomRight = 2, blockMultiBarRight = 3, blockMultiBarLeft = 4,
@@ -49,6 +50,7 @@ local DEFAULTS = {
     mapNumbers = true, mapWheel = true, mapFade = false,
     enemiesLong = 270, enemiesHigh = 56, enemiesName = true, partyOutside = true, raidOutside = true, partyLong = 270, partyHigh = 56, partyName = true,
     playerLong = 270, playerHigh = 56, playerName = false, targetLong = 270, targetHigh = 56, targetName = true, focusLong = 270, focusHigh = 56, focusName = true,
+    playerIcon = true, targetIcon = true, focusIcon = true,
     dotsPvP = false,
     colorSet = "standard", colors = {}, font = "manrope", barLook = "flat",
     controlSound = "none", kickSound = "none",
@@ -1803,7 +1805,7 @@ end
 local STEP_ASIDE = {"procs", "setup", "kick", "peel"}
 local ABOVE, BELOW = 28, 26 -- room for the auras above and the cast bar below a frame
 local function stepAside()
-    local out = ns.isOn("units") and not unlocked and select(2, IsInInstance()) ~= "arena"
+    local out = ns.isOn("units") and not unlocked and (preview and ns.editPlace() or select(2, IsInInstance())) ~= "arena"
     for _, key in ipairs(STEP_ASIDE) do
         local frame, shift = anchors[key], 0
         for _, unit in ipairs(out and frame and not zoned(key) and {"player", "target"} or {}) do
@@ -2069,6 +2071,13 @@ events:SetScript("OnEvent", function(self, event, spell)
             end
             if saved.raidLong == 84 and saved.raidHigh == 36 then
                 saved.raidLong, saved.raidHigh = 72, 32
+            end
+        end
+        -- Once, 28 December: raid frames have a line for icons below the name.
+        if not saved.raidLines then
+            saved.raidLines = true
+            if saved.raidHigh and saved.raidHigh <= 32 then
+                saved.raidHigh = saved.raidHigh == 32 and 36 or 32
             end
         end
         -- The game's windows are its own again, and so is the page quests are written on.

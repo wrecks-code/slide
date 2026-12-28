@@ -387,6 +387,7 @@ local function page(on)
     end)
     if ns.isOn("everyday") then
         ns.kit.toggle(on, "everydayCorners", "Hide bag bar and experience", "They show when the mouse is on them. The menu beside them only turns faint.")
+        ns.kit.toggle(on, "everydayMenu", "Slide UI look for the rest", "Menu, bags, quest list and special buttons. Off needs a reload.")
     end
     ns.kit.pictures(on, "barKeys", "Keybinds on the buttons", nil, {
         {"always", "Always", function(frame) ns.sampleButtons(frame, 3, sampleKey) end},

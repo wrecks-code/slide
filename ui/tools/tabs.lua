@@ -12,7 +12,7 @@ ChatFrame1:SetSize(390, 150)
 for i = 3, 8 do _G["ChatFrame" .. i].isTemporary = true end
 dock.scrollFrame = CreateFrame("Frame", nil, dock)
 ChatFrame1.isStaticDocked, ChatFrame2.isStaticDocked = true, true
-local names = {"General", "Combat Log", "Gud Like", "Inquisidor Tharolin", "Bo", "Wielki Szutek"}
+local names = {"General", "Combat Log", "Gud Like", "Inquisidor Thar", "Bo", "Wielki Szutek"}
 local function lay(count)
     dock.DOCKED_CHAT_FRAMES = {}
     local last, sum, wide = nil, 0, {}
@@ -40,10 +40,10 @@ local function shown(i)
     end
 end
 local free, sum = lay(4)
-is("a few have all the room", shown(4) .. " " .. free[1], "Inquisidor Tharolin " .. free[1])
+is("a few have all the room", shown(4) .. " " .. free[1], "Inquisidor Thar " .. free[1])
 local wide
 wide, sum = lay(5)
-is("more of them move together", table.concat(wide, " ") .. " " .. shown(4), "63 89 67 130 31 Inquisidor Tharolin")
+is("more of them move together", table.concat(wide, " ") .. " " .. shown(4), "63 89 67 107 31 Inquisidor Thar")
 names[4], names[6] = "Hakke Atshi", "Dredge-Everlook"
 wide, sum = lay(6)
 is("even more: first names", shown(4) .. " " .. shown(6) .. " " .. shown(2) .. " " .. shown(1), "Hakke Dredge Log General")
@@ -65,5 +65,5 @@ is("none beyond the edge of the text", (function()
     return true
 end)(), true)
 is("the game's list is not needed", dock.overflowButton.shown, false)
-names[4] = "Inquisidor Tharolin"
+names[4] = "Inquisidor Thar"
 is("and back", (lay(4))[4], free[4])
