@@ -1132,7 +1132,8 @@ do
     map:OnMapChanged()
     local all, words = seen(), {}
     for _, icon in ipairs(all) do for _, name in ipairs(icon.names) do words[name] = icon end end
-    is("the raid in the jungle", words["Dungeon 309"] ~= nil and words["Dungeon 309"].art.atlas, "raid")
+    is("the new dungeon in the jungle", words["Dungeon 2970"] ~= nil and words["Dungeon 2970"].art.atlas, "dungeon")
+    is("no raid that isn't open", words["Dungeon 309"], nil)
     is("the ship", words["Ship to Zone 1413"] ~= nil and words["Ship to Zone 1413"].art.atlas, "flightmasterferry")
     is("both zeppelins, one spot, one icon", words["Ship to Zone 1411"] ~= nil and words["Ship to Zone 1411"], words["Ship to Zone 1420"])
     is("nothing of other zones", words["Dungeon 329"], nil)
@@ -1140,6 +1141,15 @@ do
     is("at its place", math.floor(ship.x / 10 + 0.5) .. " " .. math.floor(-ship.y / 6 + 0.5), "26 73")
     zoom = 2 map:OnCanvasScaleChanged()
     is("closer: the same size", seen()[1].scale, 0.5)
+    local jungle = C_Map.GetMapPosFromWorldPos
+    C_Map.GetMapPosFromWorldPos = function(continent, at) if continent == 0 then return 1415, {x = (16000 - at.y) / 35200, y = (7466 - at.x) / 23466} end end
+    here = 1415 map:OnMapChanged()
+    local cities = {}
+    for _, icon in ipairs(seen()) do if icon.art.atlas:find("^poi") then cities[#cities + 1] = icon.art.atlas .. " " .. icon.names[1] end end
+    is("whose city it is", table.concat(cities, " | "), "poi-alliance Zone 1455, Alliance | poi-alliance Zone 1453, Alliance | poi-horde Zone 1458, Horde")
+    here = 1453 map:OnMapChanged()
+    is("not on its own map", (function() for _, icon in ipairs(seen()) do if tContains(icon.names, "Zone 1453, Alliance") then return "there" end end end)(), nil)
+    C_Map.GetMapPosFromWorldPos = jungle
     here = 947 map:OnMapChanged() is("not on the whole world", #seen(), 0)
     here = 1434 ns.saved.mapPlaces = false ns.updateMap() is("switched off", #seen(), 0) ns.saved.mapPlaces = true
     C_Map.GetMapInfo, C_Map.GetMapPosFromWorldPos = info, position

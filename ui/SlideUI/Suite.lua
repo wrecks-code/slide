@@ -1328,6 +1328,65 @@ end
 -- The preview without the settings: a made-up fight and a line that says so. A click on something leads to its page, and the fight
 -- stays behind it. Done, Esc or a real fight ends it.
 local strip
+-- What belongs to the game can't lead to its settings by itself: bars, chat, minimap, buffs. In the preview a pane lies over each of
+-- them, seen only under the mouse, and any button on it opens the page. {frame, page, name}
+local doors
+local function newDoors()
+    local list = {{"ChatFrame1", "chat", "Chat", 34}, {"Minimap", "minimap", "Minimap"}, {"BuffFrame", "minimap", "Buffs"}, {"DebuffFrame", "minimap", "Debuffs"},
+        {"MicroMenu", "actionbars", "Menu"}, {"BagsBar", "actionbars", "Bag bar"}, {"MainStatusTrackingBarContainer", "experience", "Experience"}, {"DamageMeter", "meter", "Damage meter"}}
+    for _, bar in ipairs(ns.FADING) do
+        list[#list + 1] = {bar[1], "actionbars", bar[2]}
+    end
+    for i = 1, 2 do
+        list[#list + 1] = {function() return ns.plateSample and ns.plateSample(i) end, "plates", "Nameplates"}
+    end
+    doors = {}
+    for i, one in ipairs(list) do
+        local door = CreateFrame("Frame", nil, UIParent)
+        door:Hide()
+        door:SetFrameStrata("HIGH")
+        door:SetFrameLevel(600) -- above the parts of ours that lie there too
+        door:EnableMouse(true)
+        door.edge = CreateFrame("Frame", nil, door)
+        door.edge:SetAllPoints()
+        ns.box(door.edge, "lightblue", "lightblue").fill:SetAlpha(0.1)
+        local tag = CreateFrame("Frame", nil, door.edge)
+        ns.box(tag, "dark", "lightblue")
+        local label = ns.text(tag, 12)
+        label:SetPoint("CENTER")
+        label:SetText(one[3])
+        tag:SetSize(label:GetStringWidth() + 14, 19)
+        tag:SetPoint("BOTTOM", door, "TOP", 0, 3)
+        tag:SetClampedToScreen(true)
+        door.edge:Hide()
+        door:SetScript("OnEnter", function() door.edge:Show() end)
+        door:SetScript("OnLeave", function() door.edge:Hide() end)
+        door:SetScript("OnMouseDown", function() ns.openPart(one[2]) end)
+        door.of, door.page, door.above = one[1], one[2], one[4] or 0
+        doors[i] = door
+    end
+end
+
+local function showsThere(frame)
+    return frame ~= nil and frame:IsVisible() and (frame:GetWidth() or 0) > 1 and ns.readable(frame:GetEffectiveAlpha()) ~= 0
+end
+
+function ns.fitDoors(open)
+    if open and not doors then
+        newDoors()
+    end
+    for _, door in ipairs(doors or {}) do
+        local frame = type(door.of) == "function" and door.of() or _G[door.of]
+        local there = open and not InCombatLockdown() and showsThere(frame) and not absent[door.page] and not given[door.page]
+        door:SetShown(there == true)
+        if there then
+            door:ClearAllPoints()
+            door:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, door.above)
+            door:SetPoint("BOTTOMRIGHT", frame)
+        end
+    end
+end
+
 function ns.isShowing()
     return strip ~= nil and strip:IsShown()
 end

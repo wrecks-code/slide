@@ -43,7 +43,12 @@ def write(product, name, first, opening, closing):
 # 295 is what 11167 was before it had a third stop.
 ROUTES = {241: (1413, 1434), 285: (1434, 1411), 292: (1437, 1445), 293: (1438, 1439), 301: (1434, 1420), 302: (1411, 1420), 303: (1444, 1444),
           11167: (1437, 1424, 1439), 11391: (1446, 2548), 11398: (1421, 2521), 11457: (1412, 2521), 11616: (1439, 1453)}
-NO_DOOR = {44, 269} # an unused monastery, the Caverns of Time without a dungeon
+NO_DOOR = {44, 269, 309, 409, 469, 509, 531} # an unused monastery, the Caverns of Time without a dungeon, and the raids WoW Forever hasn't opened
+# Where its new dungeons and raids are entered no table tells: {map of the dungeon: [(zone, x, y in percent), ...]}.
+NEW_DOORS = {2959: [(1416, 8.5, 59.3)], 2970: [(1434, 21.4, 27.8)], 2974: [(1447, 38.6, 33.2)], 2994: [(1445, 75.3, 14.1)], 2998: [(1437, 47.8, 56.2)],
+             2999: [(1458, 72.5, 11.4)], 3001: [(1449, 48.1, 6.1)], 3039: [(2548, 37.5, 37.3)], 3065: [(1455, 27.7, 47.9)],
+             3052: [(1452, 49.8, 47.2), (2482, 68.9, 62.5)], 2981: [(2482, 89.8, 32.7)]}
+CITIES = {"Stormwind": (1453, 1), "Ironforge": (1455, 1), "Darnassus": (1457, 1), "Orgrimmar": (1454, 2), "The Undercity": (1458, 2), "Undercity": (1458, 2), "Thunder Bluff": (1456, 2)}
 
 def travel(product):
     """Where dungeons are entered (that is where ghosts go in) and where ships stop."""
@@ -52,7 +57,13 @@ def travel(product):
     def lies(stop, zone):
         return any(int(row["UiMapID"]) == zone and int(row["MapID"]) == stop[0] and float(row["Region_0"]) < stop[1] < float(row["Region_3"])
                    and float(row["Region_1"]) < stop[2] < float(row["Region_4"]) for row in zones)
-    for row in table("Map", product):
+    maps = table("Map", product)
+    for row in maps:
+        for zone, x, y in NEW_DOORS.get(int(row["ID"]), []):
+            on = next(at for at in zones if int(at["UiMapID"]) == zone)
+            region = [float(on[f"Region_{i}"]) for i in range(6)]
+            doors.append((int(row["ID"]), row["InstanceType"] == "2", int(on["MapID"]), round(region[3] - y / 100 * (region[3] - region[0])),
+                          round(region[4] - x / 100 * (region[4] - region[1])), row["MapName_lang"]))
         spot = float(row["Corpse_0"]), float(row["Corpse_1"])
         if row["InstanceType"] in ("1", "2") and int(row["CorpseMapID"]) >= 0 and any(spot) and int(row["ID"]) not in NO_DOOR:
             doors.append((int(row["ID"]), row["InstanceType"] == "2", int(row["CorpseMapID"]), *map(round, spot), row["MapName_lang"]))
@@ -73,6 +84,11 @@ def travel(product):
     text += "}\n-- {continent, x, y, {the maps it goes to}}\nns.MAP_SHIPS = {\n"
     for continent, x, y, to in ships:
         text += f"    {{{continent}, {x}, {y}, {{{', '.join(map(str, to))}}}}},\n"
+    text += "}\n-- {map of the city, 1 = Alliance 2 = Horde, continent, x, y}\nns.MAP_CITIES = {\n"
+    for row in table("AreaPOI", product):
+        if row["Icon"] == "5" and row["Name_lang"] in CITIES:
+            zone, side = CITIES[row["Name_lang"]]
+            text += f"    {{{zone}, {side}, {row['ContinentID']}, {round(float(row['Pos_0']))}, {round(float(row['Pos_1']))}}}, -- {row['Name_lang']}\n"
     return text + "}\n"
 
 ALLIANCE, HORDE = "-1321907123", "1309324210" # the first number of the races in a condition

@@ -25,6 +25,10 @@ local function parts()
 end
 local function fights() return ns.isSample("health") == true end
 is("nothing of it before", fights(), false)
+for i, name in ipairs({"MainActionBar", "Minimap", "BuffFrame"}) do
+    _G[name] = _G[name] or CreateFrame("Frame", name, UIParent)
+    _G[name]:SetSize(200, 60) _G[name]:SetPoint("CENTER", 0, 80 * i) _G[name]:Show() _G[name].IsVisible = nil
+end
 ns.showFight()
 is("it shows", ns.isShowing() and fights(), true)
 do
@@ -57,6 +61,25 @@ for _, one in ipairs(all) do
     if not ns.isShowing() or not fights() then is("the fight goes on behind the page of " .. one.key, false, true) end
 end
 is("every click opens the page of that very thing", led, #all)
+-- What belongs to the game opens its page too, with either button, and says what it is only under the mouse.
+do
+    local function doors() local list = {} for _, o in ipairs(allobjs) do if o.of and o.page and visible(o) then list[#list + 1] = o end end return list end
+    for _, name in ipairs({"MainActionBar", "ChatFrame1", "Minimap", "BuffFrame"}) do
+        local found for _, door in ipairs(doors()) do if door.of == name then found = door end end
+        is("a pane over " .. name, found ~= nil, true)
+        if found then
+            is("unseen", visible(found.edge), false)
+            found.scripts.OnEnter(found) is("outlined under the mouse", visible(found.edge), true) found.scripts.OnLeave(found)
+            found.scripts.OnMouseDown(found, "RightButton")
+            is("and opens its page", visible(SlideUIWindow) and (ns.page == found.page or ns.hostOf[found.page] == ns.page), true)
+            SlideUIWindow:Hide()
+        end
+    end
+    is("a nameplate too", (function() for _, door in ipairs(doors()) do if door.page == "plates" then return true end end end)(), true)
+    ns.fitDoors(false)
+    is("none without the fight", #doors(), 0)
+    ns.apply()
+end
 click("Done")
 is("Done ends it", ns.isShowing() or fights(), false)
 ns.showFight() SlideUIStrip:Hide()

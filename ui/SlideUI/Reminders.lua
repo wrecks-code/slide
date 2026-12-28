@@ -955,6 +955,15 @@ local function drawBuffs(on)
             key = key .. proc.buff .. " "
         end
     end
+    local own = {}
+    for buff in pairs(ns.spells("lit")) do
+        own[#own + 1] = buff
+    end
+    table.sort(own)
+    for _, buff in ipairs(own) do
+        groups[#groups + 1] = {filter = "HELPFUL", count = 1, spells = {[buff] = true}, lit = true, stacks = true}
+        key = key .. buff .. " "
+    end
     if key ~= buffKey then -- what a row holds is fixed once it is built
         if buffRow then
             buffRow:Watch(nil)
@@ -1829,7 +1838,8 @@ function ns.apply()
     -- One by one: what fails in one of them must not leave the others in the preview.
     for _, step in ipairs({stepAside, ns.fitBoxes, ns.fitBacks, ns.fitGlass, updateGrid, updateEdge, updatePet, updateProcs, updateQueue,
             updateNames, updateHealth, ns.updateCalls or false, ns.updateArena or false, ns.updateBars or false, ns.updatePlates or false,
-            ns.updateFrames, ns.updateActionBars or false, ns.updateMiddle, ns.updateChat or false, ns.updateMap or false, fitTexts}) do
+            ns.updateFrames, ns.updateActionBars or false, ns.updateMiddle, ns.updateChat or false, ns.updateMap or false, fitTexts,
+            function() ns.fitDoors(preview == true and not unlocked) end}) do
         if step then
             xpcall(step, geterrorhandler())
         end

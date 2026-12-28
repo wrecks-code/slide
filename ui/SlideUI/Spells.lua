@@ -81,6 +81,7 @@ ns.LISTS = {
     {key = "procs", name = "Procs", text = "Light up when they are ready, beside the procs of the game.", spells = {
         217200, -- Barbed Shot
     }},
+    {key = "lit", name = "Proc buffs", text = "Buffs on you that show among your procs for as long as you have them.", spells = {}},
     {key = "buffs", name = "Buffs", text = "Buffs on you, shown with their time in a row of their own.", spells = {}},
 }
 
@@ -178,7 +179,7 @@ end
 ns.listsAt = 0
 local function noteChange(key)
     ns.listsAt = ns.listsAt + 1
-    ns.listsChanged = ns.listsChanged or key ~= "procs" and not key:find("^call")
+    ns.listsChanged = ns.listsChanged or key ~= "procs" and key ~= "lit" and not key:find("^call")
 end
 
 -- on: true adds, false removes. Stored only where it differs from the list above, so a later version of it still counts.

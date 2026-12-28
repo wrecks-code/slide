@@ -84,7 +84,7 @@ local function watch(canvas)
     end
 end
 
--- What the game's own map doesn't tell: portals and where they go, in WoW Forever dungeons, ships and zeppelins. Textures of ours on the
+-- What the game's own map doesn't tell: portals and where they go, in WoW Forever dungeons, ships, zeppelins and whose city it is. Textures of ours on the
 -- canvas, never pins of the game's map: those would make its clicks fail in a fight.
 local PLACE, CLOSE = 22, 20 -- size on the screen, and how near two of them are one
 local function newPlaces(map)
@@ -95,6 +95,10 @@ local function newPlaces(map)
             places[#places + 1] = {atlas = side == 2 and "mageportalhorde" or "mageportalalliance", at = portal[1],
                 where = CreateVector2D(portal[2], portal[3]), name = function() return "Portal to " .. portal[5] end}
         end
+    end
+    for _, city in ipairs(ns.MAP_CITIES or {}) do -- first, so that nothing beside it hides it
+        places[#places + 1] = {atlas = city[2] == 2 and "poi-horde" or "poi-alliance", at = city[3], where = CreateVector2D(city[4], city[5]), own = city[1],
+            name = function() return C_Map.GetMapInfo(city[1]).name .. (city[2] == 2 and ", Horde" or ", Alliance") end}
     end
     for _, door in ipairs(ns.MAP_DOORS or {}) do
         places[#places + 1] = {atlas = door[2] and "raid" or "dungeon", at = door[3], where = CreateVector2D(door[4], door[5]),
@@ -135,14 +139,16 @@ local function newPlaces(map)
         for _, place in ipairs(on and places or {}) do
             local _, spot = C_Map.GetMapPosFromWorldPos(place.at, place.where, id)
             local x, y = spot and spot.x, spot and spot.y
-            if x and x > 0.01 and x < 0.99 and y > 0.01 and y < 0.99 then
+            if x and x > 0.01 and x < 0.99 and y > 0.01 and y < 0.99 and place.own ~= id then
                 x, y = x * wide * scale, -y * high * scale
                 local icon
                 for i = 1, used do
                     icon = math.abs(icons[i].x - x) < CLOSE and math.abs(icons[i].y - y) < CLOSE and icons[i] or icon
                 end
                 if icon then
-                    icon.names[#icon.names + 1] = place.name(id)
+                    if not tContains(icon.names, place.name(id)) then
+                        icon.names[#icon.names + 1] = place.name(id)
+                    end
                 else
                     used = used + 1
                     icon = icons[used] or newIcon()
@@ -205,15 +211,59 @@ end
 
 -- The wheel goes on where the game's own zoom ends: in to the zone under the mouse, out to the map around it.
 -- The game opens the map itself, so nothing of its window gets ours. After it has handled the wheel, hence the scale from before.
-local ZONE, PAUSE = 3, 0.25 -- Enum.UIMapType.Zone, and seconds, so one long turn doesn't run through all maps
+-- The game jumps from one step to the next. Here the picture glides there, out of the point under the mouse: an animation is
+-- only seen, so the map itself stays untouched.
+local ZONE, PAUSE, GLIDE = 3, 0.3, 0.22 -- Enum.UIMapType.Zone, seconds until the next map, and for the way there
+local NEXT = 1.25 -- how much larger or smaller the next map starts
+local function newGlide(map)
+    local canvas = map:GetCanvas()
+    local group = canvas:CreateAnimationGroup()
+    local size, light, from = group:CreateAnimation("Scale"), group:CreateAnimation("Alpha"), 1
+    for _, part in ipairs({size, light}) do
+        part:SetDuration(GLIDE)
+        part:SetSmoothing("OUT")
+    end
+    light:SetToAlpha(1)
+    size:SetScaleTo(1, 1)
+    return function(ratio, alpha)
+        local still = group:IsPlaying() and from + (1 - from) * size:GetSmoothProgress() or 1 -- on its way: from where it is
+        from = still * ratio
+        local x, y = 0.5, 0.5
+        if readable(map.ScrollContainer:IsMouseOver()) == true then
+            x, y = map:GetNormalizedCursorPosition()
+        end
+        group:Stop()
+        size:SetOrigin("TOPLEFT", x * canvas:GetWidth(), -y * canvas:GetHeight())
+        size:SetScaleFrom(from, from)
+        light:SetFromAlpha(alpha or 1)
+        group:Play()
+    end
+end
+
 local function zoomOn(map)
-    local inside, last = map.ScrollContainer, 0
+    local inside, changed, way = map.ScrollContainer, 0, nil
+    local glide = newGlide(map)
+    local scale, before, at = map:GetCanvasScale(), nil, nil
+    hooksecurefunc(map, "OnCanvasScaleChanged", function()
+        before, scale, at = scale, map:GetCanvasScale(), GetTime()
+    end)
+    hooksecurefunc(map, "OnMapChanged", function()
+        if way and GetTime() - changed < 1 then
+            glide(way > 0 and 1 / NEXT or NEXT, 0.3)
+        end
+        way = nil
+    end)
     inside:HookScript("OnMouseWheel", function(_, turn)
         local id, now = map:GetMapID(), GetTime()
         local about = id and C_Map.GetMapInfo(id)
-        local still = now - last < PAUSE
-        last = now
-        if not about or still or not ns.db.mapWheel or InCombatLockdown() then
+        if ns.db.mapWheel and at == now and before and before ~= scale then
+            glide(before / scale)
+            at = nil
+            if turn < 0 or not about or about.mapType >= ZONE then
+                return
+            end
+        end
+        if not about or now - changed < PAUSE or not ns.db.mapWheel or InCombatLockdown() then
             return
         end
         local to
@@ -225,6 +275,7 @@ local function zoomOn(map)
             to = under and under.mapID
         end
         if to and to > 0 and to ~= id then
+            changed, way = now, turn
             C_Map.OpenWorldMap(to)
         end
     end)
@@ -278,11 +329,11 @@ end
 local function page(on)
     local kit = ns.kit
     if ns.forever then
-        kit.toggle(on, "mapPlaces", "Dungeons and ships", "Entrances of dungeons and raids, stops of ships and zeppelins.")
+        kit.toggle(on, "mapPlaces", "Dungeons, ships and cities", "Entrances, stops of ships and zeppelins, and whose city it is.")
     else
         kit.toggle(on, "mapPlaces", "Portals", "Point at one to see where it goes. Some only open with a quest.")
     end
-    kit.toggle(on, "mapWheel", "Zoom through all maps", "Turn the wheel over a zone to open it, and back to see the map around it.")
+    kit.toggle(on, "mapWheel", "Zoom through all maps", "Turn the wheel over a zone to glide into it, and back to see the map around it.")
     kit.toggle(on, "mapNumbers", "Show coordinates", "Shows your position and that of the mouse.")
     kit.toggle(on, "mapFade", "Fade while you move")
 end

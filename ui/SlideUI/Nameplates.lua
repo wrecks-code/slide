@@ -853,6 +853,10 @@ local function refresh()
     end
 end
 
+function ns.plateSample(i)
+    return samples and samples[i]
+end
+
 local function drawSamples()
     if not ns.isSample() or ns.isUnlocked() then -- nothing to move here, so not in edit mode
         if samples then

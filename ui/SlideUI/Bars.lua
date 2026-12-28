@@ -370,7 +370,7 @@ end
 -- battlegrounds, not even before the gates open.
 local function isCalm()
     local _, place = IsInInstance()
-    if ns.inFight() or carrying or editing() or place == "arena" or place == "pvp" then
+    if ns.inFight() or carrying or editing() or place == "arena" or place == "pvp" or ns.isShowing() then -- the made-up fight is one too
         return false
     end
     return ns.db.fadeWhen == "rest" or ns.db.fadeWhen == "city" and IsResting()

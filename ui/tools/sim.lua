@@ -75,7 +75,7 @@ function M:SetFormattedText(f,...) self:SetText(f:format(...)) end
 function M:SetStatusBarTexture(t) if self.barTex then self.barTex.shown=false end self.barTex=new("tex",self); self.barTex.file=t; self.barTex.solid=true; self.barTex.layer="ARTWORK"; self.barTex.statusOf=self end
 function M:SetStatusBarColor(r,g,b,a) self.barTex.c={r,g,b} if a then self.barTex.alpha=a end end
 function M:CreateAnimationGroup() local g={playing=false}; g.Stop=function() g.playing=false end g.IsPlaying=function() return g.playing end g.Play=function() g.playing=true end g.SetLooping=function() end
-  g.CreateAnimation=function() return {SetOrder=function() end,SetScaleFrom=function() end,SetScaleTo=function() end,SetSmoothing=function() end,SetFromAlpha=function() end,SetToAlpha=function() end,SetFlipBookRows=function() end,SetFlipBookColumns=function() end,SetFlipBookFrames=function() end,SetDuration=function() end} end self.anim=g; return g end
+  g.CreateAnimation=function() return {SetOrder=function() end,SetOrigin=function(_,p,x,y) W.glideAt=("%s %d %d"):format(p,x,y) end,GetSmoothProgress=function() return W.glided or 1 end,SetScaleFrom=function(_,x) W.glide=x end,SetScaleTo=function() end,SetSmoothing=function() end,SetFromAlpha=function() end,SetToAlpha=function() end,SetFlipBookRows=function() end,SetFlipBookColumns=function() end,SetFlipBookFrames=function() end,SetDuration=function() end} end self.anim=g; return g end
 function M:SetScrollChild(c) self.child=c; c.pts={TOPLEFT={self,"TOPLEFT",0,0}}; c.clip=self end
 function M:GetVerticalScroll() return self.vs or 0 end function M:SetVerticalScroll(v) self.vs=v; self.child.pts.TOPLEFT[4]=v end
 function M:SetHitRectInsets(...) self.inset={...} end function M:EnableMouse(v) self.mouse=v end

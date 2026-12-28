@@ -16,7 +16,7 @@ local PAGES = {
     {"Unit frames", "all_frames", {"units", "party", "raid", "clicks", "enemies", "foes"}},
     {nil, nil, {"plates"}},
     {"Action bars", "all_bars", {"actionbars", "blocks", "castbar", "resource", "experience"}},
-    {"Alerts and cooldowns", "all_combat", {"calls", "procs", "control", "guard", "running", "health", "denied", "pet", "combat"}},
+    {"Alerts and cooldowns", "all_combat", {"calls", "procs", "control", "guard", "running", "health", "denied", "pet", "combat", "lists"}},
     {"PvP", "all_pvp", {"sorting", "match", "score", "arena", "nearby", not ns.forever and "app" or nil}},
     {nil, nil, {"minimap"}},
     {nil, nil, {"map"}},
@@ -832,7 +832,8 @@ local function buildProcs(on)
     owns(on, "ignored")
     slider(on, "procsMax", "Most icons at the same time", 1, 3, 1, function(value) return ("%d"):format(value) end)
     ns.kit.spells(on, "procs", "Also show when ready", "Spells the game never lights up.")
-    heading(on, "Spells the game lights up")
+    ns.kit.spells(on, "lit", "Also show while on you", "A buff that means: press something now.")
+    heading(on, ns.forever and "Procs of your class" or "Spells the game lights up")
     local start, heads, lines = on.y, {}, {}
     local LINE, HEAD, open = 34, 38, {[ns.class] = true}
     local empty = ns.text(on.content, 13, "soft")
@@ -1231,15 +1232,18 @@ end
 
 -- One list at a time, chosen on top. Rows are bound to a place in the list, as it grows and shrinks.
 -- A list opens from the page where its spells show.
-local chosen, host = ns.LISTS[1], "plates"
-local spellsCard = {name = chosen.name, sign = "lists", text = chosen.text}
+-- What comes from us has a switch, so it can be found again. What you added yourself has a cross.
+local chosen, host = ns.LISTS[1], nil
+local spellsCard = {name = "Spell lists", sign = "lists", text = chosen.text}
+local TABS = {callHold = "Alert: control", callHelp = "Alert: help", callDefend = "Alert: defend"}
 local function spells(on, key, name, hint)
     button(row(on, name, hint), "Edit", 68, 26, function()
         for _, list in ipairs(ns.LISTS) do
             chosen = list.key == key and list or chosen
         end
-        host, spellsCard.name, spellsCard.text = on.page.key, chosen.name, chosen.text
         ns.openPage("lists")
+        host = on.page.key
+        refresh()
     end):SetPoint("RIGHT")
 end
 
@@ -1250,10 +1254,22 @@ local function elsewhere(on, name, hint, key)
 end
 
 local function buildSpells(on)
-    local rows = {}
-    local back = button(on.content, "", 240, 26, function() ns.openPage(host) end)
-    back:SetPoint("TOPLEFT")
-    controls[#controls + 1] = function() back.label:SetText("Back to " .. pages[host].about.name) end
+    local rows, names = {}, {}
+    for i, list in ipairs(ns.LISTS) do
+        names[i] = TABS[list.key] or list.name
+    end
+    tabs(on, names, function() return tIndexOf(ns.LISTS, chosen) end, function(i) chosen = ns.LISTS[i] end)
+    -- In what is left of the last line of names.
+    local width, free = on.content:GetWidth(), -#names % 5
+    local back = button(on.content, "", 214, 26, function() ns.openPage(host) end)
+    back:SetPoint("TOPRIGHT", -(width + 6) % 110, -on.y + (free > 1 and 36 or 0))
+    on.y = on.y + (free > 1 and 6 or 38)
+    controls[#controls + 1] = function()
+        back:SetShown(host ~= nil)
+        back.label:SetText(host and "Back to " .. pages[host].about.name or "")
+        spellsCard.text = chosen.text
+        window.note:SetText(current == "lists" and chosen.text or pages[current].about.text)
+    end
     local edit, more, reset
     local function add()
         local typed = edit:GetText():trim()
@@ -1269,22 +1285,33 @@ local function buildSpells(on)
             edit.hint:SetText("No such spell")
         end
     end
-    edit = field(on, "Spell ID, or the name of one of your spells", on.content:GetWidth() - 84, 0, 44, add)
+    edit = field(on, "Spell ID, or the name of one of your spells", width - 84, 0, on.y, add)
     more = iconed(button(on.content, "", 34, 28, add), "add", "Add")
-    more:SetPoint("TOPRIGHT", -40, -44)
+    more:SetPoint("TOPRIGHT", -40, -on.y)
     reset = iconed(button(on.content, "", 34, 28, function()
         ns.resetSpells(chosen.key)
         changed()
         ns.finish(reset)
     end), "reload", "Reset the list")
-    reset:SetPoint("TOPRIGHT", 0, -44)
-    local START, LINE = 82, 34
+    reset:SetPoint("TOPRIGHT", 0, -on.y)
+    local START, LINE = on.y + 38, 34
     controls[#controls + 1] = function()
-        local list = {}
-        for spell in pairs(ns.spells(chosen.key)) do
-            list[#list + 1] = {id = spell, name = C_Spell.GetSpellName(spell) or "?"}
+        local list, shows, ours = {}, ns.spells(chosen.key), {}
+        for _, spell in ipairs(chosen.spells) do
+            ours[spell] = true
+        end
+        for spell in pairs(ours) do
+            list[#list + 1] = {id = spell, name = C_Spell.GetSpellName(spell) or "?", ours = true}
+        end
+        for spell in pairs(shows) do
+            if not ours[spell] then
+                list[#list + 1] = {id = spell, name = C_Spell.GetSpellName(spell) or "?"}
+            end
         end
         table.sort(list, function(a, b)
+            if a.ours ~= b.ours then
+                return b.ours
+            end
             if a.name ~= b.name then
                 return a.name < b.name
             end
@@ -1303,7 +1330,10 @@ local function buildSpells(on)
                 line.name = ns.text(line, 14)
                 line.name:SetPoint("LEFT", 34, 0)
                 line.number = ns.text(line, 12, "soft")
-                line.number:SetPoint("RIGHT", -42, 0)
+                line.number:SetPoint("RIGHT", -58, 0)
+                line.on = switch(line, function() return ns.spells(chosen.key)[line.spell] == true end, function(value)
+                    ns.setSpell(chosen.key, line.spell, value)
+                end)
                 line.out = button(line, "", 26, 24, function()
                     ns.setSpell(chosen.key, line.spell, false)
                     changed()
@@ -1316,6 +1346,10 @@ local function buildSpells(on)
             line.icon:SetTexture(C_Spell.GetSpellTexture(spell.id))
             line.name:SetText(spell.name)
             line.number:SetText(spell.id)
+            line.on:SetShown(spell.ours == true)
+            line.out:SetShown(not spell.ours)
+            line.icon:SetAlpha(shows[spell.id] and 1 or 0.45)
+            line.name:SetTextColor(unpack(ns.COLORS[shows[spell.id] and "text" or "soft"]))
             line:Show()
         end
         for i = #list + 1, #rows do
@@ -1855,7 +1889,7 @@ local CARDS = {
 }
 -- The page such a one opens from. It has no line in the list.
 local function above(key)
-    return key == "lists" and host or key == "macrohelp" and "macros" or nil
+    return key == "macrohelp" and "macros" or nil
 end
 
 local function guests(key)
@@ -1948,7 +1982,7 @@ function ns.fillPage(key)
 end
 
 -- What pages were called before, or what else people look for, so the search still finds them.
-local ONCE = {clicks = "clique clickcasting heal healing mouseover hovercast bind mouse button wheel key", cursor = "mouse pointer find lost circle", about = "restart setup welcome first login reset uninstall remove disable turn off", calls = "calls weakauras hints notifications rotation press fewer more", blocks = "blocks", control = "cc and cooldowns middle of the screen stunned crowd control on me healer", guard = "middle of the screen", running = "cc and cooldowns middle of the screen your cooldowns", match = "match info middle of the screen", score = "battleground predict", foes = "battleground enemy list", enemies = "enemy frames", party = "player vs. player", raid = "battleground team", errors = "bugs lua", macros = "fading and macros", owned = "who has it alts", calm = "dimming resting city fade out of combat", bars = "fade fading bars", denied = "not ready yet cooldown", everyday = "buffs and loot auto accept",
+local ONCE = {lists = "proc procs defensive defensives cooldown buff debuff slow kick interrupt heal add remove own spell", clicks = "clique clickcasting heal healing mouseover hovercast bind mouse button wheel key", cursor = "mouse pointer find lost circle", about = "restart setup welcome first login reset uninstall remove disable turn off", calls = "calls weakauras hints notifications rotation press fewer more", blocks = "blocks", control = "cc and cooldowns middle of the screen stunned crowd control on me healer", guard = "middle of the screen", running = "cc and cooldowns middle of the screen your cooldowns", match = "match info middle of the screen", score = "battleground predict", foes = "battleground enemy list", enemies = "enemy frames", party = "player vs. player", raid = "battleground team", errors = "bugs lua", macros = "fading and macros", owned = "who has it alts", calm = "dimming resting city fade out of combat", bars = "fade fading bars", denied = "not ready yet cooldown", everyday = "buffs and loot auto accept",
     sorting = "frame order tab framesort healer tank first middle last", arena = "arena hide", queue = "queue", minimap = "queue buttons join shuffle blitz arena", fps = "time clock ping queue", gear = "gear check", others = ns.forever and "zygor bigwigs guide arrow boss timers" or "zygor guide arrow", windows = "move scale resize game windows drag", spellqueue = "latency lag window key press early", look = "colour color blind colorblind deuteranopia protanopia tritanopia", app = "recording phone"}
 
 local before -- what the last reset of a page took away
@@ -2301,6 +2335,7 @@ function build()
         local frame, icon = newRow(scroll.about.sign or scroll.key, SHORT[scroll.key] or scroll.about.name, loose and HEAD or LINE, loose and 27 or 40, loose and 15 or 13, loose and 22 or 18)
         frame:SetScript("OnClick", function()
             search:SetText("")
+            host = nil
             open(scroll.key)
         end)
         if scroll.module then
@@ -2356,8 +2391,6 @@ function build()
     for _, key in ipairs(LAST) do
         add(key, "")
     end
-    local lists = page("lists") -- in no group: opens from the pages that show the spells
-    lists.key, lists.about, lists.group = "lists", CARDS.lists, pages.plates.group
     if modules.macros then
         local help = page("macrohelp")
         help.key, help.about, help.group = "macrohelp", CARDS.macrohelp, pages.macros.group

@@ -106,15 +106,22 @@ ns.MAP_DOORS = {
     {230, false, 0, -7178, -929}, -- Blackrock Depths
     {249, true, 1, -4753, -3752}, -- Onyxia's Lair
     {289, false, 0, 1275, -2553}, -- Scholomance
-    {309, true, 0, -11916, -1225}, -- Zul'Gurub
     {329, false, 0, 3392, -3378}, -- Stratholme
     {349, false, 1, -1433, 2925}, -- Maraudon
     {389, false, 1, 1817, -4423}, -- Ragefire Chasm
-    {409, true, 0, -7511, -1037}, -- Molten Core
     {429, false, 1, -3908, 1130}, -- Dire Maul
-    {469, true, 0, -7663, -1219}, -- Blackwing Lair
-    {509, true, 1, -8114, 1526}, -- Ruins of Ahn'Qiraj
-    {531, true, 1, -8112, 1527}, -- Ahn'Qiraj Temple
+    {2959, false, 0, 393, 545}, -- City of Dalaran
+    {2981, true, 1, 5547, -4042}, -- Hyjal Summit
+    {2998, false, 0, -3697, -2366}, -- Excavation Site: Wetlands
+    {2999, false, 0, 1805, 178}, -- Ruins of Lordaeron
+    {3052, true, 1, 6299, -3852}, -- The Barrow Deeps
+    {3052, true, 1, 4858, -3316}, -- The Barrow Deeps
+    {3065, false, 0, -4822, -933}, -- The Hall of Thanes
+    {2970, false, 0, -12351, 855}, -- The Drowned City
+    {2974, false, 1, 4219, -5234}, -- Blackmaw Hold
+    {2994, false, 1, -2527, -4928}, -- Alcaz Prison
+    {3001, false, 1, -6117, -1246}, -- The Shaper's Terrace
+    {3039, false, 0, -7673, -3710}, -- Krol'dok Stronghold
 }
 -- {continent, x, y, {the maps it goes to}}
 ns.MAP_SHIPS = {
@@ -143,4 +150,13 @@ ns.MAP_SHIPS = {
     {2991, 1952, 1017, {1412}},
     {1, 6548, 942, {1453}},
     {0, -8654, 1344, {1439}},
+}
+-- {map of the city, 1 = Alliance 2 = Horde, continent, x, y}
+ns.MAP_CITIES = {
+    {1455, 1, 0, -5021, -834}, -- Ironforge
+    {1453, 1, 0, -9154, 364}, -- Stormwind
+    {1458, 2, 0, 1850, 236}, -- The Undercity
+    {1456, 2, 1, -1205, 29}, -- Thunder Bluff
+    {1454, 2, 1, 1382, -4371}, -- Orgrimmar
+    {1457, 1, 1, 9952, 2254}, -- Darnassus
 }
