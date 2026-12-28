@@ -861,12 +861,16 @@ def shown(folder):
     return str(folder) if WINDOWS or not folder.is_relative_to(Path.home()) else str(Path("~", folder.relative_to(Path.home())))
 
 
+def folder_gone():
+    return video_folders()[0] != USUAL and not os.path.isdir(video_folders()[0])
+
+
 def folder_problem():
     """What is wrong with the folder for videos and where they go instead, None if nothing is."""
     wanted, used = video_folders()[0], video_folder()
     if takes_videos(wanted):
         return None
-    gone = wanted != USUAL and not os.path.isdir(wanted)
+    gone = folder_gone()
     problem = f"{shown(wanted)} isn't there. Is its disk on?" if gone else f"Nothing can be saved in {shown(wanted)}."
     if used == wanted:
         return f"{problem} No match gets a video until {'it is back' if gone else 'you choose another folder in the settings'}."
@@ -2077,19 +2081,24 @@ class Recorder:
         self.seen = 0  # when the last line of a match was written
         self.lacks = None  # what was last said about the folder for videos
 
-    def problem(self):
-        """What keeps the next match from being recorded and what to do about it, None if nothing does."""
+    def trouble(self):
+        """What keeps the next match from being recorded: a word for the app, and what to do about it. None twice if nothing does."""
+        said = folder_problem()
+        folder = ("gone" if folder_gone() else "folder", said) if said else (None, None)
         if not LOGS.parent.is_dir():
-            return "World of Warcraft was not found. Start it once, then Slide Replay knows where it is."
+            return "wow", "World of Warcraft was not found. Start it once, then Slide Replay knows where it is."
         if WINDOWS and not shutil.which(RECORDER):
-            return "No match gets a video, because a part of Slide Replay is gone, maybe taken away by a virus scanner. Open its installer again."
+            return "recorder", "No match gets a video, because a part of Slide Replay is gone, maybe taken away by a virus scanner. Open its installer again."
         if not shutil.which(RECORDER):
-            return "No match gets a video, because gpu-screen-recorder is not installed. Install it, and recording works at once."
+            return "recorder", "No match gets a video, because gpu-screen-recorder is not installed. Install it, and recording works at once."
         if not takes_videos(video_folder()):
-            return folder_problem()
+            return folder
         if desktop_asks() and not ALLOWED.exists():
-            return "Your desktop will ask what may be recorded. Make a test recording in the settings and choose the screen with WoW, then it doesn't ask again."
-        return PROBLEM.read_text() if PROBLEM.exists() else folder_problem()
+            return folder if said else ("asks", "Your desktop will ask what may be recorded. Make a test recording in the settings and choose the screen with WoW, then it doesn't ask again.")
+        return ("failed", PROBLEM.read_text()) if PROBLEM.exists() else folder
+
+    def problem(self):
+        return self.trouble()[1]
 
     def remember(self, problem):
         """Notes why recording failed, unless problem() sees the reason by itself."""
@@ -3847,6 +3856,9 @@ def pick_folder(title="Folder for old videos", name="Slide Replay"):
     if WINDOWS:
         return on_disk(system.pick_folder(title), name)
     from gi.repository import Gio, GLib
+    # It opens where videos go now, or as near to it as there is something. Otherwise some desktops begin with an empty list.
+    now = video_folders()[0]
+    begin = next(filter(os.path.isdir, (now, *now.parents)))
     context = GLib.MainContext.new()
     context.push_thread_default()
     try:
@@ -3859,7 +3871,7 @@ def pick_folder(title="Folder for old videos", name="Slide Replay"):
             loop.quit()
         heard = bus.signal_subscribe("org.freedesktop.portal.Desktop", "org.freedesktop.portal.Request", "Response", request, None, Gio.DBusSignalFlags.NONE, answered)
         bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop", "org.freedesktop.portal.FileChooser", "OpenFile", GLib.Variant(
-            "(ssa{sv})", ("", title, {"handle_token": GLib.Variant("s", token), "directory": GLib.Variant("b", True)})), None, Gio.DBusCallFlags.NONE, -1, None)
+            "(ssa{sv})", ("", title, {"handle_token": GLib.Variant("s", token), "directory": GLib.Variant("b", True), "current_folder": GLib.Variant("ay", os.fsencode(begin) + b"\0")})), None, Gio.DBusCallFlags.NONE, -1, None)
         loop.run()
         bus.signal_unsubscribe(heard)
     finally:
@@ -4063,8 +4075,9 @@ class Browser(BaseHTTPRequestHandler):
             for file in MATCHES.glob("*.json"):
                 with suppress(FileNotFoundError): # a damaged one is put aside
                     changed.append(file.stat().st_mtime_ns)
+            trouble, problem = self.recorder.trouble()
             self.reply(200, json.dumps({
-                "recording": PLACES.get(match.zone) if match else None, "waiting": bool(self.recorder.early), "saving": self.recorder.saving, "addon": addon_ready(), "full": disk_full(), "problem": self.recorder.problem(), "wow": LOGS.parent.is_dir(),
+                "recording": PLACES.get(match.zone) if match else None, "waiting": bool(self.recorder.early), "saving": self.recorder.saving, "addon": addon_ready(), "full": disk_full(), "problem": problem, "trouble": trouble, "wow": LOGS.parent.is_dir(),
                 "setup": settings()["setup"] and not changed, "release": Release.mine, "newer": Release.newer(),
                 "version": f"{len(changed)}-{max(changed, default=0)}",
             }).encode())

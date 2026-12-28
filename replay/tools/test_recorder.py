@@ -422,8 +422,11 @@ def a_desktop_that_asks(place):
     """Wayland without the helper that may take the screen: the desktop asks once."""
     place.settings(discord=False)
     place.recorder()
-    place.start(tools="few", hyprland=False, wayland=True)
+    place.start(tools="few", hyprland=False, wayland=True, told=False)
     place.check("a test recording is needed first", "test recording" in (place.status()["problem"] or ""))
+    place.settings(discord=False, folders=[str(place.root / "off")])
+    place.check("a folder that isn't there is said before that", place.status()["trouble"], "gone")
+    place.settings(discord=False, folders=[])
     (place.root / "data/allowed").write_text("token")
     place.check("once it was answered, nothing is", place.status()["problem"], None)
     place.begins()
@@ -824,7 +827,7 @@ def the_folder_is_gone(place):
     place.recorder()
     place.start(told=False)
     problem = place.status()["problem"] or ""
-    place.check("the app says so before a match, and where videos go", ["disk/films isn't there. Is its disk on?" in problem.replace("\\", "/"), problem.endswith("videos.")], [True, True])
+    place.check("the app says so before a match, and where videos go", [place.status()["trouble"], "disk/films isn't there. Is its disk on?" in problem.replace("\\", "/"), problem.endswith("videos.")], ["gone", True, True])
     place.begins()
     place.ends()
     stored = place.video()

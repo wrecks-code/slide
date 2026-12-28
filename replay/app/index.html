@@ -116,6 +116,7 @@ a.pill { text-decoration: none; }
 .menu input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--blue); }
 #status { padding: 0 6px; }
 #status.live { display: flex; align-items: center; gap: 9px; padding: 5px 14px 5px 8px; border-radius: var(--r-pill); background: var(--accent); color: var(--on-light); font-weight: 700; }
+#status button { font-weight: inherit; } #status:has(button) { cursor: pointer; }
 #status.live::before { content: ""; width: 16px; height: 16px; border: 2.5px solid currentColor; border-radius: 50%; background: radial-gradient(circle, currentColor 0 3px, transparent 3.5px); }
 
 .working { display: flex; align-items: center; gap: 10px; font-weight: 600; }
@@ -896,6 +897,7 @@ li:has(> .again-at) > .wrong { flex: 0 1 auto; width: auto; }
     <p class="soft small" id="battle-space"></p>
     <p class="soft small" id="space"></p>
     <div class="saves"><div><span><span class="soft small">Saved in</span><br><b class="small"></b></span><button type="button" class="pill" data-place>Another folder</button></div><p class="small" role="status"></p></div>
+    <p class="problem small" id="lacking" role="status" hidden></p>
     <button type="button" class="pill" id="trial" data-tip="Records 5 seconds of WoW with these settings and shows picture and sound. Nothing is kept">Test recording</button>
     <div id="trial-shows" role="status" hidden></div>
     <h2>Old videos</h2>
@@ -1068,18 +1070,18 @@ function options(name, first, values) {
   state[name] = select.value;
 }
 
-let noWow = false;
+let noWow = false, asks = false;
 const wowForm = () => `<form class="phone wow-form"><input type="text" name="path" placeholder="${/Win/.test(navigator.platform) ? "C:\\Program Files (x86)\\" : "/path/to/"}World of Warcraft" aria-label="Folder of World of Warcraft" autocomplete="off" spellcheck="false" required><button class="pill main">Use it</button></form><span class="small" role="status"></span>`;
 const noneYet = () => `<div class="empty"><img src="/sign.svg" alt="">${noWow
   ? `<b>Where is World of Warcraft?</b><span>Start the game, and it is found by itself. Or type in its folder:</span>${wowForm()}`
-  : `<b>No ${battles.length ? "arenas" : "matches"} yet</b>Queue for an arena${battles.length ? "" : " or a battleground"}. It is recorded by itself and shows up here.<span>Discord and your voice are only recorded if you switch that on under the gear icon.</span>`}</div>`;
+  : `<b>No ${battles.length ? "arenas" : "matches"} yet</b>Queue for an arena${battles.length ? "" : " or a battleground"}. It is recorded by itself and shows up here.${asks ? "<span>Make a test recording under the gear icon first, while WoW runs. Your desktop asks once what may be recorded.</span>" : ""}<span>Discord and your voice are only recorded if you switch that on under the gear icon.</span>`}</div>`;
 let wowTodo = "";
 document.addEventListener("submit", async e => {
   if (!e.target.matches(".wow-form")) return;
   e.preventDefault();
   const said = e.target.nextElementSibling, answer = await fetch("/api/wow", {method: "POST", headers: {"X-Arena": "1"}, body: JSON.stringify({path: e.target.path.value})}).catch(() => ({}));
   if (answer.ok) wowTodo = (await answer.json()).todo;
-  said.textContent = answer.ok ? wowTodo || "Found. Restart WoW once, so it knows the addon Slide Replay." : "There is no World of Warcraft with a folder _retail_ in there.";
+  said.textContent = answer.ok ? wowTodo || "Found. If WoW is running, restart it once, so it knows the addon Slide Replay." : "There is no World of Warcraft with a folder _retail_ in there.";
 });
 const nothing = '<div class="empty">No matches fit these filters.<button type="button" class="pill" data-clear>Clear filters</button></div>';
 
@@ -3107,15 +3109,18 @@ function keep(got) {
   if (gone.length || got.matches.length) { const list = [...kept.values()].sort((a, b) => a.id < b.id ? -1 : 1); all = prepare(list); battles = prepareBattles(list); }
   return gone.length + got.matches.length > 0;
 }
+const BRIEF = {wow: "World of Warcraft not found", addon: "WoW addon is off", recorder: "Recorder is missing", gone: "Video folder isn't there", folder: "Video folder can't be used", asks: "Test recording needed", failed: "Recording failed"};
+let lacking = "";
+$("#status").addEventListener("click", e => { if ($("#status button")) { e.stopPropagation(); $("#options").open = true; } });
 async function refresh() {
   const box = $("#status");
   try {
     const status = await (await fetch("/api/status")).json();
-    const wowMoved = noWow !== (status.wow === false);
-    addon = status.addon;
+    const wowMoved = noWow !== (status.wow === false), asksMoved = asks !== (status.trouble === "asks");
     if (first !== status.setup) { first = status.setup; document.body.classList.toggle("first", first); $("#first").hidden = !first; if (first) loadSettings(); }
     else if (first && wowMoved) loadSettings();
-    if (wowMoved) { noWow = !noWow; if (version) render(); }
+    if (wowMoved || asksMoved) { noWow = status.wow === false; asks = status.trouble === "asks"; if (version && (wowMoved || !kept.size)) render(); }
+    if (lacking !== (lacking = status.problem || "")) await loadSettings();
     if (status.version !== version || status.saving !== saving) {
       const typing = document.activeElement?.name === "note", playing = renderDetail.busy?.();
       if (!typing && !playing) {
@@ -3132,8 +3137,15 @@ async function refresh() {
       }
     }
     $("#newer").hidden = !status.newer; $("#newer").textContent = `Version ${status.newer} is out`; $("#release").textContent = status.release ? `Slide Replay ${status.release}` : "";
-    box.className = status.recording || !status.addon || status.full || status.problem && !status.saving ? "live small" : status.saving ? "working small" : "soft small";
-    box.textContent = status.recording ? `Recording ${status.recording}` : status.full ? "Disk almost full" : status.saving ? "Processing video" : status.wow === false ? "World of Warcraft not found" : !status.addon ? "Turn on the WoW addon Slide Replay, or Recording in Slide UI" : status.problem || "Ready to record";
+    /* The header has a few words, the settings the whole sentence. Whoever has no match yet reads about the test recording on the page instead. */
+    const wrong = status.wow === false ? "wow" : !status.addon ? "addon" : asks && !kept.size ? "" : status.trouble || "";
+    const why = wrong === "addon" ? "Turn on the WoW addon Slide Replay, or Recording in Slide UI." : status.problem || "";
+    box.className = status.recording || status.full || wrong && !status.saving ? "live small" : status.saving ? "working small" : "soft small";
+    const words = status.recording ? `Recording ${status.recording}` : status.full ? "Disk almost full" : status.saving ? "Processing video" : BRIEF[wrong] || "Ready to record";
+    const opens = !!wrong && words === BRIEF[wrong];
+    if (box.textContent !== words || !!$("button", box) !== opens) box.innerHTML = opens ? `<button type="button">${words}</button>` : esc(words);
+    /* What is wrong with the folder stands below the folder already. */
+    $("#lacking").textContent = why; $("#lacking").hidden = !why || ["gone", "folder"].includes(wrong);
   } catch (error) { console.error(error); box.className = "small"; box.textContent = "Recorder not running"; }
 }
 document.addEventListener("click", e => {
@@ -3159,7 +3171,7 @@ function showSettings(s) {
   if (s.folder) showPlaces(s);
 }
 /* Where new videos go: in the settings and at the first start. */
-let first = false, addon = false;
+let first = false;
 function showPlaces(s) {
   $$(".saves").forEach(place => {
     $("b", place).textContent = s.folder; $("[data-place]", place).hidden = s.fixed;
@@ -3167,7 +3179,7 @@ function showPlaces(s) {
   });
   const game = $("#game"), said = $("p", game), form = $("form", game);
   $("b", game).textContent = s.wow || "Not found yet";
-  said.textContent = s.wow ? wowTodo || (addon ? "Found" : "Found. Restart WoW once, so it knows the addon Slide Replay.") : "Start the game, and it is found by itself. Or type in its folder:";
+  said.textContent = s.wow ? wowTodo || "Found. If WoW is running, restart it once, so it knows the addon Slide Replay." : "Start the game, and it is found by itself. Or type in its folder:";
   if (s.wow && form) { form.nextElementSibling.remove(); form.remove(); }
   if (!s.wow && !form) said.insertAdjacentHTML("afterend", wowForm());
 }
@@ -3176,7 +3188,7 @@ async function choosePlace(place, path = "") {
   const buttons = $$("button", place), before = shelf; buttons.forEach(b => { b.disabled = true; });
   const answer = await ask("folder", {path});
   buttons.forEach(b => { b.disabled = false; });
-  await loadSettings();
+  await refresh(); await loadSettings();
   if (answer && !answer.problem) {
     $("form", place)?.remove();
     if (before.videos && shelf.folder !== before.folder && !first) sayPlace(place, "New videos go there. The others stay where they are and still play.");
@@ -3225,7 +3237,7 @@ $("#clear").addEventListener("click", async e => {
 });
 const loadSettings = () => fetch("/api/settings").then(r => r.json()).then(showSettings);
 loadSettings();
-$("#options").addEventListener("toggle", () => { if ($("#options").open) { loadSettings(); showPhones(); } else endPairing(); });
+$("#options").addEventListener("toggle", () => { if ($("#options").open) { loadSettings().then(() => $$("#options .problem").find(p => p.textContent && p.checkVisibility())?.scrollIntoView({block: "nearest"})); showPhones(); } else endPairing(); });
 if (state.options) { delete state.options; $("#options").open = true; }
 refresh(); setInterval(refresh, 5000);
 </script>

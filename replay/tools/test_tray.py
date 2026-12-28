@@ -63,12 +63,13 @@ time.sleep(3.5)
 check("while a match is recorded it says so", [label for label in entries() if "ecord" in label], ["Recording Nagrand", "Quit and end this recording"])
 
 # A desktop whose window for a folder answers at once with the next of these.
-ANSWERS = [["file:///dev/shm"], ["file:///tmp/old%20videos"], [], ["file:///dev/shm"]]
+begins, ANSWERS = [], [["file:///dev/shm"], ["file:///tmp/old%20videos"], [], ["file:///dev/shm"]]
 PORTAL = """<node><interface name="org.freedesktop.portal.FileChooser"><method name="OpenFile">
 <arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="o" direction="out"/></method></interface></node>"""
 
 
 def asked_for_folder(_bus, sender, _path, _interface, _name, args, invocation):
+    begins.append(bytes(args.unpack()[2]["current_folder"]))
     request = f"/org/freedesktop/portal/desktop/request/{sender[1:].replace('.', '_')}/{args.unpack()[2]['handle_token']}"
     invocation.return_value(GLib.Variant("(o)", (request,)))
     uris = ANSWERS.pop(0)
@@ -81,6 +82,7 @@ Gio.bus_own_name_on_connection(desktop, "org.freedesktop.portal.Desktop", Gio.Bu
 time.sleep(0.3)
 check("a folder for old videos: one of its own on a disk, else the chosen one, none when closed", [str(app.pick_folder()) for _ in range(3)], ["/dev/shm/Slide Replay", "/tmp/old videos", "None"])
 check("for new videos it is called like the usual one", str(app.pick_folder("Folder for videos", "WoW Arena")), "/dev/shm/WoW Arena")
+check("the window opens near where videos go now", all(folder.endswith(b"\0") and os.path.isdir(folder[:-1]) for folder in begins), True)
 click("Quit and end this recording")
 check("Quit ends it as systemd would", ended, [True])
 sys.exit(failed > 0)

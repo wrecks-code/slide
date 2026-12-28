@@ -5,6 +5,7 @@
 - **New: a first page** that shows where videos are saved, whether WoW was found, and the picture quality. Everything is filled in already. Whoever has used Slide Replay before never sees it.
 - **You choose the folder for videos,** there or later under the gear icon. New ones go there, the others stay where they are and still play.
 - **A disk that is off costs no video.** If the folder you chose is gone or takes no files, the app says so and saves videos in `~/Videos/WoW Arena` until it is back.
+- **Short words at the top.** What keeps a match from being recorded stands there in a few words. A click on them opens the settings, with the whole sentence and what to do.
 
 ## 0.8.0
 
