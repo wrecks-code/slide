@@ -1930,8 +1930,8 @@ local results, search, nav
 
 -- Away from the window it is hardly there, so what shows under it can be seen. Not before the mouse was on it once, not while you
 -- type in it, and nothing changes while a mouse button is held.
-local AWAY, PULLED, WAIT = 0.2, 0.12, 0.3
-local pulled, fresh, left = false, true, 0
+local AWAY, PULLED, SLOWLY = 0.2, 0.12, 1.25 -- so it takes a second
+local pulled, fresh = false, true
 local function isTypedIn()
     local frame = GetCurrentKeyBoardFocus()
     while frame and frame ~= window do
@@ -1939,14 +1939,17 @@ local function isTypedIn()
     end
     return frame ~= nil
 end
-local function fitSight(_, passed)
+local function fitSight()
     if pulled or IsMouseButtonDown() then
         return
     end
     local here = ns.readable(window:IsMouseOver()) == true
     fresh = fresh and not here
-    left = (here or fresh or isTypedIn()) and 0 or left + passed
-    ns.glide(window, left > WAIT and AWAY or 1)
+    if here or fresh or isTypedIn() then
+        ns.glide(window, 1)
+    else
+        ns.glide(window, AWAY, SLOWLY)
+    end
 end
 
 function open(key)

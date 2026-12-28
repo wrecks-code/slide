@@ -190,7 +190,7 @@ local gliding, driver = {}, CreateFrame("Frame")
 driver:Hide()
 driver:SetScript("OnUpdate", function(_, passed)
     for region, way in pairs(gliding) do
-        local step = passed / ns.FADE
+        local step = passed / (way.pace or ns.FADE)
         way.now = way.now < way.goal and math.min(way.now + step, way.goal) or math.max(way.now - step, way.goal)
         region:SetAlpha(way.now)
         if way.now == way.goal then
@@ -200,13 +200,14 @@ driver:SetScript("OnUpdate", function(_, passed)
     driver:SetShown(next(gliding) ~= nil)
 end)
 local rested = setmetatable({}, {__mode = "k"})
-function ns.glide(region, goal)
+-- pace: seconds from unseen to fully there, where it should be slower.
+function ns.glide(region, goal, pace)
     local way = rested[region]
     if not way then
         rested[region] = {now = goal, goal = goal}
         region:SetAlpha(goal)
     elseif way.goal ~= goal then
-        way.goal, gliding[region] = goal, way
+        way.goal, way.pace, gliding[region] = goal, pace, way
         driver:Show()
     elseif not gliding[region] then
         region:SetAlpha(goal) -- the game may have changed it
