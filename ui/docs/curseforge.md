@@ -9,7 +9,7 @@ What to paste there. The rules it follows: <https://support.curseforge.com/en/su
 - **Licence:** GPL-3.0
 - **Source:** <https://github.com/wrecks-code/slide/tree/main/ui>
 - **Issues:** <https://github.com/wrecks-code/slide/issues>
-- **File:** a tag such as `v0.7.1` packs it on GitHub, which makes the release. CurseForge gets it only by hand: on GitHub under Actions start "CurseForge" with the version, such as `0.8.0`. It takes the zip and what is new from that release, for the patches in `SlideUI.toc`.
+- **File:** a tag such as `v0.7.1` packs it on GitHub, which makes the release. CurseForge gets it only by hand: on GitHub under Actions start "CurseForge" with the version, such as `0.8.0`. It takes the zip and what is new from that release, for the Retail patches in `SlideUI.toc`. WoW Forever was taken off 0.8.2 on 2026-12-28 and stays off until it is tested, see `tools/curseforge.sh`.
 - **Gallery:** 14 pictures of at most 2 MB each, the arena first and featured. They lie on CurseForge, their addresses stand in the description below.
 
 ## Summary
