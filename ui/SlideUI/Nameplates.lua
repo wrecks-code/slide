@@ -1190,9 +1190,10 @@ local function page(on)
     kit.slider(on, "platesHigh", "Height", 18, 46, 1, kit.pixels)
     local function target(arrows, line)
         return function(frame)
-            local bar = ns.block(frame, "calm")
+            local bar = CreateFrame("Frame", nil, frame)
             bar:SetSize(44, 11)
             bar:SetPoint("CENTER")
+            ns.block(bar, "calm"):SetAllPoints()
             if line then
                 ns.outline(bar, "target", 4):Show()
             end

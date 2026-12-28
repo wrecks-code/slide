@@ -23,6 +23,7 @@
 - **Tooltips:** the item level says that it is one, and spec and class have the colour of the class.
 - **The menu with the addon buttons** at the minimap has larger icons in even rows.
 - **Clearer settings:** only the title of a page is painted, all headings below are in the plain font. Game settings shows one place at a time, arenas and battlegrounds or everywhere else. What frames and nameplates show is picked with tiles, and the queue buttons are on the page of the minimap, where you see them.
+- **The settings of nameplates** are all there again. In 0.7.0 to 0.8.0 the page ended after "Line and arrows", and everything below was missing.
 - **See what you change:** the settings window is nearly gone while your mouse isn't on it, so everything behind it shows. Point at it and it is back.
 - **The order of your team and of the enemies** is set the same way now: two lists beside each other, drag them up or down (settings, PvP, Targeting).
 - **"Select enemy healer"** is the new name of the question before an arena, and Healer selection the one in the settings. Before, it was "Who heals?".
