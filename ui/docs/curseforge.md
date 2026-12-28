@@ -14,52 +14,70 @@ What to paste there. The rules it follows: <https://support.curseforge.com/en/su
 
 ## Summary
 
-A complete, clean interface from one addon. Click once and play: frames, nameplates, action bars, bags, map and chat, all in the same look. At its best in arenas, just as handy in the open world.
+Your whole WoW interface in one addon: arena frames, nameplates, unit frames, action bars, bags, map and chat, all in one clean look. Made for arena, good everywhere. One click and you play.
 
 ## Description
 
-**A whole new interface, without spending the evening in addon settings.** Slide UI is one addon for nearly everything on your screen. Install it, log in, click once and play.
+Pictures stand in brackets: the file from `docs/gallery/` that belongs there.
 
-### What you get
+**Your whole interface in one addon. Install it, click once, play.**
 
-One clean, flat look for:
+Slide UI replaces the standard World of Warcraft interface with one clean design. It is made for arena first, and you keep it on for everything else.
 
-- You, your target and your focus, and in arenas both teams
-- Nameplates
-- Action bars
-- Bags, bank, minimap, world map, chat and tooltips
-- Damage meter and auction house
+[1-arena.jpg]
 
-Out of combat it fades, so you see more of the game. In a fight you get what you need right then and little else.
+### One addon instead of a whole list
 
-### One window, one click
+You don't need a separate addon for each of these any more:
 
-At your first login Slide UI asks a few things, with pictures: how your action bars should stand and when the interface may fade. An answer is already picked for both. If you don't care, press the button and you're done.
+- **Arena frames** with trinkets, diminishing returns, casts and big cooldowns
+- **Nameplates** that show your debuffs, their cooldowns and the cast to interrupt
+- **Unit frames** for you, your target, your focus and your party
+- **Action bars** in four layouts, one of them for a mouse with 12 buttons
+- **Cooldowns, procs and crowd control** next to your character, where you are looking anyway
+- **Bags and bank**, each in one window
+- **Minimap, world map, chat, tooltips, auction house and damage meter**
 
-The same click switches your other addons off, because you won't need most of them. Boss mods stay on, and the window has a list where you can keep others.
+They all share one look, one settings window and one update.
 
-### Change what you like
+### Made for arena
 
-Type `/slide` to move things, make them bigger or smaller, pick another font or other colours, or switch off whole parts. You can also leave everything as it is.
+[4-fight.jpg]
 
-### If you play arenas
+- **Know what to kick.** When your interrupt is ready and in range, it appears next to the cast. Stripes and a lock mean the cast can't be interrupted.
+- **Always hit the right target.** The enemy healer has the same number in every arena: on the frame, on the nameplate and in your macros.
+- **Land your CC.** One icon tells you when your crowd control is ready and the enemy healer is in range and not on diminishing returns.
+- **Don't die with a defensive ready.** The same icon tells you when it is time to press one.
+- **Less on your screen.** During a round the minimap, chat and your own buffs step back.
 
-That's what Slide UI was made for first. Trinkets, crowd control and big cooldowns are right on the frames of both teams, your enemies have the same number on their frames, their nameplates and in your macros, and one icon can tell you what to press when it gets tight. Outside arenas all of this stays out of your way.
+### Set up in one click
 
-### The boring stuff
+[2-setup.jpg]
 
-It sells your grey items, repairs your gear and shows how long your queues take, so you can close that window.
+At your first login one window asks how your action bars should look and when the interface may fade. Both are already answered, so you can just press the button. No profiles to import, no other addons to install.
 
-### Your old setup is safe
+### Easy to change, if you want to
 
-Your other addons are only switched off, with all their settings. If Slide UI isn't for you, press **Turn off Slide UI** in the settings, and your addons, your layout and your action bars come back. Do that before you delete it.
+[6-settings.jpg]
+
+Want something bigger, somewhere else or gone? Type `/slide` and press **Preview**. Click what you want to change and you are at its settings. You never have to find out which addon it belongs to.
+
+### Good out in the world too
+
+[3-world.jpg]
+
+While you quest, enemies you need are marked on their nameplates, queue times stay on your screen, and everything fades when nothing happens. Selling grey items, automatic repairs and faster looting are there as well: switch on **Quality of life** in the settings.
+
+### Try it, your old setup is safe
+
+Your other addons are only switched off, and their settings stay. If Slide UI isn't for you, press **Turn off Slide UI** in the settings, and your addons, layout and action bars are back. Do that before you delete it.
 
 ### Good to know
 
-- It works in Retail and in WoW Forever, which has no arenas, so those parts are gone there.
-- Retail is a beta that has been played in many arenas. WoW Forever is an alpha that has hardly been played yet.
-- Boss warnings and quest guides are not included, so keep the addon you use for them. In Retail dungeons and raids, the frames of your group are still the game's own.
-- You can read everything without telling colours apart.
+- Slide UI is a beta for Retail and has been played in many arenas, mostly on a hunter. Every class has its own spell lists, but the others have been tested far less.
+- It also runs in WoW Forever, without the arena parts. That version is an early alpha.
+- Boss mods stay on. Boss warnings and quest guides are not part of Slide UI, and in Retail dungeons and raids you keep the game's group frames.
+- Everything can be read without telling colours apart, and there are colour sets for colour blindness.
 - Something is broken, or you miss something? Tell me on [GitHub](https://github.com/wrecks-code/slide/issues).
 
-[Website](https://wrecks-code.github.io/slide/) · [GitHub](https://github.com/wrecks-code/slide) · Made by [wrecks-code](https://github.com/wrecks-code)
+[Website](https://wrecks-code.github.io/slide/) · [GitHub](https://github.com/wrecks-code/slide) · Free and open source, made by [wrecks-code](https://github.com/wrecks-code)
