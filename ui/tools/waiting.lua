@@ -47,7 +47,7 @@ local function edges(o) local _, y, _, h = rect(o) return y, y + h end
 local function apart(above, below) return (edges(above)) - select(2, edges(below)) end
 
 local round for _, o in ipairs(allobjs) do if o.state == "now" and o.number and visible(o) then round = o.line end end
-local word, lever, title = find("Ready"), find("Pull the lever"), find("Who heals?")
+local word, lever, title = find("Ready"), find("Pull the lever"), find("Select enemy healer")
 local clock = find("0:27") or find("0:26")
 is("everything is there", round and word and lever and title and clock and true, true)
 local window = title.parent
@@ -130,7 +130,7 @@ local function last(from)
     return spots, touched
 end
 local spots, touched = last(6.5)
-is("\"Who heals?\" is open, so the number stays at the top", spots[#spots].y > 960 / 2 + 300 and visible(word), true)
+is("\"Select enemy healer\" is open, so the number stays at the top", spots[#spots].y > 960 / 2 + 300 and visible(word), true)
 is("and touches nothing there", table.concat(touched, ", "), "")
 ns.healerWindow:Hide()
 local keepDraw = ns.healerWindow.SetShown

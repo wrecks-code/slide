@@ -84,7 +84,7 @@ local function muteDialog()
     end
 end
 
--- The name of the zone, with the lines that hang on it: high up in the world, small below "Who heals?" in arenas.
+-- The name of the zone, with the lines that hang on it: high up in the world, small below "Select enemy healer" in arenas.
 local function zoneText()
     local arena = select(2, IsInInstance()) == "arena"
     local scale = arena and 0.65 or 1

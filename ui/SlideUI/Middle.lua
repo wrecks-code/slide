@@ -32,7 +32,7 @@ ns.topLine = topLine
 
 -- Until the gates open or a pull: the time over a line that runs out, then the last ten seconds in large numbers. In the waiting
 -- room who is ready stands below it, in the same element. For the gates the number slides into the middle of the screen at the end:
--- first what stands below it fades, then it moves. While "Who heals?" is open, which is in its way, it stays at the top. Where the
+-- first what stands below it fades, then it moves. While "Select enemy healer" is open, which is in its way, it stays at the top. Where the
 -- number was, crossed swords flash up as the gates open. The game's own runs on unseen, for its sounds, and is there again whenever
 -- it keeps the time to itself.
 local LONG = 160
@@ -1090,7 +1090,7 @@ local function startCombat()
     grow:SetSmoothing("OUT")
     moment:SetScript("OnFinished", function() note:Hide() end)
 
-    -- In arenas the end of a round has its own large words, and after them "Who heals?" stands in this place.
+    -- In arenas the end of a round has its own large words, and after them "Select enemy healer" stands in this place.
     local function isTaken()
         local state = select(2, IsInInstance()) == "arena" and readable(C_PvP.GetActiveMatchState())
         return state and state ~= Enum.PvPMatchState.Engaged or ns.healerWindow and ns.healerWindow:IsShown()

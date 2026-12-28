@@ -42,7 +42,7 @@ end
 -- The movable things of each module. All get the same settings.
 local PARTS = {
     queue = {{"queue", "Queues"}}, pet = {{"pet", "Missing"}, {"petheld", "Stunned"}}, combat = {{"combat"}}, nearby = {{"nearby"}}, denied = {{"denied"}}, procs = {{"procs"}}, fps = {{"fps", "FPS and time"}}, experience = {{"experience"}}, minimap = {{"minimap"}}, tooltip = {{"tooltip"}}, everyday = {{"rolls", "Need or greed"}}, enemies = {{"enemies"}},
-    party = {{"party"}}, raid = {{"raid"}}, needs = {{"needs"}}, sorting = {{"healer", "Ask who heals"}}, health = {{"health", "Health bar"}, {"low", "Warning"}},
+    party = {{"party"}}, raid = {{"raid"}}, needs = {{"needs"}}, sorting = {{"healer", "Healer selection"}}, health = {{"health", "Health bar"}, {"low", "Warning"}},
     units = {{"player", "Player"}, {"target", "Target"}, {"focus", "Focus"}}, score = {{"score", "Score"}, {"bases", "Bases"}, {"flag", "Flag carriers"}, {"say", "Calls"}}, foes = {{"versus"}}, bags = {{"bags", "Bags"}, {"bank", "Bank"}},
     calls = {}, resource = {{"resource"}},
     castbar = {{"cast"}},
@@ -462,69 +462,75 @@ local function pictures(on, key, name, hint, options, small, picked)
     return frame
 end
 
--- Things in an order of their own, dragged into it. The setting is their words with a space between. what[word]: {name, sign}.
--- without: a word that isn't shown and stays first.
-local function order(on, key, name, hint, what, without)
-    owns(on, key)
-    local tiles, list = {}, {}
-    local count = 0
-    for word in ns.saved[key]:gmatch("%a+") do
-        count = count + (word ~= without and what[word] and 1 or 0)
+-- Things in an order of their own, dragged into it.
+-- lists: one, or two beside each other with a name each. what: {name, sign} of each word, read: the words in their order, keep:
+-- what to do with a new one.
+local function order(on, name, hint, lists)
+    local HIGH, STEP, SPACE = 36, 40, 12
+    local TOP = #lists > 1 and 74 or 50
+    local wide = (on.content:GetWidth() - SPACE) / 2
+    local most = 0
+    for _, one in ipairs(lists) do
+        owns(on, one.key)
+        most = math.max(most, #one.read())
     end
-    local HIGH, STEP, TOP = 36, 40, 50
     local frame = row(on, name, hint, 0)
-    frame:SetHeight(TOP + count * STEP + 8)
-    on.y = on.y + TOP + count * STEP + 8 - ROW
+    frame:SetHeight(TOP + most * STEP + 8)
+    on.y = on.y + TOP + most * STEP + 8 - ROW
     on.content:SetHeight(on.y)
-    local held, grip
-    local function read()
-        wipe(list)
-        for word in ns.saved[key]:gmatch("%a+") do
-            if tiles[word] then
-                list[#list + 1] = word
-            end
-        end
-    end
-    local function lay()
-        for i, word in ipairs(list) do
-            tiles[word].number:SetText(i)
-            if word ~= held then
-                tiles[word]:SetPoint("TOPLEFT", 0, -TOP - (i - 1) * STEP)
-            end
-        end
-    end
     local function mouse()
         return -select(2, GetCursorPosition()) / frame:GetEffectiveScale() -- grows downwards, like the places
     end
-    local function drop()
-        if held then
-            local tile = tiles[held]
-            tile:SetFrameLevel(frame:GetFrameLevel() + 1)
-            tile:SetScript("OnUpdate", nil)
-            held = nil
-            lay()
+    for side, one in ipairs(lists) do
+        local left = (side - 1) * (wide + SPACE)
+        local tiles, list = {}, one.read()
+        local held, grip
+        if #lists > 1 then
+            local title = ns.text(frame, 13, "soft")
+            title:SetPoint("TOPLEFT", left, -52)
+            title:SetText(one.name)
         end
-    end
-    for word, one in pairs(what) do
-        if word ~= without then
-            local tile = button(frame, one[1], 280, HIGH)
+        local function lay()
+            for i, word in ipairs(list) do
+                tiles[word].number:SetText(i)
+                if word ~= held then
+                    tiles[word]:SetPoint("TOPLEFT", left, -TOP - (i - 1) * STEP)
+                end
+            end
+        end
+        local function drop()
+            if held then
+                local tile = tiles[held]
+                tile:SetFrameLevel(frame:GetFrameLevel() + 1)
+                tile:SetScript("OnUpdate", nil)
+                held = nil
+                lay()
+            end
+        end
+        for _, word in ipairs(list) do
+            local tile = button(frame, one.what[word][1], wide, HIGH)
             tile.label:ClearAllPoints()
             tile.label:SetPoint("LEFT", 76, 0)
-            ns.picture(tile, one[2], 24):SetPoint("LEFT", 40, 0)
+            ns.picture(tile, one.what[word][2], 24):SetPoint("LEFT", 40, 0)
             tile.number = ns.text(tile, 15, "soft")
             tile.number:SetPoint("LEFT", 14, 0)
+            for i = 0, 5 do -- six dots: can be dragged
+                local dot = ns.block(tile, "calm")
+                dot:SetSize(3, 3)
+                dot:SetPoint("CENTER", tile, "RIGHT", -20 + i % 2 * 6, 6 - math.floor(i / 2) * 6)
+            end
             tile:RegisterForDrag("LeftButton")
             tile:SetScript("OnDragStart", function()
                 held, grip = word, mouse() - (tIndexOf(list, word) - 1) * STEP
                 tile:SetFrameLevel(frame:GetFrameLevel() + 8)
                 tile:SetScript("OnUpdate", function()
-                    local y = Clamp(mouse() - grip, 0, (count - 1) * STEP)
-                    tile:SetPoint("TOPLEFT", 0, -TOP - y)
+                    local y = Clamp(mouse() - grip, 0, (#list - 1) * STEP)
+                    tile:SetPoint("TOPLEFT", left, -TOP - y)
                     local place = math.floor(y / STEP + 0.5) + 1
                     if list[place] ~= word then
                         table.remove(list, tIndexOf(list, word))
                         table.insert(list, place, word)
-                        ns.db[key] = (without and without .. " " or "") .. table.concat(list, " ")
+                        one.keep(list)
                         changed()
                     end
                 end)
@@ -533,10 +539,12 @@ local function order(on, key, name, hint, what, without)
             tile:HookScript("OnHide", drop)
             tiles[word] = tile
         end
-    end
-    controls[#controls + 1] = function()
-        read()
-        lay()
+        controls[#controls + 1] = function()
+            if not held then
+                list = one.read()
+            end
+            lay()
+        end
     end
 end
 
@@ -1240,7 +1248,7 @@ local GROUPS = {
         {"petheld", "Your pet is held or can't reach."}, {"combat", "When a fight starts and ends."}, {"nearby", "A player who can attack you."}, {"denied", "What you pressed is on cooldown."}, {"needs", "What is missing before the next fight."}}},
     {"Alerts", {{"setup", "What to press now, one icon at a time."}, {"kick", "Casts you can interrupt."}, {"peel", "Your healer needs help."}}},
     {"Match", {{"countdown", "Time until the gates open, and who is ready."},
-        {"shuffle", "Rounds won and lost, dampening, and when the eyes come."}, {"healer", "Asks who heals, if nobody can tell."}, {"score", "Who wins the battleground, and when."}}},
+        {"shuffle", "Rounds won and lost, dampening, and when the eyes come."}, {"healer", "Select the enemy healer, if the game doesn't tell."}, {"score", "Who wins the battleground, and when."}}},
     {"Screen", {{"minimap", "Minimap with its buttons."}, {"tooltip", "What the mouse is on."}, {"rolls", "Need or greed, and what you got."}, {"queue", "Time in the queue."}, {"fps", "Frames per second and ping."}, {"experience", "How far to the next level."}, {"bags", "Your bags."}, {"bank", "Your bank."}}},
 }
 local LINE, HEAD, TOP, LOW = 24, 28, ns.forever and 56 or 92, 164
@@ -1837,7 +1845,29 @@ local ONCE = {clicks = "clique clickcasting heal healing mouseover hovercast bin
 local before -- what the last reset of a page took away
 local results, search, nav
 
+-- Away from the window it is hardly there, so what shows under it can be seen. Not before the mouse was on it once, not while you
+-- type in it, and nothing changes while a mouse button is held.
+local AWAY, PULLED, WAIT = 0.2, 0.12, 0.3
+local pulled, fresh, left = false, true, 0
+local function isTypedIn()
+    local frame = GetCurrentKeyBoardFocus()
+    while frame and frame ~= window do
+        frame = not frame:IsForbidden() and frame:GetParent() or nil
+    end
+    return frame ~= nil
+end
+local function fitSight(_, passed)
+    if pulled or IsMouseButtonDown() then
+        return
+    end
+    local here = ns.readable(window:IsMouseOver()) == true
+    fresh = fresh and not here
+    left = (here or fresh or isTypedIn()) and 0 or left + passed
+    ns.glide(window, left > WAIT and AWAY or 1)
+end
+
 function open(key)
+    fresh = true
     key = HOST[key] or key
     local scroll = pages[key]
     if above(key) then
@@ -2048,6 +2078,8 @@ function build()
     end)
     window:SetClampedToScreen(false)
     ns.glide(window, 1)
+    CreateFrame("Frame", nil, window):SetScript("OnUpdate", fitSight)
+    window:HookScript("OnShow", function() fresh = true end)
     window:Hide()
     table.insert(UISpecialFrames, "SlideUIWindow")
 
@@ -2340,7 +2372,8 @@ end
 -- While a zone is pulled, what lies behind the window can be seen.
 function ns.seeThrough(on)
     if window then
-        ns.glide(window, on and 0.12 or 1)
+        pulled = on
+        ns.glide(window, on and PULLED or 1)
     end
 end
 

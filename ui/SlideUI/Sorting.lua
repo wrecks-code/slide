@@ -286,7 +286,7 @@ end
 local STEP, HEAD, CHOICE, NONE = 112, 54, 96, 34
 -- The specs of the enemies, until one is clicked or the gates open.
 local function newWindow(changed)
-    local anchor = ns.anchor("healer", "Who heals?", 0, 240 - (HEAD + CHOICE + NONE) / 2, 3 * STEP + 24, HEAD + CHOICE + NONE, true)
+    local anchor = ns.anchor("healer", "Healer selection", 0, 240 - (HEAD + CHOICE + NONE) / 2, 3 * STEP + 24, HEAD + CHOICE + NONE, true)
     anchor.strata = "HIGH"
     anchor.place()
     anchor.fit()
@@ -297,7 +297,7 @@ local function newWindow(changed)
     ns.healerPlace, ns.healerWindow = anchor.body, window
     local title = ns.text(window, 20, "text", "OUTLINE")
     title:SetPoint("CENTER", window, "TOP", 13, -28)
-    title:SetText("Who heals?")
+    title:SetText("Select enemy healer")
     ns.picture(window, "healer", 24):SetPoint("RIGHT", title, "LEFT", -7, 0)
     window.none = CreateFrame("Button", nil, window)
     window.none:SetSize(120, NONE)
@@ -1301,7 +1301,7 @@ end
 
 local function page(on)
     ns.orderPage(on, true, true)
-    ns.kit.toggle(on, "askHealer", "Ask who heals", "Before the gates open, and only if the game doesn't tell.")
+    ns.kit.toggle(on, "askHealer", "Healer selection", "Click the enemy healer before the gates open. Only shows if the game doesn't tell.")
     ns.kit.toggle(on, "everydayTab", "Smart Tab targeting", "Tab skips pets and totems in arenas and battlegrounds.")
 end
 

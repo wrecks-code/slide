@@ -142,31 +142,32 @@ function ns.ownPlace()
 end
 
 function ns.orderPage(on, team, enemies)
-    local kit = ns.kit
-    if team then
-        kit.order(on, "teamOrder", "Order of your team", ns.forever and "Drag them up or down. For the party frames." or "Drag them up or down. For the party frames and the numbers of macros.",
-            {me = {"You", "profiles"}, healer = {"Healer", "healer"}, tank = {"Tank", "guard"}, damage = {"Damage", "all_pvp"}}, ns.forever and "me" or nil)
-    end
-    if enemies then
-        local function drawn(place)
-            return function(frame)
-                for i = 1, 3 do -- below each other, like the frames
-                    local box = ns.box(CreateFrame("Frame", nil, frame), "track")
-                    box:SetSize(22, 22)
-                    box:SetPoint("TOP", -52, (1 - i) * 26)
-                    local bar = ns.box(CreateFrame("Frame", nil, frame), i == place and "soft" or "track")
-                    bar:SetSize(100, 22)
-                    bar:SetPoint("LEFT", box, "RIGHT", 4, 0)
-                    if i == place then
-                        ns.picture(box, "healer", 20):SetPoint("CENTER")
-                    else
-                        local number = ns.text(box, 12, "soft")
-                        number:SetPoint("CENTER")
-                        number:SetText(i)
-                    end
+    local without = ns.forever and "me" or nil
+    local yours = {key = "teamOrder", name = "Your team",
+        what = {me = {"You", "profiles"}, healer = {"Healer", "healer"}, tank = {"Tank", "guard"}, damage = {"Damage", "all_pvp"}},
+        read = function()
+            local list = {}
+            for word in ns.saved.teamOrder:gmatch("%a+") do
+                if word ~= without then
+                    list[#list + 1] = word
                 end
             end
-        end
-        kit.pictures(on, "enemyHealer", "Enemy healer", "On arena frames, nameplates and in macros.", {{1, "First", drawn(1)}, {2, "Second", drawn(2)}, {3, "Third", drawn(3)}}, 76)
+            return list
+        end,
+        keep = function(list) ns.db.teamOrder = (without and without .. " " or "") .. table.concat(list, " ") end}
+    local theirs = {key = "enemyHealer", name = "Enemies in arenas",
+        what = {healer = {"Healer", "healer"}, first = {"Damage", "all_pvp"}, second = {"Damage", "all_pvp"}},
+        read = function()
+            local list = {"first", "second"}
+            table.insert(list, ns.saved.enemyHealer, "healer")
+            return list
+        end,
+        keep = function(list) ns.db.enemyHealer = tIndexOf(list, "healer") end}
+    if team and enemies then
+        ns.kit.order(on, "Order of your team and the enemies", "Drag them up or down. For frames, nameplates and macros.", {yours, theirs})
+    elseif team then
+        ns.kit.order(on, "Order of your team", ns.forever and "Drag them up or down. For the party frames." or "Drag them up or down. For the party frames and the numbers of macros.", {yours})
+    else
+        ns.kit.order(on, "Order of the enemies", "Drag them up or down. On arena frames, nameplates and in macros.", {theirs})
     end
 end

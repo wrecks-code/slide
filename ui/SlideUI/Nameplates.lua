@@ -497,7 +497,7 @@ local function isFriend(unit)
     return readable(C_FriendList.IsFriend(guid)) == true or account ~= nil and readable(account.isFriend) == true
 end
 
--- Until the gates open everybody stands in one spot, right behind the countdown and "Who heals?".
+-- Until the gates open everybody stands in one spot, right behind the countdown and "Select enemy healer".
 local function isWaiting()
     local state = select(2, IsInInstance()) == "arena" and readable(C_PvP.GetActiveMatchState())
     return state and state ~= Enum.PvPMatchState.Engaged or false
