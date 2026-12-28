@@ -625,10 +625,13 @@ if class == "WARLOCK" then
 end
 W.known = nil
 
-is("menu, bags and the game's experience are hidden", MicroMenuContainer.alpha + BagsBar.alpha + MainStatusTrackingBarContainer.alpha, 0)
+is("menu and bags can be seen, the game's experience can't: it has a line of its own", MicroMenuContainer.alpha .. BagsBar.alpha .. MainStatusTrackingBarContainer.alpha, "110")
+ns.db.everydayCorners = true
+play()
+is("hidden if you want that, the menu only turns faint", MicroMenuContainer.alpha .. " " .. BagsBar.alpha, "0.4 0")
 W.over = MicroMenuContainer
 play()
-is("the menu comes with the mouse", MicroMenuContainer.alpha > 0, true)
+is("the menu comes with the mouse", MicroMenuContainer.alpha, 1)
 W.over = MainStatusTrackingBarContainer
 play()
 is("the game's experience doesn't", MainStatusTrackingBarContainer.alpha, 0)

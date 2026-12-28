@@ -267,8 +267,8 @@ end
 
 -- Whether this bar of the game shows experience or reputation, which have lines of their own, see Experience.lua.
 function ns.ownExperience(container)
-    local kinds, shown = StatusTrackingBarInfo.BarsEnum, container.shownBarIndex
-    return ns.forever and ns.isOn("experience") and shown ~= nil and (shown == kinds.Experience or shown == kinds.Reputation)
+    local shown = ns.forever and ns.isOn("experience") and container.shownBarIndex
+    return shown and (shown == StatusTrackingBarInfo.BarsEnum.Experience or shown == StatusTrackingBarInfo.BarsEnum.Reputation) or false
 end
 
 -- The game's bag bar lies in front of our frames and takes the mouse from them, unseen too. As long as one of them stands on it,
@@ -306,15 +306,16 @@ function ns.overBags(anchor, shown)
     onBags[#onBags + 1] = {anchor = anchor, shown = shown}
 end
 
--- Menu buttons, the bag bar and experience only show with the mouse on them.
-local LINGER = 0.1
+-- If you want that, the bag bar and experience only show with the mouse on them. The menu stays faint: nobody finds what isn't there.
+local LINGER, MENU = 0.1, 0.4
 local function fadeCorners()
     local corners = {}
     fading = true
     for _, name in ipairs({"MicroMenuContainer", "BagsBar", "MainStatusTrackingBarContainer", ns.forever and "SecondaryStatusTrackingBarContainer" or nil}) do
         if _G[name] then
-            corners[#corners + 1] = {frame = _G[name], alpha = 0, left = 0}
-            _G[name]:SetAlpha(0)
+            local low = name == "MicroMenuContainer" and MENU or 0
+            corners[#corners + 1] = {frame = _G[name], alpha = low, low = low, left = 0}
+            _G[name]:SetAlpha(low)
         end
     end
     for _, bar in pairs({MicroMenu or false, BagsBar or false}) do -- only WoW Forever puts a frame around them
@@ -335,9 +336,9 @@ local function fadeCorners()
         for _, corner in ipairs(corners) do
             local shows = editing or not (covered and corner.frame == BagsBar) and (not ns.db.everydayCorners or corner.frame:IsMouseOver())
             corner.left = shows and not ns.ownExperience(corner.frame) and LINGER or corner.left - elapsed
-            moving = moving or corner.left > 0 or corner.alpha > 0
+            moving = moving or corner.left > 0 or corner.alpha > corner.low
             local step = (corner.left > 0 and 1 or -1) * elapsed / ns.FADE
-            corner.alpha = Clamp(corner.alpha + step, 0, 1)
+            corner.alpha = Clamp(corner.alpha + step, corner.low, 1)
             if corner.frame:GetAlpha() ~= corner.alpha then
                 corner.frame:SetAlpha(corner.alpha)
             end

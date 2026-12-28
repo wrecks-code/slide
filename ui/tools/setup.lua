@@ -364,7 +364,7 @@ do
     local function new(before)
         SlideUIStage:Hide()
         SlideUIProfiles.ready, SlideUIProfiles.setUp, SlideUIProfiles.everywhere, SlideUIProfiles.bars, SlideUIProfiles.barsKept, SlideUIProfiles.barsBefore = nil, nil, nil, nil, nil, nil
-        ns.saved.welcomed, ns.saved.modules, ns.saved.fadeWhen, ns.saved.fadeMultiBarLeft = nil, {}, ns.DEFAULTS.fadeWhen, 0
+        ns.saved.welcomed, ns.saved.modules, ns.saved.fadeWhen, ns.saved.fadeMultiBarLeft = nil, {}, ns.DEFAULTS.fadeWhen, 1
         ns.saved.setup, ns.saved.defend, ns.saved.kick, ns.saved.peel, ns.saved.tranq, ns.saved.cleanse = true, true, false, false, false, false
         W.layouts, W.toggles = {activeLayout = 1, layouts = {}}, before
         character("Player-1-V")
@@ -383,7 +383,7 @@ do
             is("steps: goes on, the last one starts", (finds("Next") ~= nil) == (i < many) and (finds("Start") ~= nil) == (i == many), true)
             if i < many then click("Next") end
         end
-        is("steps: one after the other", table.concat(seen, ", "), "Action bars, Fade the interface, Help in fights" .. (ns.forever and "" or ", Your order in arenas"))
+        is("steps: one after the other", table.concat(seen, ", "), "Action bars, Help in fights" .. (ns.forever and "" or ", Your order in arenas"))
         for _ = 1, many do click("Back") end
         is("steps: and back to the first page", finds("Quick start") ~= nil and SlideUIStage.brand.shown and finds("Back"), nil)
         click("Customize") click("Three rows")
@@ -415,26 +415,23 @@ do
     new({true, false, false, false, false, true, false})
     ns.barBare = function(name) if (name == "MultiBarRight" or name == "MultiBarLeft") and W.sideBare then return true elseif W.bare ~= nil and name == "MultiBarBottomRight" then return W.bare end return barBare(name) end
     W.sideBare = true
-    is("bars: the classic ones are chosen, and faint in cities", chosen(1) .. ", " .. chosen(2), "Classic, In cities and inns")
+    is("bars: the classic ones are chosen, and nothing fades", chosen(1) .. ", " .. ns.saved.fadeWhen, "Classic, never")
     go()
-    is("two rows, and the fourth and fifth bar on", ns.barShape() .. toggles(), "classic1011")
+    is("three rows, and the fourth and fifth bar on", ns.barShape() .. toggles(), "classic1111")
     local _, other = stand(5)
-    is("the fifth beside the fourth, both wait for the mouse", other.point .. other.offsetX .. " " .. ns.saved.fadeMultiBarLeft, "RIGHT-41.8 0")
+    is("the fifth beside the fourth", other.point .. other.offsetX, "RIGHT-41.8")
     local how, at = stand(4)
     is("upright at the right edge", how .. at.point .. at.relativeTo .. at.offsetX, "1x12RIGHTUIParent-4")
-    is("out of sight until the mouse is there", ns.saved.fadeMultiBarRight, 0)
+    is("all of them can be seen from the start", ns.saved.fadeMultiBarRight + ns.saved.fadeMultiBarLeft, 2)
     is("what stands at the edge makes room", ns.edgeTaken(), 65.8)
     again() is("chosen again", chosen(1), "Classic") click("Three rows") go()
     is("three rows: the edge is free again", ns.barShape() .. toggles() .. ns.edgeTaken() * 10 .. ns.saved.fadeMultiBarRight, "three110001")
     again() click("Classic") go()
-    is("and back", ns.barShape() .. toggles() .. ns.edgeTaken() * 10 .. ns.saved.fadeMultiBarRight, "classic10116580")
-    bare(false)
-    new({true, true, false, false, false, true, false})
-    is("spells on the third bar: three rows, so none is gone", chosen(1), "Three rows")
-    bare(true)
-    new({true, true, false, false, false, true, false})
-    is("an empty third bar is nothing to lose", chosen(1), "Classic")
-    bare(nil)
+    is("and back", ns.barShape() .. toggles() .. ns.edgeTaken() * 10 .. ns.saved.fadeMultiBarRight, "classic11116581")
+    ns.saved.fadeMultiBarLeft, ns.saved.fadeMultiBarRight = 0, 0
+    again() click("Three rows") go() again() click("Classic") go()
+    is("hidden by hand: so it comes back", ns.saved.fadeMultiBarLeft + ns.saved.fadeMultiBarRight, 0)
+    ns.saved.fadeMultiBarLeft, ns.saved.fadeMultiBarRight = 1, 1
     W.sideBare = nil
     new({true, false, false, false, false, true, false})
     click("Three rows")
@@ -445,7 +442,7 @@ do
     is("it knows what stands", ns.barShape(), "three")
     is("the fifth bar is no longer hidden", ns.saved.fadeMultiBarLeft, 1)
     is("two rows are no longer offered", finds("Two rows"), nil)
-    for old, name in pairs({two = "Two rows", modern = "Two rows and one"}) do
+    for old, name in pairs({two = "Two rows", modern = "Two rows and one", sides = "Two rows and two"}) do
         SlideUIStage:Hide()
         ns.setBarShape(old)
         SlideUIProfiles.ready = nil
@@ -479,8 +476,14 @@ do
     click("Three rows") go()
     is("bars you had on stay, beside the rows", toggles() .. stand(4) .. " " .. stand(5), "11113x4 3x4")
     new({true, false, false, false, false, true, false})
-    click("Never") click("Three rows") go()
-    is("both at once", ns.saved.fadeWhen .. ns.barShape(), "neverthree")
+    -- "Classic" was two rows once.
+    click("Three rows") go()
+    ns.setBarShape("sides")
+    SlideUIProfiles.bars, SlideUIProfiles.barsKept, SlideUIProfiles.classicThree = "classic", {classic = {systems = {}}}, nil
+    ns.nameLayout()
+    is("whoever had the classic one with two rows keeps it", ns.barShape() .. tostring(SlideUIProfiles.barsKept.classic) .. type(SlideUIProfiles.barsKept.sides), "sidesniltable")
+    ns.nameLayout()
+    is("only once", ns.barShape(), "sides")
     -- Whose number is which.
     if not ns.forever then
         ns.saved.enemyHealer, ns.saved.teamOrder = 1, "me healer tank damage"
@@ -489,7 +492,7 @@ do
         is("order: you and their healer first", places(), "121")
         -- Dragged by hand: from its place to another one.
         local function drag(word, side, to)
-            SlideUIStage.turn(4)
+            SlideUIStage.turn(3)
             local found, best
             for _, o in ipairs(allobjs) do
                 if o.label and o.label.text == word and o.scripts.OnDragStart and visible(o) then
@@ -506,7 +509,7 @@ do
             found.scripts.OnDragStop(found)
             GetCursorPosition = cursor
         end
-        SlideUIStage.turn(4)
+        SlideUIStage.turn(3)
         do
             local left, right = finds("Your team"), finds("Enemies in arenas")
             is("order: you on the left, they on the right, as in the arena", left ~= nil and right ~= nil and rect(left) < rect(right), true)
@@ -523,9 +526,9 @@ do
         -- You heal yourself: no other healer in your team, but two who deal damage.
         local heals = ns.youHeal
         ns.youHeal = function() return true end
-        local function team() local words = {} for i, word in ipairs(SlideUIStage.asks.choices[4].lists[1].list) do words[i] = word end return table.concat(words, " ") end
+        local function team() local words = {} for i, word in ipairs(SlideUIStage.asks.choices[3].lists[1].list) do words[i] = word end return table.concat(words, " ") end
         again() is("healer: you and two damage dealers", team(), "me damage second")
-        SlideUIStage.turn(4)
+        SlideUIStage.turn(3)
         do
             local found
             for _, o in ipairs(allobjs) do if o.label and o.label.text == "You" and o.scripts.OnDragStart and visible(o) then found = o end end
@@ -555,22 +558,22 @@ do
         local function start() for _, kind in ipairs({"kick", "peel", unpack(EXTRA)}) do ns.saved[kind] = false end ns.saved.ownHelp = nil new({true, false, false, false, false, true, false}) end
         local NORMAL = ns.forever and "procs setup defend" or "calls procs setup defend"
         start()
-        is("help: two or three to choose from", #SlideUIStage.asks.choices[3].list, ns.forever and 2 or 3)
-        is("help: what everybody has is chosen", chosen(3), ns.forever and "Procs" or "Important alerts")
+        is("help: two or three to choose from", #SlideUIStage.asks.choices[2].list, ns.forever and 2 or 3)
+        is("help: what everybody has is chosen", chosen(2), ns.forever and "Procs" or "Important alerts")
         go()
         is("help: and that is how it was before", help(), NORMAL)
         start() click("No alerts") go()
         is("help: none, for somebody new", help(), " setup defend")
         is("help: everything else is on", ns.isOn("units") and ns.isOn("castbar") and ns.isOn("control") and ns.isOn("running") and ns.isOn("plates"), true)
         again()
-        is("help: none is chosen the next time", chosen(3), "No alerts")
+        is("help: none is chosen the next time", chosen(2), "No alerts")
         click(ns.forever and "Procs" or "Important alerts") go()
         is("help: and back", help(), NORMAL)
         if not ns.forever then
             start() click("All alerts") go()
             is("help: all means all", help(), NORMAL .. " kick peel tranq cleanse lastStand stillReady opening")
             again()
-            is("help: more is chosen the next time", chosen(3), "All alerts")
+            is("help: more is chosen the next time", chosen(2), "All alerts")
             click("No alerts") go()
             is("help: from more to none", help(), " setup defend")
             start() go()
@@ -579,12 +582,12 @@ do
             ns.setUp()
             is("help: nobody is asked again", SlideUIStage.shown, false)
             again()
-            is("help: changed by hand is your own", chosen(3) .. #SlideUIStage.asks.choices[3].list, "My own4")
+            is("help: changed by hand is your own", chosen(2) .. #SlideUIStage.asks.choices[2].list, "My own4")
             go()
             is("help: which stays", help(), mine)
             again() click("All alerts") go()
             again()
-            is("help: your own is still offered", chosen(3) .. #SlideUIStage.asks.choices[3].list, "All alerts4")
+            is("help: your own is still offered", chosen(2) .. #SlideUIStage.asks.choices[2].list, "All alerts4")
             click("My own") go()
             is("help: and comes back as it was", help(), mine)
             again() click("No alerts") SlideUIStage:Hide()
@@ -596,12 +599,12 @@ do
             local high, wide = UIParent.GetHeight, UIParent.GetWidth
             UIParent.GetHeight, UIParent.GetWidth = function() return 768 end, function() return 960 end
             again() again()
-            is("help: every row is there", chosen(1) ~= nil and chosen(2) ~= nil and chosen(3), "My own")
+            is("help: every row is there", chosen(1) ~= nil and chosen(2) ~= nil and chosen(2), "My own")
             local scale = SlideUIStage:GetScale() / UIParent:GetEffectiveScale()
             is("help: it all fits on a small screen", SlideUIStage:GetWidth() * scale <= 940.01 and SlideUIStage:GetHeight() * scale <= 748.01, true)
             is("help: and is still easy to read there: " .. scale, scale >= 0.8, true)
             picture(SlideUIStage, "setuphelpsmall")
-            for i = 1, 4 do SlideUIStage.turn(i) picture(SlideUIStage, "setupsmall" .. i) end
+            for i = 1, #SlideUIStage.asks.choices do SlideUIStage.turn(i) picture(SlideUIStage, "setupsmall" .. i) end
             UIParent.GetHeight, UIParent.GetWidth = high, wide
         end
         start()

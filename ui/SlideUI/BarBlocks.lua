@@ -344,9 +344,6 @@ local function page(on)
         {false, "At the bottom", numbers(false)}, {true, "At the top", numbers(true)}})
     kit.slider(on, "blocksGap", "Space between columns", 0, 80, 1, kit.pixels)
     kit.slider(on, "rowsGap", "Space between rows", 0, 40, 1, kit.pixels)
-    if ns.isOn("everyday") then
-        kit.toggle(on, "everydayCorners", "Hide menu, bag bar and experience", "They show when the mouse is on them.")
-    end
 end
 
 ns.module({key = "blocks", name = "Action bar layout", text = "Puts your action bars together in the middle of the screen.", default = false, start = start, page = page})

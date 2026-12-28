@@ -378,6 +378,16 @@ local function page(on)
         SlideUIWindow:Hide()
         ns.setUp(true)
     end):SetPoint("RIGHT")
+    -- The same switches as those of each bar on the page beside this one, which only is there while Slide UI puts the bars together.
+    local row = ns.kit.row(on, SlideUIProfiles.edge and "Hide the bars at the right edge" or "Hide the fourth and fifth bar", "They show when the mouse is on them.")
+    ns.kit.owns(on, "fadeMultiBarRight")
+    ns.kit.owns(on, "fadeMultiBarLeft")
+    ns.kit.switch(row, function() return ns.saved.fadeMultiBarRight == 0 and ns.saved.fadeMultiBarLeft == 0 end, function(value)
+        ns.saved.fadeMultiBarRight, ns.saved.fadeMultiBarLeft = value and 0 or 1, value and 0 or 1
+    end)
+    if ns.isOn("everyday") then
+        ns.kit.toggle(on, "everydayCorners", "Hide bag bar and experience", "They show when the mouse is on them. The menu beside them only turns faint.")
+    end
     ns.kit.pictures(on, "barKeys", "Keybinds on the buttons", nil, {
         {"always", "Always", function(frame) ns.sampleButtons(frame, 3, sampleKey) end},
         {"hover", "Under the mouse", function(frame)
@@ -415,7 +425,7 @@ local function page(on)
                 number:SetText("2")
             end)
         end}})
-    local row = ns.kit.toggle(on, "buttonGlow", "Glow on the spell to press now", "What an alert or a proc suggests.")
+    row = ns.kit.toggle(on, "buttonGlow", "Glow on the spell to press now", "What an alert or a proc suggests.")
     local sample = CreateFrame("Frame", nil, row)
     sample:SetSize(40, 40)
     sample:SetScale(0.8)

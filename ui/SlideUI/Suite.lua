@@ -369,14 +369,18 @@ function ns.scenes.bars(shape)
         local scene, groups = newScene(parent), {}
         if shape == "mouse" then
             groups = {newKeys(scene, 4, 2, -30, 7 + 2 * KEYS), newKeys(scene, 4, 2, -30, 7), newKeys(scene, 3, 4, 2, 7), newKeys(scene, 3, 4, 32, 7)}
-        elseif shape == "modern" or shape == "classic" then
-            groups = {newKeys(scene, 11, 1, -8, 7), newKeys(scene, 11, 1, -8, 7 + KEYS), newKeys(scene, shape == "classic" and 2 or 1, CLASSIC_LONG, shape == "classic" and 46 or 50, 7)}
+        elseif shape == "modern" or shape == "classic" or shape == "sides" then
+            local both = shape ~= "modern"
+            for i = 1, shape == "classic" and 3 or 2 do
+                groups[i] = newKeys(scene, 11, 1, -8, 7 + (i - 1) * KEYS)
+            end
+            groups[#groups + 1] = newKeys(scene, both and 2 or 1, CLASSIC_LONG, both and 46 or 50, 7)
         else
             for i = 1, shape == "two" and 2 or 3 do
                 groups[i] = newKeys(scene, 12, 1, 0, 7 + (i - 1) * KEYS)
             end
         end
-        local pointer = (shape == "modern" or shape == "classic") and ns.sign(scene, "sorting", 15, "text")
+        local pointer = (shape == "modern" or shape == "sides") and ns.sign(scene, "sorting", 15, "text")
         function scene.play(time)
             time = time and time % 3.4
             for i, keys in ipairs(groups) do
@@ -486,18 +490,17 @@ function ns.scenes.help(much)
     end
 end
 
--- A small screen that shows all the choices together. draw(now): now = {bars, fade, help, you, mate, healer}, the last three = the places of you and both healers, what changed comes in anew.
--- play(passed, fades): fades = the interface goes faint and comes back, as chosen.
+-- A small screen that shows all the choices together. draw(now): now = {bars, help, you, mate, healer}, the last three = the places of you and both healers, what changed comes in anew.
 local MINI_WIDE, MINI_HIGH = 444, 250
 local function newMini(parent)
     local mini = ns.box(CreateFrame("Frame", nil, parent), "panel")
     mini:SetSize(MINI_WIDE, MINI_HIGH)
     local parts, order, time, shown = {}, {}, 0, {}
-    -- What changes with the same choice is one part and comes in together. calm: takes part in fading.
-    local function part(name, calm)
+    -- What changes with the same choice is one part and comes in together.
+    local function part(name)
         local frame = CreateFrame("Frame", nil, mini)
         frame:SetSize(MINI_WIDE, MINI_HIGH)
-        frame.calm, frame.from = calm, #order * 0.12
+        frame.from = #order * 0.12
         parts[name], order[#order + 1] = frame, frame
         return frame
     end
@@ -509,7 +512,7 @@ local function newMini(parent)
     end
     -- Like the real ones: the class, the name and the health. Whoever has a place of their own is told by the word in it.
     local function newTeam(name, x, people)
-        local frame, rows, high = part(name, true), {}, 18
+        local frame, rows, high = part(name), {}, 18
         for i = 1, #people do
             local y = 58 + (i - 1) * 25
             local row = {back = bar(frame, x, y, 98, high, "dark"), art = frame:CreateTexture(nil, "ARTWORK")}
@@ -565,7 +568,7 @@ local function newMini(parent)
             number:SetText(i)
         end
     end
-    local map = ns.box(CreateFrame("Frame", nil, part("map", true)), "raised")
+    local map = ns.box(CreateFrame("Frame", nil, part("map")), "raised")
     map:SetSize(44, 44)
     map:SetPoint("TOPRIGHT", mini, -8, -8)
     ns.picture(map, "minimap", 18):SetPoint("CENTER")
@@ -582,7 +585,7 @@ local function newMini(parent)
         end
     end
     -- With what really lies on your bars: slots = where the numbers of each row begin.
-    local bars, shapes = part("bars", true), {}
+    local bars, shapes = part("bars"), {}
     local function key(holder, x, y, size, texture)
         bar(holder, x, y, size, size, "calm"):SetAlpha(0.45)
         if texture then
@@ -612,9 +615,12 @@ local function newMini(parent)
     fill:SetDrawLayer("OVERLAY")
     keys("modern", 12, 2, middle - 77.5, 216, {61, 1})
     keys("modern", 1, 9, MINI_WIDE - 20, 62, {25})
-    keys("classic", 12, 2, middle - 77.5, 216, {61, 1})
-    keys("classic", 1, 9, MINI_WIDE - 20, 62, {25})
-    keys("classic", 1, 9, MINI_WIDE - 33, 62, {37})
+    keys("classic", 12, 3, middle - 77.5, 203, {49, 61, 1})
+    keys("sides", 12, 2, middle - 77.5, 216, {61, 1})
+    for _, shape in ipairs({"classic", "sides"}) do
+        keys(shape, 1, 9, MINI_WIDE - 20, 62, {25})
+        keys(shape, 1, 9, MINI_WIDE - 33, 62, {37})
+    end
     keys("three", 12, 3, middle - 77.5, 203, {49, 61, 1})
     keys("two", 12, 2, middle - 77.5, 216, {61, 1})
     keys("mouse", 4, 4, middle - 70.5, 190, {1, 61})
@@ -650,14 +656,6 @@ local function newMini(parent)
         words:SetPoint("BOTTOM", 0, 22)
         words:SetText("Your own bars")
     end
-    local signs = {}
-    for when, pair in pairs(QUIET) do
-        signs[when] = {}
-        for i, key in ipairs(pair) do
-            signs[when][i] = ns.picture(mini, key, 40)
-            signs[when][i]:SetPoint("CENTER", 0, 14)
-        end
-    end
 
     local OF = {bars = "bars", help = "help", you = "team", mate = "team", healer = "foes"}
     function mini.draw(now)
@@ -684,21 +682,13 @@ local function newMini(parent)
             frame.from = (i - 1) * 0.12
         end
     end
-    local fading
-    function mini.play(passed, fades)
+    function mini.play(passed)
         time = time + passed
         fill:SetWidth(math.max(103 * (time % 2.2 / 2.2), 0.1))
-        fading = fades and (fading or time) or nil
-        local now = fading and (time - fading) % 3.6
-        local needed = not now and 1 or now < 1.5 and 0 or now < 3.3 and way(now, 1.5, 0.4) or 1 - way(now, 3.3, 0.3)
-        for when, pair in pairs(signs) do
-            pair[1]:SetAlpha(now and when == shown.fade and 1 - needed or 0)
-            pair[2]:SetAlpha(now and when == shown.fade and needed or 0)
-        end
         for _, frame in ipairs(order) do
             local there = way(time, frame.from, 0.4)
             frame:SetPoint("TOPLEFT", 0, -8 * (1 - there))
-            frame:SetAlpha(there * (not now and 1 or not frame.calm and 0 or shown.fade == "never" and 1 or 0.22 + 0.78 * needed))
+            frame:SetAlpha(there)
         end
     end
     return mini
@@ -789,8 +779,7 @@ local function buildStage()
             fact:SetAlpha(way(stage.since, 0.1 + i * 0.12, 0.35))
         end
         if stage.mini:IsShown() then
-            local choice = stage.asks.choices[stage.step]
-            stage.mini.play(math.min(passed, 0.05), choice ~= nil and choice.key == "fade")
+            stage.mini.play(math.min(passed, 0.05))
         end
     end)
     local function press()
@@ -1835,14 +1824,15 @@ end
 -- What the game keeps for each character by itself and the layout counts on: its bars are on and the chat has its tabs. Beside
 -- plain rows the fourth and fifth bar only stay for who had them on, or has something on them. The game shows it after a reload.
 local SIDES = {[3] = "MultiBarRight", [4] = "MultiBarLeft"}
+local THIRD = {three = true, mouse = true, classic = true}
 local function barsFor(toggles, before)
     local shape = ns.barShape() or SlideUIProfiles.bars or "three"
     toggles[1] = true
     if shape ~= "own" then
-        toggles[2] = shape == "three" or shape == "mouse"
+        toggles[2] = THIRD[shape] or false
     end
     for i, name in pairs(SIDES) do
-        toggles[i] = shape == "mouse" or shape == "classic" or shape == "modern" and i == 3 or toggles[i] and (before[i] or not ns.barBare(name)) or false
+        toggles[i] = shape == "mouse" or shape == "classic" or shape == "sides" or shape == "modern" and i == 3 or toggles[i] and (before[i] or not ns.barBare(name)) or false
     end
     return toggles
 end
@@ -1872,8 +1862,8 @@ end
 
 local function arrived()
     local toggles, shape = {GetActionBarToggles()}, ns.barShape()
-    return ns.hasLook() and toggles[1] and (toggles[2] or shape ~= "three" and shape ~= "mouse")
-        and (shape ~= "modern" or toggles[3]) and (shape ~= "mouse" and shape ~= "classic" or toggles[3] and toggles[4])
+    return ns.hasLook() and toggles[1] and (toggles[2] or not THIRD[shape])
+        and (shape ~= "modern" or toggles[3]) and (shape ~= "mouse" and shape ~= "classic" and shape ~= "sides" or toggles[3] and toggles[4])
 end
 
 -- Returns whether they were other ones.
@@ -1972,21 +1962,17 @@ local function newOption(kind, value, label, words)
     return {label, words, value == "own" and ownScene or ns.scenes[kind](value), value = value}
 end
 local BAR_SHAPES = {
-    newOption("bars", "classic", "Classic", "Two rows, and two at the right edge that appear under the mouse."),
+    newOption("bars", "classic", "Classic", "Three rows, and two at the right edge."),
     newOption("bars", "three", "Three rows", "Twelve buttons in each row."),
     newOption("bars", "mouse", "12-button mouse", "For a mouse with twelve buttons on its side."),
 }
 -- Only for whoever has them already.
 local FORMER_BARS = {
     modern = newOption("bars", "modern", "Two rows and one", "Two rows, and one at the right edge that appears under the mouse."),
+    sides = newOption("bars", "sides", "Two rows and two", "Two rows, and two at the right edge that appear under the mouse."),
     two = newOption("bars", "two", "Two rows", "Twelve buttons in each row."),
 }
 local MY_BARS = newOption("bars", "own", "My own", OWN)
-local FADES = {
-    newOption("fade", "rest", "Out of combat", "Faint until a fight starts or the mouse is on it."),
-    newOption("fade", "city", "In cities and inns", "Faint only where you rest."),
-    newOption("fade", "never", "Never", "Everything always stays fully visible."),
-}
 local MUCH = ns.forever and {
     newOption("help", "none", "No alerts", "You still see casts and cooldowns."),
     newOption("help", "procs", "Procs", "An icon when a spell of yours lights up."),
@@ -2004,19 +1990,14 @@ local function placeOf(list, value)
     end
 end
 
--- What is chosen before you choose: what most know. Three rows if you have something on the third bar, as nothing may be gone.
-local function firstBars()
-    local _, third = GetActionBarToggles()
-    return SlideUIProfiles.bars or third and not ns.barBare("MultiBarBottomRight") and "three" or "classic"
-end
-
 -- What most players want in their own way, everything else is on its page.
 local function choices()
     local shape, bars = ns.barShape(), {unpack(BAR_SHAPES)}
+    local at = shape or SlideUIProfiles.bars or "classic" -- what most know, and every bar you may have something on is there
     if shape == "own" or ns.keptBars() then
         bars[#bars + 1] = MY_BARS
     end
-    bars[#bars + 1] = FORMER_BARS[shape or firstBars()]
+    bars[#bars + 1] = FORMER_BARS[at]
     local help, much, now = "own", {unpack(MUCH)}, helpNow()
     for _, one in ipairs(MUCH) do
         help = isHelp(now, HELPS[one.value]) and one.value or help
@@ -2026,8 +2007,7 @@ local function choices()
     end
     helpChosen = nil
     local rows = {
-        {key = "bars", title = "Action bars", list = bars, at = placeOf(bars, shape or firstBars()), fresh = shape == nil, call = function(i) ns.setBarShape(bars[i].value) end},
-        {key = "fade", title = "Fade the interface", list = FADES, at = placeOf(FADES, ns.saved.fadeWhen), call = function(i) ns.saved.fadeWhen = FADES[i].value end},
+        {key = "bars", title = "Action bars", list = bars, at = placeOf(bars, at), fresh = shape == nil, call = function(i) ns.setBarShape(bars[i].value) end},
         {key = "help", title = "Help in fights", list = much, at = placeOf(much, help), fresh = true, call = function(i)
             if help == "own" then
                 ns.saved.ownHelp = now
@@ -2041,7 +2021,7 @@ local function choices()
         for _, one in ipairs(lists) do
             one.list = one.read()
         end
-        rows[4] = {title = "Your order in arenas", words = "Drag them up or down. For frames, nameplates and macros.", lists = lists, fresh = true, call = function()
+        rows[#rows + 1] = {title = "Your order in arenas", words = "Drag them up or down. For frames, nameplates and macros.", lists = lists, fresh = true, call = function()
             for _, one in ipairs(lists) do
                 if one.moved then
                     one.keep(one.list)
