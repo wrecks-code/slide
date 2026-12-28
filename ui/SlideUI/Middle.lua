@@ -73,6 +73,7 @@ local function startCountdown()
     ns.picture(go, "all_pvp", 40):SetPoint("CENTER")
     go:Hide()
     local kinds = Enum.StartTimerType
+    ns.isCounting = function() return anchor.body:IsVisible() and (bar:IsVisible() or big:IsVisible()) end
     local running = {} -- [type] = {ends, total}
     local opened -- when the gates opened
     local driver = CreateFrame("Frame")
@@ -927,7 +928,7 @@ local function startBuffs()
         return
     end
     table.sort(first)
-    local anchor = newAnchor("buffs", "Your buffs", 0, -285, 5 * 41, 36)
+    local anchor = newAnchor("buffs", "Your buffs", -235, -200, 5 * 41, 36) -- beside the cast bar: below it stand up to four rows of bars
     local row = ns.auras(anchor.body, 36, "CENTER", {{filter = "HELPFUL", count = 5, spells = set}})
     row:SetPoint("CENTER")
     row:SetSize(5 * 41, 36)
@@ -969,7 +970,7 @@ function ns.startPetHeld()
     if not orders then
         return
     end
-    local anchor = newAnchor("petheld", "Pet stunned", -202, -95, 40, 40)
+    local anchor = newAnchor("petheld", "Pet stunned", -239, -6, 40, 40)
     local icon = ns.flatIcon(anchor.body, 40)
     icon:SetPoint("TOP")
     -- The game may not count the pet's as lost control, then the debuff itself is shown.
@@ -1550,9 +1551,6 @@ local function startFrames()
 end
 ns.module({key = "fps", name = "FPS, time and queues", text = "FPS, ping, the time and how long you have been in a queue.", start = startFrames, page = function(on)
     ns.kit.toggle(on, "fpsClock", "Show the time", "Click it for alarm and stopwatch.")
-    if not ns.forever then
-        ns.kit.heading(on, "On mouseover")
-        ns.kit.tiles(on, {{"fpsRatings", "won", "Ratings", "Your rating and rank in every bracket you played this season."},
-            {"fpsCoins", "all_pvp", "Conquest and honor", "How much you have, and how much conquest you can still earn."}})
-    end
+    ns.kit.toggle(on, "fpsRatings", "Ratings on mouseover", "Your rating and rank in every bracket you played this season.")
+    ns.kit.toggle(on, "fpsCoins", "Conquest and honor on mouseover", "How much you have, and how much conquest you can still earn.")
 end})

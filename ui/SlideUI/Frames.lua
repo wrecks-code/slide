@@ -792,7 +792,7 @@ local function drawSample(group)
         block.mark:Draw(nil)
         if block.level then
             block.level:Sample("24")
-            block.aggro:SetShown(row == 1 and ns.saved.threat)
+            block.aggro:SetShown(row == 1 and ns.saved.partyThreat)
         end
         block.setHealer(block.isHealer)
         block.mana:SetShown(block.isHealer or ns.forever)
@@ -1143,7 +1143,7 @@ local function start(key, title, own)
         if not own then
             each(function(block)
                 block.sure:Draw(block.unit)
-                block.immune:Hold(ns.untouchable(block.unit))
+                block.immune:Hold(ns.saved.enemiesImmune and ns.untouchable(block.unit))
             end)
         end
         if not InCombatLockdown() then
@@ -1180,7 +1180,7 @@ local function start(key, title, own)
         watchReturns()
         ns.onImmune(function(is, texture)
             each(function(block)
-                if is(block.unit) then
+                if ns.saved.enemiesImmune and is(block.unit) then
                     block.immune:Flash(texture)
                 end
             end)
@@ -1201,7 +1201,7 @@ function ns.drawLockouts()
     end
 end
 
--- The settings every kind of frame has.
+-- The settings of party and arena frames.
 function ns.framePage(key)
     return function(on)
         local kit = ns.kit
@@ -1212,10 +1212,10 @@ function ns.framePage(key)
             tAppendAll(shows, {{"partyLow", "health", "Blink when low", (ns.forever and "" or "Yours blinks too. ") .. "The limit is set under Alerts and cooldowns > Health."},
                 {"partySaves", "guard", "Defensives", "Lit icons beside a team mate, such as Divine Shield."}})
             if ns.forever then
-                shows[#shows + 1] = {"threat", "crowd", "Aggro", "Marks the group member being attacked. Also on nameplates and in raids."}
+                shows[#shows + 1] = {"partyThreat", "crowd", "Aggro", "Marks the group member being attacked. Also in raids."}
             end
-        elseif key == "enemies" then
-            tAppendAll(shows, {{"immune", "guard", "Immune", "A crossed out shield on their icon, here and on nameplates."},
+        else
+            tAppendAll(shows, {{"enemiesImmune", "guard", "Immune", "A crossed out shield on their icon."},
                 {"enemiesBuffs", "running", "Cooldowns", "Lit icons beside an enemy: defensives, burst and immunities."}})
         end
         kit.heading(on, "What it shows")
@@ -1248,13 +1248,15 @@ function ns.framePage(key)
                 kit.pictures(on, "partyAttackers", "Who attacks a team mate", "On their frame in arenas. Healers are left out.",
                     {{"none", "Off", drawn("none")}, {"numbers", "Numbers", drawn("numbers")}, {"icons", "Spec icons", drawn("icons")}}, 40)
             end
-            ns.orderPage(on, true)
-            kit.spells(on, "friends", "Which defensives", (ns.forever and "" or "The big ones always count. ") .. "Add or remove some here.")
-            kit.spells(on, "hots", "Which heals", "As a healer you see your own heals below each frame.")
-        else
-            if key == "enemies" then
-                ns.orderPage(on, false, true)
+            if ns.forever then
+                ns.orderPage(on)
+            else
+                kit.elsewhere(on, "Order of your team", "Set under PvP > Targeting, together with the enemies.", "sorting")
             end
+            kit.spells(on, "friends", "Which defensives", (ns.forever and "" or "The big ones always count. ") .. "The same list as for Defensives on me.")
+            kit.spells(on, "hots", "Which heals", "As a healer you see your own heals below each frame, in raids too.")
+        else
+            kit.elsewhere(on, "Order of the enemies", "Set under PvP > Targeting, together with your team.", "sorting")
             local function drawn(way)
                 return function(frame)
                     local before = ns.db.enemiesReturns
@@ -1268,10 +1270,8 @@ function ns.framePage(key)
                     ns.db.enemiesReturns = before
                 end
             end
-            if key == "enemies" then
-                kit.pictures(on, "enemiesReturns", "DR icons", "Your own stun, trap and root, or the same on every class.",
-                    {{"own", "Your class", drawn("own")}, {"same", "Always the same", drawn("same")}})
-            end
+            kit.pictures(on, "enemiesReturns", "DR icons", "Your own stun, trap and root, or the same on every class.",
+                {{"own", "Your class", drawn("own")}, {"same", "Always the same", drawn("same")}})
             kit.spells(on, "kicks", "Which interrupts", "Yours, to show on an enemy whether one hit.")
         end
     end

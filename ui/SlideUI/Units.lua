@@ -58,13 +58,14 @@ local function newBlock(key)
     holder:SetScale(PIXEL)
     anchor.grid = holder
     anchor.snap()
-    local block = ns.unitBlock("SlideUI" .. title, holder, key == "player", "units")
+    local block = ns.unitBlock("SlideUI" .. title, holder, key == "player", key)
     block.unit, block.holder, block.anchor = key, holder, anchor
     block.click:SetPoint("CENTER")
-    local WIDTH, HEIGHT = ns.frameSize("units")
+    local WIDTH, HEIGHT = ns.frameSize(key)
     function block.resize()
-        local width = ns.saved.unitsLong
+        local width = ns.saved[key .. "Long"]
         local wide = HEIGHT + 5 + width
+        block.name:SetShown(ns.saved[key .. "Name"])
         holder:SetSize(wide, HEIGHT)
         anchor.fit(math.floor(wide * PIXEL + 0.5), math.floor(HEIGHT * PIXEL + 0.5))
         block.fit()
@@ -76,7 +77,6 @@ local function newBlock(key)
     block.click:SetAttribute("*type2", "togglemenu")
     block.click:SetAttribute("toggleForVehicle", true)
     block.healer:Hide()
-    block.name:SetShown(key ~= "player") -- you know who you are
     block.mana:Show()
     if key ~= "player" then
         block.cast = ns.castBar(block.view, HEIGHT + 5 + WIDTH, ns.CAST, "units")
@@ -98,7 +98,7 @@ local function newBlock(key)
         block.auras:Watch(key)
         ns.dotLine(block.bar, 60, 24):Set(key)
     end
-    if key == "player" then -- crossed swords where others have their name
+    if key == "player" then -- crossed swords where others have their name, on the icon if you want yours too
         block.fight = CreateFrame("Frame", nil, block.name:GetParent())
         block.fight:SetSize(30, 30)
         block.fight:SetPoint("LEFT", 9, 0)
@@ -108,7 +108,12 @@ local function newBlock(key)
             rim:SetPoint("CENTER", way[1], way[2])
         end
         ns.sign(block.fight, "all_pvp", 30):SetPoint("CENTER")
+        block.fight:SetFrameLevel(block.icon:GetFrameLevel() + 6)
         function block.fight.draw()
+            local named = ns.saved.playerName
+            block.fight:ClearAllPoints()
+            block.fight:SetPoint(named and "CENTER" or "LEFT", named and block.icon or block.name:GetParent(), named and "TOPRIGHT" or "LEFT", named and -4 or 9, named and -4 or 0)
+            block.fight:SetScale(named and 0.8 or 1)
             block.fight:SetShown(ns.isSample("units") or readable(UnitAffectingCombat("player")) == true)
         end
         block.fight.draw()
@@ -117,6 +122,12 @@ local function newBlock(key)
             block.pvp:SetPoint("LEFT", 46, 0)
             block.pvp:SetText("PvP")
             function block.pvp.draw()
+                block.pvp:ClearAllPoints()
+                if ns.saved.playerName then
+                    block.pvp:SetPoint("BOTTOMRIGHT", block.bar, "TOPRIGHT", 0, 4)
+                else
+                    block.pvp:SetPoint("LEFT", 46, 0)
+                end
                 block.pvp:SetShown(ns.isSample("units") or not IsInInstance() and (readable(UnitIsPVP("player")) or readable(UnitIsPVPFreeForAll("player"))) == true)
             end
             block.pvp.draw()
@@ -133,7 +144,7 @@ local function newBlock(key)
 end
 
 local function newLine(name, unit, block, width)
-    bars[unit] = ns.unitLine(name, unit, block.holder, width, SMALL, "units")
+    bars[unit] = ns.unitLine(name, unit, block.holder, width, SMALL, block.unit)
     block.anchor.lines = {bars[unit].click}
     return bars[unit].click
 end
@@ -147,7 +158,7 @@ local function drawSample()
         block.bar.fill:SetStatusBarColor(ns.classShade(data.class))
         block.bar.fill:SetValue(data.health)
         block.number:SetText(data.health)
-        block.number:SetAlpha(ns.saved.unitsPercent and 1 or 0)
+        block.number:SetAlpha(ns.saved[key .. "Percent"] and 1 or 0)
         block.dead:Hide()
         for _, line in ipairs(blocks.player.targets) do
             line:SetAlpha(0)
@@ -182,7 +193,7 @@ function group.update()
         return
     end
     local sample, arena = ns.isSample("units"), select(2, IsInInstance()) == "arena"
-    bars.pet.click:SetWidth(ns.saved.unitsLong)
+    bars.pet.click:SetWidth(ns.saved.playerLong)
     for _, bar in pairs(bars) do
         bar.click:EnableMouse(not sample)
     end
@@ -227,7 +238,7 @@ local EVENTS = {
 
 local function start()
     local player, target, focus = newBlock("player"), newBlock("target"), newBlock("focus")
-    newLine("SlideUIPet", "pet", player, ns.saved.unitsLong):SetPoint("TOP", player.bar, "BOTTOM", 0, -4)
+    newLine("SlideUIPet", "pet", player, ns.saved.playerLong):SetPoint("TOP", player.bar, "BOTTOM", 0, -4)
     newLine("SlideUITargetTarget", "targettarget", target, 130):SetPoint("LEFT", target.bar, "RIGHT", 8, 0)
     player.click:Show()
     for _, bar in pairs(bars) do
@@ -326,5 +337,10 @@ local function start()
 end
 
 ns.module({key = "units", name = "Player and target", text = "Your own frame and those of your target, pet and focus." .. (ns.forever and "" or " Not in arenas."), default = false, start = start, page = function(on)
-    ns.framePage("units")(on)
+    local kit = ns.kit
+    kit.each(on)
+    kit.eachSlider(on, "Long", "Width", 180, 400, 10, kit.pixels)
+    kit.eachSlider(on, "High", "Height", 40, 72, 2, kit.pixels, "Changes after you reload the interface.")
+    kit.heading(on, "What it shows")
+    kit.eachTiles(on, {{"Name", "names", "Name"}, {"Percent", "percent", "Health", "In percent. Point at the frame to see the exact number."}})
 end})

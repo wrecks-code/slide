@@ -744,7 +744,7 @@ end
 -- for on enemies. Whoever is out of sight can't be attacked either and doesn't count. How often the game said so is noted.
 local since = {}
 function ns.untouchable(unit)
-    local is = ns.db.immune and select(2, IsInInstance()) == "arena" and readable(C_PvP.GetActiveMatchState()) == Enum.PvPMatchState.Engaged
+    local is = select(2, IsInInstance()) == "arena" and readable(C_PvP.GetActiveMatchState()) == Enum.PvPMatchState.Engaged
         and readable(UnitExists(unit)) and readable(UnitIsVisible(unit)) and readable(UnitCanAttack("player", unit)) == false
         and readable(UnitIsDeadOrGhost(unit)) ~= true or false
     if is and not since[unit] then
@@ -809,7 +809,7 @@ function ns.onImmune(show)
             for other, was in pairs(sent) do
                 sent[other] = now - was.at < LOST and was or nil
             end
-            if not ns.db.immune or not cast or not spell then
+            if not (ns.db.enemiesImmune or ns.db.platesImmune) or not cast or not spell then
                 return
             elseif name and name ~= "" then
                 local unit = aimedAt(name)
@@ -844,7 +844,7 @@ function ns.onImmune(show)
         local key = enemy.name or enemy.id
         for _, cast in ipairs(casts) do -- the latest first
             if key and (not cast.enemy or same(cast.enemy, enemy)) then
-                if ns.db.immune and now - (last[key] or -PAUSE) >= PAUSE then
+                if now - (last[key] or -PAUSE) >= PAUSE then
                     last[key] = now
                     for _, tell in ipairs(immune) do
                         tell(function(other) return same(enemy, who(other)) end, C_Spell.GetSpellTexture(cast.spell))

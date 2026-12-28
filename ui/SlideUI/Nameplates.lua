@@ -1041,7 +1041,7 @@ local function start()
     end
     ns.onImmune(function(is, texture)
         for _, entry in pairs(attached) do
-            if entry.kind == "player" and is(entry.unit) then
+            if ns.db.platesImmune and entry.kind == "player" and is(entry.unit) then
                 entry.frame.immune:Flash(texture)
             end
         end
@@ -1135,7 +1135,7 @@ local function start()
     C_Timer.NewTicker(0.2, function()
         for _, entry in pairs(attached) do
             if entry.kind == "player" then
-                entry.frame.immune:Hold(ns.untouchable(entry.unit))
+                entry.frame.immune:Hold(ns.db.platesImmune and ns.untouchable(entry.unit))
                 noteTop(entry)
                 if entry.frame.opening then
                     entry.frame.opening:Draw(entry.unit)
@@ -1184,7 +1184,8 @@ local function stop()
 end
 
 local function page(on)
-    local kit = ns.kit
+    local kit, friendly = ns.kit, nil
+    on, friendly = kit.views(on, {"Enemies", "Friendly players"})
     kit.slider(on, "platesScale", "Size", 0.6, 1.6, 0.05, kit.percent)
     kit.slider(on, "platesLong", "Width", 160, 360, 10, kit.pixels)
     kit.slider(on, "platesHigh", "Height", 18, 46, 1, kit.pixels)
@@ -1212,9 +1213,9 @@ local function page(on)
     if not ns.forever then
         shows[#shows + 1] = {"platesNumber", "number", "Arena number", "1, 2 or 3 beside an enemy, the same as on frames and in macros."}
     end
-    tAppendAll(shows, {{"platesMine", "dots", "Your debuffs", "Below the health bar of an enemy."}, {"immune", "guard", "Immune", "A crossed out shield on their icon, here and on frames."}})
+    tAppendAll(shows, {{"platesMine", "dots", "Your debuffs", "Below the health bar of an enemy."}, {"platesImmune", "guard", "Immune", "A crossed out shield on their icon."}})
     if ns.forever then
-        shows[#shows + 1] = {"threat", "crowd", "Threat", "In groups: whether enemies attack you. Tanks see which ones they lost."}
+        shows[#shows + 1] = {"platesThreat", "crowd", "Threat", "In groups: whether enemies attack you. Tanks see which ones they lost."}
     else
         shows[#shows + 1] = {"opening", "crowd", "Kill chance", "In arenas, beside your target: it is low, its trinket is gone and its healer can't act."}
     end
@@ -1229,11 +1230,12 @@ local function page(on)
     kit.spells(on, "control", "Which crowd control", (ns.forever and "" or "Stuns and the like always count. ") .. "Also for enemy frames.")
     kit.spells(on, "debuffs", "Which debuffs")
     kit.spells(on, "slows", "Which slows", "One at a time, small, at the end of the row on top.")
-    kit.heading(on, "Over friendly players")
+    on = friendly
+    kit.heading(on, "What it shows")
     kit.tiles(on, {{"platesFriends", "party", "Class icon", "Over friendly players. Not in dungeons."}, {"platesStar", "friend", "Star for friends", "Over players from your friends list, in game or on Battle.net."},
         {"platesPet", "pet", "Your pet", "An icon over your pet, so you find it quickly. Not in dungeons."}})
-    kit.slider(on, "platesMate", "Icon size", 0.6, 2, 0.05, kit.percent)
-    kit.slider(on, "platesPetSize", "Pet icon size", 0.4, 2, 0.05, kit.percent)
+    kit.slider(on, "platesMate", "Size of the class icon", 0.6, 2, 0.05, kit.percent)
+    kit.slider(on, "platesPetSize", "Size of the pet icon", 0.4, 2, 0.05, kit.percent)
     local function sample(round, class)
         return function(frame)
             local icon = ns.flatIcon(frame, 40)

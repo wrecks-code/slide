@@ -202,7 +202,7 @@ end
 is("focus frame", named and SlideUIFocus.watch, true)
 -- The preview follows the switch for the percent
 local function percent(on)
-    ns.saved.unitsPercent = on
+    ns.saved.targetPercent = on
     ns.setPreview(true)
     local seen
     for _, o in ipairs(allobjs) do
@@ -215,7 +215,7 @@ local function percent(on)
 end
 is("preview with percent", percent(true), 1)
 is("preview without", percent(false), 0)
-ns.saved.unitsPercent = nil
+ns.saved.targetPercent = nil
 do
     local inst = W.inst
     W.inst = "arena"

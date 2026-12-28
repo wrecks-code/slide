@@ -43,7 +43,7 @@ end
 function ns.drawThreat(frame, unit)
     frame.aggro:SetAlpha(0)
     frame.percent:SetAlpha(0)
-    if not ns.saved.threat or not IsInGroup() or readable(UnitIsPlayer(unit)) ~= false or readable(UnitAffectingCombat(unit)) ~= true then
+    if not ns.saved.platesThreat or not IsInGroup() or readable(UnitIsPlayer(unit)) ~= false or readable(UnitAffectingCombat(unit)) ~= true then
         return
     end
     local has, _, share = UnitDetailedThreatSituation("player", unit)
@@ -78,7 +78,7 @@ function ns.aggroSign(parent, word, size)
     sign:SetSize(math.max(size + 4, #word * size * 0.6 + 10), size + 4)
     sign:Hide()
     function sign:Draw(unit)
-        local status = ns.saved.threat and unit and UnitExists(unit) and readable(UnitThreatSituation(unit)) or 0
+        local status = ns.saved.partyThreat and unit and UnitExists(unit) and readable(UnitThreatSituation(unit)) or 0
         sign:SetShown(status > 1)
     end
     return sign

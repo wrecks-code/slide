@@ -12,6 +12,22 @@ for _, key in ipairs({"whole", "trades", "teamed", "calmer", "queueMoved", "cast
         "soloQueues", "split", "parted", "guardians", "bothChats"}) do
     DONE[key] = true
 end
+-- What was one setting for several things until 0.8.1.
+local PARTED = {immune = {"enemiesImmune", "platesImmune"}, threat = {"partyThreat", "platesThreat"}, unitsName = {"targetName", "focusName"}} -- your own name never showed
+for _, ending in ipairs({"Long", "High", "Percent"}) do
+    PARTED["units" .. ending] = {"player" .. ending, "target" .. ending, "focus" .. ending}
+end
+local function takeApart(saved)
+    for old, new in pairs(PARTED) do
+        for _, key in ipairs(new) do
+            if saved[key] == nil then
+                saved[key] = saved[old]
+            end
+        end
+        saved[old] = nil
+    end
+    return saved
+end
 local POINTS = {CENTER = true, TOP = true, BOTTOM = true, LEFT = true, RIGHT = true, TOPLEFT = true, TOPRIGHT = true, BOTTOMLEFT = true, BOTTOMRIGHT = true}
 
 local function copy(value)
@@ -28,7 +44,7 @@ function ns.openProfile(first)
     list[DEFAULT] = list[DEFAULT] or {}
     inUse = nil
     inUse = ns.profile()
-    return list[inUse]
+    return takeApart(list[inUse])
 end
 
 local function spec()
@@ -234,7 +250,7 @@ function ns.readProfile(text)
     for _, key in ipairs(PRIVATE) do
         out[key] = copy(ns.saved[key])
     end
-    for key, value in pairs(from) do
+    for key, value in pairs(takeApart(from)) do
         local known = ns.DEFAULTS[key]
         if key == "partyAttackers" and type(value) == "boolean" then -- a switch until 0.8.1
             value = value and "numbers" or "none"

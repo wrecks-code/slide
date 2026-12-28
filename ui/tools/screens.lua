@@ -1,5 +1,5 @@
 -- Other screens than 2560x1440, and other sizes of the interface than the 0.8 of the setup: everything of ours stays on the screen,
--- and nothing lies on anything that it doesn't lie on at 2560x1440. SHOTS=<folder>/ SCREEN=3440x1440@0.8 draws that one,
+-- and nothing lies on anything else, with everything switched on at once. CLASS=WARLOCK has both a resource and a pet. SHOTS=<folder>/ SCREEN=3440x1440@0.8 draws that one,
 -- TELL=1 says for each screen how high the smallest texts are.
 local OURS = {2560, 1440, 0.8}
 local SCREENS = {{1366, 768}, {1920, 1080}, {1920, 1200}, {2560, 1440}, {2560, 1600}, {3440, 1440}, {3840, 2160}, {5120, 1440}}
@@ -57,12 +57,16 @@ do
     end
     W.layouts = {activeLayout = 1, layouts = {}}
 end
-SlideUISettings = {welcomed = true, modules = {}}
+SlideUISettings = {welcomed = true, modules = {}, lists = {buffs = {[2825] = true, [10060] = true}}}
 for _, module in ipairs(ns.modules()) do
     SlideUISettings.modules[module.key] = module.key ~= "map" -- needs a window that only tests.lua builds
 end
 W.names = {player = "Tessa", target = "Tarkas", focus = "Wildorn"}
 fire("PLAYER_LOGIN")
+-- Everything on at once, whether it is at first or not.
+for _, key in ipairs({"health", "lowWarning", "energy", "healerheld", "setup", "kick", "peel", "defend", "flag", "say", "playerName"}) do
+    ns.saved[key] = true
+end
 fire("PLAYER_ENTERING_WORLD")
 tick(1)
 SlashCmdList.SLIDEUI("")
@@ -101,13 +105,24 @@ local function shownAt(place)
     for _, o in ipairs(allobjs) do
         if o.fit and o.key and o.handle and visible(o.handle) and not ON_TOP[o.key] then
             keys[#keys + 1], all[o.key] = o.key, {rect(o)}
+            if o.key == "cast" then
+                all.cast[4] = all.cast[4] + 18 -- breath and Feign Death stand on it
+            end
         end
     end
     table.sort(keys)
     return all, keys
 end
-local usual = {}
-local function look(name, first)
+-- Open: only with the interface at its largest, where 768 units aren't high enough for everything.
+local OPEN = {["raid Their defensives on you"] = true, ["versus Damage meter"] = true, ["focus Damage meter"] = true, ["target Quests"] = true, ["buffs Chat"] = true, ["pvp petheld raid"] = true}
+-- What may lie on each other, as it never shows at the same time. Everything else is a mistake, on every screen.
+local NOT_TOGETHER = {
+    ["world countdown nearby"] = true, -- the warning steps below a running countdown: tests.lua
+    ["arena countdown nearby"] = true, ["pvp countdown nearby"] = true, ["pvp bases nearby"] = true, ["pvp flag nearby"] = true, -- only warns in the open world
+    ["pvp bases countdown"] = true, ["pvp countdown flag"] = true, -- before the gates open and after that
+    ["pvp bases flag"] = true, -- the carriers begin below the bases that are there: battle.lua
+}
+local function look(name)
     ns.setUnlocked(true)
     for _, place in ipairs(W.forever and {"world"} or {"world", "arena", "pvp"}) do
         local all, keys = shownAt(place)
@@ -116,10 +131,7 @@ local function look(name, first)
             is(name .. ", " .. place .. ": " .. key .. " is on the screen", x > -0.5 and y > -0.5 and x + w < UW + 0.5 and y + h < UH + 0.5, true)
             for j = i + 1, #keys do
                 local pair = place .. " " .. key .. " " .. keys[j]
-                local over = lies(all[key], all[keys[j]])
-                if first then
-                    usual[pair] = over
-                elseif over and not usual[pair] and not NEVER[key] and not NEVER[keys[j]] then
+                if lies(all[key], all[keys[j]]) and not NOT_TOGETHER[pair] and not (OPEN[pair] and US == 1) and not NEVER[key] and not NEVER[keys[j]] then
                     is(name .. ", " .. pair, "on each other", "apart")
                 end
             end
@@ -166,8 +178,6 @@ local MAY = {
     ["enemies Quests"] = true, ["versus Quests"] = true, -- the game has none in arenas, and we hide them in battlegrounds
     ["party Their defensives on you"] = true, -- icons for a moment, beside the third of the team
 }
--- Open: only with the interface at its largest, where 768 units aren't high enough for everything.
-local OPEN = {["raid Their defensives on you"] = true, ["versus Damage meter"] = true, ["focus Damage meter"] = true, ["target Quests"] = true}
 local function besideGame(name)
     ns.setUnlocked(true)
     for _, place in ipairs({"world", "arena", "pvp"}) do
@@ -251,7 +261,15 @@ if shots then
     return
 end
 
-through(OURS, function(name) look(name, true) end)
+through(OURS, look)
+do -- did it look at all of it?
+    ns.setUnlocked(true)
+    local all = shownAt("arena")
+    for _, key in ipairs({"health", "low", "resource", "cast", "procs", "control", "healerheld", "guard", "running", "buffs", "pet", "petheld", "denied", "setup", "party", "enemies", "shuffle"}) do
+        is("looked at " .. key, all[key] ~= nil, true)
+    end
+    ns.setUnlocked(false)
+end
 for _, scale in ipairs(SCALES) do
     for _, size in ipairs(SCREENS) do
         through({size[1], size[2], scale}, function(name)

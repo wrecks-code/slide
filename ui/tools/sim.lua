@@ -470,6 +470,8 @@ local SHORT={["Party frames"]="Party",["Raid frames"]="Raid",["Arena frames"]="A
 function card(p,name) name=name or p for _,o in ipairs(objs) do if o.kind=="text" and o.text==(SHORT[name] or name) and o.parent.y and o.parent.label==o and o.parent.scripts.OnClick then return o.parent.scripts.OnClick(o.parent) end end error("no button or page "..tostring(name)) end
 function buttonOf(c) local p=c.parent local b=p.parent and p.parent.parent return b and b.front==p and b or p end
 function click(t) local o; for _,c in ipairs(objs) do if c.kind=="text" and c.text==t and visible(c) and buttonOf(c).scripts.OnClick then o=o or buttonOf(c) end end; if not o then return card(t) end o.scripts.OnClick(o) end
+-- The switch in the row with that name.
+function flip(t) local row=assert(finds(t),"no row "..t).parent for _,c in ipairs(objs) do if c.parent==row and c.label and (c.label.text=="ON" or c.label.text=="OFF") then return c.scripts.OnClick(c) end end error("no switch "..t) end
 function unknowns() local l={} for k in pairs(unknown) do l[#l+1]=k end table.sort(l) return table.concat(l," ") end
 -- The group finder on its PvP page.
 function PVPWINDOW() local function part(o,k,kind) local p=new(kind or "tex",o); p:SetAllPoints(); o[k]=p return p end local function text(o,k,v,size,p,x,y) local t=ns.text(o,size) o[k]=t t:SetPoint(p,x,y) t:SetText(v) t:SetTextColor(1,.82,0) return t end

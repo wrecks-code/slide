@@ -318,7 +318,7 @@ end
 
 ns.module({key = "foes", name = "Battleground enemies", sign = "crowd", text = "The other team in a list. Click one to target them, the ones near you are brighter.", switches = {"versus"}, default = ns.forever or false, start = function() ns.startFoes() end})
 ns.module({key = "score", name = "Battleground info", text = "Who will win and when, the bases, flag carriers and calls for your team.", default = ns.forever or false, start = start, page = function(on)
-    ns.kit.tiles(on, {{"flag", "score", "Flag carriers", "Both of them and their health. Click to target."},
-        {"say", "calls", "Calls", "Buttons that tell your team in chat how many enemies come, and where."},
-        {"everydayRelease", "lost", "Auto release", "When you die in a battleground, unless you can resurrect yourself."}})
+    ns.kit.toggle(on, "flag", "Flag carriers", "Both of them and their health. Click to target.")
+    ns.kit.toggle(on, "say", "Calls", "Buttons that tell your team in chat how many enemies come, and where.")
+    ns.kit.toggle(on, "everydayRelease", "Auto release", "When you die in a battleground, unless you can resurrect yourself.")
 end})

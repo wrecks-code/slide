@@ -26,9 +26,40 @@ for _, o in ipairs(allobjs) do
     if o.kind == "text" and o.parent.y and o.parent.label == o and o.parent.scripts.OnClick and inside(o, SlideUIWindow) then lines[#lines + 1] = o end
 end
 assert(#lines > (W.forever and 22 or 28), "the list of pages")
+-- Tiles are the parts of one thing and stand below a heading. What works by itself is a row with a switch, never below tiles.
+local function mixed(where)
+    local all = {}
+    for _, o in ipairs(allobjs) do
+        local word = o.label and o.label ~= o and o.label.text
+        if inside(o, SlideUIWindow) and visible(o) then
+            local kind = o.kind == "text" and o.size == 20 and "heading" or word and o.h == 78 and "tile" or (word == "ON" or word == "OFF") and o.w == 42 and "switch"
+            if kind then all[#all + 1] = {kind, select(2, rect(o)), o.text or word} end
+        end
+    end
+    table.sort(all, function(a, b) return a[2] > b[2] end)
+    local above, tiled = nil, false
+    for _, one in ipairs(all) do
+        if one[1] == "heading" then above, tiled = one[3], false
+        elseif one[1] == "tile" then
+            if not above then bad = bad + 1 print(("FAIL %s: the tile %q has no heading"):format(where, one[3])) end
+            tiled = true
+        elseif tiled then bad = bad + 1 print(("FAIL %s: a switch below the tiles of %q"):format(where, tostring(above))) end
+    end
+end
 for _, line in ipairs(lines) do
     line.parent.scripts.OnClick(line.parent)
     audit(line.text, SlideUIWindow)
+    mixed(line.text)
+    for _, tab in ipairs({"Target", "Focus", "Friendly players"}) do
+        for _, o in ipairs(allobjs) do
+            if o.label and o.label ~= o and o.label.text == tab and o.scripts.OnClick and visible(o) and inside(o, SlideUIWindow) then
+                o.scripts.OnClick(o, "LeftButton")
+                audit(line.text .. ", " .. tab, SlideUIWindow)
+                mixed(line.text .. ", " .. tab)
+                break
+            end
+        end
+    end
 end
 for _, name in ipairs({"size", "queue"}) do
     local box for _, o in ipairs(allobjs) do if o.hint and o.hint.text == "Search" then box = o end end

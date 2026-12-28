@@ -68,3 +68,7 @@ wait(40)
 is("a crowd is a battle", meet("late"), nil)
 wait(400)
 is("and then as before", meet("later"), "Rogue 30")
+wait(400)
+ns.isCounting = function() return true end
+meet("pull")
+is("below the countdown of a pull", select(2, rect(note)) + select(4, rect(note)) <= select(2, rect(note.parent)) + select(4, rect(note.parent)) - 68, true)

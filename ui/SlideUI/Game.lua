@@ -15,7 +15,7 @@ local function plates()
     return C_AddOns.IsAddOnLoaded("BetterBlizzPlates") and "BetterBlizzPlates"
 end
 
--- quiet: follows the zone too, but is not on the page. low, high, step and format make a slider, options buttons, without them it is a tile with that sign. bit(): the setting is one bit of its CVar.
+-- quiet: follows the zone too, but is not on the page. low, high, step and format make a slider, options buttons, without them it is on or off. bit(): the setting is one bit of its CVar.
 -- owner(): another addon that writes it as well. As long as that runs, the setting is left to it.
 -- Values that differ by zone today are in DEFAULTS, all others start as the game has them.
 local GROUPS = {
@@ -27,11 +27,11 @@ local GROUPS = {
             text = "They never overlap, but float up above their owner.", owner = plates},
         {quiet = true, key = "gameMinions", cvar = "nameplateShowEnemyMinions", name = "Enemy minions", owner = plates},
         {quiet = true, key = "gameGuardians", cvar = "nameplateShowEnemyGuardians", name = "Enemy guardians", owner = plates},
-        {key = "gamePets", cvar = "nameplateShowEnemyPets", sign = "pet", name = "Enemy pets", text = "Nameplates of enemy pets.", owner = plates},
+        {key = "gamePets", cvar = "nameplateShowEnemyPets", name = "Enemy pets", text = "Nameplates of enemy pets.", owner = plates},
         {quiet = true, key = "gameTotems", cvar = "nameplateShowEnemyTotems", name = "Enemy totems", owner = plates},
     }},
     {"Floating numbers", {
-        {key = "gameDamage", cvar = "floatingCombatTextCombatDamage_v2", sign = "number", name = "Damage numbers", text = "The numbers that fly up when you do damage.", owner = hyperframe},
+        {key = "gameDamage", cvar = "floatingCombatTextCombatDamage_v2", name = "Damage numbers", text = "The numbers that fly up when you do damage.", owner = hyperframe},
         {quiet = true, key = "gameDots", cvar = "floatingCombatTextCombatLogPeriodicSpells_v2", name = "Damage over time", owner = hyperframe},
         {quiet = true, key = "gameHealing", cvar = "floatingCombatTextCombatHealing_v2", name = "Healing", owner = hyperframe},
     }},
@@ -43,7 +43,7 @@ local GROUPS = {
     }},
     {"Sound", {
         {key = "gameVolume", cvar = "Sound_MasterVolume", name = "Volume", low = 0, high = 1, step = 0.05, format = function(value) return ns.kit.percent(value) end},
-        {key = "gameMusic", cvar = "Sound_EnableMusic", sign = "music", name = "Music"},
+        {key = "gameMusic", cvar = "Sound_EnableMusic", name = "Music"},
         {quiet = true, key = "gameAmbience", cvar = "Sound_EnableAmbience", name = "Ambience", text = "Wind, water, birds."},
         {quiet = true, key = "gameErrors", cvar = "Sound_EnableErrorSpeech", name = "Error voice", text = "\"I can't do that yet.\""},
     }},
@@ -239,18 +239,10 @@ local function page(on)
         end
     end
     on.y = 48
-    local list = {}
     for _, entry in ipairs(all) do
-        if entry.sign then
+        if not entry.quiet then
             local other = owner(entry)
-            list[#list + 1] = {function() return entry.key .. shown end, entry.sign, entry.name, other and "Set by " .. other .. " while that is on." or entry.text, write, function() return wanted(entry, shown) end}
-        end
-    end
-    kit.tiles(on, list)
-    for _, entry in ipairs(all) do
-        if not entry.quiet and entry.low then
-            local other = owner(entry)
-            local frame = kit.row(on, entry.name, other and "Set by " .. other .. " while that is on." or entry.text, 300)
+            local frame = kit.row(on, entry.name, other and "Set by " .. other .. " while that is on." or entry.text, entry.low and 300)
             frame:SetAlpha(other and 0.35 or 1)
             local function get()
                 return wanted(entry, shown)
@@ -259,7 +251,9 @@ local function page(on)
                 ns.db[entry.key .. shown] = value
                 write()
             end
-            if entry.options then
+            if not entry.low then
+                kit.switch(frame, get, set)
+            elseif entry.options then
                 for i, option in ipairs(entry.options) do
                     local pick = ns.button(frame, option[2], 82, 26, function()
                         set(option[1])

@@ -20,6 +20,7 @@ local function show(class, level, name, many)
     note.word:SetText(many and many .. " enemies" or ("%s %s"):format(LOCALIZED_CLASS_NAMES_MALE[class] or class, level > 0 and level or "??"))
     note.word:SetTextColor(color:GetRGB())
     note.name:SetText(many and "The last one: " .. name or name)
+    note:SetPoint("TOPLEFT", 0, ns.isCounting and ns.isCounting() and -68 or 0) -- below the countdown of a pull
     note:SetAlpha(1)
     note:Show()
 end
@@ -67,7 +68,8 @@ ns.module({key = "nearby", name = "Nearby enemies", text = "Warns you when an en
     anchor.place()
     anchor.fit()
     note = CreateFrame("Frame", nil, anchor.body)
-    note:SetAllPoints()
+    note:SetSize(220, 38)
+    note:SetPoint("TOPLEFT")
     note:Hide()
     note.icon = note:CreateTexture(nil, "ARTWORK")
     note.icon:SetSize(34, 34)

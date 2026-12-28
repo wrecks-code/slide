@@ -141,7 +141,7 @@ function ns.ownPlace()
     end
 end
 
-function ns.orderPage(on, team, enemies)
+function ns.orderPage(on)
     local without = ns.forever and "me" or nil
     local yours = {key = "teamOrder", name = "Your team",
         what = {me = {"You", "profiles"}, healer = {"Healer", "healer"}, tank = {"Tank", "guard"}, damage = {"Damage", "all_pvp"}},
@@ -163,11 +163,9 @@ function ns.orderPage(on, team, enemies)
             return list
         end,
         keep = function(list) ns.db.enemyHealer = tIndexOf(list, "healer") end}
-    if team and enemies then
-        ns.kit.order(on, "Order of your team and the enemies", "Drag them up or down. For frames, nameplates and macros.", {yours, theirs})
-    elseif team then
-        ns.kit.order(on, "Order of your team", ns.forever and "Drag them up or down. For the party frames." or "Drag them up or down. For the party frames and the numbers of macros.", {yours})
+    if ns.forever then
+        ns.kit.order(on, "Order of your team", "Drag them up or down. For the party frames.", {yours})
     else
-        ns.kit.order(on, "Order of the enemies", "Drag them up or down. On arena frames, nameplates and in macros.", {theirs})
+        ns.kit.order(on, "Order of your team and the enemies", "Drag them up or down. For frames, nameplates and macros.", {yours, theirs})
     end
 end

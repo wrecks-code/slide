@@ -129,9 +129,13 @@ local function layout()
     for _, scroll in pairs(pages) do
         local y = 0
         for _, part in ipairs(scroll.sheets) do
-            part.top = y
-            part.content:SetPoint("TOPLEFT", scroll.content, "TOPLEFT", 0, -y)
-            y = y + part.content:GetHeight() + 14
+            local shown = not part.view or part.view == scroll.view
+            part.content:SetShown(shown)
+            if shown then
+                part.top = y
+                part.content:SetPoint("TOPLEFT", scroll.content, "TOPLEFT", 0, -y)
+                y = y + part.content:GetHeight() + 14
+            end
         end
         scroll.content:SetHeight(math.max(y, 1))
         scroll.fitBar(y)
@@ -216,7 +220,7 @@ end
 local function sheet(scroll)
     local content = CreateFrame("Frame", nil, scroll.content)
     content:SetSize(scroll.content:GetWidth(), 1)
-    local on = {content = content, y = 0, page = scroll}
+    local on = {content = content, y = 0, page = scroll, view = scroll.view and 1 or nil} -- guests stand with the first tab
     table.insert(scroll.sheets, on)
     return on
 end
@@ -574,33 +578,111 @@ end
 
 local SOUNDS = {{"none", "None"}, {"warning", "Warning"}, {"ready", "Ready"}, {"alarm", "Alarm"}}
 
+-- Tabs in a line, names: what they say. now, pick: the number of the chosen one.
+local function tabs(on, names, now, pick)
+    local WIDE = 110
+    for _, name in ipairs(names) do
+        WIDE = #name > 14 and 150 or WIDE
+    end
+    local line = math.floor((on.content:GetWidth() + 6) / WIDE)
+    for i, name in ipairs(names) do
+        local tab = button(on.content, name, WIDE - 6, 26, function()
+            pick(i)
+            refresh()
+        end)
+        tab:SetPoint("TOPLEFT", ((i - 1) % line) * WIDE, -on.y - math.floor((i - 1) / line) * 32)
+        controls[#controls + 1] = function() light(tab, now() == i) end
+    end
+    on.y = on.y + 4 + math.ceil(#names / line) * 32
+    on.content:SetHeight(on.y)
+end
+
+-- Which of the movable things of a page its settings are about.
+local function partTabs(on, parts)
+    local page, names = on.page, {}
+    page.at = 1
+    function page.chosen()
+        return parts[page.at][1]
+    end
+    function page.choose(key)
+        for i, part in ipairs(parts) do
+            page.at = part[1] == key and i or page.at
+        end
+    end
+    for i, part in ipairs(parts) do
+        names[i] = part[2]
+    end
+    if #parts > 1 then
+        tabs(on, names, function() return page.at end, function(i) page.at = i end)
+    end
+end
+
+-- On top of a page where each of its things has everything by itself, not only size and place. Then come eachSlider and eachTiles:
+-- ending: the setting is <thing><ending>.
+local function each(on)
+    on.page.parts = PARTS[on.page.key]
+    partTabs(on, on.page.parts)
+    on.y = on.y + 6
+end
+
+local function eachSlider(on, ending, name, low, high, step, format, hint)
+    for _, part in ipairs(on.page.parts) do
+        local key = part[1] .. ending
+        owns(on, key)
+        ns.ranges[key] = {low, high}
+        specs[key] = {name = name, low = low, high = high, step = step, format = format}
+    end
+    local function key() return on.page.chosen() .. ending end
+    dial(row(on, name, hint, 300), function() return ns.saved[key()] end, function(value) ns.db[key()] = value end, low, high, step, format, 0, 220, 58)
+end
+
+local function eachTiles(on, list)
+    local shows = {}
+    for i, one in ipairs(list) do
+        for _, part in ipairs(on.page.parts) do
+            owns(on, part[1] .. one[1])
+            specs[part[1] .. one[1]] = {name = one[3]}
+        end
+        shows[i] = {function() return on.page.chosen() .. one[1] end, one[2], one[3], one[4]}
+    end
+    ns.kit.tiles(on, shows)
+end
+
+-- Tabs that change what the page shows. Returns what to put the settings of each on.
+local function views(on, names)
+    local scroll, sheets = on.page, {}
+    scroll.view = 1
+    tabs(on, names, function() return scroll.view end, function(i)
+        scroll.view = i
+        scroll:SetVerticalScroll(0)
+    end)
+    for i = 1, #names do
+        sheets[i] = sheet(scroll)
+        sheets[i].view = i
+    end
+    return unpack(sheets)
+end
+
 -- The same settings for everything that can be moved. More than one: choose which on top.
 local abouts = {} -- [key] = the module or card
 local function basics(on, key)
-    local parts, chosen = {}, 1
+    local parts, page = {}, on.page
     for _, from in ipairs({key, unpack(GUESTS[key] or {})}) do
         tAppendAll(parts, abouts[from] and PARTS[from] or {})
     end
-    heading(on, #parts == 1 and parts[1][2] and parts[1][2] .. ": size and place" or "Size and place")
-    if #parts > 1 then
-        local width, line = 104, math.floor((on.content:GetWidth() + 6) / 110)
-        for i, part in ipairs(parts) do
-            local pick = button(on.content, part[2], width, 26, function()
-                chosen = i
-                refresh()
-            end)
-            pick:SetPoint("TOPLEFT", ((i - 1) % line) * 110, -on.y - math.floor((i - 1) / line) * 32)
-            controls[#controls + 1] = function() light(pick, chosen == i) end
-        end
-        on.y = on.y + 4 + math.ceil(#parts / line) * 32
+    local title = heading(on, #parts == 1 and parts[1][2] and parts[1][2] .. ": size and position" or "Size and position")
+    if page.parts then
+        controls[#controls + 1] = function() title:SetText(parts[page.at][2] .. ": size and position") end
+    else
+        partTabs(on, parts)
     end
     local function one(name, ending, low, high)
         for _, part in ipairs(parts) do
             owns(on, part[1] .. ending)
             ns.ranges[part[1] .. ending] = {low, high}
         end
-        dial(row(on, name), function() return ns.saved[parts[chosen][1] .. ending] end, function(value)
-            ns.saved[parts[chosen][1] .. ending] = value
+        dial(row(on, name), function() return ns.saved[page.chosen() .. ending] end, function(value)
+            ns.saved[page.chosen() .. ending] = value
         end, low, high, 0.05, percent, 0, 220, 58)
     end
     one("Size", "Scale", 0.6, 2)
@@ -612,32 +694,24 @@ local function basics(on, key)
     end
     local place = row(on, "Position")
     local move = iconed(button(place, "", 34, 26, function()
-        if ns.hasElement(parts[chosen][1]) then
-            ns.editElement(parts[chosen][1])
+        if ns.hasElement(page.chosen()) then
+            ns.editElement(page.chosen())
         end
     end), "move", "Move")
     move:SetPoint("RIGHT")
     local back
     back = iconed(button(place, "", 34, 26, function()
-        ns.resetPlace(parts[chosen][1])
+        ns.resetPlace(page.chosen())
         refresh()
         ns.finish(back)
     end), "reload", "Back to its place")
     back:SetPoint("RIGHT", -40, 0)
-    function on.page.chosen()
-        return parts[chosen][1]
-    end
-    function on.page.choose(key)
-        for i, part in ipairs(parts) do
-            chosen = part[1] == key and i or chosen
-        end
-    end
     for _, part in ipairs(parts) do
-        on.page.places[part[1]] = true
+        page.places[part[1]] = true
     end
     controls[#controls + 1] = function()
-        move:SetAlpha(ns.hasElement(parts[chosen][1]) and ns.canUnlock() and 1 or 0.35)
-        ns.usable(back, ns.saved.places[parts[chosen][1]] ~= nil)
+        move:SetAlpha(ns.hasElement(page.chosen()) and ns.canUnlock() and 1 or 0.35)
+        ns.usable(back, ns.saved.places[page.chosen()] ~= nil)
     end
 end
 
@@ -849,7 +923,7 @@ end
 
 -- Things to switch on and off, each with its picture: {key, sign, name, words that come with the mouse}. What is off is grey and
 -- has no tick. Up to five in a row.
--- list: {setting, picture, name, words under the mouse, what to call after a click, how to read it}. A function as the setting says which one it is now.
+-- list: {setting, picture, name, words under the mouse}. A function as the setting says which one it is now.
 local function tiles(on, list)
     local shown = {}
     for _, one in ipairs(list) do
@@ -865,9 +939,6 @@ local function tiles(on, list)
             return type(key) == "function" and key() or key
         end
         local function get()
-            if one[6] then
-                return one[6]()
-            end
             return ns.saved[now()]
         end
         if key == now() then
@@ -877,9 +948,6 @@ local function tiles(on, list)
         tile = button(on.content, one[3], wide - 8, HIGH, function()
             ns.db[now()] = not get()
             changed()
-            if one[5] then
-                one[5]()
-            end
         end)
         tile:SetPoint("TOPLEFT", (i - 1) % inRow * wide, -on.y - 8 - math.floor((i - 1) / inRow) * (HIGH + 8))
         tile.label:ClearAllPoints()
@@ -1161,6 +1229,12 @@ local function spells(on, key, name, hint)
     end):SetPoint("RIGHT")
 end
 
+-- What is set on another page, for whoever looks for it here. The search only finds the place itself.
+local function elsewhere(on, name, hint, key)
+    button(row(on, name, hint), "Show", 68, 26, function() ns.openPage(key) end):SetPoint("RIGHT")
+    table.remove(index)
+end
+
 local function buildSpells(on)
     local rows = {}
     local back = button(on.content, "", 240, 26, function() ns.openPage(host) end)
@@ -1255,7 +1329,7 @@ local LINE, HEAD, TOP, LOW = 24, 28, ns.forever and 56 or 92, 164
 local editBar, reopen
 -- What the panel of an element offers beside size, opacity and texts. The rest is on its page.
 local QUICK = {
-    player = {"unitsLong", "unitsName", "unitsPercent"}, target = {"unitsLong", "unitsName", "unitsPercent"}, focus = {"unitsLong", "unitsName", "unitsPercent"},
+    player = {"playerLong", "playerName", "playerPercent"}, target = {"targetLong", "targetName", "targetPercent"}, focus = {"focusLong", "focusName", "focusPercent"},
     party = {"partyLong", "partyName", "partyPercent"}, enemies = {"enemiesLong", "enemiesName", "enemiesPercent"},
     health = {"energy"}, low = {"lowPercent"}, control = {"controlSound"}, cast = {"castLong", "castHigh", "castName"},
     setup = {"trapSound"}, kick = {"kickSound"}, nearby = {"nearbySound", "nearbyWeak"}, pet = {"petSound"}, queue = {"queueSmall", "queueSound"}, procs = {"ignored"},
@@ -1507,7 +1581,9 @@ local function newOneBar()
     end
     controls[#controls + 1] = oneBar.showButtons
     button(oneBar, "More settings", SMALL - 28, 28, function()
-        ns.openPage(ns.moduleOf[ns.selected()])
+        local key = ns.selected()
+        ns.setUnlocked(false)
+        ns.openPart(key)
     end):SetPoint("BOTTOMLEFT", 14, 14)
 end
 
@@ -1751,7 +1827,7 @@ ns.module({key = "procs", name = "Procs", text = "Shows an icon when a spell of 
 ns.module({key = "arena", name = "Clean arenas", text = "Takes away what distracts you while you are in an arena.", page = buildArena,
     switches = {"hideMap", "hideChat", "hideMeter", "quietTooltip", "petNames", "muteDialog", "hideBuffs", "hideOwnFrame", "hideTargetAuras"}})
 -- For the pages of modules that live in files of their own.
-ns.kit = {pictures = pictures, order = order, changed = changed, refresh = refresh, tell = tell, tiles = tiles, inArenas = inArenas, control = function(control) controls[#controls + 1] = control end, spells = spells, owns = owns, switch = switch, heading = heading, row = row, button = button, iconed = iconed, toggle = toggle, dial = dial, slider = slider, choice = choice, percent = percent, pixels = kitPixels, sounds = SOUNDS}
+ns.kit = {pictures = pictures, order = order, each = each, eachSlider = eachSlider, eachTiles = eachTiles, views = views, elsewhere = elsewhere, changed = changed, refresh = refresh, tell = tell, tiles = tiles, inArenas = inArenas, control = function(control) controls[#controls + 1] = control end, spells = spells, owns = owns, switch = switch, heading = heading, row = row, button = button, iconed = iconed, toggle = toggle, dial = dial, slider = slider, choice = choice, percent = percent, pixels = kitPixels, sounds = SOUNDS}
 
 local CARDS = {
     look = {name = "Look", text = "Font, bar style, colours and how see-through the panels are.", page = buildLook},
@@ -1783,6 +1859,13 @@ local function welcome(scroll, guest)
     end
     if guest.key then
         switch(row(on, guest.label or guest.name, guest.text), function() return ns.isOn(guest.key) end, function(value) ns.setOn(guest.key, value) end)
+        for i, entry in ipairs(index) do
+            if entry.guest == guest then -- the search finds its switch in place of it
+                index[#index].words = entry.name .. " " .. (entry.words or "")
+                table.remove(index, i)
+                break
+            end
+        end
     end
     if guest.page then
         guest.page(guest.key and on or sheet(scroll))
@@ -1935,6 +2018,7 @@ end
 local function show(entry)
     search:SetText("")
     search:ClearFocus()
+    entry.scroll.view = entry.sheet and entry.sheet.view or entry.scroll.view
     open(entry.scroll.key)
     if entry.frame then
         entry.scroll:SetVerticalScroll(math.max(0, entry.sheet.top + entry.y - 2 * ROW))
@@ -2223,7 +2307,7 @@ function build()
         index[#index + 1] = {name = scroll.about.name, hint = scroll.about.text, scroll = scroll, words = ONCE[key]}
         for _, guest in ipairs(GUESTS[key] or {}) do
             if abouts[guest] then
-                index[#index + 1] = {name = abouts[guest].name, hint = abouts[guest].text, scroll = scroll, words = ONCE[guest]}
+                index[#index + 1] = {name = abouts[guest].name, hint = abouts[guest].text, scroll = scroll, words = ONCE[guest], guest = abouts[guest]}
             end
         end
         scroll.line = newLine(scroll, group == "")

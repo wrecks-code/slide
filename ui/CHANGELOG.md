@@ -26,6 +26,11 @@
 - **The settings of nameplates** are all there again. In 0.7.0 to 0.8.0 the page ended after "Line and arrows", and everything below was missing.
 - **See what you change:** the settings window is nearly gone while your mouse isn't on it, so everything behind it shows. Point at it and it is back.
 - **The order of your team and of the enemies** is set the same way now: two lists beside each other, drag them up or down (settings, PvP, Targeting).
+- **Player, target and focus** each have settings of their own now: width, height, name and health. Your own frame can show your name too. What you had set before stays.
+- **Every setting stands in one place.** The order of the enemies was under Targeting and under Arena, and Immune was one switch for arena frames and nameplates. Now each has its own page, and where something else is set, a button takes you there.
+- **Nameplates** has two pages, Enemies and Friendly players. The size of the class icon over your team is on the second one.
+- **Quality of life, Tooltips, Battleground info and Game settings** are lists now, each switch with a line that says what it does. Tiles are left for what a frame or a nameplate shows.
+- **Nothing lies on anything else,** even with everything switched on. The low health warning is where the health bar is, or beside it if you have both. Your buffs stand to the left of the cast bar, and "Pet stunned" left of your pet's icon. What you moved yourself stays where it is.
 - **"Select enemy healer"** is the new name of the question before an arena, and Healer selection the one in the settings. Before, it was "Who heals?".
 - **Who attacks a team mate** can show on your team's frames as numbers, as spec icons, or not at all. It is off for everybody new; choose under Unit frames, Party.
 - **The macro generator is the Macro builder now**, and the settings have the names you look for: Unit frames, Nameplates, Action bars, Alerts and cooldowns, Minimap, World map, Bags, Chat, Tooltips.

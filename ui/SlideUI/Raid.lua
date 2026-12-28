@@ -253,7 +253,7 @@ local function drawSamples()
             block.mana:SetValue(data[4] or 0)
             block.state:SetText(data.dead and "Dead" or "")
             if block.aggro then
-                block.aggro:SetShown(data.aggro == true and ns.saved.threat)
+                block.aggro:SetShown(data.aggro == true and ns.saved.partyThreat)
             end
             block.healer:SetShown(data[4] ~= nil)
             room(block)

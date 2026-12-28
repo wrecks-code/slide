@@ -1300,7 +1300,7 @@ local function start()
 end
 
 local function page(on)
-    ns.orderPage(on, true, true)
+    ns.orderPage(on)
     ns.kit.toggle(on, "askHealer", "Healer selection", "Click the enemy healer before the gates open. Only shows if the game doesn't tell.")
     ns.kit.toggle(on, "everydayTab", "Smart Tab targeting", "Tab skips pets and totems in arenas and battlegrounds.")
 end

@@ -273,14 +273,15 @@ end
 
 ns.module({key = "tooltip", name = "Tooltips", text = ns.forever and "Tooltips with class colour and item level of players." or "Tooltips with class colour, spec and item level of players.", default = false, start = start, page = function(on)
     ns.kit.inArenas(on, "quietTooltip", "hidden for players during a round")
-    local list = {{"tooltipLevel", "gear", ns.forever and "Item level" or "Spec and item level", "Of other players, a moment after you point at them."}}
+    local list = {{"tooltipLevel", ns.forever and "Item level" or "Spec and item level", "Of other players, a moment after you point at them."}}
     if not ns.forever then
-        list[2] = {"tooltipRating", "won", "PvP ratings", "Solo Shuffle, 2v2, 3v3 and Blitz of other players."}
-        list[3] = {"tooltipReturns", "control", "DR", "Which other crowd control shares its diminishing returns with a spell."}
+        list[2] = {"tooltipRating", "PvP ratings", "Solo Shuffle, 2v2, 3v3 and Blitz of other players."}
+        list[3] = {"tooltipReturns", "DR", "Which other crowd control shares its diminishing returns with a spell."}
     end
     if ns.isOn("auction") then
-        list[#list + 1] = {"auctionTips", "auction", "Auction prices", C_AddOns.IsAddOnLoaded("Auctionator") and "Auctionator shows them while it is on." or "From your last auction scan."}
+        list[#list + 1] = {"auctionTips", "Auction prices", C_AddOns.IsAddOnLoaded("Auctionator") and "Auctionator shows them while it is on." or "From your last auction scan."}
     end
-    ns.kit.heading(on, "What it shows")
-    ns.kit.tiles(on, list)
+    for _, one in ipairs(list) do
+        ns.kit.toggle(on, unpack(one))
+    end
 end})

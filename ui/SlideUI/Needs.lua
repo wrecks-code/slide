@@ -440,6 +440,7 @@ end, page = function(on)
         list[#list + 1] = {"needsPet", "pet", "Unhappy pet", "Click the reminder to feed it."}
         list[#list + 1] = {"needsAmmo", "enemies", "Ammunition"}
     end
+    kit.heading(on, "What it reminds you of")
     kit.tiles(on, list)
     kit.tell(on, "Set the key Eat and drink in the game's keybindings to use the best you carry.", true)
     if hunter then

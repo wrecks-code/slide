@@ -9,7 +9,7 @@ local DEFAULTS = {
     petScale = 1, petAlpha = 1, petSound = "none",
     health = false, energy = true, healthScale = 1, healthAlpha = 1,
     hideMap = true, hideChat = true, hideMeter = true, quietTooltip = true, petNames = true, muteDialog = true, hideOwnFrame = true, hideTargetAuras = true, hideBuffs = true,
-    partyLow = true, lowWarning = false, lowScale = 1, lowAlpha = 1, lowPercent = 35, immune = true,
+    partyLow = true, lowWarning = false, lowScale = 1, lowAlpha = 1, lowPercent = 35, enemiesImmune = true, platesImmune = true,
     procsScale = 1, procsAlpha = 1, procsMax = 3,
     joinShuffle = true, joinSkirmish = true, joinBlitz = true, joinTwo = true, joinThree = false,
     queueScale = 1, queueAlpha = 1, queueSound = "none",
@@ -34,7 +34,7 @@ local DEFAULTS = {
     playerScale = 1, playerAlpha = 1, targetScale = 1, targetAlpha = 1, focusScale = 1, focusAlpha = 1, resourceScale = 1, resourceAlpha = 1,
     enemiesScale = 1, enemiesAlpha = 1, partyScale = 1, partyAlpha = 1,
     platesTarget = "both", platesGrow = true, platesSpec = true, platesScale = 1, platesMate = 1, platesPet = true, platesFriends = true, platesPetSize = 0.7, meterBack = 0, meterShort = true, mapTurns = false, mapPlaces = true, meterRound = true, platesShape = "square", platesCalm = "rogue", platesIcon = "spec", platesNumber = true, platesLong = 270, platesTop = 60, platesMineSize = 34, platesName = false, platesMine = true, platesHigh = 32,
-    enemiesReturns = "own", enemiesPercent = true, partyPercent = true, unitsPercent = true, partyAttackers = "none", partySaves = true, enemiesBuffs = true, ownFont = true,
+    enemiesReturns = "own", enemiesPercent = true, partyPercent = true, playerPercent = true, targetPercent = true, focusPercent = true, partyAttackers = "none", partySaves = true, enemiesBuffs = true, ownFont = true,
     gameMinionsArena = false, gameMinionsWorld = false, gameGuardiansArena = true, gameGuardiansWorld = false, gamePetsArena = false, gamePetsWorld = true,
     gameTotemsArena = true, gameTotemsWorld = true, gameQueueFits = true,
     gameRangeArena = 60, gameRangeWorld = 44, gameDamageArena = false, gameDamageWorld = true, gameDotsArena = false, gameDotsWorld = true, gameHealingArena = false, gameHealingWorld = false,
@@ -48,7 +48,8 @@ local DEFAULTS = {
     chatSize = 14, chatFades = true, chatFade = 10, castLong = 200, castHigh = 22, castName = true, castTime = true, castLate = true, teamOrder = "me healer tank damage", enemyHealer = 1, askHealer = true, cursorWhen = "fight", cursorSize = 52, castIcon = true, platesStar = true, tooltipLevel = true, tooltipRating = true, tooltipReturns = true, chatWhispers = "both", chatParty = "both", chatRaid = "both", chatInstance = "both", chatGuild = "both", chatLeaves = true, chatReminders = true,
     mapNumbers = true, mapWheel = true, mapFade = false,
     enemiesLong = 270, enemiesHigh = 56, enemiesName = true, partyLong = 270, partyHigh = 56, partyName = true,
-    unitsLong = 270, unitsHigh = 56, unitsName = true, dotsPvP = false,
+    playerLong = 270, playerHigh = 56, playerName = false, targetLong = 270, targetHigh = 56, targetName = true, focusLong = 270, focusHigh = 56, focusName = true,
+    dotsPvP = false,
     colorSet = "standard", colors = {}, font = "manrope", barLook = "flat",
     controlSound = "none", kickSound = "none",
     places = {},
@@ -60,7 +61,7 @@ if ns.forever then
     DEFAULTS.health, DEFAULTS.lowWarning, DEFAULTS.platesName = false, true, true
     DEFAULTS.petBarFight = 1 -- orders for the pet are clicks there
     for key, value in pairs({
-        threat = true, threatRole = "auto",
+        partyThreat = true, platesThreat = true, threatRole = "auto",
         needsScale = 1, needsAlpha = 1, needsBuffs = true, needsPet = true, needsAmmo = true, needsReagents = true, needsGear = true, needsBags = true, needsFood = true,
         needsArrows = 200, needsWear = 25, newRanks = true, trainer = true, profSteps = true, profApart = true, apartRare = false,
     }) do
@@ -798,7 +799,12 @@ function ns.lowAlpha(unit, percent, from, soft)
     return UnitHealthPercent(unit, true, curve)
 end
 
-local lowFrame = anchor("low", "Low health warning", 0, ns.forever and 48 or -53, 100, 28)
+local lowFrame, lowBeside = anchor("low", "Low health warning", 0, ns.forever and 48 or -140, 100, 28), nil
+function lowFrame.home() -- in the place of the health bar, or beside it
+    if db.health and not ns.forever then
+        return "LEFT", healthFrame, "RIGHT", 8, 0
+    end
+end
 local lowPulse = CreateFrame("Frame", nil, lowFrame.body)
 lowPulse:SetAllPoints()
 local lowText = ns.text(lowPulse, 26, "low", "THICKOUTLINE")
@@ -818,6 +824,10 @@ local function updateHealth()
     local showBar, showLow = db.health and (sample or wanted), db.lowWarning and (sample or wanted)
     healthFrame:SetShown(showBar)
     lowFrame:SetShown(showLow)
+    if lowBeside ~= db.health then
+        lowBeside = db.health
+        lowFrame.place()
+    end
     if not showBar and not showLow then
         pulse:Stop()
         return

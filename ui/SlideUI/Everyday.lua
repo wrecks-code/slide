@@ -479,16 +479,25 @@ local function start()
 end
 
 ns.module({key = "everyday", name = "Quality of life", text = "Faster loot, automatic repair, selling junk, skipping dialogs and cinematics.", default = false, start = start, page = function(on)
-    ns.kit.tiles(on, {{"everydayLoot", "bags", "Faster loot", "Takes all loot at once without the loot window."},
-        {"everydayYes", "join", "Auto accept", "Role checks, invites from friends, resurrections, summons, bound loot."},
-        {"everydayTalk", "talk", "Skip dialogs", "When there is only one answer. Hold Shift to read it first."},
-        {"everydayQuests", "quest", "Auto quests", "Accepts quests and hands them in. You choose the reward. Hold Shift to read them first."},
-        {"everydayFilms", "film", "Skip cinematics", "All of them, also new ones. Hold Shift as one starts to watch it."},
-        {"everydaySell", "vendor", "Sell junk", "Sells grey items when you open a merchant."},
-        {"everydayRepair", "professions", "Auto repair", "Repairs all gear at a merchant with your own gold."},
-        {"everydayDelete", "trash", "Easy delete", "The word is already filled in. You only press the button."},
-        {"everydayCalm", "blur", "No screen glow", "No glow over the picture and no grey when you are dead."},
-        {"everydayErrors", "denied", "Hide errors", "The red messages. Important ones stay, such as full bags or not enough gold."}})
+    for _, part in ipairs({
+        {"Loot and merchants",
+            {"everydayLoot", "Faster loot", "Takes all loot at once without the loot window."},
+            {"everydaySell", "Sell junk", "Sells grey items when you open a merchant."},
+            {"everydayRepair", "Auto repair", "Repairs all gear at a merchant with your own gold."},
+            {"everydayDelete", "Easy delete", "The word is already filled in. You only press the button."}},
+        {"Quests and dialogs",
+            {"everydayQuests", "Auto quests", "Takes and hands in quests. You choose the reward. Hold Shift to read first."},
+            {"everydayTalk", "Skip dialogs", "When there is only one answer. Hold Shift to read it first."},
+            {"everydayFilms", "Skip cinematics", "All of them, also new ones. Hold Shift as one starts to watch it."},
+            {"everydayYes", "Auto accept", "Role checks, invites from friends, resurrections, summons, bound loot."}},
+        {"On the screen",
+            {"everydayErrors", "Hide errors", "The red messages. Important ones stay, such as full bags or not enough gold."},
+            {"everydayCalm", "No screen glow", "No glow over the picture and no grey when you are dead."}}}) do
+        ns.kit.heading(on, part[1])
+        for i = 2, #part do
+            ns.kit.toggle(on, unpack(part[i]))
+        end
+    end
 end})
 ns.module({key = "auras", name = "Buffs and debuffs", text = "The look of your buffs and debuffs next to the minimap.", hidden = true,
     get = function() return ns.isOn("minimap") end, set = function() end, start = function()
