@@ -26,7 +26,7 @@ Now queue. The match shows up by itself a moment after it is over.
 - On Windows 11 only the WoW window is recorded, on Windows 10 the whole screen WoW is on, because Windows 10 draws a yellow border around every window that is recorded.
 - NVIDIA, AMD and Intel cards make the video themselves. Without one that can, the processor does it and the picture gets a little coarser.
 - The command for a terminal is `"%LOCALAPPDATA%\Programs\Slide Replay\slide-replay.cmd"`.
-- Videos are never deleted by themselves. They are in `Videos\WoW Arena`.
+- Videos are never deleted by themselves. They are in `Videos\WoW Arena`, unless you chose another folder.
 
 ## Update and remove
 

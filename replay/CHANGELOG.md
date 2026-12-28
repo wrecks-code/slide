@@ -1,5 +1,11 @@
 # What is new in Slide Replay
 
+## Next
+
+- **New: a first page** that shows where videos are saved, whether WoW was found, and the picture quality. Everything is filled in already. Whoever has used Slide Replay before never sees it.
+- **You choose the folder for videos,** there or later under the gear icon. New ones go there, the others stay where they are and still play.
+- **A disk that is off costs no video.** If the folder you chose is gone or takes no files, the app says so and saves videos in `~/Videos/WoW Arena` until it is back.
+
 ## 0.8.0
 
 - **Fairer mistakes.** More than 800 of them were checked one by one against the combat log, and many rules changed. Crowd control on diminishing returns is no mistake where it saves a mate, holds their healer while somebody dies or leads into the next control. Bestial Wrath and other short cooldowns no longer count as thrown into a defensive. Nobody is told off for a last stand alone against all of them, for a trinket used to get a kill, or for a trap held until the stun for it is back.

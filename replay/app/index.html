@@ -132,6 +132,21 @@ p.working { margin: 4px 0 10px; }
 .card > h2, .head { margin-bottom: 10px; }
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .empty form { width: min(460px, 86vw); }
+/* The first start: nothing else is there until it is answered. */
+body.first > main:not(#first), body.first header > :not(picture) { display: none !important; }
+#first { display: grid; grid-template-columns: min(560px, 100%); place-content: safe center; justify-items: center; }
+#first > * { margin: 0; } #first section { width: 100%; }
+#first > img { width: 132px; margin-bottom: 22px; }
+#first h1 { margin-bottom: 18px; text-align: center; }
+#first section { padding: 18px 0; border-top: 1px solid var(--line); }
+#first h2 { margin-bottom: 4px; color: var(--soft); font-size: var(--t-s); font-weight: 600; }
+#first section > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 36px; }
+#first b, .saves b { min-width: 0; overflow-wrap: anywhere; font-weight: 600; user-select: text; -webkit-user-select: text; }
+#first .pill { flex: none; height: 36px; background: var(--raised); } #first .pill:hover { background: var(--hover); } #first form .pill { height: 40px; } #first > .pill.main { width: 200px; height: 44px; margin-top: 14px; background: var(--blue); font-size: var(--t-m); } #first > .pill.main:hover { background: var(--blue-hover); }
+#first select { min-width: 170px; }
+.saves > div { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 46px; }
+.menu .saves { margin: 6px 0; } .saves .problem { margin-top: 6px; } .saves form { margin-bottom: 8px; } .menu .saves .pill { flex: none; background: var(--panel); }
+.problem { padding-left: 11px; border-left: 3px solid var(--gold); color: var(--text); }
 .empty img { width: 168px; margin-bottom: 18px; }
 .empty b { color: var(--text); font-size: var(--t-xl); }
 .empty { display: grid; place-content: center; gap: 14px; justify-items: center; min-height: 50vh; text-align: center; color: var(--soft); }
@@ -880,6 +895,7 @@ li:has(> .again-at) > .wrong { flex: 0 1 auto; width: auto; }
     <label>Record battlegrounds<input type="checkbox" name="battlegrounds"></label>
     <p class="soft small" id="battle-space"></p>
     <p class="soft small" id="space"></p>
+    <div class="saves"><div><span><span class="soft small">Saved in</span><br><b class="small"></b></span><button type="button" class="pill" data-place>Another folder</button></div><p class="small" role="status"></p></div>
     <button type="button" class="pill" id="trial" data-tip="Records 5 seconds of WoW with these settings and shows picture and sound. Nothing is kept">Test recording</button>
     <div id="trial-shows" role="status" hidden></div>
     <h2>Old videos</h2>
@@ -899,6 +915,14 @@ li:has(> .again-at) > .wrong { flex: 0 1 auto; width: auto; }
     <p class="soft small" id="release"></p>
   </div></details>
 </header>
+<main id="first" class="page" hidden>
+  <img src="/sign.svg" alt="">
+  <h1>Before your first match</h1>
+  <section class="saves"><h2>Videos are saved in</h2><div><b></b><button type="button" class="pill" data-place>Another folder</button></div><p class="small" role="status"></p></section>
+  <section id="game"><h2>World of Warcraft</h2><div><b></b></div><p class="soft small" role="status"></p></section>
+  <section><h2><label for="look">Picture quality</label></h2><div><select name="quality" id="look"><option value="6000">Small files</option><option value="10000">Normal</option><option value="15000">High</option><option value="25000">Very high</option></select><span class="soft small" id="rate"></span></div></section>
+  <button type="button" class="pill main" id="ready">Done</button>
+</main>
 <main id="matches">
   <div id="side">
     <div class="find">
@@ -1045,14 +1069,17 @@ function options(name, first, values) {
 }
 
 let noWow = false;
+const wowForm = () => `<form class="phone wow-form"><input type="text" name="path" placeholder="${/Win/.test(navigator.platform) ? "C:\\Program Files (x86)\\" : "/path/to/"}World of Warcraft" aria-label="Folder of World of Warcraft" autocomplete="off" spellcheck="false" required><button class="pill main">Use it</button></form><span class="small" role="status"></span>`;
 const noneYet = () => `<div class="empty"><img src="/sign.svg" alt="">${noWow
-  ? '<b>Where is World of Warcraft?</b><span>Start the game, and it is found by itself. Or type in its folder:</span><form class="phone" id="where"><input type="text" name="path" placeholder="' + (/Win/.test(navigator.platform) ? 'C:\\Program Files (x86)\\' : '/path/to/') + 'World of Warcraft" aria-label="Folder of World of Warcraft" autocomplete="off" spellcheck="false" required><button class="pill main">Use it</button></form><span id="there" role="status"></span>'
+  ? `<b>Where is World of Warcraft?</b><span>Start the game, and it is found by itself. Or type in its folder:</span>${wowForm()}`
   : `<b>No ${battles.length ? "arenas" : "matches"} yet</b>Queue for an arena${battles.length ? "" : " or a battleground"}. It is recorded by itself and shows up here.<span>Discord and your voice are only recorded if you switch that on under the gear icon.</span>`}</div>`;
+let wowTodo = "";
 document.addEventListener("submit", async e => {
-  if (e.target.id !== "where") return;
+  if (!e.target.matches(".wow-form")) return;
   e.preventDefault();
-  const answer = await fetch("/api/wow", {method: "POST", headers: {"X-Arena": "1"}, body: JSON.stringify({path: e.target.path.value})}).catch(() => ({}));
-  $("#there").textContent = answer.ok ? (await answer.json()).todo || "Found. Restart WoW once, so it knows the addon Slide Replay." : "There is no World of Warcraft with a folder _retail_ in there.";
+  const said = e.target.nextElementSibling, answer = await fetch("/api/wow", {method: "POST", headers: {"X-Arena": "1"}, body: JSON.stringify({path: e.target.path.value})}).catch(() => ({}));
+  if (answer.ok) wowTodo = (await answer.json()).todo;
+  said.textContent = answer.ok ? wowTodo || "Found. Restart WoW once, so it knows the addon Slide Replay." : "There is no World of Warcraft with a folder _retail_ in there.";
 });
 const nothing = '<div class="empty">No matches fit these filters.<button type="button" class="pill" data-clear>Clear filters</button></div>';
 
@@ -2051,7 +2078,7 @@ function renderDetail(m) {
     video.onloadedmetadata = () => { if (!video.isConnected) return; to = from + video.duration; draw(); };
     video.onplay = () => { wake(); $(".big").hidden = true; $('[data-do="play"]').innerHTML = svg(ICONS.pause, 24); $('[data-do="play"]').setAttribute("aria-label", "Pause"); const loop = () => { if (!video.isConnected || video.paused) return; tick(); requestAnimationFrame(loop); }; loop(); };
     video.onpause = () => { wake(); $(".big").hidden = bar.classList.contains("held"); $('[data-do="play"]').innerHTML = svg(ICONS.play, 24); $('[data-do="play"]').setAttribute("aria-label", "Play"); };
-    video.onerror = () => { $(".seek").hidden = true; $(".film").innerHTML = `<p class="soft">${shelf.shelf && shelf.shelfFree === null ? `This video may be in ${esc(shelf.shelf)}, and that isn't there. Is its disk on?` : "This video file is missing or cannot be played."}</p>`; };
+    video.onerror = () => { $(".seek").hidden = true; $(".film").innerHTML = `<p class="soft">${shelf.gone?.length ? `This video may be in ${esc(shelf.gone.join(" or "))}, and that isn't there. Is its disk on?` : "This video file is missing or cannot be played."}</p>`; };
     if (m.video) video.volume = $(".volume").value = localStorage.volume ?? 0.6;
     $$("[data-mix]").forEach(f => { f.oninput = () => { mix[f.dataset.mix] = +f.value; blend(); }; });
     if (m.video) $(".volume").oninput = e => { video.volume = localStorage.volume = e.target.value; muted = false; sound(); };
@@ -3084,7 +3111,11 @@ async function refresh() {
   const box = $("#status");
   try {
     const status = await (await fetch("/api/status")).json();
-    if (noWow !== (status.wow === false)) { noWow = !noWow; if (version) render(); }
+    const wowMoved = noWow !== (status.wow === false);
+    addon = status.addon;
+    if (first !== status.setup) { first = status.setup; document.body.classList.toggle("first", first); $("#first").hidden = !first; if (first) loadSettings(); }
+    else if (first && wowMoved) loadSettings();
+    if (wowMoved) { noWow = !noWow; if (version) render(); }
     if (status.version !== version || status.saving !== saving) {
       const typing = document.activeElement?.name === "note", playing = renderDetail.busy?.();
       if (!typing && !playing) {
@@ -3122,8 +3153,42 @@ function showSettings(s) {
   if (s.sizes) { sizes = s.sizes; showOld(); shelf = s; }
   showShelf(s.away);
   if (s.videos !== undefined) disk = `${s.videos} ${s.videos === 1 ? "video" : "videos"} so far, ${(s.bytes / 1e9).toFixed(1)} GB. ${room(s.free)} free.`;
-  $("#space").textContent = `About ${Math.round((s.quality * {30: 0.7, 60: 1, 120: 1.5}[s.fps] + 480) * 60 / 8000)} MB a minute. ${disk}`;
+  const rate = Math.round((s.quality * {30: 0.7, 60: 1, 120: 1.5}[s.fps] + 480) * 60 / 8000);
+  $("#space").textContent = `About ${rate} MB a minute. ${disk}`;
+  $("#look").value = s.quality; $("#rate").textContent = `About ${rate} MB a minute`;
+  if (s.folder) showPlaces(s);
 }
+/* Where new videos go: in the settings and at the first start. */
+let first = false, addon = false;
+function showPlaces(s) {
+  $$(".saves").forEach(place => {
+    $("b", place).textContent = s.folder; $("[data-place]", place).hidden = s.fixed;
+    sayPlace(place, s.lacks || (place.closest("#first") ? `${room(s.free)} free` : ""), !!s.lacks);
+  });
+  const game = $("#game"), said = $("p", game), form = $("form", game);
+  $("b", game).textContent = s.wow || "Not found yet";
+  said.textContent = s.wow ? wowTodo || (addon ? "Found" : "Found. Restart WoW once, so it knows the addon Slide Replay.") : "Start the game, and it is found by itself. Or type in its folder:";
+  if (s.wow && form) { form.nextElementSibling.remove(); form.remove(); }
+  if (!s.wow && !form) said.insertAdjacentHTML("afterend", wowForm());
+}
+function sayPlace(place, text, problem = false) { const said = $("p", place); said.textContent = text; said.classList.toggle("problem", problem); said.classList.toggle("soft", !problem); said.hidden = !text; }
+async function choosePlace(place, path = "") {
+  const buttons = $$("button", place), before = shelf; buttons.forEach(b => { b.disabled = true; });
+  const answer = await ask("folder", {path});
+  buttons.forEach(b => { b.disabled = false; });
+  await loadSettings();
+  if (answer && !answer.problem) {
+    $("form", place)?.remove();
+    if (before.videos && shelf.folder !== before.folder && !first) sayPlace(place, "New videos go there. The others stay where they are and still play.");
+    return;
+  }
+  sayPlace(place, answer ? answer.problem : "The window for it didn't open. Type in the folder:", true);
+  if (!answer && !$("form", place)) $("p", place).insertAdjacentHTML("afterend", '<form class="phone"><input type="text" name="path" aria-label="Folder for videos" autocomplete="off" spellcheck="false" required><button class="pill main">Use it</button></form>');
+}
+document.addEventListener("click", e => { const button = e.target.closest("[data-place]"); if (button) choosePlace(button.closest(".saves")); });
+document.addEventListener("submit", e => { const place = e.target.closest(".saves"); if (place) { e.preventDefault(); choosePlace(place, e.target.path.value); } });
+$("#first").addEventListener("input", saveSetting);
+$("#ready").addEventListener("click", async () => { await ask("settings", {setup: false}); refresh(); });
 /* The other folder for old videos, as the settings last brought it. */
 let shelf = {shelf: "", moved: []};
 function showShelf(away) {

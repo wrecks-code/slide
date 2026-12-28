@@ -25,7 +25,7 @@ desktop asked for the first time, see Capture.source. The game, Discord
 and the microphone are recorded apart, brought to even levels and saved as one mix plus a track each. What gets recorded,
 fps, quality and size are set in the app (settings.json).
 
-Videos: ~/Videos/WoW Arena. Stats, notes and settings: ~/.local/share/slide-replay, one JSON per match.
+Videos: ~/Videos/WoW Arena, or the folder chosen in the app. Stats, notes and settings: ~/.local/share/slide-replay, one JSON per match.
 Needs combat logging in arenas and battlegrounds: the addon in addon/ turns it on, install.sh copies it into WoW.
 Where WoW is stands in the file wow next to the stats; install.sh writes it, or the app once it sees the game run.
 SLIDE_REPLAY_LOGS (WoW's _retail_/Logs), SLIDE_REPLAY_VIDEOS, SLIDE_REPLAY_DATA, SLIDE_REPLAY_PORT,
@@ -78,7 +78,8 @@ if WINDOWS:
     import system
 else:
     import fcntl
-OUT = Path(os.environ.get("SLIDE_REPLAY_VIDEOS", system.VIDEOS if WINDOWS else Path.home() / "Videos/WoW Arena"))
+# Where videos go, unless SLIDE_REPLAY_VIDEOS or the app says otherwise, see video_folders.
+USUAL, TOLD = system.VIDEOS if WINDOWS else Path.home() / "Videos/WoW Arena", os.environ.get("SLIDE_REPLAY_VIDEOS")
 DATA = Path(os.environ.get("SLIDE_REPLAY_DATA", system.DATA if WINDOWS else Path.home() / ".local/share/slide-replay"))
 MATCHES, ICONS = DATA / "matches", DATA / "icons"
 DRIVES = ["~", "/mnt/*", "/media/*/*", "/run/media/*/*"]
@@ -487,7 +488,9 @@ def settings(change=None):
     saved.update(change or {})
     return {**{key: saved[key] if saved.get(key) in offer else offer[0] for key, offer in CHOICES.items()},
             "mic": str(saved.get("mic") or DEFAULT_MIC), "chat": str(saved.get("chat") or ""),
-            "shelves": [str(folder) for folder in saved.get("shelves") or []]}  # every other folder there ever was, today's last
+            "shelves": [str(folder) for folder in saved.get("shelves") or []],  # every other folder there ever was, today's last
+            "folders": [str(folder) for folder in saved.get("folders") or []],  # where videos are saved, if somebody chose, and after it the ones from before
+            "setup": saved.get("setup") is True}  # whether the questions of the first start are still open
 
 
 def b64(data):
@@ -832,7 +835,44 @@ def gain(file, index, name):
     return max(-MAX_GAIN, min(MAX_GAIN, target - loudness)) if loudness > -69 else 0
 
 
-RECORDINGS = OUT / ".recording"
+def video_folders():
+    """Every folder new videos were ever saved in, today's first."""
+    if TOLD:
+        return [Path(TOLD)]
+    return list(dict.fromkeys([*map(Path, settings()["folders"]), USUAL]))
+
+
+def takes_videos(folder):
+    """Whether videos can be saved there. The usual folder is made when it is missing. A chosen one is not: its disk may be off,
+    and they would end up beside it."""
+    if TOLD or folder == USUAL:
+        folder = next((one for one in (folder, *folder.parents) if os.path.lexists(one)), folder)
+    return os.path.isdir(folder) and os.access(folder, os.W_OK | os.X_OK)
+
+
+def video_folder():
+    """Where the next recording goes: the usual folder steps in while nothing can be saved in the chosen one."""
+    folders = video_folders()
+    return next(filter(takes_videos, (folders[0], folders[-1])), folders[0])
+
+
+def shown(folder):
+    """A folder as people write it."""
+    return str(folder) if WINDOWS or not folder.is_relative_to(Path.home()) else str(Path("~", folder.relative_to(Path.home())))
+
+
+def folder_problem():
+    """What is wrong with the folder for videos and where they go instead, None if nothing is."""
+    wanted, used = video_folders()[0], video_folder()
+    if takes_videos(wanted):
+        return None
+    gone = wanted != USUAL and not os.path.isdir(wanted)
+    problem = f"{shown(wanted)} isn't there. Is its disk on?" if gone else f"Nothing can be saved in {shown(wanted)}."
+    if used == wanted:
+        return f"{problem} No match gets a video until {'it is back' if gone else 'you choose another folder in the settings'}."
+    return f"{problem} {'Until it is back, videos' if gone else 'Videos'} go to {shown(used)}."
+
+
 PICKER = Path.home() / ".config/hypr/xdph.conf"
 
 
@@ -856,9 +896,9 @@ def desktop_asks():
 
 
 def free_space():
-    """Free bytes where the videos go. Whoever deletes that folder gets a new one."""
-    OUT.mkdir(parents=True, exist_ok=True)
-    return shutil.disk_usage(OUT).free
+    """Free bytes where the videos go."""
+    folder = video_folder()
+    return shutil.disk_usage(next(filter(os.path.isdir, (folder, *folder.parents)), Path.home())).free
 
 
 def disk_full():
@@ -884,8 +924,11 @@ class Capture:
             sources["Mic"] = wanted["mic"]
         if "Discord" in sources and wanted["chat"]:
             sources["Discord"] = f"app:{wanted['chat']}"
-        RECORDINGS.mkdir(parents=True, exist_ok=True)
-        self.file = RECORDINGS / f"{datetime.now():%Y-%m-%d_%H-%M-%S-%f}.mkv"
+        folder = video_folder()
+        if not takes_videos(folder):
+            raise OSError(folder_problem())
+        (folder / ".recording").mkdir(parents=True, exist_ok=True)
+        self.file = folder / f".recording/{datetime.now():%Y-%m-%d_%H-%M-%S-%f}.mkv"
         rate = round(wanted["quality"] * {30: 0.7, 60: 1, 120: 1.5}[wanted["fps"]])
         if WINDOWS:
             self.running.add(self.file)
@@ -984,7 +1027,7 @@ class Recording:
             seconds = min(seconds, match["start"] + match["duration"] + TAIL - self.start - cut)
         name = " ".join(filter(None, [
             f"{datetime.fromtimestamp(match['start']):%Y-%m-%d_%H-%M}", match["kind"], match["map"].replace(":", ""), match["result"]]))  # no : on the disks of Windows
-        with tempfile.TemporaryDirectory(dir=RECORDINGS) as folder:
+        with tempfile.TemporaryDirectory(dir=self.file.parent) as folder:
             draft = Path(folder, "video.mp4")
             try:
                 voice = self.finish(match, cut, seconds, draft)
@@ -993,7 +1036,7 @@ class Recording:
                 print(f"{name}: {f'{error.cmd[0]} failed' if isinstance(error, subprocess.CalledProcessError) else error}, so it stays without voice filter and even loudness.", file=sys.stderr, flush=True)
                 voice = self.copy(cut, seconds, draft)
                 self.check(draft, seconds)
-            draft.replace(OUT / f"{name}.mp4")
+            draft.replace(self.file.parent.parent / f"{name}.mp4")
         return {"video": f"{name}.mp4", "gatesAt": match["start"] - self.start - cut, "tracks": self.tracks, "voice": voice}
 
     def check(self, video, seconds):
@@ -2032,6 +2075,7 @@ class Recorder:
         self.earned = []
         self.owners = {}
         self.seen = 0  # when the last line of a match was written
+        self.lacks = None  # what was last said about the folder for videos
 
     def problem(self):
         """What keeps the next match from being recorded and what to do about it, None if nothing does."""
@@ -2041,14 +2085,27 @@ class Recorder:
             return "No match gets a video, because a part of Slide Replay is gone, maybe taken away by a virus scanner. Open its installer again."
         if not shutil.which(RECORDER):
             return "No match gets a video, because gpu-screen-recorder is not installed. Install it, and recording works at once."
+        if not takes_videos(video_folder()):
+            return folder_problem()
         if desktop_asks() and not ALLOWED.exists():
             return "Your desktop will ask what may be recorded. Make a test recording in the settings and choose the screen with WoW, then it doesn't ask again."
-        return PROBLEM.read_text() if PROBLEM.exists() else None
+        return PROBLEM.read_text() if PROBLEM.exists() else folder_problem()
+
+    def remember(self, problem):
+        """Notes why recording failed, unless problem() sees the reason by itself."""
+        if shutil.which(RECORDER) and takes_videos(video_folder()):
+            PROBLEM.write_text(problem)
 
     def failed(self, problem):
-        if shutil.which(RECORDER):
-            PROBLEM.write_text(problem)
+        self.remember(problem)
         alert(self.problem())
+
+    def check_folder(self):
+        """Says once when videos can't go where they should."""
+        problem = folder_problem()
+        if problem and problem != self.lacks:
+            alert(problem, "Folder for videos")
+        self.lacks = problem
 
     def start(self, kind):
         """Starts the recording of a match (capture) or one in case a match follows (early). A test makes room."""
@@ -2058,6 +2115,7 @@ class Recorder:
                 test.process.kill()
             try:
                 setattr(self, kind, self.capture_type())
+                self.check_folder()
             except Exception:
                 traceback.print_exc()
                 self.failed(no_picture())
@@ -2133,8 +2191,8 @@ class Recorder:
                 return False, {"problem": "The test made room for a match. Test again after it."}
         if not problem:
             PROBLEM.unlink(missing_ok=True)
-        elif shutil.which(RECORDER):
-            PROBLEM.write_text(problem)
+        else:
+            self.remember(problem)
         return True, {"problem": self.problem(), "picture": f"data:image/jpeg;base64,{base64.b64encode(picture).decode()}" if picture else None, "levels": levels}
 
     def drop_early(self):
@@ -2187,6 +2245,8 @@ class Recorder:
                 if final:
                     time.sleep(TAIL)
                 self.capture.stop()
+                if not self.capture.file.exists():
+                    self.check_folder()
                 self.capture = None
             self.jobs.put(None)
         if not record:
@@ -2239,9 +2299,11 @@ class Recorder:
     def empty_recordings(self):
         """Goes through everything recorders left behind. What shows a match without a video becomes its video, the rest goes."""
         found, looked = {}, set()
-        for file in list(RECORDINGS.glob("*")):
-            video = RECORDINGS / f"{file.name.partition('.mkv')[0]}.mkv"
-            if video in Capture.running or file != video and video.exists():
+        left = lambda what: [file for folder in video_folders() for file in (folder / ".recording").glob(what)]
+        for file in left("*"):
+            video = file.with_name(f"{file.name.partition('.mkv')[0]}.mkv")
+            # By name and only once, as two of the folders can be the same one.
+            if video.name in {one.name for one in list(Capture.running)} or not os.path.lexists(file) or file != video and video.exists():
                 continue
             if file != video:
                 shutil.rmtree(file) if file.is_dir() else file.unlink(missing_ok=True)
@@ -2256,7 +2318,7 @@ class Recorder:
         for match_id, recordings in found.items():
             match = read_json(match_file(match_id), {})
             # It ended while this went on, and the recorder that ran until then may show more of it. Once that one is done, all of this comes again.
-            if any(began(file) < match["start"] + match["duration"] for file in RECORDINGS.glob("*.mkv") if file not in looked):
+            if any(began(file) < match["start"] + match["duration"] for file in left("*.mkv") if file not in looked):
                 continue
             self.saving = match_id
             try:
@@ -3766,7 +3828,7 @@ TYPES = {".js": "text/javascript; charset=utf-8", ".sight": "application/octet-s
 
 def film(name):
     """Where a video lies: with the new ones, or in a folder old ones were moved to."""
-    return next((folder / name for folder in map(Path, (OUT, *settings()["shelves"])) if (folder / name).is_file()), OUT / name)
+    return next((folder / name for folder in (*video_folders(), *map(Path, settings()["shelves"])) if os.path.isfile(folder / name)), video_folders()[0] / name)
 
 
 def films(folder):
@@ -3775,11 +3837,15 @@ def films(folder):
     return {}
 
 
-def pick_folder():
-    """Asks with the desktop's own window for the folder old videos go to. None if it was closed."""
+def on_disk(folder, name):
+    """On a disk itself videos get a folder of their own. When the disk is off, that one is gone too, and nothing lands beside it by mistake."""
+    return folder / name if folder and folder.is_mount() else folder
+
+
+def pick_folder(title="Folder for old videos", name="Slide Replay"):
+    """Asks with the desktop's own window for a folder. None if it was closed."""
     if WINDOWS:
-        folder = system.pick_folder("Folder for old videos")
-        return folder / "Slide Replay" if folder and folder.is_mount() else folder
+        return on_disk(system.pick_folder(title), name)
     from gi.repository import Gio, GLib
     context = GLib.MainContext.new()
     context.push_thread_default()
@@ -3793,25 +3859,44 @@ def pick_folder():
             loop.quit()
         heard = bus.signal_subscribe("org.freedesktop.portal.Desktop", "org.freedesktop.portal.Request", "Response", request, None, Gio.DBusSignalFlags.NONE, answered)
         bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop", "org.freedesktop.portal.FileChooser", "OpenFile", GLib.Variant(
-            "(ssa{sv})", ("", "Folder for old videos", {"handle_token": GLib.Variant("s", token), "directory": GLib.Variant("b", True)})), None, Gio.DBusCallFlags.NONE, -1, None)
+            "(ssa{sv})", ("", title, {"handle_token": GLib.Variant("s", token), "directory": GLib.Variant("b", True)})), None, Gio.DBusCallFlags.NONE, -1, None)
         loop.run()
         bus.signal_unsubscribe(heard)
     finally:
         context.pop_thread_default()
-    folder = Path(unquote(urlsplit(chosen[0]).path)) if chosen else None
-    # On a disk itself they get a folder of their own. When the disk is off, that one is gone too, and nothing lands beside it by mistake.
-    return folder / "Slide Replay" if folder and folder.is_mount() else folder
+    return on_disk(Path(unquote(urlsplit(chosen[0]).path)) if chosen else None, name)
+
+
+def refuses(folder):
+    """Makes a folder that was chosen and tries to save something in it. What to say if that fails."""
+    try:
+        folder.mkdir(parents=folder == USUAL, exist_ok=True)
+        with tempfile.TemporaryFile(dir=folder):
+            return ""
+    except OSError:
+        return "Nothing can be saved in that folder."
+
+
+def use_folder(folder):
+    """New videos go there from the next recording on. The ones there are stay where they are."""
+    chosen, before = settings(), video_folders()
+    if TOLD:
+        return "SLIDE_REPLAY_VIDEOS says where videos go."
+    if chosen["shelves"] and folder.resolve() == Path(chosen["shelves"][-1]).resolve():
+        return "That is where old videos go."
+    if problem := refuses(folder):
+        return problem
+    if folder.resolve() != before[0].resolve():
+        write_json(SETTINGS, settings({"folders": [str(folder), *(str(one) for one in before if one != folder and str(one) in chosen["folders"])],
+                                       "shelves": [shelf for shelf in chosen["shelves"] if shelf != str(folder)]}))
+    return ""
 
 
 def use_shelf(folder):
-    if folder.resolve() == OUT.resolve():
+    if folder.resolve() == video_folders()[0].resolve():
         return "That is where the new videos are."
-    try:
-        folder.mkdir(exist_ok=True)
-        with tempfile.TemporaryFile(dir=folder):
-            pass
-    except OSError:
-        return "Nothing can be saved in that folder."
+    if problem := refuses(folder):
+        return problem
     write_json(SETTINGS, settings({"shelves": [*(shelf for shelf in settings()["shelves"] if shelf != str(folder)), str(folder)]}))
     return ""
 
@@ -3846,7 +3931,7 @@ def put_away(stop):
     if not chosen["away"] or not folder or not folder.is_dir():
         return
     before = f"{datetime.fromtimestamp(time.time() - chosen['away'] * 86400):%Y-%m-%d_%H-%M}"
-    for file in sorted(OUT.glob("*.mp4")):
+    for file in sorted(file for place in video_folders() if place.resolve() != folder.resolve() for file in place.glob("*.mp4")):
         if stop():
             return
         if not re.match(r"\d{4}(-\d\d){2}_\d\d-\d\d ", file.name) or file.name[:16] >= before:
@@ -3980,7 +4065,7 @@ class Browser(BaseHTTPRequestHandler):
                     changed.append(file.stat().st_mtime_ns)
             self.reply(200, json.dumps({
                 "recording": PLACES.get(match.zone) if match else None, "waiting": bool(self.recorder.early), "saving": self.recorder.saving, "addon": addon_ready(), "full": disk_full(), "problem": self.recorder.problem(), "wow": LOGS.parent.is_dir(),
-                "release": Release.mine, "newer": Release.newer(),
+                "setup": settings()["setup"] and not changed, "release": Release.mine, "newer": Release.newer(),
                 "version": f"{len(changed)}-{max(changed, default=0)}",
             }).encode())
         elif re.fullmatch(r"/(?:icon|name|sign|stroke)\.svg|/(?:manrope|slide-brush)\.woff2|/maps/\d+\.(?:webp|sight)|/spells\.json|/cooldowns\.json|/procs\.json|/(?:rules|practice)\.js|/ranks/\d\.jpg|/talents/\w+-\w+\.webp|/art/\d+\.jpg|/crests/[\w-]+\.webp|/icons/(?:i?\d+|race_[a-z]+_[a-z]+|spec_\d+)\.jpg", path):
@@ -4045,12 +4130,15 @@ class Browser(BaseHTTPRequestHandler):
             else:
                 self.reply(404)
         elif path == "/api/settings":
-            chosen, videos = settings(), films(OUT)
+            chosen, folders = settings(), video_folders()
+            videos = {name: size for folder in reversed(folders) if str(folder) not in chosen["shelves"] for name, size in films(folder).items()}
             moved = {name: size for folder in chosen["shelves"] for name, size in films(folder).items()}
             shelf = Path(chosen["shelves"][-1]) if chosen["shelves"] else None
             self.reply(200, json.dumps({
                 **chosen, "microphones": microphones(), "chats": voice_chats(), "areas": CHOICES["area"], "videos": len(videos), "bytes": sum(videos.values()),
                 "sizes": {**moved, **videos}, "free": free_space(), "moved": list(moved),
+                "folder": shown(folders[0]), "fixed": bool(TOLD), "lacks": folder_problem(), "wow": shown(LOGS.parent) if LOGS.parent.is_dir() else "",
+                "gone": [shown(folder) for folder in dict.fromkeys(map(Path, chosen["folders"] + chosen["shelves"])) if folder != USUAL and not os.path.isdir(folder)],
                 "shelf": str(shelf or ""), "shelfFree": shutil.disk_usage(shelf).free if shelf and shelf.is_dir() else None}).encode())
         elif path == "/api/phones":
             self.reply(200, json.dumps({"code": Pairing.now and Pairing.now.code, "phones": [{key: phone[key] for key in ("id", "name", "on")} for phone in phones()]}).encode())
@@ -4109,6 +4197,15 @@ class Browser(BaseHTTPRequestHandler):
             folder = pick_folder()
             problem = use_shelf(folder) if folder else ""
             TIDY.set()
+            return self.reply(200, json.dumps({"problem": problem}).encode())
+        if action == "folder":
+            try:
+                typed = str(json.loads(body).get("path", "")).strip().strip("'\"")
+                folder = on_disk(Path(typed).expanduser(), "WoW Arena") if typed else pick_folder("Folder for videos", "WoW Arena")
+            except (ImportError, OSError, RuntimeError) as error: # also what GLib throws where a desktop has no such window
+                print(f"folder: {error}", file=sys.stderr, flush=True)
+                return self.reply(502, b"{}")
+            problem = "" if not folder else use_folder(folder) if folder.is_absolute() else "Type in the whole path."
             return self.reply(200, json.dumps({"problem": problem}).encode())
         if action == "pair" and match_id:
             now, done = Pairing.now, True
@@ -4183,6 +4280,16 @@ class Browser(BaseHTTPRequestHandler):
         self.reply(200, json.dumps(match).encode())
 
 
+def open_folder():
+    """Shows the videos in the file manager."""
+    folder = video_folder()
+    if takes_videos(folder):
+        folder.mkdir(parents=True, exist_ok=True)
+    if WINDOWS:
+        return os.startfile(folder)
+    subprocess.run(["systemd-run", "--user", "--quiet", "--collect", "xdg-open", str(folder)])
+
+
 def show(page=""):
     """Brings the app's window to the front, or opens one. With a page it is always a window of its own."""
     if WINDOWS:
@@ -4225,7 +4332,7 @@ def tray(recorder):
     """The icon in the bar. A click opens the app, its menu says what the recorder is doing."""
     if WINDOWS:
         return system.Tray("Slide Replay", lambda: doing(recorder), [
-            ("Open Slide Replay", show), ("Last match in its own window", lambda: show("#tab=last")), ("Video folder", lambda: os.startfile(OUT)),
+            ("Open Slide Replay", show), ("Last match in its own window", lambda: show("#tab=last")), ("Video folder", open_folder),
             ("Settings", lambda: show("#options=1")), (None, None), (LEAVE, system.leave)], show).run()
     try:
         import gi
@@ -4259,7 +4366,7 @@ def tray(recorder):
     state = entry("")
     entry("Open Slide Replay", show)
     entry("Last match in its own window", lambda: show("#tab=last"))
-    entry("Video folder", lambda: subprocess.run(["systemd-run", "--user", "--quiet", "--collect", "xdg-open", str(OUT)]))
+    entry("Video folder", open_folder)
     entry("Settings", lambda: show("#options=1"))
     entry(None)
     # As if systemd had asked, so what was recorded is still saved. Without a fault it doesn't start again before the next login or "open".
@@ -4408,10 +4515,13 @@ def wait_until_ready():
         time.sleep(0.1)
 
 
-def keep_voices():
-    """Voices are off until someone wants them. They were on at first, so whoever has recorded without ever choosing keeps them."""
+def begin_settings():
+    """The first start asks some questions, unless there is anything from before.
+    Voices are off until someone wants them. They were on at first, so whoever has recorded without ever choosing keeps them."""
+    new = not SETTINGS.exists()
     if "discord" not in read_json(SETTINGS, {}):
-        write_json(SETTINGS, settings({"discord": any(MATCHES.glob("*.json")) and not Path(f"{SETTINGS}.broken").exists()}))
+        played, broken = any(MATCHES.glob("*.json")), Path(f"{SETTINGS}.broken").exists()
+        write_json(SETTINGS, settings({"discord": played and not broken, "setup": new and not played and not broken}))
 
 
 class Server(ThreadingHTTPServer):
@@ -4420,11 +4530,10 @@ class Server(ThreadingHTTPServer):
 
 
 def main():
-    for folder in (OUT, DATA):
-        folder.mkdir(parents=True, exist_ok=True)
+    DATA.mkdir(parents=True, exist_ok=True)
     if WINDOWS:
         system.begin(DATA)
-    keep_voices()
+    begin_settings()
     recorder = Browser.recorder = Recorder(Capture)
     try:
         server = Server(("127.0.0.1", PORT), Browser)
@@ -4492,7 +4601,10 @@ def main():
                 if recorder.capture and recorder.capture.process.poll() is not None:
                     capture, recorder.capture = recorder.capture, None
                     capture.stop()
-                    recorder.failed("The recorder stopped in the middle of the last match, so its video ends early. Make a test recording while WoW runs." if length(capture.file) else no_picture())
+                    if not capture.file.exists() and folder_problem():
+                        recorder.check_folder()
+                    else:
+                        recorder.failed("The recorder stopped in the middle of the last match, so its video ends early. Make a test recording while WoW runs." if length(capture.file) else no_picture())
                 # In a battleground you may stand alone for long.
                 patience = 3 * MAX_SILENCE if recorder.match and recorder.match.battle and not recorder.match.over else MAX_SILENCE
                 if recorder.match and (time.monotonic() - last_line > patience or not wow_running()):

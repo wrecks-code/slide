@@ -151,7 +151,7 @@ def serve():
         raise RuntimeError("made to fail")
     app.urlopen, app.tray, app.game_servers, app.TAIL = urlopen, lambda *_: None, set, 0
     for name, value in json.loads(os.environ["CHANGE"]).items():
-        setattr(app, name, fails if value == "fails" else Path(value) if name == "LOGS" else value)
+        setattr(app, name, fails if value == "fails" else Path(value) if name in ("LOGS", "USUAL") else value)
     if WINDOWS:
         on_windows(app)
     app.main()
@@ -195,9 +195,13 @@ class Place:
             time.sleep(0.05)
         return found
 
-    def start(self, tools="all", hyprland=True, wayland=False, **change):
+    def start(self, tools="all", hyprland=True, wayland=False, told=True, **change):
+        """Starts the app. Told, it hears from outside where videos go, otherwise that folder is only the usual one."""
         before = os.path.getsize(self.root / "output")
         folders = {"SLIDE_REPLAY_DATA": "data", "SLIDE_REPLAY_LOGS": "Logs", "SLIDE_REPLAY_VIDEOS": "videos", "XDG_RUNTIME_DIR": "run", "HOME": "", "PLACE": ""}
+        if not told:
+            del folders["SLIDE_REPLAY_VIDEOS"]
+            change["USUAL"] = str(self.root / "videos")
         self.started.append(subprocess.Popen([sys.executable, __file__, "serve"], stdout=self.output, stderr=self.output, start_new_session=True, env={
             **(os.environ if WINDOWS else {}), **{key: str(self.root / folder) for key, folder in folders.items()}, "TOOLS": str(self.root.parent / tools),
             "SLIDE_REPLAY_PORT": str(self.port), "PATH": os.environ["PATH"] if WINDOWS else str(self.root.parent / tools), "CHANGE": json.dumps(change), "PYTHONUNBUFFERED": "1",
@@ -212,7 +216,7 @@ class Place:
         self.output.truncate(before)
         self.output.seek(before)
         self.port = next(port for port in PORTS if is_free(port))
-        self.start(tools, hyprland, wayland, **change)
+        self.start(tools, hyprland, wayland, told, **change)
 
     def stop(self, how=signal.SIGTERM):
         """Ends the app and says how long it took."""
@@ -448,8 +452,7 @@ def wow_is_not_found(place):
     place.start(LOGS=str(place.root / "nowhere/Logs"))
     place.check("the app says so", "World of Warcraft was not found" in (place.status()["problem"] or ""))
     place.check("and the page works", [place.ask(path)[0] for path in ("/", "/api/matches", "/api/settings")], [200] * 3)
-    shutil.rmtree(place.root / "videos")
-    place.check("also when the folder for videos was deleted", [place.ask("/api/settings")[0], bool(place.status())], [200, True])
+    place.check("also without a folder for videos", [(place.root / "videos").exists(), place.ask("/api/settings")[0], bool(place.status())], [False, 200, True])
     time.sleep(2)
     # A file where a folder should be: nothing can be saved there, like in a folder of somebody else.
     game = place.root / "locked/World of Warcraft/_retail_"
@@ -715,6 +718,149 @@ def old_videos(place):
         shutil.rmtree(other)
 
 
+def the_first_start(place):
+    (place.root / "data/settings.json").unlink()
+    settings, chosen = lambda: json.loads(place.ask("/api/settings")[1]), place.root / "films"
+    choose = lambda path: json.loads(place.ask("/api/folder", {"path": str(path)})[1])["problem"]
+    place.recorder()
+    place.start(told=False)
+    place.check("it asks, with everything filled in", [place.status()["setup"], settings()["folder"].endswith("videos"), settings()["free"] > 0, settings()["quality"], settings()["lacks"]], [True, True, True, 10000, None])
+    place.check("no folder is made before the answer", (place.root / "videos").exists(), False)
+    (place.root / "file").touch()
+    place.check("a folder that takes nothing is refused", [choose(place.root / "file"), choose(place.root / "file/films"), choose("films")], ["Nothing can be saved in that folder."] * 2 + ["Type in the whole path."])
+    place.check("and changes nothing", settings()["folders"], [])
+    place.check("another one is taken", [choose(f"'{chosen}' "), settings()["folders"]], ["", [str(chosen)]])
+    place.stop()
+    place.start(told=False)
+    place.check("not answered yet, it asks again", [place.status()["setup"], settings()["folders"]], [True, [str(chosen)]])
+    place.ask("/api/settings", {"setup": False})
+    place.check("answered, it is over", place.status()["setup"], False)
+    place.stop()
+    place.start(told=False)
+    place.check("for good", [place.status()["setup"], settings()["folders"]], [False, [str(chosen)]])
+    place.write(match(place.gates)[0])
+    place.until("it records", lambda: place.status()["recording"])
+    place.ends()
+    stored = place.video()
+    place.check("the video is in the chosen folder, and nothing in the usual one", [(chosen / stored["video"]).exists(), (place.root / "videos").exists()], [True, False])
+
+
+def a_first_match_without_an_answer(place):
+    (place.root / "data/settings.json").unlink()
+    place.recorder()
+    place.start(told=False)
+    place.begins()
+    place.ends()
+    stored = place.video()
+    place.check("it is recorded all the same, into the usual folder", (place.root / "videos" / stored["video"]).exists())
+    place.check("then there is something to see, and nothing is asked any more", place.status()["setup"], False)
+
+
+def an_installation_from_before(place):
+    asks = lambda: [place.status()["setup"], json.loads(place.ask("/api/settings")[1])["folder"].endswith("videos")]
+    place.start(told=False)
+    place.check("settings are there: nothing is asked, the folder stays", asks(), [False, True])
+    place.stop()
+    (place.root / "data/settings.json").write_text('{"half a fi')
+    place.start(told=False)
+    place.check("damaged settings: neither", asks(), [False, True])
+    place.stop()
+    for file in place.files("data/settings.json*"):
+        file.unlink()
+    (place.root / "data/matches").mkdir(exist_ok=True)
+    (place.root / "data/matches/2026-01-01_12-00-00.json").write_text("{}")
+    place.start(told=False)
+    place.check("only matches: neither", asks(), [False, True])
+    place.stop()
+    place.settings(folders=[str(place.root / "films")])
+    place.start()
+    settings = json.loads(place.ask("/api/settings")[1])
+    place.check("what SLIDE_REPLAY_VIDEOS says goes first", [settings["folder"].endswith("videos"), settings["fixed"], settings["lacks"]], [True, True, None])
+    place.check("and can't be changed in the app", "SLIDE_REPLAY_VIDEOS" in json.loads(place.ask("/api/folder", {"path": str(place.root / "other")})[1])["problem"])
+
+
+def another_folder(place):
+    settings, chosen = lambda: json.loads(place.ask("/api/settings")[1]), place.root / "films"
+    choose = lambda path, what="folder": json.loads(place.ask(f"/api/{what}", {"path": str(path)})[1])["problem"]
+    place.settings(discord=False, shelves=[str(place.root / "old")])
+    place.recorder()
+    place.start(told=False)
+    place.begins()
+    place.check("chosen during a match", choose(chosen), "")
+    place.check("which goes on", place.status()["recording"], "Hook Point")
+    place.ends()
+    first, before = place.video(), place.gates
+    place.check("its video is saved where it was recorded", (place.root / "videos" / first["video"]).exists())
+    place.gates += 100
+    place.recorder()
+    place.write(match(place.gates)[0])
+    place.until("the next one is recorded", lambda: place.status()["recording"])
+    place.ends()
+    second = place.video()
+    place.check("the next one goes to the new folder", [(chosen / second["video"]).exists(), first["video"] != second["video"]], [True, True])
+    place.until("nothing is left behind", lambda: not place.files("*/.recording/*"))
+    place.check("both play", [place.ask(f"/video/{one['video'].replace(' ', '%20')}")[0] for one in (first, second)], [200, 200])
+    place.check("and both are counted", [settings()["videos"], sorted(settings()["sizes"])], [2, sorted([first["video"], second["video"]])])
+    place.check("not where the old videos go", choose(place.root / "old"), "That is where old videos go.")
+    place.check("back again", [choose(place.root / "videos"), settings()["folders"]], ["", [str(place.root / "videos"), str(chosen)]])
+    place.check("both still play", [place.ask(f"/video/{one['video'].replace(' ', '%20')}")[0] for one in (place.one(before), second)], [200, 200])
+    name = f"2020-01-01_12-00 {second['video'][17:]}"
+    (chosen / name).touch()
+    (place.root / "data/matches/2020-01-01_12-00-00.json").write_text(json.dumps({**second, "id": "2020-01-01_12-00-00", "video": name}))
+    (place.root / "old").mkdir()
+    place.ask("/api/settings", {"away": 30})
+    place.until("old videos leave a former folder too", (place.root / "old" / name).exists)
+    place.check("the others stay", (chosen / second["video"]).exists())
+    place.check("nothing is wrong", [place.status()["problem"], place.lines("alerts")], [None, []])
+
+
+def the_folder_is_gone(place):
+    """Its disk is off, then on again, then off in the middle of a match, and at last no folder is left."""
+    disk, off = place.root / "disk", place.root / "off"
+    disk.mkdir()
+    place.settings(discord=False, folders=[str(disk / "films")])
+    (disk / "films").mkdir()
+    disk.rename(off)
+    place.recorder()
+    place.start(told=False)
+    problem = place.status()["problem"] or ""
+    place.check("the app says so before a match, and where videos go", ["disk/films isn't there. Is its disk on?" in problem.replace("\\", "/"), problem.endswith("videos.")], [True, True])
+    place.begins()
+    place.ends()
+    stored = place.video()
+    place.check("the match has its video, in the usual folder", (place.root / "videos" / stored["video"]).exists())
+    place.check("one message, and no folder where the disk should be", [len(place.lines("alerts")), disk.exists()], [1, False])
+    off.rename(disk)
+    place.check("the disk is back: nothing is wrong", place.status()["problem"], None)
+
+    if not WINDOWS: # there a folder that is written to can't be taken away
+        place.gates += 100
+        place.recorder()
+        place.write(match(place.gates)[0])
+        place.until("it records on the disk", lambda: place.files("disk/films/.recording/*.ts") and place.status()["recording"])
+        disk.rename(off)
+        place.ends()
+        place.until("a disk that goes off during a match: a second message", lambda: len(place.lines("alerts")) == 2)
+        lost = place.until("the match is stored", place.one)
+        place.check("the match has no video yet", lost["video"], None)
+        off.rename(disk)
+        place.stop()
+        place.start(told=False)
+        place.check("it gets it once the disk is back", (disk / "films" / place.video()["video"]).exists())
+
+    shutil.rmtree(place.root / "videos")
+    (place.root / "videos").touch()
+    disk.rename(off)
+    said = len(place.lines("alerts"))
+    place.check("no folder at all: the app says so", "No match gets a video until it is back." in (place.status()["problem"] or ""))
+    place.gates += 100
+    place.write(match(place.gates)[0])
+    place.until("and tells when a match begins", lambda: len(place.lines("alerts")) > said)
+    place.ends()
+    place.check("the numbers are there without a video", place.until("the match is stored", place.one)["video"], None)
+    place.check("the reason is not kept once it is gone", (place.root / "data/problem").exists(), False)
+
+
 # Popped with 38 seconds to accept, and won as Blitz with +21.
 POPPED, WON = (1, 0, 0, 1, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0), (1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, *(int(bit) for bit in f"{21:012b}"))
 
@@ -814,11 +960,12 @@ def ends_right_after_a_restart(place):
 
 SCENARIOS = [a_match, the_next_match_while_saving, the_recorder_dies, the_recorder_hangs, the_recorder_is_missing, another_desktop, a_desktop_that_asks, wow_is_somewhere_else, wow_is_not_found, the_filters_fail, the_video_fails, killed_while_saving,
              restarted_during_a_match, started_during_a_match, matches_nobody_was_there_for, wow_closes, part_of_a_match_fails, damaged_files, a_queue_pop, a_test_recording, requests, old_videos,
+             the_first_start, a_first_match_without_an_answer, an_installation_from_before, another_folder, the_folder_is_gone,
              a_battleground, battlegrounds_switched_off, restarted_during_a_battleground, ends_right_after_a_restart]
 if WINDOWS:
     SCENARIOS.remove(a_desktop_that_asks)
 # Where a traceback in the journal is right.
-LOUD = {the_recorder_is_missing, the_video_fails, part_of_a_match_fails}
+LOUD = {the_recorder_is_missing, the_video_fails, part_of_a_match_fails, the_folder_is_gone}
 
 
 def play(root, scenario):

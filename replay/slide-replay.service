@@ -1,5 +1,5 @@
 [Unit]
-Description=Slide Replay, records every WoW arena match (follows the combat log, videos in ~/Videos/WoW Arena)
+Description=Slide Replay, records every WoW arena match (follows the combat log)
 PartOf=graphical-session.target
 After=graphical-session.target
 

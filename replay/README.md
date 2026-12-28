@@ -25,9 +25,9 @@ Queue, play, look at the second screen. Slide Replay starts recording when the q
 **[Download Slide Replay](https://github.com/wrecks-code/slide/releases/latest/download/Slide-Replay-x86_64.AppImage)**, one file with everything in it. It needs a 64-bit Linux with systemd and PipeWire, and World of Warcraft (retail) running on it.
 
 1. Make the file executable, in your file manager under Properties or with `chmod +x`, and open it. It sets itself up, starts with your desktop from then on, and opens its window. The download can be deleted afterwards.
-2. If it doesn't know where WoW is, start the game once or type in the folder.
+2. The first time it shows where videos are saved, whether it found WoW, and the picture quality. Change what you like and click **Done**. If it didn't find WoW, start the game once or type in the folder.
 3. Restart WoW once, so it finds the addon **Slide Replay**. The addon keeps the combat log on in arenas and battlegrounds, writes down everyone's rating change and the score, and signals queue pops. `/slidereplay` opens its two switches. With [Slide UI](../ui) it is not needed: the same two switches are in its settings under General.
-4. Under the gear icon, choose frame rate and quality and make a test recording while WoW runs. If your desktop asks what may be recorded, choose the screen with WoW. It asks only once.
+4. Under the gear icon, make a test recording while WoW runs. If your desktop asks what may be recorded, choose the screen with WoW. It asks only once.
 5. Only the game is recorded. If you want Discord and your voice in the video too, switch that on there. Tell the others that you do: in many countries they have to agree.
 
 Later you find Slide Replay in the app menu and as an icon in the bar. A right click on the icon has the settings and Quit; opening the app starts it again. With Brave, Chromium, Chrome, Vivaldi or Edge it gets a window of its own, otherwise a tab at <http://127.0.0.1:47810/slide-replay>.
@@ -246,10 +246,11 @@ Videos, matches and notes stay on your computer, and the app answers on `127.0.0
 
 | Folder | Content |
 |---|---|
-| `~/Videos/WoW Arena` | Videos of arenas and battlegrounds. They are never deleted automatically |
+| `~/Videos/WoW Arena` | Videos of arenas and battlegrounds, unless you chose another folder. They are never deleted automatically |
 | `~/.local/share/slide-replay` | Matches, notes, settings and everything fetched. The file `wow` in it says where WoW is |
 
 - Your own rating change comes right after the match, through a marked screenshot that is deleted at once. WoW saves those of the others on logout or `/reload`.
+- The folder for videos can be changed under the gear icon at any time. New ones go there, the others stay where they are and still play. If the folder is gone, for example because its disk is off, the app says so and saves videos in `~/Videos/WoW Arena` until it is back.
 - A restart of the service during a match costs a part of its video, not the match.
 
 ## Something wrong, or missing?

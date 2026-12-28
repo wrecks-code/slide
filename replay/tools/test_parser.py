@@ -283,11 +283,11 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=os.name == "nt") as folde
             app.write_json(app.MATCHES / name, {})
         if kept is not None:
             app.SETTINGS.write_text(kept)
-        app.keep_voices()
+        app.begin_settings()
         return app.settings()["discord"], json.loads(app.SETTINGS.read_text())["discord"]
     same("voices: off in a new installation", voices(), (False, False))
     app.write_json(app.MATCHES / "2026-01-02_12-00-00.json", {})
-    app.keep_voices()
+    app.begin_settings()
     same("voices: still off after the first match", app.settings()["discord"], False)
     same("voices: on for whoever recorded them so far", voices("2026-01-02_12-00-00.json"), (True, True))
     same("voices: a choice stays", [voices("2026-01-02_12-00-00.json", kept=json.dumps({"discord": on}))[0] for on in (True, False)], [True, False])
