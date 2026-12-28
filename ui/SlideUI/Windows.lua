@@ -531,7 +531,7 @@ local function takeWindow(window)
     putWindow(window)
 end
 
-ns.module({key = "windows", name = "Move Blizzard windows", text = "Drag them by their title. Ctrl + mouse wheel changes their size.", start = function()
+ns.module({key = "windows", name = "Move Blizzard windows", text = "Drag the title. Ctrl + mouse wheel changes the size. The arrow there resets it.", start = function()
     hooksecurefunc("ShowUIPanel", takeWindow)
     ctrl:RegisterEvent("MODIFIER_STATE_CHANGED")
     for name in pairs(UIPanelWindows) do -- those open already
@@ -539,19 +539,6 @@ ns.module({key = "windows", name = "Move Blizzard windows", text = "Drag them by
             takeWindow(_G[name])
         end
     end
-end, page = function(on)
-    ns.kit.tell(on, "The arrow in the title of a window resets that window. The arrow at the top of this page resets all.")
-    ns.kit.owns(on, "windows", function()
-        for window, own in pairs(taken) do
-            if not locked(window) then
-                window:SetScale(own.before)
-                if window:IsShown() then
-                    UpdateUIPanelPositions(window)
-                end
-                showBack(window)
-            end
-        end
-    end)
 end})
 
 -- The edit mode layout that belongs to all this: {system, its number, place or false, settings}. The interface is always equally

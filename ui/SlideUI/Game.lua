@@ -163,10 +163,6 @@ local function fitQueue()
     if hyperframe() then
         return
     end
-    if not ns.db.gameQueueFits then
-        ns.restoreCVars("game", "SpellQueueWindow")
-        return
-    end
     haste = ns.readable(GetHaste()) or haste
     local power = UnitPowerType("player")
     local _, _, home, world = GetNetStats()
@@ -177,7 +173,7 @@ local function fitQueue()
     local cooldown = ns.readable(power) == Enum.PowerType.Energy and 1 or math.max(1.5 / (1 + haste / 100), 0.75)
     local value = math.floor(math.max(cooldown * 100 + lag, LEAST) + SPARE + 0.5)
     if math.abs(value - (tonumber(C_CVar.GetCVar("SpellQueueWindow")) or 0)) >= WORTH then
-        ns.setCVar("game", "SpellQueueWindow", tostring(value))
+        ns.setCVar("spellqueue", "SpellQueueWindow", tostring(value))
     end
 end
 
@@ -196,7 +192,6 @@ local function start()
     events:RegisterEvent("PLAYER_ENTERING_WORLD")
     events:RegisterEvent("PLAYER_REGEN_ENABLED")
     events:RegisterEvent("CVAR_UPDATE")
-    events:RegisterUnitEvent("UNIT_SPELL_HASTE", "player")
     events:SetScript("OnEvent", function(_, event, cvar)
         if event == "CVAR_UPDATE" then
             if not waiting then
@@ -204,16 +199,10 @@ local function start()
             end
             return
         end
-        if event == "UNIT_SPELL_HASTE" then
-            fitQueue()
-            return
-        end
         if event == "PLAYER_ENTERING_WORLD" then
             local _, kind = IsInInstance()
             place = (kind == "arena" or kind == "pvp") and "Arena" or "World"
-            C_Timer.After(10, fitQueue) -- the delay is only known a while after a loading screen
         end
-        fitQueue()
         waiting = InCombatLockdown()
         write()
     end)
@@ -267,12 +256,18 @@ local function page(on)
             end
         end
     end
-    kit.heading(on, "In both")
-    kit.owns(on, "gameQueueFits", fitQueue)
-    kit.switch(kit.row(on, "Adjust spell queue to your ping", "Sets how early you can press the next spell, based on ping and haste."), function() return ns.saved.gameQueueFits end, function(value)
-        ns.db.gameQueueFits = value
-        fitQueue()
-    end)
 end
 
 ns.module({key = "game", name = "Game settings", text = "One set for PvP, one for everywhere else. Slide UI switches them for you.", default = false, start = start, page = page})
+ns.module({key = "spellqueue", name = "Adjust spell queue to your ping", text = "Sets how early you can press the next spell, based on ping and haste.", default = false, start = function()
+    local events = CreateFrame("Frame")
+    events:RegisterEvent("PLAYER_ENTERING_WORLD")
+    events:RegisterEvent("PLAYER_REGEN_ENABLED")
+    events:RegisterUnitEvent("UNIT_SPELL_HASTE", "player")
+    events:SetScript("OnEvent", function(_, event)
+        if event == "PLAYER_ENTERING_WORLD" then
+            C_Timer.After(10, fitQueue) -- the delay is only known a while after a loading screen
+        end
+        fitQueue()
+    end)
+end})

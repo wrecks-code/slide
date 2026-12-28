@@ -9,7 +9,7 @@ local PRIVATE = {"addonsOff", "replaced", "retired", "seen", "dummy", "testing",
 -- What was changed once and is done. Without them the next login would do it again, over what came with the text.
 local DONE = {}
 for _, key in ipairs({"whole", "trades", "teamed", "calmer", "queueMoved", "castMoved", "platesStay", "oneCall",
-        "soloQueues", "split", "parted", "guardians", "bothChats"}) do
+        "soloQueues", "split", "parted", "queueApart", "guardians", "bothChats"}) do
     DONE[key] = true
 end
 -- What was one setting for several things until 0.8.1.
@@ -25,6 +25,9 @@ local function takeApart(saved)
             end
         end
         saved[old] = nil
+    end
+    if saved.cursorWhen == "shake" then
+        saved.cursorWhen = "never" -- shaking has a switch of its own
     end
     return saved
 end

@@ -1,6 +1,6 @@
 # What is new in Slide Replay
 
-## Next
+## 0.8.1
 
 - **New: a first page** that shows where videos are saved, whether WoW was found, and the picture quality. Everything is filled in already. Whoever has used Slide Replay before never sees it.
 - **You choose the folder for videos,** there or later under the gear icon. New ones go there, the others stay where they are and still play.

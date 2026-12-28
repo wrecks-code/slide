@@ -148,7 +148,7 @@ local l={} for _,o in ipairs(allobjs) do if o.fit and o.title and visible(o) the
 is("preview shows only what is on",table.concat(l,","),"Spell not ready,Combat start and end,FPS, ping and time,Nearby enemies,Pet stunned"); for _,k in ipairs(ks) do db[k]=true end; ns.setPreview(false); W.inst=keep; ns.apply() end
 -- every switch, also while something else is broken
 do local keep=W.inst; W.inst=nil; SlideUI_Open(); local apply=ns.apply; local count=0
-local pagesOf={"Look","Fading","Profiles"} local BARE={dots=1,bars=1,recording=1,phone=1,owned=1,join=1,gear=1,teleports=1,errors=1,queue=1,auras=1,builds=1} for _,m in ipairs(ns.modules()) do if not BARE[m.key] then pagesOf[#pagesOf+1]=m.name end end
+local pagesOf={"Look","Fading","Profiles"} local BARE={dots=1,bars=1,recording=1,phone=1,owned=1,join=1,gear=1,teleports=1,windows=1,spellqueue=1,queue=1,auras=1,builds=1} for _,m in ipairs(ns.modules()) do if not BARE[m.key] then pagesOf[#pagesOf+1]=m.name end end
 for _,broken in ipairs{false,true} do for _,p in ipairs(pagesOf) do ns.apply=apply card(p) for _,o in ipairs(allobjs) do if o.scripts.OnClick and visible(o) and o.label and (o.label.text=="ON" or o.label.text=="OFF" or o.label.text=="Turn on") then
 if broken then ns.apply=function() error("broken") end end
 local a=o.label.text; pcall(o.scripts.OnClick,o); local b=o.label.text; pcall(o.scripts.OnClick,o); count=count+1
@@ -213,12 +213,12 @@ local x,y,w,h=rect(f); is("scaled size",math.floor(w+.5),516); local x2=x; db.qu
 local ex,ey,ew,eh=rect(eye); local i=eye.inset; is("click area = panel",math.floor(ex+i[1]+.5)==math.floor(x2+.5) and math.floor(ew-i[1]-i[2]+.5)==344,true)
 W.q={}; tick(1)
 -- window
-function PREVIEWS() return finds("Preview").parent.fill.c[3]>.9 end ns.saved.preview=true played={}; SlideUI_Open(); is("opens without preview, whatever was saved",not PREVIEWS() and not shown("READY"),true); click("Preview"); is("a click brings it",shown("READY"),true); is("and its procs",pic("spell:Revive Pet")~=nil,true); is("and the list",shown("Unit frames") and shown("Nameplates") and shown("Quality of life") and shown("About"),true); card("Info and windows","FPS, time and queues"); is("preview does not catch clicks",eye.mouse,false)
+function PREVIEWS() return finds("Preview").parent.fill.c[3]>.9 end ns.saved.preview=true played={}; SlideUI_Open(); is("opens without preview, whatever was saved",not PREVIEWS() and not shown("READY"),true); click("Preview"); is("a click brings it",shown("READY"),true); is("and its procs",pic("spell:Revive Pet")~=nil,true); is("and the list",shown("Unit frames") and shown("Nameplates") and shown("Quality of life") and shown("About"),true); card("Tools","FPS, time and queues"); is("preview does not catch clicks",eye.mouse,false)
 is("preview makes no sound",#played,0)
-click("Preview"); is("on its own page it stays without the preview",shown("READY"),true) card("General","Look") is("preview off",shown("READY"),false); SlideUIWindow:Hide(); SlideUI_Open(); is("still off when opened again",not PREVIEWS() and not shown("READY"),true); ns.setUnlocked(true); ns.setUnlocked(false,true); is("and after edit mode",not PREVIEWS() and not shown("READY"),true); click("Preview"); is("on again",shown("READY"),true); card("Info and windows","FPS, time and queues")
+click("Preview"); is("on its own page it stays without the preview",shown("READY"),true) card("General","Look") is("preview off",shown("READY"),false); SlideUIWindow:Hide(); SlideUI_Open(); is("still off when opened again",not PREVIEWS() and not shown("READY"),true); ns.setUnlocked(true); ns.setUnlocked(false,true); is("and after edit mode",not PREVIEWS() and not shown("READY"),true); click("Preview"); is("on again",shown("READY"),true); card("Tools","FPS, time and queues")
 local rowf=finds("READY").parent; local panel for _,o in ipairs(allobjs) do if o.parent==rowf.parent and o.fill and not o.label then panel=o end end
 do card("General","Look") local sl for _,o in ipairs(allobjs) do if o.kind=="Slider" and o.lo==0.3 and visible(o) then sl=o end end
-sl.scripts.OnValueChanged(sl,0.4,true); is("slider live",math.abs(panel.fill.alpha-0.4)<1e-6 and shown("40%"),true); is("the window stays solid",SlideUIWindow.fill.alpha,1); is("the queue stays as it is",rowf.alpha*rowf.parent.alpha*panel.alpha,1); sl.scripts.OnValueChanged(sl,0.8,true); card("Info and windows","FPS, time and queues") end
+sl.scripts.OnValueChanged(sl,0.4,true); is("slider live",math.abs(panel.fill.alpha-0.4)<1e-6 and shown("40%"),true); is("the window stays solid",SlideUIWindow.fill.alpha,1); is("the queue stays as it is",rowf.alpha*rowf.parent.alpha*panel.alpha,1); sl.scripts.OnValueChanged(sl,0.8,true); card("Tools","FPS, time and queues") end
 click("Alarm"); is("choice saved and played",db.queueSound=="alarm" and played[#played]==3,true)
 card("Alerts and cooldowns","Procs"); is("other page",shown("Spells the game lights up") and not shown("Sound"),true) is("other classes are folded",shown("MAGE") and not shown("spell:11366") and not shown("Spell11366"),true) card2("MAGE") is("and open with a click",finds("Pyroblast")~=nil or finds("spell11366")~=nil or finds("Spell11366")~=nil,true) card2("MAGE")
 do local keepC=W.combat W.combat=false local function zone(k) for _,o in ipairs(allobjs) do if o.fit and o.title==k then return o end end end local two=zone("Procs") ns.refreshSettings()
@@ -235,7 +235,7 @@ click("Edit mode"); is("handles",title("Queue time"),true); is("the window makes
 do local a for _,o in ipairs(allobjs) do if o.title=="Queue time" then a=o end end; db.places.queue={"CENTER","CENTER",5,5}; a.scripts.OnMouseWheel(a,2); is("wheel sizes",math.abs(db.queueScale-1.1)<1e-6,true); a.scripts.OnMouseDown(a,"RightButton"); is("right click only chooses",math.abs(db.queueScale-1.1)<1e-6 and db.places.queue~=nil and ns.selected()=="queue",true); ns.select(nil) end
 is("samples to drag",shown("READY"),true); click("Done"); is("done ends it",ns.isUnlocked(),false); is("and the window is back",visible(SlideUIWindow),true); click("Edit mode")
 fire("PLAYER_REGEN_DISABLED"); is("combat locks and ends it",shown("READY") or title("Queue time"),false)
-SlashCmdList.SLIDEUI(""); card("Info and windows","FPS, time and queues"); SlideUIWindow:Hide(); is("closed ends preview",shown("READY"),false)
+SlashCmdList.SLIDEUI(""); card("Tools","FPS, time and queues"); SlideUIWindow:Hide(); is("closed ends preview",shown("READY"),false)
 db.queue=false; ns.apply(); is("eye back when off",eye.alpha,1)
 fire("PLAYER_ENTERING_WORLD"); is("names restored",W.cvars.UnitNameEnemyPetName,"1")
 -- ready check
@@ -358,7 +358,7 @@ is("a module's switches",ns.db.kick,true); ns.setOn("calls",false); is("off with
 do local keep=W.inst; W.inst=nil; W.q={}; SlideUI_Open(); if not visible(SlideUIWindow) then SlideUI_Open() end
 local count=0; for _,m in ipairs(ns.modules()) do count=count+1 if not m.hidden then ns.openPage(m.key) is("has a page "..m.key,shown(m.text),true) end end is("modules listed",count>15,true) do local keep=ns.isOn("party") ns.openPage("party") local b for _,o in ipairs(allobjs) do if o.text=="Which defensives" and visible(o) then for _,c in ipairs(allobjs) do if c.parent==o.parent and c.label and c.label.text=="Edit" then b=c end end end end b.scripts.OnClick(b) is("the list opens from its page",SlideUIWindow.title.text,"Defensives") is("with a way back",shown("Back to Party frames"),true) click("Back to Party frames") is("which leads there",SlideUIWindow.title.text,"Party frames") end
 do local all="" for _,f in ipairs{"Frames","Middle","Nameplates","Settings"} do local h=io.open(arg[1].."/"..f..".lua") all=all..h:read("*a") h:close() end for _,list in ipairs(ns.LISTS) do is("a page opens the list "..list.key,all:find('spells(on, "'..list.key..'"',1,true)~=nil,true) end end
-for guest,host in pairs{owned="Tooltips",dots="Nameplates",join="Minimap",share="Profiles",phone="Slide Replay app"} do ns.openPage(guest) is(guest.." is a guest there",SlideUIWindow.title.text,host) end do local on=ns.isOn("owned") ns.openPage("tooltip") local b for _,o in ipairs(allobjs) do if o.text=="Show who has it" and visible(o) then for _,c in ipairs(allobjs) do if c.parent==o.parent and c.label and (c.label.text=="ON" or c.label.text=="OFF") then b=c end end end end b.scripts.OnClick(b) is("its switch works",ns.isOn("owned"),not on) b.scripts.OnClick(b) is("and back",ns.isOn("owned"),on) end ns.openPage("lists") click("Info and windows") is("a group only opens in the list",shown("Move Blizzard windows") and shown("Shown on you and your team, beside the big ones the game knows."),true) is("one group open",shown("Crowd control"),false) click("Info and windows") is("and closes",shown("Move Blizzard windows"),false) click("World map")
+for guest,host in pairs{owned="Tooltips",dots="Nameplates",join="Minimap",share="Profiles",phone="Slide Replay app"} do ns.openPage(guest) is(guest.." is a guest there",SlideUIWindow.title.text,host) end do local on=ns.isOn("owned") ns.openPage("tooltip") local b for _,o in ipairs(allobjs) do if o.text=="Show who has it" and visible(o) then for _,c in ipairs(allobjs) do if c.parent==o.parent and c.label and (c.label.text=="ON" or c.label.text=="OFF") then b=c end end end end b.scripts.OnClick(b) is("its switch works",ns.isOn("owned"),not on) b.scripts.OnClick(b) is("and back",ns.isOn("owned"),on) end ns.openPage("lists") click("Tools") is("a group only opens in the list",shown("Cursor ring") and shown("Shown on you and your team, beside the big ones the game knows."),true) is("one group open",shown("Crowd control"),false) click("Tools") is("and closes",shown("Cursor ring"),false) click("World map")
 -- Nothing on the pages that says nothing to you.
 do local function there(key) for _,m in ipairs(ns.modules()) do if m.key==key then return true end end return false end local class,zygor=ns.class,ZGV ZGV=nil is("Zygor has no page without it",there("others"),false) ZGV={} is("but with it",there("others"),true) ZGV=zygor ns.class="ROGUE" is("no pet page for a rogue",there("pet"),false) ns.class="WARLOCK" is("a warlock has one",there("pet"),true) ns.class=class
 do local page,mods=ns.page,ns.saved.modules.game ns.openPage("game") local was={} for _,k in ipairs{"gameDamageArena","gameDamageWorld","gameSpellsArena","gameSpellsWorld"} do was[k]=ns.db[k] end
@@ -751,7 +751,7 @@ do local keep,old=ns.saved.replaced,{}; for k,v in pairs(c) do old[k]=v end; loc
 ns.db.gameStackWorld=true; ns.setOn("game",false); W.inst,W.combat=inst,combat end
 -- the game's own settings come back
 do local inst,combat,c,all,db=W.inst,W.combat,W.cvars,ns.modules,ns.db; local keep=CopyTable(c); local before=SlideUIProfiles.before; W.inst,W.combat=nil,false
-local game for _,m in ipairs(all()) do if m.key=="game" then game=m end end ns.modules=function() return {game} end
+local game={} for _,m in ipairs(all()) do if m.key=="game" or m.key=="spellqueue" then game[#game+1]=m end end ns.modules=function() return game end
 local function ev(...) for _,o in ipairs(allobjs) do if o.scripts.OnEvent and debug.getinfo(o.scripts.OnEvent).source:find("Game.lua") then o.scripts.OnEvent(o,...) end end end
 SlideUIProfiles.before=nil; c.nameplateMaxDistance="33"; c.floatingCombatTextCombatDamage_v2="1"; c.Sound_MasterVolume="0.8"; c.nameplateStackingTypes1=true; ns.saved.gameRangeWorld,ns.saved.gameRangeArena,ns.saved.gameStackWorld,ns.saved.gameStackArena,ns.saved.gameVolumeWorld,ns.saved.gameVolumeArena=44,60,false,false,.3,.3
 ns.setOn("game",true); ns.startModules(); ev("PLAYER_ENTERING_WORLD"); is("changed while on",c.nameplateMaxDistance..tostring(c.nameplateStackingTypes1),"44false")
@@ -761,15 +761,15 @@ ns.setOn("game",false); W.combat=true; ns.startModules(); is("waits for the end 
 W.combat=false; ns.startModules(); is("first value is back",c.nameplateMaxDistance,"33"); is("the bit too",c.nameplateStackingTypes1,true); is("your own volume stays",c.Sound_MasterVolume,"0.6"); is("changed by others stays",c.floatingCombatTextCombatDamage_v2,"7")
 c.nameplateMaxDistance="50"; ns.startModules(); is("put back only once",c.nameplateMaxDistance,"50")
 SlideUIProfiles.before=nil; c.nameplateShowEnemyPets,c.nameplateShowEnemyMinions,c.nameplateShowEnemyGuardians,c.nameplateShowEnemyTotems="1","1","1","1"; c.SpellQueueWindow="400"; c.floatingCombatTextCombatDamage_v2="1"
-local frame local ping,power,net=W.ping,UnitPowerType,GetNetStats GetNetStats=function() return 0,0,18,W.ping end W.ping=30; W.haste=0; W.inst="pvp"; ns.setOn("game",true); ns.startModules()
-for _,o in ipairs(allobjs) do if o.scripts.OnEvent and debug.getinfo(o.scripts.OnEvent).source:find("Game.lua") then frame=o end end
-local function one(...) frame.scripts.OnEvent(frame,...) end local function small() return c.nameplateShowEnemyPets..c.nameplateShowEnemyMinions..c.nameplateShowEnemyGuardians..c.nameplateShowEnemyTotems end
+local frame local ping,power,net=W.ping,UnitPowerType,GetNetStats GetNetStats=function() return 0,0,18,W.ping end W.ping=30; W.haste=0; W.inst="pvp"; ns.setOn("game",true); ns.setOn("spellqueue",true); ns.startModules()
+local queue for _,o in ipairs(allobjs) do if o.scripts.OnEvent and debug.getinfo(o.scripts.OnEvent).source:find("Game.lua") then if o.events and o.events.UNIT_SPELL_HASTE or o.heard and o.heard.UNIT_SPELL_HASTE then queue=o else frame=o end end end
+local function one(event) if event~="UNIT_SPELL_HASTE" then frame.scripts.OnEvent(frame,event) end queue.scripts.OnEvent(queue,event) end local function small() return c.nameplateShowEnemyPets..c.nameplateShowEnemyMinions..c.nameplateShowEnemyGuardians..c.nameplateShowEnemyTotems end
 one("PLAYER_ENTERING_WORLD"); is("battlegrounds as arenas",c.nameplateMaxDistance..c.floatingCombatTextCombatDamage_v2,"600"); is("only totems and guardians in pvp",small(),"0011")
 W.inst="arena"; one("PLAYER_ENTERING_WORLD"); is("arenas too",small(),"0011"); W.inst=nil; one("PLAYER_ENTERING_WORLD"); is("pets elsewhere",small(),"1001")
 is("queue from ping",c.SpellQueueWindow,"185"); W.haste=50; one("UNIT_SPELL_HASTE"); is("and haste",c.SpellQueueWindow,"135"); W.haste=W.SECRET; W.ping=60; one("UNIT_SPELL_HASTE"); is("secret haste: the last one",c.SpellQueueWindow,"165")
 UnitPowerType=function() return Enum.PowerType.Energy end Enum.PowerType.Energy=3 one("UNIT_SPELL_HASTE") is("energy has a fixed cooldown",c.SpellQueueWindow,"165"); UnitPowerType=power
 W.ping=0; GetNetStats=function() return 0,0,0,0 end one("UNIT_SPELL_HASTE"); is("no ping known: nothing",c.SpellQueueWindow,"165")
-ns.saved.gameQueueFits=false; one("UNIT_SPELL_HASTE"); is("switched off: as before",c.SpellQueueWindow,"400"); ns.saved.gameQueueFits=true
+ns.setOn("spellqueue",false); ns.startModules(); is("switched off: as before",c.SpellQueueWindow,"400")
 ns.setOn("game",false); ns.startModules(); is("plates as before",small(),"1111"); W.haste,W.ping,GetNetStats=nil,ping,net
 for k in pairs(c) do c[k]=keep[k] end for k,v in pairs(keep) do c[k]=v end SlideUIProfiles.before=before; ns.modules=all; W.inst,W.combat=inst,combat end
 -- pressed on cooldown
@@ -1096,13 +1096,13 @@ do local mods={}; for _,m in ipairs(ns.modules()) do mods[m.key]=m end; local ke
 do local n=W.names; local f=UnitName; UnitName=function() return "Ann","Ravencrest" end; is("name with realm",ns.fullName("x"),"Ann-Ravencrest"); UnitName=function() return W.SECRET,W.SECRET end; is("secret name",ns.fullName("x"),nil); UnitName=f end
 -- the new settings: every card opens, all alike, reset and undo
 do local names=W.names W.names=setmetatable({},{__index=function(_,u) return u end}) local inst,combat,q=W.inst,W.combat,W.q W.inst=nil W.combat=false W.q={} if not visible(SlideUIWindow) then SlideUI_Open() end
-for _,p in ipairs{{"General","Look","Fading","Game settings"},{"Unit frames","Player and target","Party frames","Raid frames","Arena frames","Battleground enemies"},{"","Nameplates"},{"Action bars","Action bars","Action bar layout"},{"Info and windows","FPS, time and queues","Damage meter"},{"Alerts and cooldowns","Procs","Ability alerts","Crowd control","Health","Pet"},{"PvP","Targeting","Clean arenas","Battleground info"},{"","Minimap","Bags","Chat","Tooltips"},{"","Quality of life","Profiles"}} do
+for _,p in ipairs{{"General","Look","Fading","Game settings"},{"Unit frames","Player and target","Party frames","Raid frames","Arena frames","Battleground enemies"},{"","Nameplates"},{"Action bars","Action bars","Action bar layout"},{"Tools","FPS, time and queues","Damage meter"},{"Alerts and cooldowns","Procs","Ability alerts","Crowd control","Health","Pet"},{"PvP","Targeting","Clean arenas","Battleground info"},{"","Minimap","Bags","Chat","Tooltips"},{"","Quality of life","Profiles"}} do
   for i=2,#p do card(p[1],p[i]) end end
 is("window builds everywhere",visible(SlideUIWindow),true)
 -- the search
 do local box for _,o in ipairs(allobjs) do if o.hint and o.hint.text=="Search" then box=o end end
 local function type(s) box:SetText(s) box.scripts.OnTextChanged(box) end
-type("small text") is("found",shown("Info and windows  /  FPS, time and queues"),true) is("no page behind it",shown("A line below FPS and ping. Off: a bigger panel."),false)
+type("small text") is("found",shown("Tools  /  FPS, time and queues"),true) is("no page behind it",shown("A line below FPS and ping. Off: a bigger panel."),false)
 box.scripts.OnEnterPressed(box) is("enter goes there",shown("A line below FPS and ping. Off: a bigger panel.") and box:GetText()=="",true)
 type("transparency minimap") is("means opacity",shown("Nothing found."),false)
 for _,word in ipairs{"healer","enemy","focus","macro","help","copy","m","kick","castbar","hotkey","unlock","dispel","hp","dps"} do type(word) is("finds "..word,SlideUIWindow.note.text:find("result")~=nil,true) end
@@ -1111,7 +1111,7 @@ type("warn below") click("Warn below") is("a click too",shown("Low health warnin
 local low for _,o in ipairs(allobjs) do if o.text=="Warn below" and visible(o) and o.parent.kind=="Frame" then low=o end end is("and it is there",low~=nil,true)
 type("queue") click("Look") is("the list leaves the search",box:GetText()=="" and shown("Panel background"),true) end
 local function dialOf(name) local r=finds(name).parent for _,o in ipairs(allobjs) do if o.kind=="Slider" and o.parent==r then return o end end end
-card("Info and windows","FPS, time and queues"); is("size, opacity, text, place",shown("Size") and shown("Opacity") and shown("Text size") and shown("Position"),true)
+card("Tools","FPS, time and queues"); is("size, opacity, text, place",shown("Size") and shown("Opacity") and shown("Text size") and shown("Position"),true)
 local s=dialOf("Size"); s.scripts.OnValueChanged(s,1.4,true); is("size live",math.abs(db.fpsScale-1.4)<1e-6 and shown("140%"),true)
 local a for _,o in ipairs(allobjs) do if o.title=="FPS, ping and time" and o.fit then a=o end end is("on the thing itself",math.abs(a.body.scale-1.4)<1e-6,true)
 local txt for _,o in ipairs(allobjs) do if o.text=="fps" and o.parent.parent==a.body then txt=o end end local base=txt.size s=dialOf("Text size") s.scripts.OnValueChanged(s,1.5,true) is("texts grow",txt.size,base*1.5) ns.apply() is("only once",txt.size,base*1.5)
@@ -1247,7 +1247,7 @@ local list=SlideUIProfiles.errors wipe(list) mods.errors.start() is("nothing wro
 W.grab("Interface/AddOns/Foo/Foo.lua:1: boom") W.grab("Interface/AddOns/Foo/Foo.lua:1: boom") W.grab(W.SECRET) is("noted once",#list,2) is("and counted",list[1].count,2) is("a secret one has no text",list[2].message,"An error whose text is secret") is("secret values stay out",list[1].locals,"")
 local title,lines=ns.errorSign() is("the sign says how many",title,"2 addon errors") is("newest first, without the folder",lines[2],"Foo/Foo.lua:1: boom")
 SlashCmdList.SLIDEUI("errors") is("list to copy",SlideUICopy.shown,true) is("over the settings",SlideUICopy.strata,"FULLSCREEN_DIALOG") is("looked at: sign gone",ns.errorSign(),false) SlideUICopy:Hide() W.grab("Interface/AddOns/Foo/Foo.lua:2: again") is("a new one brings it back",ns.errorSign(),"1 addon error")
-for i=1,80 do W.grab("e"..i) end is("not without end",#list,60) wipe(list) mods.errors.start() local set=ns.usable local able={} ns.usable=function(b,on) able[b.label.text]=on set(b,on) end ns.openPage("about") ns.refreshSettings() is("nothing to copy or delete",able["Copy all"]==false and able["Delete"]==false,true) W.grab("Foo.lua:3: x") ns.refreshSettings() is("now there is",able["Copy all"] and able["Delete"],true) ns.usable=set wipe(list) mods.errors.start() SlideUICopy:Hide() SlashCmdList.SLIDEUI("errors") is("no empty window",SlideUICopy.shown,false) SlideUIWindow:Hide() end
+for i=1,80 do W.grab("e"..i) end is("not without end",#list,60) wipe(list) mods.errors.start() local set=ns.usable local able={} ns.usable=function(b,on) able[b.label.text]=on set(b,on) end ns.openPage("errors") ns.refreshSettings() is("nothing to copy or delete",able["Copy all"]==false and able["Delete"]==false,true) W.grab("Foo.lua:3: x") ns.refreshSettings() is("now there is",able["Copy all"] and able["Delete"],true) ns.usable=set wipe(list) mods.errors.start() SlideUICopy:Hide() SlashCmdList.SLIDEUI("errors") is("no empty window",SlideUICopy.shown,false) SlideUIWindow:Hide() end
 
 -- numbers of the meter and the last round
 do is("short numbers",table.concat({ns.short(39102000),ns.short(54308),ns.short(118400),ns.short(873),ns.short(133e6)}," "),"39.1M 54.3K 118K 873 133M")
@@ -1385,3 +1385,13 @@ is("the heading says of whom",finds("Player: size and position")~=nil,true)
 ns.openPage("plates") ns.refreshSettings() is("enemies first",finds("Arena number")~=nil and finds("Size of the class icon")==nil,true) press("Friendly players") is("friends on their own",finds("Size of the class icon")~=nil and finds("Arena number")==nil,true) press("Enemies")
 ns.openPage("enemies") ns.refreshSettings() is("the order is only linked",press("Show") and finds("Healer selection")~=nil,true)
 W.names,W.inst=keep[2],keep[3] SlideUIWindow:Hide() end
+-- The ring closes in on a shaken mouse, unless you don't want that. Whoever had it only for that keeps it.
+do local ring=SlideUICursor local driver for _,o in ipairs(allobjs) do local f=o.scripts.OnUpdate if f and debug.getinfo(f).source:find("Middle.lua") then for i=1,20 do if debug.getupvalue(f,i)=="shaken" then driver=o end end end end
+local keep={ns.db.cursorWhen,ns.db.cursorShake,W.combat,GetCursorPosition,GetTime,ns.isSample} local x,clock=0,GetTime()+100 GetCursorPosition=function() return x,300 end GetTime=function() return clock end ns.isSample=function() return false end W.combat=false
+local function shake() clock=clock+30 driver.scripts.OnUpdate(driver) for i=1,12 do x=i%2==0 and 0 or 400 clock=clock+.03 driver.scripts.OnUpdate(driver) end return ring.shown end
+ns.db.cursorWhen,ns.db.cursorShake="fight",true is("a shaken mouse is found",shake(),true) ns.db.cursorShake=false is("switched off: nothing outside a fight",shake(),false)
+ns.db.cursorWhen="never" W.combat=true is("never means never",shake(),false) ns.db.cursorShake=true is("but shaking still helps",shake(),true)
+ns.db.cursorWhen,ns.db.cursorShake,W.combat,GetCursorPosition,GetTime,ns.isSample=unpack(keep,1,6)
+is("only when shaken, from before",ns.readProfile("SLIDE1:"..C_EncodingUtil.SerializeCBOR({cursorWhen="shake"})).cursorWhen,"never")
+local saved=ns.saved local function moved(from) ns.openSettings(from) local on=ns.isOn("spellqueue") ns.openSettings(saved) return on end
+is("the spell queue comes along",moved({split=true,parted=true,modules={game=true}}),true) is("off stays off",moved({split=true,parted=true,gameQueueFits=false,modules={game=true}}),false) is("and without Game settings too",moved({split=true,parted=true,modules={game=false}}),false) end

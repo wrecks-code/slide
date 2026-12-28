@@ -23,7 +23,7 @@ local PAGES = {
     {nil, nil, {"bags"}},
     {nil, nil, {"chat"}},
     {nil, nil, {"tooltip"}},
-    {"Info and windows", "all_screen", {"fps", "meter", "cursor", "auction", "windows", "others"}},
+    {"Tools", "all_screen", {"fps", "meter", "cursor", "auction", "errors", "others"}},
 }
 local SHORT = {party = "Party", raid = "Raid", enemies = "Arena", actionbars = "Look and keys", blocks = "Layout"} -- below its group the word needn't stand in every line
 if ns.forever then
@@ -31,7 +31,7 @@ if ns.forever then
 end
 local LAST = {"everyday", "macros", "profiles", "about"} -- below the groups, in none of them
 -- What belongs to another page stands there, with a switch of its own if it is a module.
-local GUESTS = {tooltip = {"owned"}, fps = {"queue"}, minimap = {"join"}, everyday = {"gear", "teleports"}, about = {"errors"}, app = {"recording", "phone"}, profiles = {"share"}, plates = {"dots"}}
+local GUESTS = {tooltip = {"owned"}, fps = {"queue"}, minimap = {"join"}, everyday = {"windows", "gear", "teleports", "spellqueue"}, app = {"recording", "phone"}, profiles = {"share"}, plates = {"dots"}}
 local HOST = {}
 ns.hostOf = HOST
 for host, guests in pairs(GUESTS) do
@@ -1325,7 +1325,7 @@ local GROUPS = {
         {"shuffle", "Rounds won and lost, dampening, and when the eyes come."}, {"healer", "Select the enemy healer, if the game doesn't tell."}, {"score", "Who wins the battleground, and when."}}},
     {"Screen", {{"minimap", "Minimap with its buttons."}, {"tooltip", "What the mouse is on."}, {"rolls", "Need or greed, and what you got."}, {"queue", "Time in the queue."}, {"fps", "Frames per second and ping."}, {"experience", "How far to the next level."}, {"bags", "Your bags."}, {"bank", "Your bank."}}},
 }
-local LINE, HEAD, TOP, LOW = 24, 28, ns.forever and 56 or 92, 164
+local LINE, HEAD, TOP, LOW = 24, 28, 92, 164
 local editBar, reopen
 -- What the panel of an element offers beside size, opacity and texts. The rest is on its page.
 local QUICK = {
@@ -1650,13 +1650,13 @@ local function newEditBar()
     local done = button(editBar, "Done", 64, 28, function() ns.setUnlocked(false, true) end)
     done:SetPoint("TOPRIGHT", -12, -12)
     light(done, true)
-    for i, place in ipairs(ns.forever and {} or {{"world", "World", 66}, {"arena", "Arena", 66}, {"pvp", "Battleground", 102}}) do
+    for i, place in ipairs(ns.forever and {{"world", "World", 66}, {"pvp", "Raid and battleground", 172}} or {{"world", "World", 66}, {"arena", "Arena", 66}, {"pvp", "Battleground", 102}}) do
         local pick = button(editBar, place[2], place[3], 26, function()
             ns.setEditPlace(place[1])
             refresh()
         end)
         pick:SetPoint("TOPLEFT", 12 + (i - 1) * 72, -52)
-        controls[#controls + 1] = function() light(pick, ns.db.editPlace == place[1]) end
+        controls[#controls + 1] = function() light(pick, ns.editPlace() == place[1]) end
     end
 
     local info = CreateFrame("Frame", nil, editBar)
@@ -1852,8 +1852,8 @@ local function guests(key)
     return list
 end
 
-local function welcome(scroll, guest)
-    local on = sheet(scroll)
+local function welcome(scroll, guest, place)
+    local on = place or sheet(scroll)
     if guest.page then
         heading(on, guest.name)
     end
@@ -1872,6 +1872,16 @@ local function welcome(scroll, guest)
     end
 end
 
+-- For a page that wants a guest at a certain place and not at its end.
+function ns.kit.seat(on, key)
+    local scroll = on.page
+    scroll.seated = scroll.seated or {}
+    scroll.seated[key] = true
+    if abouts[key] then
+        welcome(scroll, abouts[key], on)
+    end
+end
+
 spellsCard.page = buildSpells
 local open
 local unfolded -- the group in the list that is open
@@ -1884,7 +1894,9 @@ local function fill(scroll)
         scroll.about.page(sheet(scroll))
     end
     for _, guest in ipairs(guests(scroll.key)) do
-        welcome(scroll, guest)
+        if not (scroll.seated and scroll.seated[guest.key]) then
+            welcome(scroll, guest)
+        end
     end
     if PARTS[scroll.key] and #PARTS[scroll.key] > 0 then
         basics(sheet(scroll), scroll.key)
@@ -1923,7 +1935,7 @@ end
 
 -- What pages were called before, or what else people look for, so the search still finds them.
 local ONCE = {clicks = "clique clickcasting heal healing mouseover hovercast bind mouse button wheel key", cursor = "mouse pointer find lost circle", about = "restart setup welcome first login reset uninstall remove disable turn off", calls = "calls weakauras hints notifications rotation press fewer more", blocks = "blocks", control = "cc and cooldowns middle of the screen stunned crowd control on me healer", guard = "middle of the screen", running = "cc and cooldowns middle of the screen your cooldowns", match = "match info middle of the screen", score = "battleground predict", foes = "battleground enemy list", enemies = "enemy frames", party = "player vs. player", raid = "battleground team", errors = "bugs lua", macros = "fading and macros", owned = "who has it alts", calm = "dimming resting city fade out of combat", bars = "fade fading bars", denied = "not ready yet cooldown", everyday = "buffs and loot auto accept",
-    sorting = "frame order tab framesort healer tank first middle last", arena = "arena hide", queue = "queue", minimap = "queue buttons join shuffle blitz arena", fps = "time clock ping queue", gear = "gear check", others = ns.forever and "zygor bigwigs guide arrow boss timers" or "zygor guide arrow", windows = "move scale resize game windows drag", look = "colour color blind colorblind deuteranopia protanopia tritanopia", app = "recording phone"}
+    sorting = "frame order tab framesort healer tank first middle last", arena = "arena hide", queue = "queue", minimap = "queue buttons join shuffle blitz arena", fps = "time clock ping queue", gear = "gear check", others = ns.forever and "zygor bigwigs guide arrow boss timers" or "zygor guide arrow", windows = "move scale resize game windows drag", spellqueue = "latency lag window key press early", look = "colour color blind colorblind deuteranopia protanopia tritanopia", app = "recording phone"}
 
 local before -- what the last reset of a page took away
 local results, search, nav

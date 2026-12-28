@@ -28,6 +28,11 @@
 - **The order of your team and of the enemies** is set the same way now: two lists beside each other, drag them up or down (settings, PvP, Targeting).
 - **Player, target and focus** each have settings of their own now: width, height, name and health. Your own frame can show your name too. What you had set before stays.
 - **Every setting stands in one place.** The order of the enemies was under Targeting and under Arena, and Immune was one switch for arena frames and nameplates. Now each has its own page, and where something else is set, a button takes you there.
+- **Quality of life** has "Move Blizzard windows" and "Adjust spell queue to your ping" now. The spell queue was under Game settings, where everything else can differ from place to place. What you had set comes along.
+- **Cursor ring:** the big ring when you shake the mouse has a switch of its own, and the ring itself can be set to Never.
+- **Addon errors** have a page of their own under Tools, no longer at the end of About.
+- **Edit mode** shows what belongs to battlegrounds only under Battleground, and the enemy nearby only under World. WoW Forever has the two as well now, before everything lay on top of each other there.
+- **WoW Forever:** the experience bar with a tracked faction no longer touches the menu buttons.
 - **Nameplates** has two pages, Enemies and Friendly players. The size of the class icon over your team is on the second one.
 - **Quality of life, Tooltips, Battleground info and Game settings** are lists now, each switch with a line that says what it does. Tiles are left for what a frame or a nameplate shows.
 - **Nothing lies on anything else,** even with everything switched on. The low health warning is where the health bar is, or beside it if you have both. Your buffs stand to the left of the cast bar, and "Pet stunned" left of your pet's icon. What you moved yourself stays where it is.

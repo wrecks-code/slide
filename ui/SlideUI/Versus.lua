@@ -233,7 +233,8 @@ function ns.startFoes()
     local room = makeRoom()
     local anchor = ns.anchor("versus", "Battleground enemies", 720, 40, WIDTH, FEW * (HEIGHT + GAP) - GAP)
     function anchor.home()
-        return "TOPRIGHT", UIParent, "TOPRIGHT", -RIGHT - ns.edgeTaken(), -TOP
+        local beside = UIParent:GetWidth() / 2 - 414 - WIDTH -- a narrow screen: just not on the frame of your target
+        return "TOPRIGHT", UIParent, "TOPRIGHT", -Clamp(beside, 4, RIGHT) - ns.edgeTaken(), -TOP
     end
     anchor.place()
     anchor.fit()

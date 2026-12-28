@@ -22,8 +22,27 @@ end
 M={}
 -- Asked for millions of times, so what a name is, is worked out once: a function nobody has made here only notes that it was called.
 local missing={}
-OBJ={__index=function(_,k) local v=M[k] if v~=nil then return v end v=missing[k]
-  if v==nil then v=type(k)=="string" and k:match("^%u") and function() unknown[k]=true end or false missing[k]=v end return v or nil end}
+-- What only some kinds of objects can do. The game stops at anything else, and what comes after it is missing.
+local LESS={tex=true,text=true,mask=true,line=true}
+local ONLY={} do
+  local function only(kinds,names) for name in names:gmatch("%a+") do ONLY[name]=kinds end end
+  local drawn,filled={tex=true,mask=true,line=true},{StatusBar=true,Slider=true}
+  only("frame","CreateTexture CreateFontString CreateMaskTexture CreateLine RegisterEvent RegisterUnitEvent UnregisterEvent UnregisterAllEvents SetFrameLevel SetFrameStrata GetFrameLevel GetFrameStrata SetFixedFrameStrata SetFixedFrameLevel SetAttribute GetAttribute SetHitRectInsets EnableMouseWheel EnableKeyboard SetMovable SetResizable StartMoving StopMovingOrSizing RegisterForDrag SetClampedToScreen SetClipsChildren SetFlattensRenderLayers SetToplevel Raise Lower GetChildren GetRegions SetID GetID")
+  only(drawn,"SetTexture SetAtlas SetTexCoord SetColorTexture SetGradient AddMaskTexture RemoveMaskTexture GetAtlas SetBlendMode SetDesaturation GetTextureFilePath GetTextureFileID SetSpriteSheetCell")
+  only({text=true,ScrollingMessageFrame=true},"SetMaxLines") only({text=true},"SetWordWrap SetNonSpaceWrap GetUnboundedStringWidth GetStringWidth GetStringHeight SetFormattedText")
+  only({StatusBar=true},"SetStatusBarTexture SetStatusBarColor GetStatusBarTexture SetTimerDuration")
+  only(filled,"SetMinMaxValues SetValue GetMinMaxValues")
+  only({Slider=true},"SetThumbTexture GetThumbTexture SetValueStep SetObeyStepOnDrag")
+  only({ScrollFrame=true},"SetScrollChild SetVerticalScroll GetVerticalScroll GetVerticalScrollRange UpdateScrollChildRect")
+  only({Cooldown=true},"SetCooldown SetCooldownFromDurationObject SetSwipeColor SetSwipeTexture SetHideCountdownNumbers SetDrawEdge SetDrawSwipe SetDrawBling SetReverse SetCountdownAbbrevThreshold GetCountdownFontString")
+  only({Button=true,CheckButton=true,ItemButton=true},"RegisterForClicks SetNormalTexture SetPushedTexture SetHighlightTexture SetDisabledTexture GetNormalTexture GetPushedTexture GetHighlightTexture GetDisabledTexture Click SetButtonState LockHighlight UnlockHighlight")
+  only({EditBox=true},"SetAutoFocus SetFocus ClearFocus HighlightText HasFocus SetMultiLine SetMaxLetters SetNumeric SetTextInsets")
+end
+local function cant(o,kinds) local kind=rawget(o,"kind") if kinds=="frame" then return LESS[kind]==true end return kinds[kind]==nil end
+-- What the game can do and the simulator only notes. A name that stands nowhere is a slip and stops as in the game.
+local REAL={} for name in ("EnableKeyboard EnableMouseMotion IsOwned RegisterForDrag SetArchBlobRingAlpha SetArchBlobRingScalar SetAutoFocus SetClampedToScreen SetClipsChildren SetDrawBling SetDrawEdge SetDurationCooldown SetFixedFrameLevel SetFlattensRenderLayers SetFlowLayoutAnchorPoint SetFlowLayoutAxis SetFlowLayoutGrowthDirection SetHideCountdownNumbers SetHorizTile SetIcon SetMaskTexture SetMouseClickEnabled SetMovable SetObeyStepOnDrag SetPassThroughButtons SetPropagateKeyboardInput SetPropagateMouseMotion SetQuestBlobRingAlpha SetQuestBlobRingScalar SetReverse SetReverseFill SetSnapToPixelGrid SetTexelSnappingBias SetValueStep SetVertTile UnregisterEvent AddHistoryLine AddLine ClearFocus GetLeft GetRight GetMinMaxValues GetNumPoints GetOwner SetOwner IsEventRegistered Raise SetAltArrowKeyMode SetApplicationCount SetBagID SetBlendMode SetCursorPosition SetNormalTexture SetPushedTexture SetHighlightTexture SetDisabledTexture SetDrawSwipe SetFading SetHideIfUnscrollable SetIndentedWordWrap SetMultiLine SetPropagateMouseClicks SetSpellByID SetToplevel SetUserPlaced StartMoving StopMovingOrSizing"):gmatch("%a+") do REAL[name]=true end
+OBJ={__index=function(o,k) local kinds=ONLY[k] if kinds and cant(o,kinds) then return nil end local v=M[k] if v~=nil then return v end v=missing[k]
+  if v==nil then v=REAL[k] and function() unknown[k]=true end or false missing[k]=v end return v or nil end}
 local POINTS={TOPLEFT=1,TOP=1,TOPRIGHT=1,LEFT=1,CENTER=1,RIGHT=1,BOTTOMLEFT=1,BOTTOM=1,BOTTOMRIGHT=1}
 C_UnitAuras=C_UnitAuras or {} -- W.removable[unit] = {[id] = icon}, or nil: the game refuses
 C_UnitAuras.GetUnitAuraInstanceIDs=function(u) local l=W.removable and W.removable[u] if not l then error("access") end local r={} for id in pairs(l) do r[#r+1]=id end return r end
@@ -417,6 +436,7 @@ Constants=Constants or {} Constants.CurrencyConsts={CONQUEST_CURRENCY_ID=1602,HO
 function GetCurrentKeyBoardFocus() return W.typing or nil end
 -- Ratings: W.ratings[number of the bracket] = {rating, tier}. The game sends them only after they were asked for.
 W.ratings={} function RequestRatedInfo() W.wanted=(W.wanted or 0)+1 end function GetPersonalRatedInfo(i) local r=W.ratings[i] or {0,nil} return r[1],0,0,0,0,0,0,0,false,r[2] end C_PvP.GetPvpTierInfo=function(tier) return {name="",pvpTierEnum=tier-10,tierIconID=2000000+tier} end PVPUtil=PVPUtil or {} function PVPUtil.GetTierName(enum) return ({[4]="Duelist",[5]="Elite"})[enum] end
+for _,n in ipairs{"PlayerFrame","PetFrame","TargetFrame","FocusFrame"} do if _G[n] then _G[n].kind="Button" end end
 ns={}; for f in io.lines(DIR.."/SlideUI.toc") do f=f:gsub("%s+$",""); if f:find("%[AllowLoadGameType camelot%]") then f=W.forever and f:gsub("%s*%[.*","") or "" end; if f:find("%.lua$") then assert(loadfile(DIR.."/"..f:gsub("\\","/")))("SlideUI",ns) end end
 for _,o in ipairs(objs) do if o.scripts.OnEvent and not ev and debug.getinfo(o.scripts.OnEvent).source:find("Reminders.lua") then ev=o end end
 local known function fire(...) if ...=="PLAYER_LOGIN" and not known then known=true longNames() end ev.scripts.OnEvent(ev,...) end function boot() for _,o in ipairs(objs) do if o.scripts.OnEvent and (debug.getinfo(o.scripts.OnEvent).source:find("Former.lua") or debug.getinfo(o.scripts.OnEvent).source:find("Replay.lua")) then o.scripts.OnEvent(o,"ADDON_LOADED","SlideUI") end end end local ticks=0 function tick(n) now=now+(n or .25); for _,f in ipairs(timers) do f() end ticks=ticks+1 if ticks%5==0 then checkPicture((arg[2]:match("([^/]+)%.lua$"))) end end

@@ -6,8 +6,7 @@ local SCREENS = {{1366, 768}, {1920, 1080}, {1920, 1200}, {2560, 1440}, {2560, 1
 local SCALES = {0.8, 0.64, 1}
 -- Windows that are opened on top of the rest, and what comes up for a moment in front of it.
 local ON_TOP = {bags = true, bank = true, tooltip = true, rolls = true}
--- Before the gates open and after that: never at the same time.
-local NEVER = {healer = true, countdown = true}
+local PLACES = W.forever and {"world", "pvp"} or {"world", "arena", "pvp"}
 
 local bad = 0
 local function is(what, got, want)
@@ -82,6 +81,17 @@ for _, one in ipairs(W.layouts.layouts[1].systems) do
         places[part[1]] = {one.anchorInfo, part[2], part[3]}
     end
 end
+-- The bars stand where the layout puts them, else the experience below them lies on the menu.
+for _, one in ipairs(W.layouts.layouts[1].systems) do
+    local at = one.anchorInfo
+    if one.system == 0 and one.systemIndex == 1 and at.relativeTo == "UIParent" then
+        for i = 1, 12 do
+            local button = _G["ActionButton" .. i]
+            button:ClearAllPoints()
+            button:SetPoint("BOTTOM", at.offsetX + (i - 6.5) * 37.8, at.offsetY)
+        end
+    end
+end
 local function placeOf(name)
     local at, wide, high = unpack(places[name])
     local function share(point)
@@ -110,6 +120,15 @@ local function shownAt(place)
             end
         end
     end
+    -- Your own frame and the others are there in battlegrounds too, edit mode only shows them once.
+    if place == "pvp" then
+        for _, key in ipairs({"player", "target", "focus"}) do
+            local frame = ns.elementFrame(key)
+            if frame and not all[key] then
+                keys[#keys + 1], all[key] = key, {rect(frame)}
+            end
+        end
+    end
     table.sort(keys)
     return all, keys
 end
@@ -118,20 +137,20 @@ local OPEN = {["raid Their defensives on you"] = true, ["versus Damage meter"] =
 -- What may lie on each other, as it never shows at the same time. Everything else is a mistake, on every screen.
 local NOT_TOGETHER = {
     ["world countdown nearby"] = true, -- the warning steps below a running countdown: tests.lua
-    ["arena countdown nearby"] = true, ["pvp countdown nearby"] = true, ["pvp bases nearby"] = true, ["pvp flag nearby"] = true, -- only warns in the open world
     ["pvp bases countdown"] = true, ["pvp countdown flag"] = true, -- before the gates open and after that
     ["pvp bases flag"] = true, -- the carriers begin below the bases that are there: battle.lua
 }
+
 local function look(name)
     ns.setUnlocked(true)
-    for _, place in ipairs(W.forever and {"world"} or {"world", "arena", "pvp"}) do
+    for _, place in ipairs(PLACES) do
         local all, keys = shownAt(place)
         for i, key in ipairs(keys) do
             local x, y, w, h = unpack(all[key])
             is(name .. ", " .. place .. ": " .. key .. " is on the screen", x > -0.5 and y > -0.5 and x + w < UW + 0.5 and y + h < UH + 0.5, true)
             for j = i + 1, #keys do
                 local pair = place .. " " .. key .. " " .. keys[j]
-                if lies(all[key], all[keys[j]]) and not NOT_TOGETHER[pair] and not (OPEN[pair] and US == 1) and not NEVER[key] and not NEVER[keys[j]] then
+                if lies(all[key], all[keys[j]]) and not NOT_TOGETHER[pair] and not (OPEN[pair] and US == 1) then
                     is(name .. ", " .. pair, "on each other", "apart")
                 end
             end
@@ -180,7 +199,7 @@ local MAY = {
 }
 local function besideGame(name)
     ns.setUnlocked(true)
-    for _, place in ipairs({"world", "arena", "pvp"}) do
+    for _, place in ipairs(PLACES) do
         local all, keys = shownAt(place)
         for _, key in ipairs(keys) do
             for part in pairs(places) do
@@ -262,11 +281,21 @@ if shots then
 end
 
 through(OURS, look)
+if W.forever then -- with a tracked faction there are two lines below the bars
+    W.faction = {factionID = 5, name = "Ironforge", reaction = 5, currentStanding = 10, currentReactionThreshold = 0, nextReactionThreshold = 100}
+    through(OURS, look)
+end
 do -- did it look at all of it?
     ns.setUnlocked(true)
-    local all = shownAt("arena")
-    for _, key in ipairs({"health", "low", "resource", "cast", "procs", "control", "healerheld", "guard", "running", "buffs", "pet", "petheld", "denied", "setup", "party", "enemies", "shuffle"}) do
-        is("looked at " .. key, all[key] ~= nil, true)
+    local WANTED = W.forever and {
+        world = {"health", "cast", "control", "guard", "buffs", "pet", "petheld", "party", "experience", "needs", "nearby"},
+        pvp = {"score", "bases", "versus", "flag", "raid", "say", "player", "target", "experience"},
+    } or {arena = {"health", "low", "resource", "cast", "procs", "control", "healerheld", "guard", "running", "buffs", "pet", "petheld", "denied", "setup", "party", "enemies", "shuffle"}}
+    for place, keys in pairs(WANTED) do
+        local all = shownAt(place)
+        for _, key in ipairs(keys) do
+            is("looked at " .. key .. " in " .. place, all[key] ~= nil, true)
+        end
     end
     ns.setUnlocked(false)
 end

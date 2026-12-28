@@ -168,6 +168,14 @@ function ns.openSettings(saved)
             end
         end
     end
+    -- Until 0.8.1 the spell queue was set under Game settings.
+    if not saved.queueApart then
+        saved.queueApart = true
+        if saved.modules.spellqueue == nil then
+            saved.modules.spellqueue = saved.gameQueueFits ~= false and saved.modules.game
+        end
+        saved.gameQueueFits = nil
+    end
     ns.saved = saved
     findGiven()
     ns.db = setmetatable({}, {

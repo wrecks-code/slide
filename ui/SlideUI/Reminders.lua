@@ -36,7 +36,7 @@ local DEFAULTS = {
     platesTarget = "both", platesGrow = true, platesSpec = true, platesScale = 1, platesMate = 1, platesPet = true, platesFriends = true, platesPetSize = 0.7, meterBack = 0, meterShort = true, mapTurns = false, mapPlaces = true, meterRound = true, platesShape = "square", platesCalm = "rogue", platesIcon = "spec", platesNumber = true, platesLong = 270, platesTop = 60, platesMineSize = 34, platesName = false, platesMine = true, platesHigh = 32,
     enemiesReturns = "own", enemiesPercent = true, partyPercent = true, playerPercent = true, targetPercent = true, focusPercent = true, partyAttackers = "none", partySaves = true, enemiesBuffs = true, ownFont = true,
     gameMinionsArena = false, gameMinionsWorld = false, gameGuardiansArena = true, gameGuardiansWorld = false, gamePetsArena = false, gamePetsWorld = true,
-    gameTotemsArena = true, gameTotemsWorld = true, gameQueueFits = true,
+    gameTotemsArena = true, gameTotemsWorld = true,
     gameRangeArena = 60, gameRangeWorld = 44, gameDamageArena = false, gameDamageWorld = true, gameDotsArena = false, gameDotsWorld = true, gameHealingArena = false, gameHealingWorld = false,
     bagsOpen = true, bagsSort = true, bagsNew = true, bagsBoxes = "new", bagsColumns = 12, bagsScale = 0.95, bagsAlpha = 1, bankColumns = 12, bankScale = 0.95, bankAlpha = 1,
     glass = 0.8, editPlace = "arena", mapZone = "hover", fpsClock = true, fpsRatings = true, fpsCoins = true, queueSmall = true, mapCoords = "hover",
@@ -45,7 +45,7 @@ local DEFAULTS = {
     blockMainActionBar = 1, blockMultiBarBottomLeft = 1, blockMultiBarBottomRight = 2, blockMultiBarRight = 3, blockMultiBarLeft = 4,
     blockMultiBar5 = 0, blockMultiBar6 = 0, blockMultiBar7 = 0, fadeMultiBarLeft = 0, fadeMultiBarRight = 1,
     textSize = 1, fadeWhen = "rest", fadeTo = 0.5, fadeBars = true, fadeFrames = true, fadeMap = true, fadeBuffs = true, fadeMeter = true, controlWord = true, controlRoots = false,
-    chatSize = 14, chatFades = true, chatFade = 10, castLong = 200, castHigh = 22, castName = true, castTime = true, castLate = true, teamOrder = "me healer tank damage", enemyHealer = 1, askHealer = true, cursorWhen = "fight", cursorSize = 52, castIcon = true, platesStar = true, tooltipLevel = true, tooltipRating = true, tooltipReturns = true, chatWhispers = "both", chatParty = "both", chatRaid = "both", chatInstance = "both", chatGuild = "both", chatLeaves = true, chatReminders = true,
+    chatSize = 14, chatFades = true, chatFade = 10, castLong = 200, castHigh = 22, castName = true, castTime = true, castLate = true, teamOrder = "me healer tank damage", enemyHealer = 1, askHealer = true, cursorWhen = "fight", cursorShake = true, cursorSize = 52, castIcon = true, platesStar = true, tooltipLevel = true, tooltipRating = true, tooltipReturns = true, chatWhispers = "both", chatParty = "both", chatRaid = "both", chatInstance = "both", chatGuild = "both", chatLeaves = true, chatReminders = true,
     mapNumbers = true, mapWheel = true, mapFade = false,
     enemiesLong = 270, enemiesHigh = 56, enemiesName = true, partyLong = 270, partyHigh = 56, partyName = true,
     playerLong = 270, playerHigh = 56, playerName = false, targetLong = 270, targetHigh = 56, targetName = true, focusLong = 270, focusHigh = 56, focusName = true,
@@ -101,13 +101,17 @@ local anchors = {}
 local selected, hovered
 -- What only shows in one kind of place. Edit mode shows one place at a time, the rest is everywhere.
 local PLACE_OF = {
-    units = "world", player = "world", target = "world", focus = "world",
+    units = "world", player = "world", target = "world", focus = "world", nearby = "world",
     enemies = "arena", party = "arena", setup = "arena", kick = "arena", peel = "arena", running = "arena",
     shuffle = "arena", healer = "arena", health = "arena", low = "arena",
     score = "pvp", bases = "pvp", versus = "pvp", flag = "pvp", raid = "pvp", say = "pvp",
 }
 if ns.forever then
-    PLACE_OF = {} -- one kind of place, so all at once
+    PLACE_OF = {score = "pvp", bases = "pvp", versus = "pvp", flag = "pvp", raid = "pvp", say = "pvp", party = "world", nearby = "world", needs = "world"}
+end
+-- WoW Forever has no arenas.
+function ns.editPlace()
+    return ns.forever and db.editPlace ~= "pvp" and "world" or db.editPlace
 end
 local GRID = 60
 local MARGIN = 20 -- what stays free at the edges of the screen; at the bottom it is where the action bars end
@@ -121,7 +125,7 @@ local function isSwitchedOff(key)
 end
 
 local function isAway(key)
-    return unlocked and (PLACE_OF[key] ~= nil and PLACE_OF[key] ~= db.editPlace or isSwitchedOff(key))
+    return unlocked and (PLACE_OF[key] ~= nil and PLACE_OF[key] ~= ns.editPlace() or isSwitchedOff(key))
 end
 
 -- An enemy nearby is for the open world, and stands where a shuffle has its countdown: the preview shows one of the two.
@@ -131,7 +135,7 @@ end
 
 -- In the preview a click leads to the settings of what shows.
 local function leadsOn(key)
-    return previews(key) and not unlocked and not isSwitchedOff(key) and (PLACE_OF[key] ~= "pvp" or ns.page == "score" or ns.page == "raid" or ns.page == "foes")
+    return previews(key) and not unlocked and not isSwitchedOff(key) and (PLACE_OF[key] ~= "pvp" or ns.forever and key == "raid" or ns.page == "score" or ns.page == "raid" or ns.page == "foes")
 end
 
 -- While a page of the settings is open, what it is about shows on the screen, outlined, and can be pulled right there.
@@ -1741,7 +1745,7 @@ end
 
 -- Battlegrounds have things where others stand elsewhere, so the preview shows them only beside their own pages.
 function ns.isBattleSample()
-    return unlocked or shows("score") or shows("foes") or preview and (ns.page == "score" or ns.page == "raid" or ns.page == "foes")
+    return unlocked and ns.editPlace() == "pvp" or not unlocked and (shows("score") or shows("foes") or preview and (ns.page == "score" or ns.page == "raid" or ns.page == "foes"))
 end
 
 -- Outside arenas the player and target frames stand where the calls have their place in the round. There, and only while

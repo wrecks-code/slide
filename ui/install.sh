@@ -29,3 +29,7 @@ if [ -n "$move" ]; then
     mkdir -p "$old"
     rsync -a --delete "$here/former/GatefallUI/" "$old/"
 fi
+# The game knows better than our imitation of it. It writes this down at a /reload or logout.
+if command -v luajit >/dev/null; then
+    luajit "$here/tools/noted.lua" "$WOW"/WTF/Account/*/SavedVariables/SlideUI.lua || true
+fi

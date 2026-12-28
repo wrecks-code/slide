@@ -1271,7 +1271,7 @@ local function startCursor()
     driver:SetScript("OnUpdate", function()
         local x, y = GetCursorPosition()
         local now, when = GetTime(), ns.db.cursorWhen
-        if shaken(x, now) and not (found and now - found < COMES) then
+        if shaken(x, now) and ns.db.cursorShake and not (found and now - found < COMES) then
             found = now
         end
         local left = found and 1 - (now - found) / COMES or 0
@@ -1291,11 +1291,12 @@ local function startCursor()
     fit()
 end
 
-ns.module({key = "cursor", name = "Cursor ring", sign = "middle", text = "A ring around your mouse. Shake the mouse and a big one shows where it is.", start = startCursor, page = function(on)
+ns.module({key = "cursor", name = "Cursor ring", sign = "middle", text = "A ring around your mouse, so you never lose sight of it.", start = startCursor, page = function(on)
     local function drawn(sign)
         return function(frame) ns.picture(frame, sign, 34):SetPoint("CENTER") end
     end
-    ns.kit.pictures(on, "cursorWhen", "When", nil, {{"fight", "In combat", drawn("all_pvp")}, {"always", "Always", drawn("eye")}, {"shake", "Only when shaken", drawn("sorting")}}, 36)
+    ns.kit.pictures(on, "cursorWhen", "When", nil, {{"fight", "In combat", drawn("all_pvp")}, {"always", "Always", drawn("eye")}, {"never", "Never", drawn("denied")}}, 36)
+    ns.kit.toggle(on, "cursorShake", "Show it when you shake the mouse", "A big ring closes in on your mouse, so you find it.")
     ns.kit.slider(on, "cursorSize", "Size", 30, 100, 2, ns.kit.pixels)
 end})
 ns.module({key = "combat", name = "Combat start and end", text = "Shows crossed swords for a moment when you enter combat, and struck through when you leave it.", start = startCombat})

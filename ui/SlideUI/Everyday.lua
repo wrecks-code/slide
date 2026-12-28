@@ -490,12 +490,17 @@ ns.module({key = "everyday", name = "Quality of life", text = "Faster loot, auto
             {"everydayTalk", "Skip dialogs", "When there is only one answer. Hold Shift to read it first."},
             {"everydayFilms", "Skip cinematics", "All of them, also new ones. Hold Shift as one starts to watch it."},
             {"everydayYes", "Auto accept", "Role checks, invites from friends, resurrections, summons, bound loot."}},
-        {"On the screen",
+        {"Windows", "windows", "gear", "teleports"},
+        {"In combat", "spellqueue",
             {"everydayErrors", "Hide errors", "The red messages. Important ones stay, such as full bags or not enough gold."},
             {"everydayCalm", "No screen glow", "No glow over the picture and no grey when you are dead."}}}) do
         ns.kit.heading(on, part[1])
         for i = 2, #part do
-            ns.kit.toggle(on, unpack(part[i]))
+            if type(part[i]) == "table" then
+                ns.kit.toggle(on, unpack(part[i]))
+            else
+                ns.kit.seat(on, part[i])
+            end
         end
     end
 end})

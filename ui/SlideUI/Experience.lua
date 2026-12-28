@@ -7,7 +7,7 @@ if not ns.forever then
 end
 local WIDTH, HEIGHT, GAP = 392, 7, 4
 -- Two lines move together, so that both end above the menu buttons.
-local SLIM, SLIM_GAP, BETWEEN = 5, 2, 1
+local SLIM, SLIM_GAP, BETWEEN = 4, 2, 1
 local anchor, view, bar, rested, fame, standing
 
 -- As wide as the bars around the first one and right below them.
