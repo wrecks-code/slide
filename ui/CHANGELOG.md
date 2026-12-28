@@ -1,5 +1,18 @@
 # What is new in Slide UI
 
+## 0.8.1
+
+- **New: keep the addon you like best.** You prefer BetterBlizzPlates, Leatrix Maps or another addon for one thing? Tick it in the first window under "Choose which addons stay on": that part of Slide UI goes off, everything else works as usual.
+- **Two addons for the same thing?** If you switch such an addon on later, Slide UI asks once which of the two you want, for example for your nameplates. No addon goes off without your answer, and if you switch the other one off, the part of Slide UI is back by itself.
+- **That works with addons Slide UI has never heard of too.** It sees when another addon shows its own player and target frames, party, raid or arena frames, nameplates, action bars or bags beside ours, and asks the same question. Addons that only add something, like icons on the frames, are left alone.
+- **New in the first window: how much help you want in fights.** No alerts, the important ones as before, or more of them: what to dispel, when to use your trinket, when your target can die and what you could still have pressed. Already set up? Type `/slide setup`; what you changed yourself stays as "My own". In WoW Forever you choose whether procs show.
+- **New: Show me a fight.** After the first setup one click shows a made-up fight with everything Slide UI does in it. Click anything there to change it. Done or Esc ends it, and so does a real fight.
+- What you could still have pressed after a death now stands alone, no other alert shows beside it.
+- **Every screen:** Slide UI fits narrow, small and very wide screens too. On ultrawide the bags stand above the chat, no longer in the middle of the world, and the defensives of others on you stand beside your team. If you have used Slide UI there before, move both once in the game's Edit Mode.
+- **The raid frames in battlegrounds** get every click now. The game's bag bar lay unseen in front of the second column and of the calls for your team; it gives way while they stand there, and your key for the bags works as before.
+- **Your own interface scale** stays. If you change it in the game after the setup, another character or specialization no longer sets it back, and the elements move along: at a large scale the countdown and the round score no longer leave the screen.
+- **Small screens:** on screens less than 960 pixels high the names and numbers on the frames start larger. The text size of each part is in the settings as before.
+
 ## 0.8.0
 
 - **New: your target can die** (settings, Nameplates), off until you switch it on. In arenas a glowing icon beside your target while it is below 60 percent health, its trinket is gone and its healer is in crowd control.

@@ -271,10 +271,46 @@ function ns.ownExperience(container)
     return ns.forever and ns.isOn("experience") and shown ~= nil and (shown == kinds.Experience or shown == kinds.Reputation)
 end
 
+-- The game's bag bar lies in front of our frames and takes the mouse from them, unseen too. As long as one of them stands on it,
+-- it neither shows nor hears a click; the key for the bags still works.
+local BAG_BUTTONS = {"MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot", "CharacterBag3Slot",
+    "CharacterReagentBag0Slot", "BagBarExpandToggle"}
+local onBags, covered, fading = {}, false, false
+local function clearBags()
+    local over = false
+    local left, low, wide, high = ns.rectOf(BagsBar)
+    for _, one in ipairs(left and onBags or {}) do
+        if one.shown() then
+            local x, y, width, height = ns.rectOf(one.anchor)
+            over = over or x ~= nil and x < left + wide and left < x + width and y < low + high and low < y + height
+        end
+    end
+    if over == covered then
+        return
+    end
+    covered = over
+    for _, name in ipairs(BAG_BUTTONS) do
+        if _G[name] then
+            _G[name]:EnableMouse(not over)
+        end
+    end
+    if not fading then
+        BagsBar:SetAlpha(over and 0 or 1)
+    end
+end
+
+function ns.overBags(anchor, shown)
+    if BagsBar and #onBags == 0 then
+        C_Timer.NewTicker(0.25, clearBags)
+    end
+    onBags[#onBags + 1] = {anchor = anchor, shown = shown}
+end
+
 -- Menu buttons, the bag bar and experience only show with the mouse on them.
 local LINGER = 0.1
 local function fadeCorners()
     local corners = {}
+    fading = true
     for _, name in ipairs({"MicroMenuContainer", "BagsBar", "MainStatusTrackingBarContainer", ns.forever and "SecondaryStatusTrackingBarContainer" or nil}) do
         if _G[name] then
             corners[#corners + 1] = {frame = _G[name], alpha = 0, left = 0}
@@ -297,7 +333,7 @@ local function fadeCorners()
         elapsed, since, moving = moving and since or math.min(since, 0.02), 0, false
         local editing = EditModeManagerFrame and EditModeManagerFrame:IsShown()
         for _, corner in ipairs(corners) do
-            local shows = editing or not ns.db.everydayCorners or corner.frame:IsMouseOver()
+            local shows = editing or not (covered and corner.frame == BagsBar) and (not ns.db.everydayCorners or corner.frame:IsMouseOver())
             corner.left = shows and not ns.ownExperience(corner.frame) and LINGER or corner.left - elapsed
             moving = moving or corner.left > 0 or corner.alpha > 0
             local step = (corner.left > 0 and 1 or -1) * elapsed / ns.FADE

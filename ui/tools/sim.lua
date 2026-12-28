@@ -5,7 +5,9 @@ VOICE_CHAT_ERROR_CODE_FORMATTER="(VoiceError: %d)" ChannelFrame={RegisterEvent=f
 LoggingCombat=function(on) if on~=nil then W.logged=on end return true end
 string.trim=function(t) return (t:gsub("^%s+",""):gsub("%s+$","")) end
 function wipe(t) for k in pairs(t) do t[k]=nil end return t end
-local DIR=arg[1]; UW,UH=1707,960
+-- SCREEN=3440x1440@0.8 plays on another screen: its pixels and the UI scale of the game.
+local DIR=arg[1]; UW,UH,US,PW,PH=1707,960,.8,2560,1440
+do local w,h,s=(os.getenv("SCREEN") or ""):match("^(%d+)x(%d+)@([%d.]+)$") if w then PW,PH,US=tonumber(w),tonumber(h),tonumber(s) UH=768/US UW=UH*PW/PH end end
 local now=1000; timers={}
 local objs={}
 local unknown={}
@@ -38,7 +40,7 @@ function M:Hide() local w=self.shown; self.shown=false; if w and self.scripts.On
 function M:SetShown(v) assert(type(v)=="boolean","SetShown "..tostring(v)); if v then self:Show() else self:Hide() end end
 function M:IsShown() return self.shown end
 function M:SetScale(s) assert(s>0); self.scale=s end function M:SetAlpha(a) self.alpha=a end
-US=.8 function M:GetEffectiveScale() return self:Local()*US end
+function M:GetEffectiveScale() return self:Local()*US end
 function M:Local() local s,o=1,self while o do s=s*o.scale; if o.noscale then return s/US end o=o.parent end return s end
 function M:SetScript(k,f) self.scripts[k]=f end
 function M:CreateTexture(n,l,_,sub) local t=new("tex",self); t.layer=l or "ARTWORK"; t.sub=sub; return t end function M:GetDrawLayer() return self.layer end
@@ -76,7 +78,7 @@ function M:GetWidth() if self.w then return self.w end local _,_,w=rect(self); r
 function M:GetHeight() if self.h then return self.h end local _,_,_,h=rect(self); return h/self:Local() end
 function M:GetScale() return self.scale or 1 end function M:GetEffectiveAlpha() local a,o=1,self while o do a=a*(o.alpha or 1) o=o.parent end return a end function M:GetRect() local x,y,w,h=rect(self) local s=self:Local() return x/s,y/s,w/s,h/s end
 function M:IsVisible() return visible(self) end
-PH=1440 function GetPhysicalScreenSize() return 2560,PH end
+function GetPhysicalScreenSize() return PW,PH end
 tIndexOf=tIndexOf or function(t,v) for i,x in ipairs(t) do if x==v then return i end end end C={x=0,y=0} function IsModifierKeyDown() return false end function IsMouselooking() return false end function GetCursorPosition() return C.x*US,C.y*US end function IsShiftKeyDown() return W.shift or false end function IsMouseButtonDown() return W.down or false end
 UIParent=new("frame"); UIParent.w,UIParent.h=UW,UH
 -- Hidden while the setup is asked. The tests look at the rest all the same, W.alone tells.
@@ -203,7 +205,7 @@ function GetNumArenaOpponentSpecs() return W.specs or 0 end UnitFrameUtil={GetAr
 function M:IsIgnoringParentAlpha() return self.ignore==true end function M:GetParent() return self.parent end function M:SetIgnoreParentScale(v) self.noscale=v end
 function M:GetRegions() local l={} for _,o in ipairs(objs) do if o.parent==self and (o.kind=="tex" or o.kind=="text") then l[#l+1]=o end end return unpack(l) end
 -- Enemy and party frames.
-function M:SetAttribute(k,v) assert(not W.combat,"attribute in combat"); self.attr=self.attr or {}; self.attr[k]=v end function M:IsMouseEnabled() return self.mouse~=false end
+function M:GetAttribute(k) return self.attr and self.attr[k] end function M:GetSourceLocation() return self.source end function UnitWatchRegistered(f) return f.watch==true end GetNumSubgroupMembers=GetNumSubgroupMembers or function() return 0 end function M:SetAttribute(k,v) assert(not W.combat,"attribute in combat"); self.attr=self.attr or {}; self.attr[k]=v end function M:IsMouseEnabled() return self.mouse~=false end
 Enum.UnitDamageAbsorbClampMode={MissingHealth=1} Enum.PowerType={Mana=0,ComboPoints=4,SoulShards=7,HolyPower=9,Chi=12,ArcaneCharges=16,Essence=19} function CreateUnitHealPredictionCalculator() return {SetDamageAbsorbClampMode=function() end,GetMissingHealth=function() return 100 end,GetCurrentHealth=function() return 100 end,GetIncomingHeals=function() return W.incoming or 0,0,0,false end,GetHealAbsorbs=function() return W.eaten or 0,false end,GetDamageAbsorbs=function() return W.shield or 0,W.over100 or false end} end
 function UnitGetDetailedHealPrediction(u,_,c) assert(u and c) end function UnitGroupRolesAssigned(u) return W.roles and W.roles[u] or "DAMAGER" end
 C_PvP.GetArenaCrowdControlDuration=function(u) return {} end C_PvP.GetArenaCrowdControlInfo=function(u) if W.trinket==u then return 336126 end end C_PvP.RequestCrowdControlSpell=function(u) assert(u) end

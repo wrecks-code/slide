@@ -63,7 +63,7 @@ end
 
 local UNITS = {PLAYER_TARGET_CHANGED = "target", UPDATE_MOUSEOVER_UNIT = "mouseover"}
 ns.module({key = "nearby", name = "Nearby enemies", text = "Warns you when an enemy player who can attack you is near.", start = function()
-    anchor = ns.anchor("nearby", "Nearby enemies", 0, 335, 220, 38)
+    anchor = ns.anchor("nearby", "Nearby enemies", 0, 335, 220, 38, true)
     anchor.place()
     anchor.fit()
     note = CreateFrame("Frame", nil, anchor.body)

@@ -123,9 +123,14 @@ local function isAway(key)
     return unlocked and (PLACE_OF[key] ~= nil and PLACE_OF[key] ~= db.editPlace or isSwitchedOff(key))
 end
 
+-- An enemy nearby is for the open world, and stands where a shuffle has its countdown: the preview shows one of the two.
+local function previews(key)
+    return preview and (key ~= "nearby" or ns.forever or isSwitchedOff("shuffle"))
+end
+
 -- In the preview a click leads to the settings of what shows.
 local function leadsOn(key)
-    return preview and not unlocked and not isSwitchedOff(key) and (PLACE_OF[key] ~= "pvp" or ns.page == "score" or ns.page == "raid" or ns.page == "foes")
+    return previews(key) and not unlocked and not isSwitchedOff(key) and (PLACE_OF[key] ~= "pvp" or ns.page == "score" or ns.page == "raid" or ns.page == "foes")
 end
 
 -- While a page of the settings is open, what it is about shows on the screen, outlined, and can be pulled right there.
@@ -441,7 +446,11 @@ local function updateEdge()
 end
 
 -- The anchor keeps scale 1, so a saved place means the same at every size. Everything seen sits in its body.
-local function anchor(key, title, x, y, width, height)
+-- top: it belongs to the upper edge and keeps its distance to that, not to the middle, when the screen has another height than ours.
+local TALL = 960
+local function anchor(key, title, x, y, width, height, top)
+    local relative = top and "TOP" or "CENTER"
+    y = top and y - TALL / 2 or y
     local frame = CreateFrame("Frame", nil, UIParent)
     frame:SetSize(width, height)
     frame:SetFrameStrata("LOW") -- behind the game's windows
@@ -458,7 +467,7 @@ local function anchor(key, title, x, y, width, height)
             return
         end
         local saved = db.places[key] or frame.home and frame.home() and {"TOPLEFT", "TOPLEFT", left, bottom + high - UIParent:GetHeight()}
-            or {"CENTER", "CENTER", x, y}
+            or {"CENTER", relative, x, y}
         db.places[key] = {saved[1], saved[2], saved[3] + right, saved[4] + up}
         frame.place()
     end
@@ -497,7 +506,7 @@ local function anchor(key, title, x, y, width, height)
         elseif frame.home and frame.home() then -- where it belongs as long as you haven't moved it
             frame:SetPoint(frame.home())
         else
-            frame:SetPoint("CENTER", UIParent, "CENTER", x, y)
+            frame:SetPoint("CENTER", UIParent, relative, x, y)
         end
         -- The name stands on the element, inside where there is no room above, and never runs off the screen.
         local left, low, wide, high = rectOf(frame)
@@ -625,8 +634,10 @@ local function fitTexts()
 end
 
 function ns.placeAll()
-    for _, frame in pairs(anchors) do
-        frame.place()
+    for _ = 1, 3 do -- some stand on others: the calls on the raid, the raid on your own frame
+        for _, frame in pairs(anchors) do
+            frame.place()
+        end
     end
 end
 
@@ -1129,7 +1140,7 @@ end
 -- Queue: a movable panel, one row per queue. The eye is never seen; its button lies unseen on the panel, because only
 -- Blizzard's own button may leave a queue.
 local ROW_WIDTH, ROW_HEIGHT, PADDING = 320, 50, 12
-local queueFrame = anchor("queue", "Queue time", 0, 330, ROW_WIDTH + 2 * PADDING, ROW_HEIGHT)
+local queueFrame = anchor("queue", "Queue time", 0, 330, ROW_WIDTH + 2 * PADDING, ROW_HEIGHT, true)
 local queuePanel = ns.box(CreateFrame("Frame", nil, queueFrame.body))
 queuePanel:SetAllPoints()
 local queueRows, queueLines = {}, {}
@@ -1718,7 +1729,7 @@ ns.anchor, ns.readable, ns.icon, ns.class, ns.updateProcs, ns.rectOf = anchor, r
 
 -- key: a module or something of it. Its own page counts too, but where a group plays its real frames say more.
 function ns.isSample(key)
-    return unlocked or preview or key ~= nil and shows(key) and not ((key == "party" or key == "raid") and IsInGroup())
+    return unlocked or previews(key) or key ~= nil and shows(key) and not ((key == "party" or key == "raid") and IsInGroup())
 end
 
 -- Battlegrounds have things where others stand elsewhere, so the preview shows them only beside their own pages.
@@ -1828,6 +1839,8 @@ function ns.setUnlocked(value, back)
     if not unlocked then
         selected, hovered = nil, nil
         mover:Hide()
+    elseif ns.isShowing() then
+        ns.endPreview()
     end
     ns.apply()
     ns.showEditBar(unlocked, back)

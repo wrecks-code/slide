@@ -2,7 +2,7 @@
 
 <picture><source media="(prefers-color-scheme: light)" srcset="../brand/name-ui-on-light.svg"><img src="../brand/name-ui.svg" width="420" alt="Slide UI"></picture>
 
-**The World of Warcraft interface that makes every arena readable at a glance.**
+**Your UI is 40 addons held together by hope. Slide UI is one.**
 
 Retail 12.1.7 · WoW Forever 1.60.1 · free · [GPL-3.0](SlideUI/LICENSE)
 
@@ -12,29 +12,24 @@ Retail 12.1.7 · WoW Forever 1.60.1 · free · [GPL-3.0](SlideUI/LICENSE)
 
 </div>
 
-One addon instead of a pile of them, and one click sets it up: one look, one settings window, and every part can be switched off on its own. In fights it shows as little as possible, and only what helps right now.
+Slide UI replaces the standard World of Warcraft interface with one clean design: unit frames, nameplates, action bars, bags, map, chat and more. Install it, click once, play. No evening lost in settings. It is made with arena in mind and good everywhere: in fights it shows only what helps right now, and it fades when nothing happens.
 
-## Clear without colours
-
-Nothing is told by colour alone. What matters also has a shape or a sign.
-
-| | |
-|:--|:--|
-| ![Your interrupt beside a cast](docs/sign-kick.webp)<br>**Kick now:** your interrupt beside the cast, when it is ready and in range | ![Stripes over a cast, a lock on its icon](docs/sign-locked.webp)<br>**Can't be kicked:** stripes over the cast and a lock |
-| ![A crossed out shield on the icon](docs/sign-immune.webp)<br>**Immune:** your spell with a crossed out shield | ![A white line around icon and bar](docs/sign-target.webp)<br>**Your target:** a white line, your focus has four corners |
+**Keep the addons you love.** Every part has its own switch. You like your own nameplates or your own bag addon better? Turn that part off in Slide UI, keep yours, and use the rest.
 
 ## What it does
 
 | | |
 |---|---|
-| **Frames** | You, target, focus, team and arena enemies, with trinkets, crowd control and diminishing returns. |
-| **Nameplates** | The same look, with your debuffs, the cast to kick and the number your macros use. Totems and a Psyfiend are icons, the ones to kill at once are big. |
-| **Ability alerts** | One icon for what to press now, one at a time: crowd control on the enemy healer, or a defensive when you are in danger. Casts to interrupt, buffs to remove and team mates in danger are there if you want them. For every class. |
+| **Unit frames** | You, target, focus and pet, all in the same look. |
+| **Nameplates** | Your debuffs, enemy casts, a sign on quest enemies, and what your DoTs will still take. Totems and a Psyfiend are icons, the ones to kill at once are big. |
+| **Action bars** | Four layouts, one of them for a mouse with 12 buttons. Keys can hide until the mouse is there. |
 | **CC and cooldowns** | Procs, your running cooldowns and defensives, class resource, health, cast bar, crowd control on you and your healer. |
+| **Windows** | Bags and bank, minimap, world map, chat, tooltip, damage meter, auction house, gear check, teleports. |
+| **Arena frames** | Both teams with trinkets, casts and diminishing returns, and the number your macros use, the same on frames and nameplates. |
+| **Ability alerts** | One icon for what to press now, one at a time: crowd control on the enemy healer, or a defensive when you are in danger. Casts to interrupt, buffs to remove and team mates in danger are there if you want them. For every class. |
 | **Arena info** | Rounds won and lost, dampening, Shadow Sight, and the numbers of each round once it is over. |
 | **PvP** | Queue times and quick queue buttons, your own order of you, healer, tank and damage in frames and macros. In battlegrounds score, bases, flag carriers, both teams, and calls with one click, up to 40 against 40. |
 | **Best players** | What the best of your spec wear and choose, next to yours: gear, enchants, gems and talents. The numbers come from [murlok.io](https://murlok.io) and Blizzard through the app Slide Replay. |
-| **Everything else** | Action bars, bags and bank, minimap, world map, chat, tooltip, damage meter, auction house, gear check, teleports. |
 
 During a round the minimap, chat, tooltips and your own buffs step back. Each has a switch.
 
@@ -48,13 +43,22 @@ During a round the minimap, chat, tooltips and your own buffs step back. Each ha
 - **Quest enemies:** a sword to kill, a bag to loot, an exclamation mark for anything else, on nameplates and in the tooltip, which also says how many you have.
 - **Your DoTs:** what they still take from an enemy is dark on its health bar, with a skull once that kills it. Only against creatures unless you want it in PvP, and only with English spell texts.
 - **NPC windows:** 1 to 9 choose and Space goes on. The number stands before each choice. Not in fights.
-- **Merchants:** grey items are sold and everything is repaired with your own money.
+- **Merchants** (with Quality of life switched on): grey items are sold and everything is repaired with your own money.
 - **Creatures:** red attacks you, yellow leaves you alone until you attack it, grey belongs to somebody else.
 - **Your pet:** a sign over it, as over friends.
 - **Bars with several rows** start at the top, so 1 is above 5. The game does it the other way round; Retail keeps that unless you switch it on.
 - **Zygor**, and in WoW Forever **BigWigs**, get places that leave the rest free, in a profile of their own named Slide UI. Zygor's list replaces the game's, and it is away in battlegrounds and arenas.
 
 </details>
+
+## Clear without colours
+
+Nothing is told by colour alone. What matters also has a shape or a sign.
+
+| | |
+|:--|:--|
+| ![Your interrupt beside a cast](docs/sign-kick.webp)<br>**Kick now:** your interrupt beside the cast, when it is ready and in range | ![Stripes over a cast, a lock on its icon](docs/sign-locked.webp)<br>**Can't be kicked:** stripes over the cast and a lock |
+| ![A crossed out shield on the icon](docs/sign-immune.webp)<br>**Immune:** your spell with a crossed out shield | ![A white line around icon and bar](docs/sign-target.webp)<br>**Your target:** a white line, your focus has four corners |
 
 ## WoW Forever
 
@@ -70,7 +74,7 @@ The same folder runs in both games and notices which one it is in. In WoW Foreve
 | **PvP in the world** | Your frame says PvP while others may attack you, and players nearby are announced. |
 | **Your class** | Combo points of the target, a reminder for a missing pet, keys in the bags, the experience bar always visible. |
 
-WoW Forever is an alpha: it has hardly been played there yet. Retail is a beta, played in many arenas.
+Slide UI is an alpha for WoW Forever and a beta for Retail, played in many arenas.
 
 ## Install
 
@@ -110,9 +114,7 @@ Profiles can be kept per character or per specialization and shared as text, und
 
 ## Good to know
 
-- WoW hides a lot from addons in arenas, such as exact health and most enemy buffs. Slide UI shows what the game allows and leaves out the rest.
-- The calls follow the arena guides on skill-capped.com and what top players pick on murlok.io, patch 12.1. Hunter is the class it is played with; the others are checked outside the game only.
-- The battleground part has not been seen in a real match yet.
+- The calls follow the arena guides on skill-capped.com and what top players pick on murlok.io, patch 12.1.
 
 ## Mistakes and wishes
 

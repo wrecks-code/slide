@@ -229,8 +229,10 @@ end
 -- each other, the most urgent uppermost: your own life, their healer, a mate that is held, a buff to take off.
 local call = ns.anchor("setup", "What to press", -128, -99, 100, 62)
 local LAYER = {defend = 90, setup = 60, cleanse = 30, tranq = 1}
+local asking = CreateFrame("Frame", nil, call.body) -- all of it but what you see after your death
+asking:SetAllPoints()
 local function layer(level, parent)
-    local frame = CreateFrame("Frame", nil, parent or call.body)
+    local frame = CreateFrame("Frame", nil, parent or asking)
     frame:SetAllPoints(call.body)
     frame:SetFrameLevel(call.body:GetFrameLevel() + level)
     return frame
@@ -643,7 +645,7 @@ end
 -- What was still ready when you died, for as long as one needs to look, in the place where it was asked for. Only what you could
 -- have pressed: ready and with control over your character for a while in the last seconds.
 local LOOK_BACK, ENOUGH, STILL = 5, 1, 12 -- seconds
-local ticks, still = {}, layer(LAYER.defend + 5)
+local ticks, still = {}, layer(LAYER.defend + 5, call.body)
 still:Hide()
 still.icons = {}
 for i, defence in ipairs(kit.defend) do
@@ -939,6 +941,7 @@ end
 local function update(sample)
     wipe(isReady)
     ns.startLights()
+    asking:SetShown(not still:IsShown())
     call:SetShown(ns.db.setup or ns.db.defend or ns.db.tranq or ns.db.cleanse or ns.db.lastStand or still:IsShown())
     updateSetup(sample)
     updateKick(sample)

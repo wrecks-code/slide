@@ -706,6 +706,10 @@ local function quietAll(plate, entry, ...)
         end
     end
 end
+-- As its addon wants it, for our own plates hide it.
+function ns.plateAlpha(frame)
+    return hidden[frame] or frame:GetAlpha()
+end
 local function quiet(plate, entry)
     known[plate] = true
     quietAll(plate, entry, plate:GetChildren())

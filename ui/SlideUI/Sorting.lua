@@ -150,7 +150,7 @@ end
 local STEP, HEAD, CHOICE, NONE = 112, 54, 96, 34
 -- The specs of the enemies, until one is clicked or the gates open.
 local function newWindow(changed)
-    local anchor = ns.anchor("healer", "Who heals?", 0, 240 - (HEAD + CHOICE + NONE) / 2, 3 * STEP + 24, HEAD + CHOICE + NONE)
+    local anchor = ns.anchor("healer", "Who heals?", 0, 240 - (HEAD + CHOICE + NONE) / 2, 3 * STEP + 24, HEAD + CHOICE + NONE, true)
     anchor.strata = "HIGH"
     anchor.place()
     anchor.fit()

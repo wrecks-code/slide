@@ -11,7 +11,11 @@ if [ "$1" = shots ]; then
     SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/shots.lua" &
     SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/setup.lua" | grep '^FAIL' &
     SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/waiting.lua" | grep '^FAIL' &
+    SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/parts.lua" | grep '^FAIL' &
     SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/clicks.lua" | grep '^FAIL' &
+    SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/found.lua" | grep '^FAIL' &
+    SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/showfight.lua" | grep '^FAIL' &
+    SHOTS="$out/" FOREVER=1 CLASS=MAGE luajit "$here/sim.lua" "$addon" "$here/showfight.lua" | grep '^FAIL' &
     wait
     # Manrope from the addon, wherever this runs.
     printf '<fontconfig><include>/etc/fonts/fonts.conf</include><dir>%s</dir></fontconfig>' "$(readlink -f "$addon")" > "$out/fonts.conf"
@@ -37,11 +41,18 @@ done
 { luajit "$here/sim.lua" "$addon" "$here/look.lua" 2>&1 || echo "FAIL look broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/look" &
 { luajit "$here/sim.lua" "$addon" "$here/setup.lua" 2>&1 || echo "FAIL setup broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/setup" &
 { FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/setup.lua" 2>&1 || echo "FAIL Forever setup broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/setup-forever" &
+{ luajit "$here/sim.lua" "$addon" "$here/parts.lua" 2>&1 || echo "FAIL parts broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/parts" &
+{ FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/parts.lua" 2>&1 || echo "FAIL Forever parts broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/parts-forever" &
+{ luajit "$here/sim.lua" "$addon" "$here/found.lua" 2>&1 || echo "FAIL found broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/found" &
+{ FOREVER=1 CLASS=MAGE luajit "$here/sim.lua" "$addon" "$here/found.lua" 2>&1 || echo "FAIL Forever found broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/found-forever" &
+{ luajit "$here/sim.lua" "$addon" "$here/showfight.lua" 2>&1 || echo "FAIL the made-up fight broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/showfight" &
+{ FOREVER=1 CLASS=MAGE luajit "$here/sim.lua" "$addon" "$here/showfight.lua" 2>&1 || echo "FAIL Forever the made-up fight broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/showfight-forever" &
 { SHOTS="$drawn/" luajit "$here/sim.lua" "$addon" "$here/waiting.lua" 2>&1 || echo "FAIL the waiting room broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/waiting" &
 { luajit "$here/sim.lua" "$addon" "$here/builds.lua" 2>&1 || echo "FAIL builds broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/builds" &
 { SHOTS="$drawn/" luajit "$here/sim.lua" "$addon" "$here/shots.lua" 2>&1 || echo "FAIL the previews broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/shots" &
 # Turned off, everything has to be as it was before the addon came.
 { sh "$here/turnoff.sh" || echo "FAIL turning off broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/turnoff" &
+{ PARTS=1 sh "$here/turnoff.sh" || echo "FAIL turning off with parts given away broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/turnoff_parts" &
 { FOREVER=1 CLASS=MAGE sh "$here/turnoff.sh" || echo "FAIL Forever turning off broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/turnoff_forever" &
 # WoW Forever: every class in the open world and in a group, and every page of the settings.
 for class in WARRIOR PALADIN HUNTER ROGUE PRIEST SHAMAN MAGE WARLOCK DRUID; do
@@ -69,6 +80,14 @@ for place in arena pvp party none; do
     done
 done
 { python3 "$here/targets.py" --test 2>&1 || echo "FAIL the target table broke off"; } | grep "^FAIL" > "$parts/targets" &
+# Other screens and interface sizes: what lies where, and once drawn, because only that finds words that run into each other.
+{ luajit "$here/sim.lua" "$addon" "$here/screens.lua" 2>&1 || echo "FAIL screens broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/screens" &
+for screen in 1366x768@0.8 2560x1600@0.8 5120x1440@0.8 2560x1440@1 1920x1080@0.64; do
+    { SHOTS="$drawn/" SCREEN=$screen luajit "$here/sim.lua" "$addon" "$here/screens.lua" 2>&1 || echo "FAIL $screen broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/screens_$screen" &
+done
+for screen in 1366x768@0.8 5120x1440@0.8 2560x1440@1; do
+    { SCREEN=$screen COUNT=15 CLASS=WARLOCK luajit "$here/sim.lua" "$addon" "$here/battle.lua" 2>&1 || echo "FAIL battle on $screen broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/battle_$screen" &
+done
 # Once more with the longest names there are: they may end in three dots, but nothing runs into anything (words.lua).
 long() {
     part=$1 script=$2
@@ -83,6 +102,9 @@ for forever in 0 1; do
     for count in 10 15 40; do long battle$forever$count battle $game COUNT=$count CLASS=WARLOCK; done
 done
 long waiting waiting
+long parts parts
+long found found
+long showfight showfight
 long clicks clicks
 long shots shots SHOTS="$drawn/"
 long healer healer CLASS=PRIEST FRESH=1

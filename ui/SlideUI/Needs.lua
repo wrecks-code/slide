@@ -410,7 +410,7 @@ local function newButton()
 end
 
 ns.module({key = "needs", name = "Before the next fight", text = "Reminds you of missing buffs, a hungry pet, low supplies and broken gear.", start = function()
-    anchor = ns.anchor("needs", "Before the next fight", 0, 270, MOST * (SIZE + GAP) - GAP, SIZE + 18)
+    anchor = ns.anchor("needs", "Before the next fight", 0, 270, MOST * (SIZE + GAP) - GAP, SIZE + 18, true)
     anchor.place()
     anchor.fit()
     for i = 1, MOST do

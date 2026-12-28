@@ -1,6 +1,7 @@
 -- Set up, played with, turned off: afterwards the game is as it was before. Every STEP is a login of its own (tools/turnoff.sh),
--- and STATE holds what the game and the saved variables keep in between.
+-- and STATE holds what the game and the saved variables keep in between. PARTS=1: some addons stay in place of parts of ours.
 local STEP, STATE, FOREVER = tonumber(os.getenv("STEP")), os.getenv("STATE"), os.getenv("FOREVER") == "1"
+local PARTS = os.getenv("PARTS") == "1"
 local A, B, NEW = "Player-1-A", "Player-1-B", "Player-1-C"
 local function is(name, got, want)
     print((got == want and "ok\t" or "FAIL\t") .. (FOREVER and "Forever " or "") .. "turn off, step " .. STEP .. ": " .. name
@@ -60,6 +61,8 @@ C_CVar.GetCVarInfo = function(name) return W.cvars[name], nil, not each(name), e
 UIParent.GetHeight = function() return 768 / tonumber(W.cvars.uiScale) end
 local NAMES = {"BetterBlizzFrames", "Bagnon", "BigWigs", "Details", "SlideReplay", "SlideUI"}
 C_AddOns.DoesAddOnExist = function(name) return tContains(NAMES, name) end
+local running = CopyTable(world.addons[me])
+if PARTS then C_AddOns.IsAddOnLoaded = function(name) return running[name] == true end end
 C_AddOns.GetNumAddOns = function() return #NAMES end
 C_AddOns.GetAddOnName = function(i) return NAMES[i] end
 C_AddOns.GetAddOnEnableState = function(name, who)
@@ -150,13 +153,31 @@ if STEP == 1 then
     login()
     is("asked", finds("Pick the parts myself") ~= nil, true)
     is("the way back is told", text("Can be reset at any time"), true)
+    if PARTS then click("Choose which addons stay on") click("BetterBlizzFrames") end
     click("Set up and play")
     is("reload", reloads, 1)
     is("Slide UI's layout", activeName(), "Slide UI")
-    is("addons off", world.addons[A].Details or world.addons[B].Details or false, false)
+    if PARTS then
+        is("the one kept stays on, for both", world.addons[A].BetterBlizzFrames and world.addons[B].BetterBlizzFrames and not ns.isOn("units"), true)
+        world.addons[A].Details = true -- by hand, before the next login
+    end
+    is("addons off", not PARTS and world.addons[A].Details or world.addons[B].Details or false, false)
 elseif STEP == 2 or STEP == 3 or STEP == 5 then
     login()
-    for _, module in ipairs(ns.modules()) do ns.setOn(module.key, module.key ~= "map") end
+    if PARTS and STEP == 2 then
+        is("not while everything is set", SlideUICard.shown and finds("Which one?") == nil, true)
+        SlideUICard:Hide()
+        tick(2)
+        is("asked about the one switched on again", finds("Which one?") ~= nil and text("Damage meter") and not text("Player and target"), true)
+        click("Reload to apply")
+        is("theirs", world.addons[A].Details and world.addons[B].Details and not ns.isOn("meter"), true)
+        SlideUIStage:Hide()
+    elseif PARTS then
+        is("nothing to ask", SlideUIStage and SlideUIStage.shown or false, false)
+        is("both parts are theirs", ns.isOn("units") or ns.isOn("meter"), false)
+    else
+        for _, module in ipairs(ns.modules()) do ns.setOn(module.key, module.key ~= "map") end
+    end
     is("Slide UI's layout", activeName(), "Slide UI")
     place("arena")
     if STEP == 2 then
@@ -170,7 +191,7 @@ elseif STEP == 4 then
 elseif STEP == 6 then
     login()
     is("settings changed meanwhile", #differs(world.cvars, world.before.cvars, "") > (FOREVER and 2 or 5), true)
-    is("macros too", FOREVER or #differs(world.macros, world.before.macros, "") > 1, true)
+    is("macros too", FOREVER or PARTS or #differs(world.macros, world.before.macros, "") > 1, true)
     is("and its own", #differs(world.own[A], world.before.own[A], "") > 1, true)
     place("arena") place(nil)
     SlideUI_Open()
@@ -179,7 +200,7 @@ elseif STEP == 6 then
     W.combat = false click("Turn off")
     is("asked first", finds("Turn off Slide UI?") ~= nil and SlideUIProfiles.leaving == nil, true)
     click("Keep it")
-    is("nothing happened", SlideUIProfiles.leaving == nil and world.addons[A].Details or false, false)
+    is("nothing happened", SlideUIProfiles.leaving == nil and (world.addons[A].Details or false) == PARTS, true)
     ns.askTurnOff()
     click("Turn it off")
     is("reload", reloads, 1)

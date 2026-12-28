@@ -4,7 +4,7 @@ W.names=setmetatable({player="Merl",target="Tarkas"},{__index=function(_,u) retu
 local N={} for w in ("Dredge Selwyn Tessa Morrak Grodan Thessa Vex Kael Runa Orin Bram Ilya Sorn Maeve Tarkas Wildorn Fenn Lyra Hask Odra Pell Quill Rook Sable Tamsin Ulric Vane Wren Yorin Zara Aldo Brisa Corin Dara Edda Falk Gwen Hale Isolde Jorn"):gmatch("%S+") do N[#N+1]=w end
 local CL={"WARRIOR","PALADIN","HUNTER","ROGUE","PRIEST","SHAMAN","MAGE","WARLOCK","DRUID"}
 local count=tonumber(os.getenv("COUNT") or 15)
-SlideUISettings={modules={}} for _,m in ipairs(ns.modules()) do SlideUISettings.modules[m.key]=({units=1,score=1,foes=1,raid=1,minimap=1,chat=nil,experience=1,fps=1})[m.key]~=nil end
+SlideUISettings={modules={}} for _,m in ipairs(ns.modules()) do SlideUISettings.modules[m.key]=({units=1,score=1,foes=1,raid=1,everyday=count<=10 and 1 or nil,minimap=1,chat=nil,experience=1,fps=1})[m.key]~=nil end
 IsInRaid=function() return true end IsInGroup=function() return true end GetNumGroupMembers=function() return count end
 W.inst="pvp" W.state=3 W.subzone="Farm" W.scores={} W.roster={}
 GetBattlefieldArenaFaction=function() return 1 end
@@ -18,6 +18,8 @@ W.bgzone=count>15 and 30 or 2107
 W.pois=count>15 and {{name="Stonehearth Bunker",textureIndex=11},{name="Snowfall Graveyard",textureIndex=8},{name="Tower Point",textureIndex=10},{name="Icewing Bunker",textureIndex=11}} or {{name="Farm",textureIndex=31},{name="Stables",textureIndex=36}}
 C_UIWidgetManager=setmetatable({GetTopCenterWidgetSetID=function() return 1 end,GetAllWidgetsBySetID=function() return count>15 and {} or {{widgetID=5,widgetType=3}} end,GetDoubleStatusBarWidgetVisualizationInfo=function() W.l=(W.l or 800)+20 return {leftBarMax=1500,leftBarValue=W.l,rightBarValue=W.l*.6} end},{__index=C_UIWidgetManager}) Enum.UIWidgetVisualizationType=Enum.UIWidgetVisualizationType or {} Enum.UIWidgetVisualizationType.DoubleStatusBar=3
 
+-- The game's bag bar where our layout puts it, with the mouse on it: in front of our frames.
+StatusTrackingBarInfo=StatusTrackingBarInfo or {BarsEnum={}} BagsBar:SetSize(W.forever and 160 or 30,W.forever and 30 or 160) BagsBar:ClearAllPoints() if W.forever then BagsBar:SetPoint("BOTTOMRIGHT",UIParent,"BOTTOMRIGHT",-19,4) else BagsBar:SetPoint("BOTTOM",UIParent,"BOTTOMLEFT",119.3,282) end W.over=BagsBar
 fire("PLAYER_LOGIN") fire("PLAYER_ENTERING_WORLD") fire("GROUP_ROSTER_UPDATE") for i=1,12 do tick(1) end
 if count>15 then W.pois[1].textureIndex=12 W.pois[2].textureIndex=4 tick(1) W.pois[3].textureIndex=9 else W.pois[1].textureIndex=32 tick(1) W.pois[2].textureIndex=39 end
 for i=1,3 do tick(1) end
@@ -44,10 +46,13 @@ is("the frames and the map are compared too",#all,7)
 for i,a in ipairs(all) do is(a[1].." on the screen",a[2]>=0 and a[4]<=UW and a[3]>=0 and a[5]<=UH,true)
   for j=i+1,#all do local b=all[j] is(a[1].." beside "..b[1],a[2]<b[4]-.5 and b[2]<a[4]-.5 and a[3]<b[5]-.5 and b[3]<a[5]-.5,false) end end
 is("quests make room",ObjectiveTrackerFrame.alpha,0)
+local function bags() tick(1) for _=1,9 do for _,o in ipairs(allobjs) do local f=o.scripts.OnUpdate if f and debug.getinfo(f).source:find("Everyday.lua") then f(o,.1) end end end return ("%d %s"):format(BagsBar.alpha,tostring(MainMenuBarBackpackButton:IsMouseEnabled())) end
+local under=false for _,one in ipairs({all[1],all[3]}) do local x,y,w,h=rect(BagsBar) under=under or one[2]<x+w and x<one[4] and one[3]<y+h and y<one[5] end
+is("the team stands on the bag bar",under,not W.forever) is("which gives way",bags(),W.forever and "1 true" or "0 false")
 W.combat=true W.subzone="Stables" tick(1) is("a fight keeps the place it names",calls[3].attr.macrotext,"/instance Inc 3 Farm")
 W.combat=false tick(1) is("and after it",calls[3].attr.macrotext,"/instance Inc 3 Stables")
 if count>15 then for i=1,190 do tick(1) end W.pois[1].textureIndex=10 tick(1) is("the time is learned",ns.saved.baseSeconds[30]~=nil,true) end
 W.inst=nil IsInRaid=function() return false end W.roster={}
 for _,o in ipairs(allobjs) do local f=o.scripts.OnEvent if f then local s=debug.getinfo(f).source if s:find("Raid.lua") or s:find("Versus.lua") then f(o,"PLAYER_ENTERING_WORLD") end end end tick(1)
 local left=0 for _,l in ipairs({team,foes,calls}) do for _,o in ipairs(l) do left=left+(visible(o) and 1 or 0) end end is("all gone outside",left,0)
-is("quests are back",ObjectiveTrackerFrame.alpha,1)
+is("quests are back",ObjectiveTrackerFrame.alpha,1) is("so is the bag bar",bags(),"1 true")
