@@ -160,6 +160,30 @@ local function gameParts(name)
     is(name .. ", the menu at the bottom edge", select(2, placeOf("Menu")) < 20, true)
 end
 
+-- What the game has and we stand on, with the reason. Everything else is a mistake, here and at 2560x1440.
+local MAY = {
+    ["raid Bags"] = true, ["say Bags"] = true, ["party Bags"] = true, -- the bag bar gives way: battle.lua, and below
+    ["enemies Quests"] = true, ["versus Quests"] = true, -- the game has none in arenas, and we hide them in battlegrounds
+    ["party Their defensives on you"] = true, -- icons for a moment, beside the third of the team
+}
+-- Open: only with the interface at its largest, where 768 units aren't high enough for everything.
+local OPEN = {["raid Their defensives on you"] = true, ["versus Damage meter"] = true, ["focus Damage meter"] = true, ["target Quests"] = true}
+local function besideGame(name)
+    ns.setUnlocked(true)
+    for _, place in ipairs({"world", "arena", "pvp"}) do
+        local all, keys = shownAt(place)
+        for _, key in ipairs(keys) do
+            for part in pairs(places) do
+                local pair = key .. " " .. part
+                if key ~= "chat" and not MAY[pair] and not (OPEN[pair] and US == 1) and lies(all[key], {placeOf(part)}) then
+                    is(name .. ", " .. place .. ": " .. key .. " on the game's " .. part, "on each other", "apart")
+                end
+            end
+        end
+    end
+    ns.setUnlocked(false)
+end
+
 local function faint(o)
     local alpha = 1
     while o and o ~= UIParent do
@@ -182,6 +206,7 @@ end
 local shots, wanted = os.getenv("SHOTS"), os.getenv("SCREEN")
 if shots then
     local K = US * PH / 768
+    local bags
     for _, name in ipairs({"Chat", "Menu", "Bags", "Quests", "Damage meter", "Their defensives on you"}) do
         if places[name] then
             local x, y, w, h = placeOf(name)
@@ -189,6 +214,7 @@ if shots then
             box:SetSize(w, h)
             box:SetPoint("BOTTOMLEFT", x, y)
             box:SetFrameStrata("BACKGROUND")
+            bags = name == "Bags" and box or bags
             local back = box:CreateTexture()
             back:SetColorTexture(0.2, 0.2, 0.2, 0.6)
             back:SetAllPoints()
@@ -202,6 +228,7 @@ if shots then
     for _, place in ipairs({"world", "arena", "pvp"}) do
         ns.setEditPlace(place)
         ns.select(place == "arena" and "enemies" or nil)
+        bags:SetShown(place ~= "pvp") -- it gives way there
         svg(file .. place .. ".svg", K)
     end
     ns.select(nil)
@@ -212,7 +239,9 @@ if shots then
     SlideUIWindow:Hide()
     W.names.party1, W.names.party2 = "Ann", "Bo"
     ns.setPreview(true)
+    bags:Hide()
     svg(file .. "preview.svg", K)
+    bags:Show()
     ns.setPreview(false)
     ns.ask({title = ns.NAME, line = "Welcome, Tessa", list = {{"Details", 1, on = true}}, listName = "Choose which addons stay on", action = {"Set up and play"}, other = {"Not now"}})
     for _ = 1, 40 do SlideUIStage.scripts.OnUpdate(SlideUIStage, 0.05) end
@@ -229,6 +258,7 @@ for _, scale in ipairs(SCALES) do
             look(name)
             windows(name)
             gameParts(name)
+            besideGame(name)
             if os.getenv("TELL") then
                 ns.setPreview(true)
                 local all = smallest()

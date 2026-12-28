@@ -1058,6 +1058,9 @@ local function start(key, title, own)
     for row = 1, ROWS[key] do
         group.blocks[row] = newBlock(group, row)
     end
+    if own then
+        ns.overBags(anchor, function() return group.blocks[1].unit ~= nil and not group.sample end)
+    end
     if own and not ns.forever then
         group.pet = ns.unitLine("SlideUIPartyPet", "pet", group.blocks[1].click, WIDTH, PET, key)
         anchor.lines = {group.pet.click}

@@ -18,6 +18,7 @@
 - **Settings from somebody else** (General, Profiles) can no longer bring in a choice that doesn't exist. Such a text could break a settings page.
 - **The settings window** fits on the screen now, also with the game's interface scale at its largest.
 - **Every screen:** Slide UI fits narrow, small and very wide screens too. On ultrawide the bags stand above the chat, no longer in the middle of the world, and the defensives of others on you stand beside your team. If you have used Slide UI there before, move both once in the game's Edit Mode.
+- **The raid frames in battlegrounds** get every click now. The game's bag bar lay unseen in front of the second column and of the calls for your team; it gives way while they stand there, and your key for the bags works as before.
 - **Your own interface scale** stays. If you change it in the game after the setup, another character or specialization no longer sets it back, and the elements move along: at a large scale the countdown and the round score no longer leave the screen.
 - **Small screens:** on screens less than 960 pixels high the names and numbers on the frames start larger. The text size of each part is in the settings as before.
 - **Macros** that are nearly full are left alone when Targeting writes the numbers into them. Before, the end of such a macro could get lost.

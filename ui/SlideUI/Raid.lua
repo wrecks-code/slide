@@ -350,6 +350,7 @@ local function start()
         return "BOTTOMLEFT", UIParent, "BOTTOMLEFT", EDGE, over and low + high + 12 or ABOVE_CHAT
     end
     ns.raidAnchor = anchor
+    ns.overBags(anchor, function() return group.live end)
     anchor.place()
     anchor.fit()
     holder = CreateFrame("Frame", nil, anchor.body)
