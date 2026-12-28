@@ -26,11 +26,11 @@ jobs:
       - name: Take the addon and its news from the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ui/tools/released.sh "$VERSION" packed
+        run: bash ui/tools/released.sh "$VERSION" packed
       - name: Upload
         env:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
           CURSEFORGE_PROJECT: ${{ vars.CURSEFORGE_PROJECT }}
         run: |
           [ -n "$CURSEFORGE_TOKEN" ] && [ -n "$CURSEFORGE_PROJECT" ] || { echo "There is no token or no project."; exit 1; }
-          ui/tools/curseforge.sh "packed/SlideUI-$VERSION.zip" packed/notes.md
+          bash ui/tools/curseforge.sh "packed/SlideUI-$VERSION.zip" packed/notes.md
