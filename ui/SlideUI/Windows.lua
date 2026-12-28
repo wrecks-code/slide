@@ -554,8 +554,8 @@ end, page = function(on)
     end)
 end})
 
--- The edit mode layout that belongs to all this: {system, its number, place or false, settings}. Everything hangs on an edge or
--- the middle of the screen and the interface is always equally high, so it fits every resolution.
+-- The edit mode layout that belongs to all this: {system, its number, place or false, settings}. The interface is always equally
+-- high, but not equally wide: what belongs to the side hangs on the edge it is close to, what belongs to the fight on the middle.
 local SCALE = 0.8
 local SYSTEMS = {
     {0, 1, {"TOPRIGHT", "MultiBarBottomRight", "TOPLEFT", -4, 0}, "0=0 1=2 2=8 3=3 4=2 6=1 8=1 9=1"},
@@ -573,15 +573,15 @@ local SYSTEMS = {
     {2, 0, false, "0=0 1=0 2=5 3=5"},
     {6, 1, {"TOPLEFT", "UIParent", "TOP", 246, -22}, "0=0 1=0 2=0 3=11 5=5 6=5"},
     {6, 2, {"TOPRIGHT", "BuffFrame", "BOTTOMRIGHT", -15, -4}, "0=0 1=0 2=0 4=8 5=5 6=5 10=1"},
-    {6, 3, {"TOPLEFT", "UIParent", "TOPLEFT", 483.2, -457.5}, "0=0 1=0 2=0 3=11 5=5 6=5 8=0"},
+    {6, 3, {"TOPLEFT", "UIParent", "CENTER", -370.1, 22.5}, "0=0 1=0 2=0 3=11 5=5 6=5 8=0"},
     {7, 0, {"TOP", "UIParent", "TOP", -33, -162}, ""},
     {8, 0, {"TOPLEFT", "UIParent", "BOTTOMLEFT", 40.3, 178}, "0=3 1=89 2=1 3=20"},
     {9, 0, {"TOPLEFT", "UIParent", "BOTTOM", -278, 394}, ""},
     {11, 0, {"TOPLEFT", "UIParent", "BOTTOMRIGHT", -307.4, 304}, ""},
     {12, 0, {"TOPLEFT", "UIParent", "TOPRIGHT", -277.4, -211}, "0=0 1=0 2=0"},
-    {13, 0, {"TOP", "UIParent", "TOP", 0, -922}, "0=0 1=0 2=3"},
+    {13, 0, {"TOP", "UIParent", "BOTTOM", 0, 38}, "0=0 1=0 2=3"},
     -- In WoW Forever the raid is above the chat, so the bags go into the corner, the first one outermost.
-    {14, 0, ns.forever and {"BOTTOMRIGHT", "UIParent", "BOTTOMRIGHT", -19, 4} or {"BOTTOM", "UIParent", "BOTTOM", -734, 282}, ns.forever and "0=0 1=0 2=5" or "0=0 1=1 2=5"},
+    {14, 0, ns.forever and {"BOTTOMRIGHT", "UIParent", "BOTTOMRIGHT", -19, 4} or {"BOTTOM", "UIParent", "BOTTOMLEFT", 119.3, 282}, ns.forever and "0=0 1=0 2=5" or "0=0 1=1 2=5"},
     {15, 1, {"TOP", "UIParent", "TOP", 0, -2}, "3=10"},
     {15, 2, {"TOP", "UIParent", "TOP", 0, -2}, "3=10"},
     {16, 0, {"TOPRIGHT", "MainActionBar", "TOPLEFT", -4, 0}, "0=5"},
@@ -822,14 +822,35 @@ function ns.keptBars()
     return (SlideUIProfiles.barsKept or {}).own ~= nil
 end
 
+-- Ours, or the one you have chosen in the game since then. That one stays, on the next character or specialization too.
+local function scaleFits()
+    if math.abs(UIParent:GetHeight() - 768 / SCALE) < 1 then
+        return true
+    end
+    local note = ((SlideUIProfiles.before or {}).all or {}).uiScale
+    local now = tonumber(C_CVar.GetCVar("uiScale"))
+    return note ~= nil and now ~= nil and math.abs(now - SCALE) > 0.001 and math.abs(now - (tonumber(note.was) or 0)) > 0.001
+end
+
 function ns.hasLook()
     local info, ours = layouts()
-    return ours ~= nil and info.activeLayout == ours and math.abs(UIParent:GetHeight() - 768 / SCALE) < 1
+    return ours ~= nil and info.activeLayout == ours and scaleFits()
 end
 
 -- The game remembers the layout for every specialization of every character.
 function ns.lookSlot()
     return UnitGUID("player") .. "#" .. (C_SpecializationInfo.GetSpecialization() or 0)
+end
+
+-- On a low screen the small letters would only be eight pixels high, so they start larger, where there is room for it. Only with a
+-- new layout and only what is still as it came; in the settings it is a text size like any other.
+local LETTERS = {"party", "enemies", "player", "target", "focus", "versus", "flag", "bases", "score", "fps", "queue"}
+local function fitLetters()
+    local _, height = GetPhysicalScreenSize()
+    local size = math.floor(Clamp(768 / SCALE / height, 1, 1.25) * 20 + 0.001) / 20
+    for _, key in ipairs(size > 1 and LETTERS or {}) do
+        ns.saved[key .. "Text"] = ns.saved[key .. "Text"] == 1 and size or ns.saved[key .. "Text"]
+    end
 end
 
 function ns.takeLook()
@@ -845,13 +866,14 @@ function ns.takeLook()
         end
     elseif place then
         table.insert(info.layouts, place.at, newLayout(place.kind))
+        fitLetters()
         SlideUIProfiles.noGryphons, SlideUIProfiles.bagsLeft, SlideUIProfiles.stancesMiddle = true, true, true
         C_EditMode.SaveLayouts(info)
         C_EditMode.OnLayoutAdded(place.at, true, false)
     else
         ns.tell("Edit Mode is full", "Delete a layout you no longer use, then type /slide setup.")
     end
-    if math.abs(UIParent:GetHeight() - 768 / SCALE) >= 1 then
+    if not scaleFits() then
         ns.setCVar("setup", "useUiScale", "1")
         ns.setCVar("setup", "uiScale", tostring(SCALE))
     end

@@ -41,7 +41,7 @@ local MIDDLE, LARGE = 72, 1.6 -- above your character, and how much larger it is
 local GO, LAND, LEAVE = 1.1, 0.16, 0.4 -- the swords in seconds: all of it, how they come in and how they go
 local waiting -- the element, once it is there
 local function startCountdown()
-    local anchor = newAnchor("countdown", "Countdown", 0, 339, 200, 92)
+    local anchor = newAnchor("countdown", "Countdown", 0, 339, 200, 92, true)
     waiting = anchor
     local bar = CreateFrame("Frame", nil, anchor.body)
     bar:SetSize(LONG, 34)
@@ -391,7 +391,7 @@ local function newField(parent, number)
 end
 
 local function startTop()
-    local anchor = newAnchor("shuffle", "Round score", 0, 450, ROUNDS + 2 * (PART + GAP), HIGH) -- on the line of the FPS
+    local anchor = newAnchor("shuffle", "Round score", 0, 450, ROUNDS + 2 * (PART + GAP), HIGH, true) -- on the line of the FPS
     anchor:SetFrameStrata("MEDIUM") -- nameplates run through here
     -- A click opens the scoreboard, as the eye at the minimap does.
     local panel = CreateFrame("Button", nil, anchor.body)
@@ -1063,6 +1063,10 @@ end
 -- Crossed swords for a moment when a fight starts, struck through when it is over.
 local function startCombat()
     local anchor = newAnchor("combat", "Combat start and end", 0, 215, 56, 56)
+    function anchor.home() -- on a low screen it stays below what stands at the top
+        return "CENTER", UIParent, "CENTER", 0, math.min(215, UIParent:GetHeight() / 2 - 265)
+    end
+    anchor.place()
     local note = CreateFrame("Frame", nil, anchor.body)
     note:SetAllPoints()
     local sign = ns.picture(note, "all_pvp", 48)

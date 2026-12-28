@@ -4,6 +4,7 @@ local _, ns = ...
 local readable, alphaFrom = ns.readable, ns.alphaFrom
 local GAP, MOST, ROW, POWER, TEND, DISPEL, FAR = 4, 40, 5, 4, 13, 18, 0.45
 local FEW, SMALL, LOW = 3, 64, 28 -- more groups than that are smaller
+local EDGE, ABOVE_CHAT = 16, 225
 local MANA = {PRIEST = true, PALADIN = true, SHAMAN = true, DRUID = true}
 local READY = {ready = "Interface\\RaidFrame\\ReadyCheck-Ready", notready = "Interface\\RaidFrame\\ReadyCheck-NotReady",
     waiting = "Interface\\RaidFrame\\ReadyCheck-Waiting"}
@@ -339,8 +340,14 @@ local UNIT_EVENTS = {
 local function start()
     group.wide, group.high = ns.saved.raidLong, ns.saved.raidHigh
     anchor = ns.anchor("raid", "Raid frames", 0, 0, ROW * (group.wide + GAP) - GAP, 2 * (group.high + GAP) - GAP)
-    function anchor.home()
-        return "BOTTOMLEFT", UIParent, "BOTTOMLEFT", 16, 225 -- above the chat, and it grows upwards
+    function anchor.home() -- above the chat, and it grows upwards; where the screen is too narrow for both, above your own frame
+        local left, low, _, high = nil, nil, nil, nil
+        if SlideUIPlayer and ns.isOn("units") and not ns.db.places.player then
+            left, low, _, high = ns.rectOf(SlideUIPlayer)
+        end
+        local width, height = anchor:GetSize()
+        local over = left and left < EDGE + width and low < ABOVE_CHAT + 1.5 * height
+        return "BOTTOMLEFT", UIParent, "BOTTOMLEFT", EDGE, over and low + high + 12 or ABOVE_CHAT
     end
     ns.raidAnchor = anchor
     anchor.place()
