@@ -572,6 +572,7 @@ function AUCTIONHOUSE(w) local f=CreateFrame("Frame",nil,UIParent) AuctionHouseF
   function f:SetDisplayMode(m) W.mode=m f.displayMode=m bar:SetShown(m==AuctionHouseFrameDisplayMode.Buy) if m==AuctionHouseFrameDisplayMode.Buy then f.BuyTab.on=true f:SetTitle("Browse Auctions") end end
   function f:SelectBrowseResult(r) W.opened=r.itemKey.itemID end function f:TriggerEvent(e,n) W.event=e..n end f:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy) return f end
 function PanelTemplates_SelectTab(t) t.on=true end function PanelTemplates_DeselectTab(t) t.on=false end function PanelTemplates_TabResize(t) t:SetSize(82,32) end
+SpellCanTargetItem=function() return false end SpellCanTargetItemID=function() return false end
 C_PlayerInteractionManager=C_PlayerInteractionManager or {} C_PlayerInteractionManager.IsInteractingWithNpcOfType=function(k) return W.at==k end IsStealthed=IsStealthed or function() return false end SpellIsTargeting=SpellIsTargeting or function() return false end UnitInVehicle=UnitInVehicle or function() return false end GetCursorInfo=GetCursorInfo or function() end LootFrame=LootFrame or CreateFrame("Frame",nil,UIParent) LootFrame.shown=false C_Container.UseContainerItem=C_Container.UseContainerItem or function() end
 C_Item.GetItemGUID=C_Item.GetItemGUID or function(l) return "Item-"..C_Item.GetItemID(l) end
 -- Edit mode: three layouts of the game, then the saved ones. The game answers with the saved ones only, but takes all of them.

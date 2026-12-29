@@ -242,18 +242,26 @@ for _, name in ipairs({"ERR_INV_FULL", "ERR_QUEST_LOG_FULL", "ERR_PET_SPELL_DEAD
 end
 
 local AGAIN = 3 -- seconds before the same text comes again, however often you press
+local ANSWER = 1.5 -- and how long after a click on an item the game may answer
 local group = {}
 local function calmErrors()
     local said = {}
     function group.errors()
         UIErrorsFrame[ns.db.everydayErrors and "UnregisterEvent" or "RegisterEvent"](UIErrorsFrame, "UI_ERROR_MESSAGE")
     end
+    -- A spell at the mouse that wants an item, such as Disenchant: why it doesn't work is said nowhere else.
+    local aimed = 0
+    ns.every(0.1, function()
+        if SpellCanTargetItem() or SpellCanTargetItemID() then
+            aimed = GetTime()
+        end
+    end)
     local events = CreateFrame("Frame")
     events:RegisterEvent("UI_ERROR_MESSAGE")
     events:SetScript("OnEvent", function(_, _, _, message)
         message = readable(message)
         local shown = message == ERR_PET_SPELL_DEAD and ns.isOn("pet") -- as an icon
-        if ns.db.everydayErrors and message and ERRORS[message] and not shown and GetTime() - (said[message] or 0) > AGAIN then
+        if ns.db.everydayErrors and message and (ERRORS[message] or GetTime() - aimed < ANSWER) and not shown and GetTime() - (said[message] or 0) > AGAIN then
             said[message] = GetTime()
             UIErrorsFrame:AddMessage(message, 1, 0.3, 0.3)
         end

@@ -6,6 +6,7 @@
 - **The arrows at your target** stand right beside what is on its nameplate. With a level on the left, the right one stood too far out.
 - **Action bars** are complete at once after a page, a form or a vehicle, no longer half a second later.
 - **Disenchanting and picking locks one by one** is gone: the button in the bags, its window and its key. What disenchanting brings still stands in the tooltip.
+- **Disenchant and other spells for an item:** when the item you click can't be used for it, the game's red message says why again. It was hidden with the other red messages, so nothing seemed to happen.
 - **Party frames** fill from below outside of arenas: whoever plays with you alone stands right above your own frame, no longer far up.
 - **Minimap:** the buttons of your addons come out below the map now, in a box of their own, and no longer lie on it. The three dots stand beside the coordinates.
 - **WoW Forever, disenchanting in the tooltip:** the price beside a material is for one of it ("each"), and the line above says it is the average of everything that can come out. The tick at the best way to sell shows again.
