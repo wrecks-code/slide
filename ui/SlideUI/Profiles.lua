@@ -9,7 +9,7 @@ local PRIVATE = {"addonsOff", "replaced", "retired", "seen", "dummy", "testing",
 -- What was changed once and is done. Without them the next login would do it again, over what came with the text.
 local DONE = {}
 for _, key in ipairs({"whole", "trades", "teamed", "raidLines", "calmer", "queueMoved", "castMoved", "platesStay", "oneCall", "faintEdge",
-        "soloQueues", "split", "parted", "queueApart", "guardians", "bothChats"}) do
+        "soloQueues", "split", "parted", "queueApart", "guardians", "bothChats", "kickAsked"}) do
     DONE[key] = true
 end
 -- What was one setting for several things until 0.8.1.

@@ -83,6 +83,7 @@ end
 fire("PLAYER_LOGIN") fire("PLAYER_ENTERING_WORLD") tick(1)
 local FOREVER = W.forever
 local CLASS, RACE, SPEC, LEVELS = "Shaman", "Tauren", "Elemental", FOREVER and "60" or "90"
+local BEHIND = FOREVER and " Blackhand" or "" -- there it is the last name
 local who = {name = "Selwyn", realm = "Blackhand", full = "Star Savior Selwyn", guild = "Phoenix Reborn", side = "Horde", friend = true}
 W.guids = {me = "player", g1 = "mouseover"}
 W.plates = {mouseover = {name = "Selwyn", class = "SHAMAN", player = true}}
@@ -123,8 +124,8 @@ end
 
 W.asked = nil
 point(lines())
-is("all parts in their order", says(), "Star Savior/Selwyn/Phoenix Reborn/ /" .. spec .. "> /" .. level .. "/Horde  ·  Friendly")
-is("the realm small behind the name", small() and small().text, "-Blackhand")
+is("all parts in their order", says(), "Star Savior/Selwyn" .. BEHIND .. "/Phoenix Reborn/ /" .. spec .. "> /" .. level .. "/Horde  ·  Friendly")
+is("the realm small behind the name", small() and small().text, not FOREVER and "-Blackhand" or nil)
 is("title in gold", ink(left[1]), "ffcf33")
 is("name in the colour of the class", ink(left[2]), ink(left[5]))
 is("the title is smaller, the name larger", left[1].size < 12 and left[2].size > 14, true)
@@ -138,6 +139,7 @@ do
     C_Timer.After = after
 end
 local function apart()
+    if FOREVER then return small() == nil end
     local x, y, w, h = rect(left[2])
     local x2, y2, w2 = rect(small())
     local tx, _, tw = rect(T)
@@ -182,9 +184,26 @@ is("other tooltips are none of our business", W.line(ShoppingTooltip1 or {}, {ty
 
 -- The other kinds.
 who.full = "Selwyn, Champion of the Frozen Wastes" point(lines())
-is("a title behind the name", says():match("^[^/]+/[^/]+"), "Champion of the Frozen Wastes/Selwyn")
+is("a title behind the name", says():match("^[^/]+/[^/]+"), "Champion of the Frozen Wastes/Selwyn" .. BEHIND)
 who.full = "Selwyn the Patient" point(lines())
-is("one with a small letter", says():match("^[^/]+/[^/]+"), "the Patient/Selwyn")
+is("one with a small letter", says():match("^[^/]+/[^/]+"), "the Patient/Selwyn" .. BEHIND)
+if FOREVER then -- the game writes both names with a sign of its own between them, and no title is no line
+    local between = Constants.CharacterNameSeparatorConsts.CHARACTERNAME_SURNAME_SEPARATOR
+    for what, full in pairs({["with a title"] = "Star Savior Selwyn" .. between .. "Blackhand", ["with a space"] = "Star Savior Selwyn Blackhand", ["with one behind"] = "Selwyn" .. between .. "Blackhand, Star Savior"}) do
+        who.full = full point(lines())
+        is("both names " .. what, says():match("^[^/]+/[^/]+"), "Star Savior/Selwyn Blackhand")
+    end
+    for _, full in ipairs({"Selwyn" .. between .. "Blackhand", "Selwyn Blackhand", "Selwyn"}) do
+        who.full = full point(lines())
+        is("both names and no title: one line", says():match("^[^/]+/[^/]+"), "Selwyn Blackhand/Phoenix Reborn")
+        is("and no room for one", left[1].size > 14, true)
+    end
+    who.full, who.realm = "Champion Thrall Black", "Black" who.name = "Thrall" point(lines())
+    is("a name that is in the title too", says():match("^[^/]+/[^/]+"), "Champion/Thrall Black")
+    who.full = "Blackrock Hero Thrall" .. between .. "Black" point(lines())
+    is("the title stays whole", says():match("^[^/]+/[^/]+"), "Blackrock Hero/Thrall Black")
+    who.name, who.realm = "Selwyn", "Blackhand"
+end
 who.full, who.guild, who.realm = "Selwyn", nil, nil point(lines())
 is("no title, guild or realm: no gaps", says():match("^Selwyn/ /" .. spec) ~= nil and small() == nil, true)
 is("no empty place left in front of a title", (function() who.full = "Selwyn the Patient" point(lines()) local text = left[1].text who.full = "Selwyn" point(lines()) return text end)(), "the Patient")

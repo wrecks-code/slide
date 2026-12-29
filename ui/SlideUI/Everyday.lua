@@ -269,7 +269,7 @@ end
 -- The game's bag bar lies in front of our frames and takes the mouse from them, unseen too. As long as one of them stands on it,
 -- it neither shows nor hears a click; the key for the bags still works.
 local BAG_BUTTONS = {"MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot", "CharacterBag3Slot",
-    "CharacterReagentBag0Slot", "BagBarExpandToggle"}
+    "CharacterReagentBag0Slot", "KeyRingButton", "BagBarExpandToggle"}
 local onBags, covered, fading, single = {}, false, false, false
 local function bagBar() -- with our bags only the one button is left of it
     return single and MainMenuBarBackpackButton or BagsBar
@@ -328,6 +328,18 @@ local function dressBags()
             if _G[BAG_BUTTONS[i]] then
                 _G[BAG_BUTTONS[i]]:SetParent(attic)
             end
+        end
+        -- WoW Forever draws a line between any two of them, and anew with every change.
+        local function clearLines()
+            for _, key in ipairs({"HorizontalDividersPool", "VerticalDividersPool"}) do
+                for line in BagsBar[key] and BagsBar[key]:EnumerateActive() or pairs({}) do
+                    line:SetAlpha(0)
+                end
+            end
+        end
+        if BagsBar.UpdateDividers then
+            hooksecurefunc(BagsBar, "UpdateDividers", clearLines)
+            clearLines()
         end
     end
     -- How many slots are free, in front of the icon.
@@ -944,8 +956,31 @@ local function dressEvents()
     end
 end
 
+-- "All Objectives" says nothing above a single list, so that one moves up into its place. Folded there is none, and it stays.
+local ABOVE = 38 -- what the game keeps free for it
+local function oneHeadline()
+    local all, only, count = ObjectiveTrackerFrame, nil, 0
+    for _, list in ipairs(all.modules or {}) do
+        if list:GetContentsHeight() > 0 then
+            only, count = list, count + 1
+        end
+    end
+    local alone = count == 1 and only.Header ~= nil
+    all.Header:SetAlpha(alone and 0 or 1)
+    all.Header.MinimizeButton:EnableMouse(not alone)
+    if alone then
+        only:SetPoint("TOP", all, "TOP", 0, ABOVE - all.topModulePadding - 2)
+    end
+end
+
 local function dressQuests()
     dressList(ObjectiveTrackerFrame)
+    if ObjectiveTrackerFrame.UpdateHeaderPosition then -- the last thing it does whenever something changes
+        hooksecurefunc(ObjectiveTrackerFrame, "UpdateHeaderPosition", oneHeadline)
+        if ObjectiveTrackerFrame:HasAnyModules() then
+            oneHeadline()
+        end
+    end
     local function whole(list)
         if list and list.Header and isNew(list) then
             dressList(list)

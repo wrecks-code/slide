@@ -6,7 +6,7 @@ tick(1)
 for _, o in ipairs(allobjs) do if o.parent == UIParent then o.shown = false end end
 
 -- The simulator only knows some of the game's class colours.
-local COLORS = {PALADIN = {0.96, 0.55, 0.73}, PRIEST = {1, 1, 1}, MAGE = {0.25, 0.78, 0.92}, SHAMAN = {0, 0.44, 0.87}}
+local COLORS = {PRIEST = {1, 1, 1}, MAGE = {0.25, 0.78, 0.92}, SHAMAN = {0, 0.44, 0.87}}
 C_ClassColor.GetClassColor = function(class) return {GetRGB = function() return unpack(COLORS[class]) end} end
 UIParent:SetAlpha(1)
 
@@ -52,15 +52,11 @@ local function casting(caster, wide, name, spell, fixed)
     cast.fixed:SetShown(fixed == true)
     cast.name:GetParent():SetParent(cast.bar) -- else it would hide with the stripes
     cast.name:GetParent():SetFrameLevel(cast.bar:GetFrameLevel() + 9)
-    cast.kick:SetShown(not fixed)
     cast:Show()
     cast:SetAlpha(1)
     picture(cast.icon.art, spell)
     return cast
 end
-local SHORT = WIDE - 46 -- room for the kick
-local kickable = casting(row(-423, 200, "PALADIN", "Grodan", 58, 70, SHORT), SHORT, "Flash of Light", "19750")
-picture(kickable.kick.art, "147362")
 casting(row(400, 200, "PRIEST", "Selwyn", 92, 257), WIDE, "Flash Heal", "2061", true)
 
 local _, face = row(-400, -200, "MAGE", "Thessa", 74, 62)

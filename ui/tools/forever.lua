@@ -692,16 +692,38 @@ do
     end
     C_Spell.IsSpellInRange, C_Item.IsItemInRange = range, item
     local flagged, free = UnitIsPVP, UnitIsPVPFreeForAll
-    local function says()
+    local side, marks = UnitFactionGroup, W.marks
+    local function crest()
         ns.apply()
-        for _, o in ipairs(allobjs) do if o.kind == "text" and o.text == "PvP" and visible(o) then return true end end
-        return false
+        for _, o in ipairs(allobjs) do
+            local which = o.kind == "tex" and visible(o) and tostring(o.file):match("UI%-PVP%-(%a+)$")
+            if which then return which, o.parent end
+        end
+        return "none"
+    end
+    local function marked()
+        for _, o in ipairs(allobjs) do if o.heard and o.heard.RAID_TARGET_UPDATE and o.scripts.OnEvent then o.scripts.OnEvent(o, "RAID_TARGET_UPDATE") end end
     end
     ns.setPreview(false)
     UnitIsPVP, UnitIsPVPFreeForAll = function() return false end, function() return false end
-    is("peaceful: no word", says(), false)
+    is("peaceful: no crest", (crest()), "none")
     UnitIsPVP = function() return true end
-    is("others may attack you", says(), true)
+    local which, tile = crest()
+    is("others may attack you: the crest of your side", which, "Alliance")
+    UnitFactionGroup = function() return "Horde", "Horde" end
+    is("and of the other", (crest()), "Horde")
+    W.marks = nil marked() local before = {rect(tile)}
+    W.marks = {player = 8} marked()
+    local mark
+    for _, o in ipairs(allobjs) do if o.kind == "tex" and tostring(o.file):find("RaidTargetingIcons") and visible(o) and o.parent.parent == tile.parent then mark = {rect(o)} end end
+    local after = {rect(tile)}
+    is("a raid mark takes its place", mark ~= nil and math.abs(mark[1] + mark[3] / 2 - before[1] - before[3] / 2) < 0.5, true)
+    is("and it stands beside that", mark ~= nil and after[1] >= mark[1] + mark[3], true)
+    W.marks = marks marked()
+    is("until the mark goes", rect(tile), before[1])
+    UnitIsPVPFreeForAll = function() return true end
+    is("everybody against everybody", (crest()), "FFA")
+    UnitFactionGroup = side
     UnitIsPVP, UnitIsPVPFreeForAll = flagged, free
 end
 
@@ -782,6 +804,37 @@ is("in its place at the highest level", alone > below - 0.1, true)
 W.faction = nil
 run(ns.frameGroups.experience.update)
 is("gone when no longer tracked", fame().shown, false)
+do -- "Standard": three rows in the middle and two bars at the right edge, which have nothing to do with the line below the rows
+    local keep, before, made, has, block = SlideUIProfiles.edge, {}, {}, C_ActionBar.HasAction, ns.saved.blockMultiBarRight
+    local function put(name, i, x, y)
+        local button = _G[name .. i]
+        if not button then button = CreateFrame("Button", nil, UIParent) _G[name .. i] = button made[#made + 1] = name .. i end
+        before[button] = {button.pts, button.shown, button.w, button.h}
+        button:SetSize(36, 36) button:ClearAllPoints() button:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x, y) button:Show()
+    end
+    local wide, high = UIParent:GetSize()
+    for i = 1, 12 do
+        put("ActionButton", i, wide / 2 + (i - 7) * 37.8, 48.6)
+        put("MultiBarRightButton", i, wide - 40, high / 2 + (6 - i) * 37.8)
+        put("MultiBarLeftButton", i, wide - 77.8, high / 2 + (6 - i) * 37.8)
+    end
+    SlideUIProfiles.edge = 2
+    run(ns.frameGroups.experience.update)
+    tick(1)
+    local x, y, w, h = rect(view)
+    is("the experience is as wide as the rows", math.floor(x - wide / 2 + 0.5) .. " " .. math.floor(w + 0.5), "-227 452")
+    is("and has air to the bars and to the menu", ns.barsBottom() - y - h >= 3 and y >= 34.5 + 3, true)
+    C_ActionBar.HasAction, ns.saved.blockMultiBarRight = function() return false end, 0
+    MultiBarRightButton1.action, MultiBarLeftButton1.action = MultiBarRightButton1.action or 25, MultiBarLeftButton1.action or 37
+    is("bars at the edge show their places also when empty", tostring(ns.barEmpty("MultiBarRight")) .. tostring(ns.barEmpty("MultiBarLeft")), "falsefalse")
+    SlideUIProfiles.edge = nil
+    is("elsewhere an empty bar is out of sight", ns.barEmpty("MultiBarRight"), true)
+    C_ActionBar.HasAction, SlideUIProfiles.edge, ns.saved.blockMultiBarRight = has, keep, block
+    for button, was in pairs(before) do button.pts, button.shown, button.w, button.h = unpack(was) end
+    for _, name in ipairs(made) do _G[name]:Hide() _G[name] = nil end
+    MOVES = (MOVES or 0) + 1
+    run(ns.frameGroups.experience.update)
+end
 
 run(ns.setEditPlace, "dungeon")
 run(ns.setPreview, true)
@@ -1309,9 +1362,10 @@ do
     ns.updateCraft()
     local function said() for _, o in ipairs(allobjs) do if o.sum and o.words and visible(o) then return (o.words.text:gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")), o end end end
     local words, line = said()
-    is("a line below the window", words, "Materials 0g 3s    Auction 0g 9s")
+    is("a line below the window", words, " Costs 0g 3s       Sells for 0g 9s")
     is("and not in it", select(2, ns.rectOf(line)) + select(4, ns.rectOf(line)) <= select(2, ns.rectOf(window)), true)
     if line then line.scripts.OnEnter(line) end
+    slots[4] = {required = true, quantityRequired = 1, reagents = {{itemID = 88}}} ns.updateCraft() is("not with half of the prices", said(), nil) slots[4] = nil
     list[4238] = 200 ns.updateCraft() is("no sum to read twice", said() and said():find("[GL][ao][is][ns]"), nil)
     ns.saved.auctionCraft = false ns.updateCraft() is("switched off", said(), nil) ns.saved.auctionCraft = true
     window:Hide()
@@ -1361,21 +1415,46 @@ do
     local double, line = tip.AddDoubleLine, tip.AddLine
     tip.AddDoubleLine = function(_, a, b) lines[#lines + 1] = a:gsub("|T.-|t", "") .. " | " .. b:gsub("|T.-|t", "+") end
     tip.AddLine = function(_, a) lines[#lines + 1] = a end
-    local tell = ns.disenchantTip
+    -- All of ours in the order in which the game calls it: prices, then what disenchanting brings.
+    local post
+    for i = 1, 20 do
+        local name, value = debug.getupvalue(ns.onItemTip, i)
+        post = name == "tips" and value or post
+    end
+    local auctionator = C_AddOns.IsAddOnLoaded
+    C_AddOns.IsAddOnLoaded = function(name) return name ~= "Auctionator" and auctionator(name) end
+    local function tell(tooltip, data) for i = 1, 2 do post[i](tooltip, data) end end
     tell(tip, {id = 13867, hyperlink = "item:13867"})
     local all = table.concat(lines, "\n")
     is("chance, amount, what and its price", all:find("2-5 Illusion Dust  75% | 0g 77s", 1, true) ~= nil, true)
-    is("both ways, the better one with a tick", (all:find("Disenchant | + ", 1, true) and all:find("Vendor | 0g 90s", 1, true)) ~= nil, true) is("and nothing more", #lines, 6)
-    list[13867], lines = 500000, {} tell(tip, {id = 13867, hyperlink = "item:13867"}) is("or selling", table.concat(lines, "\n"):find("Auction | + 47g 50s", 1, true) ~= nil, true)
+    local function order(text) local out = {} for name in text:gmatch("(%a+) |") do if name == "Vendor" or name == "Auction" or name == "Disenchant" then out[#out + 1] = name end end return table.concat(out, " ") end
+    is("the better way with a tick", (all:find("Disenchant | + ", 1, true) and all:find("Auction | 0g 50s", 1, true)) ~= nil and select(2, all:gsub("| %+", "")) == 1, true)
+    is("the prices first, then disenchanting", order(all), "Auction Disenchant")
+    list[13867], lines = 500000, {} tell(tip, {id = 13867, hyperlink = "item:13867"}) is("or selling", table.concat(lines, "\n"):find("Auction | + 50g", 1, true) ~= nil, true)
+    is("then without one below", select(2, table.concat(lines, "\n"):gsub("| %+", "")), 1)
+    -- With the merchant, whose price the game itself hands over.
+    list[13867], lines = nil, {}
+    local paid
+    for i = 1, 20 do
+        local name, value = debug.getupvalue(post[1], i)
+        paid = name == "pays" and value or paid
+    end
+    paid[tip] = 9000 list[13867] = 5000 tell(tip, {id = 13867, hyperlink = "item:13867"})
+    is("vendor, auction, disenchanting", order(table.concat(lines, "\n")), "Vendor Auction Disenchant")
+    is("no line without a price", table.concat(lines, "\n"):find("| \n"), nil)
+    paid[tip], list[13867], lines = 9000, nil, {} tell(tip, {id = 13867, hyperlink = "item:13867"})
+    is("without a price from the auction house that line is missing", order(table.concat(lines, "\n")), "Vendor Disenchant")
+    list[13867], lines = 5000, {}
     list[16203], lines = nil, {} tell(tip, {id = 13867, hyperlink = "item:13867"}) all = table.concat(lines, "\n")
     is("a missing price is said", all:find("no price yet", 1, true) ~= nil and not all:find("+", 1, true), true)
+    C_AddOns.IsAddOnLoaded = auctionator
     list[16203] = 30000
     class = Enum.ItemClass.Weapon is("essence first from weapons", ns.yields("item:13867")[1][2], 16203)
     quality = 3 is("a shard from blue ones", ns.yields("item:13867")[1][2], 14344)
     quality = 4 high = 66 is("crystals from epic ones", ns.yields("item:13867")[1][2], 20725)
     is("not what can't be", ns.yields("item:12584"), nil)
     quality = 1 is("nor white ones", ns.yields("item:13867"), nil) quality = 2
-    ns.saved.profChances, lines = false, {} tell(tip, {id = 13867, hyperlink = "item:13867"}) is("switched off", #lines, 0) ns.saved.profChances = true
+    ns.saved.profChances, lines = false, {} tell(tip, {id = 13867, hyperlink = "item:13867"}) is("switched off", order(table.concat(lines, "\n")), "Auction") ns.saved.profChances = true
     tip.AddDoubleLine, tip.AddLine = double, line
     C_Item.GetItemInfo, C_Item.GetItemInfoInstant, C_Item.GetDetailedItemLevelInfo, C_Item.GetItemNameByID, ns.known, C_Item.GetItemLocation = info, instant, level, named, known, place
 end

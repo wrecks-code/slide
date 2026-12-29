@@ -60,13 +60,8 @@ for i, one in ipairs(list) do
     end
     for _, o in ipairs(allobjs) do if go and o.parent == go and o.label and o.scripts.OnClick then go = o break end end
     go.scripts.OnClick(go)
-    if one.page == "preview" then
-        is("the preview starts", ns.isShowing(), true)
-        ns.endPreview()
-    else
-        is(one.name .. " leads to its page", visible(SlideUIWindow) and ns.page == (ns.hostOf[one.page] or one.page), true)
-        is(one.name .. " can be switched there", SlideUIWindow.title.text ~= "What's new", true)
-    end
+    is(one.name .. " leads to its page", visible(SlideUIWindow) and ns.page == (ns.hostOf[one.page] or one.page), true)
+    is(one.name .. " can be switched there", SlideUIWindow.title.text ~= "What's new", true)
 end
 SlideUIWindow:Hide()
 

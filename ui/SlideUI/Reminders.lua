@@ -52,6 +52,7 @@ local DEFAULTS = {
     enemiesLong = 270, enemiesHigh = 56, enemiesName = true, partyOutside = true, raidOutside = true, partyLong = 270, partyHigh = 56, partyName = true,
     playerLong = 270, playerHigh = 56, playerName = false, targetLong = 270, targetHigh = 56, targetName = true, focusLong = 270, focusHigh = 56, focusName = true,
     playerIcon = true, targetIcon = true, focusIcon = true,
+    platesKick = false, enemiesKick = false, targetKick = false, focusKick = false,
     dotsPvP = false,
     colorSet = "standard", colors = {}, font = "manrope", barLook = "flat", alertMotion = "fade",
     controlSound = "none", kickSound = "none",
@@ -66,6 +67,7 @@ if ns.forever then
     for key, value in pairs({
         partyThreat = true, platesThreat = true, threatRole = "auto",
         needsScale = 1, needsAlpha = 1, needsBuffs = true, needsPet = true, needsAmmo = true, needsReagents = true, needsGear = true, needsBags = true, needsFood = true,
+        needsWorld = true, needsDungeon = true, needsRaid = true, needsPvp = true,
         needsArrows = 200, needsWear = 25, newRanks = true, trainer = true, profSteps = true, profChances = true, profApart = true, apartRare = false,
     }) do
         DEFAULTS[key] = value
@@ -1979,6 +1981,53 @@ function ns.elementFrame(key)
     return anchors[key]
 end
 
+-- Whether anything of a frame can be seen. What is secret is there.
+local function isBlank(value)
+    return not (issecretvalue and issecretvalue(value)) and (value == nil or value == "")
+end
+local function seen(frame)
+    if not frame:CanBeAccessedInContext() then
+        return true
+    end
+    if frame:GetObjectType() == "AuraContainer" or readable(frame:IsVisible()) == false or readable(frame:GetAlpha()) == 0 then
+        return false
+    end
+    for _, region in ipairs({frame:GetRegions()}) do
+        local kind = region:GetObjectType()
+        if readable(region:IsVisible()) ~= false and readable(region:GetAlpha()) ~= 0 and (readable(region:GetWidth()) or 2) > 1
+                and (kind == "FontString" and not isBlank(region:GetText()) or kind == "Texture" and not isBlank(region:GetTexture())) then
+            return true
+        end
+    end
+    for _, child in ipairs({frame:GetChildren()}) do
+        if seen(child) then
+            return true
+        end
+    end
+    return false
+end
+
+-- With the settings open: which element the mouse is on. on: what the game says lies under the mouse, nil if nothing there wants
+-- it. What the page is about already has its outline and can be pulled.
+function ns.elementAt(on)
+    local best, size
+    for key, frame in pairs(anchors) do
+        local mine = false
+        local up = on
+        while up and not mine do
+            mine = up == frame
+            up = up:GetParent()
+        end
+        if (mine or not on and isOver(frame)) and frame:IsVisible() and not isSwitchedOff(key) and not zoned(key) then
+            local large = frame:GetWidth() * frame:GetHeight()
+            if (not size or large < size) and seen(frame.body) then
+                best, size = frame, large
+            end
+        end
+    end
+    return best
+end
+
 function ns.hoverElement(key)
     hovered = key
     for name, frame in pairs(anchors) do
@@ -2296,6 +2345,13 @@ events:SetScript("OnEvent", function(self, event, spell)
                 saved.fadeMultiBarRight, saved.fadeMultiBarLeft, saved.everydayCorners = 1, 1, false
             end
             saved.faintEdge = true
+        end
+        -- Once, 29 December: your interrupt beside a cast is a setting now, and whoever has all alerts keeps it.
+        if not saved.kickAsked then
+            if not ns.forever and saved.kick and saved.peel and saved.tranq and saved.cleanse and saved.lastStand and saved.stillReady and saved.opening then
+                saved.platesKick, saved.enemiesKick, saved.targetKick, saved.focusKick = true, true, true, true
+            end
+            saved.kickAsked = true
         end
         if type(saved.partyAttackers) == "boolean" then
             saved.partyAttackers = saved.partyAttackers and "numbers" or "none"

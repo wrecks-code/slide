@@ -5,12 +5,12 @@ local _, ns = ...
 if not ns.forever then
     return
 end
-local WIDTH, HEIGHT, GAP = 392, 7, 4
+local WIDTH, HEIGHT, GAP = 392, 6, 4
 -- Two lines move together, so that both end above the menu buttons.
 local SLIM, SLIM_GAP, BETWEEN = 4, 2, 1
 local anchor, view, bar, rested, fame, standing
 
--- As wide as the bars around the first one and right below them.
+-- As wide as the bars around the first one and right below them. Those at a side of the screen are none of them.
 local function span()
     local left, right
     for _, name in ipairs({"MainActionBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight", "MultiBarLeft"}) do
@@ -18,14 +18,14 @@ local function span()
         for number = 1, seen and 12 or 0 do
             local button = _G[(name == "MainActionBar" and "ActionButton" or name .. "Button") .. number]
             if button and button:IsVisible() then
-                local at, _, wide = ns.rectOf(button)
-                if at then
+                local at, low, wide = ns.rectOf(button)
+                if at and ns.inMiddle(at, low, wide) then
                     left, right = math.min(left or at, at), math.max(right or at + wide, at + wide)
                 end
             end
         end
     end
-    if left and right - left > 150 and right - left < 800 then -- else some stand at the edge of the screen
+    if left and right - left > 150 and right - left < 800 then
         return left, right - left
     end
     return (UIParent:GetWidth() - WIDTH) / 2, WIDTH

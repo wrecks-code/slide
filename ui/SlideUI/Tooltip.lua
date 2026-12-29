@@ -120,15 +120,32 @@ local function add(tooltip, text, color, own, right)
     return line
 end
 
--- "Star Savior Selwyn-Blackhand": the title, and what the game writes behind the name.
+-- "Star Savior Selwyn-Blackhand": the title, the name, and what the game writes behind it. In WoW Forever a last name stands where the
+-- realm is, and is a part of the name.
 local function partsOf(unit, name, realm, written)
     local full = readable(UnitPVPName(unit))
     full = full ~= "" and full or name
+    if ns.forever then
+        local last = realm ~= "" and realm or nil
+        local whole = last and name .. " " .. last or name
+        local function cut(one)
+            local from, to = full:find(one, 1, true)
+            full = from and full:sub(1, from - 1) .. " " .. full:sub(to + 1) or full
+            return from ~= nil
+        end
+        if not cut(ns.fullName(unit) or whole) and not cut(whole) then
+            cut(name)
+            if last then
+                cut(last)
+            end
+        end
+        return full:match("^[%s,]*(.-)%s*$"):gsub("%s+", " "), whole, ""
+    end
     local from, to = full:find(name, 1, true)
     local title = from and (full:sub(1, from - 1) .. full:sub(to + 1)):match("^[%s,]*(.-)%s*$") or ""
     local _, last = (written or ""):find(full, 1, true)
     local behind = last and written:sub(last + 1) or realm and realm ~= "" and "-" .. realm or ""
-    return title, behind
+    return title, name, behind
 end
 
 local STANDINGS = {[FRIENDLY or 0] = true, [HOSTILE or 0] = true}
@@ -208,12 +225,12 @@ local function onPlayer(tooltip, data)
     local soft, text = ns.COLORS.soft, ns.COLORS.text
     local color = {C_ClassColor.GetClassColor(token):GetRGB()}
     local info = guid and levelOf(unit, guid)
-    local title, behind = partsOf(unit, name, realm, found.name)
+    local title, whole, behind = partsOf(unit, name, realm, found.name)
     if title ~= "" then
         add(tooltip, title, ns.COLORS.gold, font("Title", GameTooltipText, 0.85))
     end
     local big = font("Name", GameTooltipHeaderText, 1.1)
-    local line = add(tooltip, name, color, big)
+    local line = add(tooltip, whole, color, big)
     if behind ~= "" then
         if not small then
             small, ruler = tooltip:CreateFontString(nil, "ARTWORK"), tooltip:CreateFontString(nil, "ARTWORK")
@@ -223,7 +240,7 @@ local function onPlayer(tooltip, data)
         small:SetTextColor(unpack(soft))
         small:SetText(behind)
         ruler:SetFontObject(big) -- the size of the game's own line may be secret
-        ruler:SetText(name)
+        ruler:SetText(whole)
         local width = ruler:GetStringWidth()
         small:ClearAllPoints()
         small:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", width + 1, 1)

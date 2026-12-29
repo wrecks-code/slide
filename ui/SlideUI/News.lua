@@ -1,16 +1,16 @@
 -- What's new: the handful of things a player wants to know about the coming version, each a few words and the way to it. Everything
 -- else stands in CHANGELOG.md. Only the newest version, five for each game at most. A test compares the version with the change log.
 local _, ns = ...
-local news = {version = "0.8.3", everything = "https://github.com/wrecks-code/slide/blob/main/ui/CHANGELOG.md"}
+local news = {version = "0.8.4", everything = "https://github.com/wrecks-code/slide/blob/main/ui/CHANGELOG.md"}
 ns.news = news
 
 -- {page, name, a few words, its icon if it isn't that of the page, in which game only}
 local LIST = {
+    {"overview", "Settings open?", "Click anything on your screen", "eye"},
+    {"needs", "Reminders", "Choose where they show", nil, "forever"},
     {"calm", "How much you see", "All, balanced or minimal"},
-    {"professions", "Disenchanting", "What comes out, what it's worth", nil, "forever"},
     {"auction", "Price scan", "All prices at once", nil, "forever"},
     {"bags", "Full bags", "What to sell first"},
-    {"preview", "Preview", "Click anything to change it", "eye"},
     {"join", "Queue buttons", "Point at FPS and time", nil, "retail"},
     {"party", "Party and raid frames", "Now everywhere", nil, "retail"},
 }
@@ -34,11 +34,7 @@ function news.read()
 end
 
 function news.go(one)
-    if one.page == "preview" then
-        ns.showPreview()
-    else
-        ns.openPart(one.page)
-    end
+    ns.openPart(one.page)
 end
 
 local WIDE, LINE = 330, 44

@@ -21,7 +21,7 @@ Slide UI replaces the standard World of Warcraft interface with one clean design
 | | |
 |---|---|
 | **Unit frames** | You, target, focus, pet, party and raid, all in the same look, with shields and incoming heals. |
-| **Nameplates** | Shields, your debuffs, enemy casts, and a sign on quest enemies. Totems and a Psyfiend are icons, the ones to kill at once are big. |
+| **Nameplates** | Crowd control, big cooldowns, shields, casts and your debuffs, right on the enemy. A sign on quest enemies. Totems and a Psyfiend are icons, the ones to kill at once are big. |
 | **Action bars** | Two layouts, one of them for a mouse with 12 buttons. A small sign on each macro says whom it is for: mouseover, focus, a team mate or an enemy. Charges are lines, and keys can hide until the mouse is there. |
 | **Alerts and cooldowns** | Procs, your running cooldowns and defensives, a spell that isn't ready yet, class resource, health, cast bar, crowd control on you and your healer. |
 | **Bags** | Everything in one window, sorted, with item levels. The bank too. |
@@ -29,7 +29,7 @@ Slide UI replaces the standard World of Warcraft interface with one clean design
 | **Chat** | Short lines, whispers and groups in tabs of their own. |
 | **Tooltips** | Spec, item level, PvP ratings, auction prices and item counts for all your characters. Each can be switched off. |
 | **More windows** | Auction house, gear check, teleports, and the game's damage meter in the same look. |
-| **Arena frames** | Both teams with trinkets, casts and diminishing returns, and the number your macros use. You decide which number the enemy healer has and where you stand. |
+| **Arena frames** | Both teams with trinkets, crowd control, casts and diminishing returns, and the number your macros use. You decide which number the enemy healer has and where you stand. |
 | **Ability alerts** | One icon for what to press now, one at a time: crowd control on the enemy healer, or a defensive when you are in danger. Casts to interrupt, buffs to remove and team mates in danger are there if you want them. For every class, and you can add and remove abilities. |
 | **Arena info** | Rounds won and lost, dampening, Shadow Sight, and the numbers of each round once it is over. |
 | **PvP** | Queue times and quick queue buttons, your own order of you, healer, tank and damage in frames and macros. In battlegrounds score, bases, flag carriers, both teams, and calls with one click, up to 40 against 40. |
@@ -61,7 +61,7 @@ Nothing is told by colour alone. What matters also has a shape or a sign.
 
 | | |
 |:--|:--|
-| ![Your interrupt beside a cast](docs/sign-kick.webp)<br>**Kick now:** your interrupt beside the cast, when it is ready and in range | ![Stripes over a cast, a lock on its icon](docs/sign-locked.webp)<br>**Can't be kicked:** stripes over the cast and a lock |
+| ![A stun with its seconds on the icon of an enemy](docs/sign-control.webp)<br>**Can't act:** the crowd control and its seconds on the icon | ![Stripes over a cast, a lock on its icon](docs/sign-locked.webp)<br>**Can't be kicked:** stripes over the cast and a lock |
 | ![A crossed out shield on the icon](docs/sign-immune.webp)<br>**Immune:** your spell with a crossed out shield | ![A white line around icon and bar](docs/sign-target.webp)<br>**Your target:** a white line, your focus has four corners |
 
 ## WoW Forever
@@ -75,7 +75,8 @@ The same folder runs in both games and notices which one it is in. In WoW Foreve
 | **Levelling** | New ranks go onto the bars by themselves. The spellbook button and the experience line show what you can learn now and next. |
 | **Trainer pages** | A tab in the spellbook with everything: later levels, pets, grimoires, weapons and where to learn them. |
 | **Enemies** | The level beside the nameplate in the game's colours, `+` for an elite, a skull for what is far above you. Hunters see when a target is too close to shoot and too far to strike. |
-| **PvP in the world** | Your frame says PvP while others may attack you, and players nearby are announced. |
+| **PvP in the world** | Your frame shows the crest of your side while others may attack you, and players nearby are announced. |
+| **Selling** | The tooltip of an item says what vendor, auction and disenchanting bring, with a tick on the best. |
 | **Your class** | Combo points of the target, a reminder for a missing pet, keys in the bags, the experience bar always visible. |
 
 Slide UI is an alpha for WoW Forever and a beta for Retail, played in many arenas.

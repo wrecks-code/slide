@@ -80,6 +80,7 @@ local function newBlock(key)
     block.mana:Show()
     if key ~= "player" then
         block.cast = ns.castBar(block.view, HEIGHT + 5 + WIDTH, ns.CAST, "units")
+        block.cast.ask = key .. "Kick"
         if ns.forever then -- the level is below the icon
             block.cast:SetPoint("TOPLEFT", block.icon, "BOTTOMRIGHT", 5, -4)
         else
@@ -110,27 +111,28 @@ local function newBlock(key)
         ns.sign(block.fight, "all_pvp", 30):SetPoint("CENTER")
         block.fight:SetFrameLevel(block.icon:GetFrameLevel() + 6)
         function block.fight.draw()
-            local named = ns.saved.playerName
+            local named, crest = ns.saved.playerName, block.pvp
+            local x = crest and crest:IsShown() and HEIGHT < 54 and (block.mark:IsShown() and 51 or 24) or 9 -- in a low bar beside the crest
             block.fight:ClearAllPoints()
-            block.fight:SetPoint(named and "CENTER" or "LEFT", named and block.icon or block.name:GetParent(), named and "TOPRIGHT" or "LEFT", named and -4 or 9, named and -4 or 0)
+            block.fight:SetPoint(named and "CENTER" or "LEFT", named and block.icon or block.name:GetParent(), named and "TOPRIGHT" or "LEFT", named and -4 or x, named and -4 or 0)
             block.fight:SetScale(named and 0.8 or 1)
             block.fight:SetShown(ns.isSample("units") or readable(UnitAffectingCombat("player")) == true)
         end
         block.fight.draw()
-        if ns.forever then -- others may attack you
-            block.pvp = ns.text(block.name:GetParent(), 16, "text", "OUTLINE")
-            block.pvp:SetPoint("LEFT", 46, 0)
-            block.pvp:SetText("PvP")
-            function block.pvp.draw()
-                block.pvp:ClearAllPoints()
-                if ns.saved.playerName then
-                    block.pvp:SetPoint("BOTTOMRIGHT", block.bar, "TOPRIGHT", ns.saved.playerIcon and 0 or -30, 4) -- beside the swords
-                else
-                    block.pvp:SetPoint("LEFT", 46, 0)
-                end
-                block.pvp:SetShown(ns.isSample("units") or not IsInInstance() and (readable(UnitIsPVP("player")) or readable(UnitIsPVPFreeForAll("player"))) == true)
+        if ns.forever then -- others may attack you: the crest of your side where the raid mark is, or beside it
+            local crest = ns.flatIcon(block.view, 22)
+            crest:SetFrameLevel(block.mark:GetFrameLevel())
+            crest.cooldown:Hide()
+            crest.art:SetTexCoord(0.04, 0.633, 0, 0.594)
+            function crest.draw()
+                local alone = readable(UnitIsPVPFreeForAll("player")) == true
+                crest.art:SetTexture("Interface\\TargetingFrame\\UI-PVP-" .. (alone and "FFA" or UnitFactionGroup("player") == "Horde" and "Horde" or "Alliance"))
+                crest:SetPoint("CENTER", block.bar, "TOPLEFT", block.mark:IsShown() and 37 or 10, 0)
+                crest:SetShown(ns.isSample("units") or not IsInInstance() and (alone or readable(UnitIsPVP("player")) == true))
+                block.fight.draw()
             end
-            block.pvp.draw()
+            block.pvp = crest
+            crest.draw()
         end
     end
     if key == "player" and ns.forever then
@@ -147,6 +149,36 @@ local function newLine(name, unit, block, width)
     bars[unit] = ns.unitLine(name, unit, block.holder, width, SMALL, block.unit)
     block.anchor.lines = {bars[unit].click}
     return bars[unit].click
+end
+
+-- The target's target stands beside it, shorter where the quests or the edge of the screen are near. Without enough room for a name it
+-- goes above the buffs, as wide as ever: below the cast bar begins what your focus has.
+local LONG, SHORT, HANGS = 130, 90, 14 -- HANGS: how far the pictures of the quests reach out of their list, and a little air
+local stands
+local function putTargetTarget()
+    local target, line = blocks.target, bars.targettarget
+    local left, low, wide, high = ns.rectOf(target.bar)
+    if not left or InCombatLockdown() then
+        return
+    end
+    local free = UIParent:GetWidth() - 4
+    local x, y, _, tall = ns.rectOf(ObjectiveTrackerFrame)
+    if x and left < x and low < y + tall and y < low + high then
+        free = math.min(free, x - HANGS)
+    end
+    local room = math.floor((free - left - wide) * target.bar:GetWidth() / wide) - 8
+    local now = room < SHORT and 0 or math.min(room, LONG)
+    if now == stands then
+        return
+    end
+    stands = now
+    line.long(now == 0 and LONG or now)
+    line.click:ClearAllPoints()
+    if now == 0 then
+        line.click:SetPoint("BOTTOMRIGHT", target.bar, "TOPRIGHT", 0, 5 + AURA + 5)
+    else
+        line.click:SetPoint("LEFT", target.bar, "RIGHT", 8, 0)
+    end
 end
 
 local function drawSample()
@@ -210,7 +242,8 @@ function group.update()
             end
         end
     end
-    bars.pet.click:SetWidth(ns.forever and ns.saved.playerLong or blocks.player.bar:GetWidth()) -- the level stands beside it
+    bars.pet.long(ns.forever and ns.saved.playerLong or blocks.player.bar:GetWidth()) -- the level stands beside it
+    putTargetTarget()
     group.sample = sample
     if sample then
         drawSample()
@@ -238,7 +271,9 @@ local EVENTS = {
 local function start()
     local player, target, focus = newBlock("player"), newBlock("target"), newBlock("focus")
     newLine("SlideUIPet", "pet", player, ns.saved.playerLong):SetPoint("TOPLEFT", player.bar, "BOTTOMLEFT", 0, -4)
-    newLine("SlideUITargetTarget", "targettarget", target, 130):SetPoint("LEFT", target.bar, "RIGHT", 8, 0)
+    newLine("SlideUITargetTarget", "targettarget", target, LONG)
+    putTargetTarget()
+    ns.every(1, putTargetTarget) -- both can be moved
     player.click:Show()
     for _, bar in pairs(bars) do
         RegisterUnitWatch(bar.click)
@@ -306,6 +341,9 @@ local function start()
             for _, block in pairs(blocks) do
                 block.mark:Draw(not group.sample and UnitExists(block.unit) and block.unit or nil)
             end
+            if player.pvp then
+                player.pvp.draw()
+            end
         elseif event == "UNIT_PET" or event == "UNIT_TARGET" then
             bars.pet.draw()
             bars.targettarget.draw()
@@ -341,6 +379,7 @@ ns.module({key = "units", name = "Player and target", text = "Your own frame and
     kit.eachSlider(on, "Long", "Width", 180, 400, 10, kit.pixels)
     kit.eachSlider(on, "High", "Height", 40, 72, 2, kit.pixels, "Changes after you reload the interface.")
     kit.heading(on, "What it shows")
-    kit.eachTiles(on, {{"Icon", "units", "Icon", ns.forever and "Class of a player, face of a creature." or "Spec or class of a player, face of a creature."}, {"Name", "names", "Name"}})
+    kit.eachTiles(on, {{"Icon", "units", "Icon", ns.forever and "Class of a player, face of a creature." or "Spec or class of a player, face of a creature."}, {"Name", "names", "Name"},
+        {"Kick", "castbar", ns.KICK[1], ns.KICK[2], {target = true, focus = true}}})
     kit.eachChoice(on, "Health", unpack(ns.HEALTH))
 end})

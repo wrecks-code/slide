@@ -48,6 +48,8 @@ done
 { FOREVER=1 CLASS=MAGE luajit "$here/sim.lua" "$addon" "$here/found.lua" 2>&1 || echo "FAIL Forever found broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/found-forever" &
 { luajit "$here/sim.lua" "$addon" "$here/showfight.lua" 2>&1 || echo "FAIL the made-up fight broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/showfight" &
 { FOREVER=1 CLASS=MAGE luajit "$here/sim.lua" "$addon" "$here/showfight.lua" 2>&1 || echo "FAIL Forever the made-up fight broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/showfight-forever" &
+{ luajit "$here/sim.lua" "$addon" "$here/browse.lua" 2>&1 || echo "FAIL browsing broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/browse" &
+{ FOREVER=1 CLASS=MAGE luajit "$here/sim.lua" "$addon" "$here/browse.lua" 2>&1 || echo "FAIL Forever browsing broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/browse-forever" &
 { SHOTS="$drawn/" luajit "$here/sim.lua" "$addon" "$here/waiting.lua" 2>&1 || echo "FAIL the waiting room broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/waiting" &
 { luajit "$here/sim.lua" "$addon" "$here/builds.lua" 2>&1 || echo "FAIL builds broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/builds" &
 { SHOTS="$drawn/" luajit "$here/sim.lua" "$addon" "$here/shots.lua" 2>&1 || echo "FAIL the previews broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/shots" &
@@ -74,6 +76,7 @@ done
 for look in NONE=1 BAGS=1 FOREVER=1; do
     { env "$look" luajit "$here/sim.lua" "$addon" "$here/dressed.lua" 2>&1 || echo "FAIL dressed $look broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/dressed_$look" &
 done
+{ FOREVER=1 BAGS=1 luajit "$here/sim.lua" "$addon" "$here/dressed.lua" 2>&1 || echo "FAIL dressed Forever with bags broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/dressed_forever_bags" &
 for game in CLASS=HUNTER FOREVER=1; do
     { env "$game" luajit "$here/sim.lua" "$addon" "$here/queues.lua" 2>&1 || echo "FAIL queues $game broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/queues_$game" &
 done

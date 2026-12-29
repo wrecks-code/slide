@@ -1,5 +1,22 @@
 # What is new in Slide UI
 
+## 0.8.4
+
+- **Click to change:** with the settings open, whatever you point at on your screen gets an outline and its name, and a click opens its page. The same as in the preview, only with what really shows. Nothing else happens then: a reminder casts no buff.
+- **Your interrupt beside a cast** is off at first now. "All alerts" in the setup brings it, or switch it on for nameplates, arena frames, target or focus, under "What it shows" on their pages.
+- **Chat:** more room between the time and what is said.
+- **Quest list:** with nothing but quests in it there is one headline, not "All Objectives" above "Quests". As soon as there is something else, both are back.
+- **The preview's line** with World, Dungeon and so on never lies on the settings. It moves beside them.
+- **Your target's target** never lies on the quest list: it gets shorter there, or stands above your target.
+- **Experience** is exactly as wide as your bars in the middle, also with bars at the right edge, and keeps clear of the menu.
+- **WoW Forever, bars at the right edge** show from the start with Standard, also while they are empty.
+- **WoW Forever, bags:** the key ring and the lines between the bags are gone from the button for the bags.
+- **WoW Forever, PvP:** the crest of your side on your own frame instead of the word. It makes room for a raid mark.
+- **WoW Forever, tooltips of players:** first and last name on one line, and no empty line without a title.
+- **WoW Forever, prices of an item:** vendor, then auction, then what disenchanting brings. The best one has a tick.
+- **Prices of a recipe:** the line below the profession window says in plain words what it costs and what it sells for. It shows once all prices are known.
+- **WoW Forever, reminders before a fight:** choose where they show: world, dungeon, raid or battleground.
+
 ## 0.8.3
 
 - **Nothing lies on anything else:** the large button of quests and bosses, the energy bar of a boss, boss frames, the list of what a boss does next, vehicle seats, raid warnings and the window of somebody who talks have places of their own now. If you have our layout, they move there once. What you have moved yourself stays, and so do your other layouts.

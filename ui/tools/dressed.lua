@@ -81,6 +81,14 @@ local pack = MainMenuBarBackpackButton
 is("bags: the icon of the game", visible(pack.normal) and signs(pack), 0)
 is("bags: the game's own code still runs", pcall(pack.UpdateTextures, pack), true)
 is("bags: the others only without our window", visible(CharacterBag0Slot), not ONE)
+if KeyRingButton then
+    is("bags: so is the key ring", visible(KeyRingButton), not ONE)
+    local function lines() local seen = 0 for _, line in ipairs(BagsBar.lines) do seen = seen + (visible(line) and line.alpha ~= 0 and 1 or 0) end return seen end
+    is("bags: and the lines between them", lines(), ONE and 0 or 3)
+    for _, line in ipairs(BagsBar.lines) do line:SetAlpha(1) end
+    BagsBar:UpdateDividers()
+    is("bags: also when the game draws them anew", lines(), ONE and 0 or 3)
+end
 is("bags: and they are the game's", pcall(CharacterBag0Slot.UpdateTextures, CharacterBag0Slot), true)
 local free = 0
 for bag = 0, NUM_BAG_SLOTS do local slots, kind = C_Container.GetContainerNumFreeSlots(bag) free = free + (kind == 0 and slots or 0) end

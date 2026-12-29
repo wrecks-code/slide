@@ -307,7 +307,7 @@ local CLOCKS = {short = "%H:%M", long = "%H:%M:%S"}
 local function clockOf(info)
     return date(CLOCKS[ns.db.chatClock] or CLOCKS.short, time() - math.floor(GetTime() - info.timestamp))
 end
-local CLOCK = "|cff8f949f%s|r " -- in front of each line, quieter than all that is said
+local CLOCK = "|cff8f949f%s|r   " -- in front of each line, quieter than all that is said
 
 -- Every line goes by its own age, so a busy channel doesn't keep all the others. Whispers have a time of their own.
 local FADING = 1.5 -- seconds from there to gone

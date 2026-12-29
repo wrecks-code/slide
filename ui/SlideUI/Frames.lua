@@ -361,6 +361,10 @@ function ns.unitLine(name, unit, parent, width, height, key)
     end
     click:HookScript("OnEnter", function() point(true) end)
     click:HookScript("OnLeave", function() point(false) end)
+    function bar.long(wide)
+        click:SetWidth(wide)
+        bar.name:SetWidth(wide - 12)
+    end
     bar.click, bar.unit = click, unit
     return bar
 end
@@ -1270,6 +1274,8 @@ end
 ns.HEALTH = {"Health text", "Hurt: hidden at full health.",
     {{"off", "Off"}, {"hurt", "Hurt"}, {"percent", "86%"}, {"number", "412K"}, {"both", "Both"}}}
 
+ns.KICK = {"Your interrupt", "Beside a cast you can stop, once it is ready and in range."}
+
 -- The settings of party and arena frames.
 function ns.framePage(key)
     return function(on)
@@ -1288,7 +1294,7 @@ function ns.framePage(key)
             end
         else
             tAppendAll(shows, {{"enemiesImmune", "guard", "Immune", "A crossed out shield on their icon."},
-                {"enemiesBuffs", "running", "Cooldowns", "Lit icons beside an enemy: defensives, burst and immunities."}})
+                {"enemiesBuffs", "running", "Cooldowns", "Lit icons beside an enemy: defensives, burst and immunities."}, {"enemiesKick", "castbar", unpack(ns.KICK)}})
         end
         kit.heading(on, "What it shows")
         kit.tiles(on, shows)

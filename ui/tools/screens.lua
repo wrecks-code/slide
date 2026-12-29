@@ -103,6 +103,11 @@ local function readPlaces(shape)
             end
             places[part[1]] = {at, wide, part[3], part[4], part.in_}
         end
+        if one.system == 12 and one.systemIndex == 0 then
+            ObjectiveTrackerFrame:SetSize(260, 400)
+            ObjectiveTrackerFrame:ClearAllPoints()
+            ObjectiveTrackerFrame:SetPoint(at.point, UIParent, at.relativePoint, at.offsetX, at.offsetY)
+        end
         if one.system == 0 and one.systemIndex == 12 then
             PetActionBar:SetSize(318, 30)
             PetActionBar:ClearAllPoints()
@@ -397,6 +402,42 @@ local function besideDrawn(name)
     ns.endPreview()
 end
 
+-- The target's target is no element of its own: it stands beside or above your target, never on what is there. The pictures of the
+-- quests hang out of their list.
+local units
+for i = 1, 60 do
+    local name, value = debug.getupvalue(ns.frameGroups.units.update, i)
+    units = name == "blocks" and value or units
+end
+local function theirTarget(name)
+    ns.frameGroups.units.update()
+    local line = {rect(SlideUITargetTarget)}
+    is(name .. ", the target's target is on the screen", line[1] >= 0 and line[1] + line[3] <= UW, true)
+    is(name .. ", the target's target has room for a name", line[3] >= 59, true)
+    for what, frame in pairs({target = units.target.bar, ["cast bar"] = units.target.cast, buffs = units.target.auras, ["focus"] = units.focus.bar, ["buffs of the focus"] = units.focus.auras}) do
+        local box = {rect(frame)}
+        if what:find("buffs") then box[3], box[4] = 180, 20 end
+        is(name .. ", the target's target on the " .. what, lies(line, box), false)
+    end
+    for part, about in pairs(places) do
+        local x, y, w, h = placeOf(part)
+        local out = part == "Quests" and 9 or 0
+        if not ((BRIEF[part] or OPEN["target " .. part]) and US == 1) then
+            is(name .. ", the target's target on the game's " .. part, lies(line, {x - out, y, w + out, h}), false)
+        end
+    end
+    ns.setUnlocked(true)
+    for _, place in ipairs({"world", "dungeon", "raid", "pvp"}) do
+        local all, keys = shownAt(place)
+        for _, key in ipairs(keys) do
+            if key ~= "target" and US ~= 1 then
+                is(name .. ", " .. place .. ": the target's target on " .. key, lies(line, all[key]), false)
+            end
+        end
+    end
+    ns.setUnlocked(false)
+end
+
 -- In the preview whatever shows says its name under the mouse and leads to its page, and nothing does that where nothing is seen.
 local function answers()
     ns.setPreview(true)
@@ -543,6 +584,16 @@ for _, scale in ipairs(not PART and SCALES or {SCALES[PART]}) do
             gameParts(name)
             besideGame(name)
             gameAlone(name)
+            theirTarget(name)
+            readPlaces("classic")
+            theirTarget(name .. " with bars at the edge")
+            if tostring(name):find("^2560x1440 at 0.8") then -- there is room for both: it stays beside your target
+                local x = placeOf("Quests")
+                local left, low, wide, high = rect(SlideUITargetTarget)
+                local _, bar, _, tall = rect(units.target.bar)
+                is(name .. ", the target's target beside your target", math.abs(low + high / 2 - bar - tall / 2) < 0.1 and left + wide <= x - 13 and wide > 70, true)
+            end
+            readPlaces("three")
             if os.getenv("TELL") then
                 ns.setPreview(true)
                 local all = smallest()

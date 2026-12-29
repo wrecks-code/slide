@@ -13,7 +13,7 @@ WIDTH, HEIGHT = 2560, 1440
 # key: (part of the picture), growth, (middle once grown), side of the text, name, text
 ARENA = {
     "plate": ((820, 195, 1335, 355), 2.4, (960, 430), "right", "Nameplates",
-             "One look at an enemy is enough: its big cooldowns on top, your own debuffs below, and the cast to kick when there is one."),
+             "One look at an enemy is enough: crowd control and big cooldowns on top, its cast and your own debuffs below."),
     "team": ((366, 466, 780, 746), 2, (620, 640), "right", "Party frames",
              "You at the top, or your healer, or any order you like. Trinkets count down on the left, running cooldowns on the right."),
     "enemies": ((1595, 470, 2195, 785), 2, (1720, 640), "left", "Arena frames",
@@ -31,7 +31,7 @@ ARENA = {
     "buffs": ((1945, 18, 2545, 318), 1.7, (1950, 350), "below", "Buffs and debuffs",
              "Debuffs have a red rim and a row of their own. During a round they step back, until you point at their corner."),
     "clock": ((22, 20, 330, 68), 3, (500, 110), "below", "FPS and time",
-              "Queue times join this line while you wait, so you can close the window."),
+              "Point at it for the queue buttons. One click, and your waiting time stands right below."),
 }
 WORLD = {
     "plate": ((1186, 326, 1634, 436), 2.6, (1230, 520), "below", "Nameplates",
@@ -45,7 +45,7 @@ WORLD = {
     "ring": ((1738, 586, 1842, 684), 4, (1500, 640), "right", "Cursor ring",
              "Never lose the mouse in a fight. Shake it, and a big ring shows where it is."),
     "buffs": ((1790, 16, 2544, 282), 1.8, (1800, 290), "below", "Buffs and minimap",
-              "Side by side in one corner, with no buttons around the map. Outside of fights both step back."),
+              "Side by side in one corner. The buttons around the map show when you point at it."),
 }
 # key: (name on the button, what the picture shows, its parts)
 SCENES = {

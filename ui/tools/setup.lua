@@ -591,6 +591,25 @@ do
         for _, one in ipairs(W.layouts.layouts[2].systems) do
             if one.system == 7 then is("update: another layout is left alone", one.anchorInfo.offsetX, -33) end
         end
+        -- The menu stands a little lower since 0.8.4, away from the experience. Moved by hand it stays.
+        if ns.forever then
+            local function menu(x, y)
+                update(function(one, name)
+                    if name == "13:0" then one.anchorInfo = {point = "TOP", relativeTo = "UIParent", relativePoint = "BOTTOM", offsetX = x, offsetY = y} end
+                end)
+                SlideUIProfiles.menuLower = nil
+                ns.nameLayout()
+                return told()["13:0"]
+            end
+            local new = select(2, update())["13:0"]
+            is("update: the menu goes to its new place", menu(0, 38), new)
+            is("update: which is lower", new, "TOP BOTTOM 0.0 34.0")
+            is("update: one you have moved stays", menu(-200, 38), "TOP BOTTOM -200.0 38.0")
+            menu(0, 38)
+            each(function(one, name) if name == "13:0" then one.anchorInfo = {point = "TOP", relativeTo = "UIParent", relativePoint = "BOTTOM", offsetX = 0, offsetY = 38} end end)
+            ns.nameLayout()
+            is("update: the menu only once", told()["13:0"], "TOP BOTTOM 0.0 38.0")
+        end
         SlideUIProfiles.bagsLeft, EditModePresetLayoutManager.GetCopyOfPresetLayouts = keep, presets
         W.layouts = {activeLayout = 1, layouts = {}}
         SlideUIProfiles.bars = "sides"
@@ -663,7 +682,7 @@ do
         new({true, false, false, false, false, true, false})
         for i = 1, 2 do SlideUIStage.turn(i) picture(SlideUIStage, "setupstep" .. i) end
     else
-        local EXTRA = {"tranq", "cleanse", "lastStand", "stillReady", "opening"}
+        local EXTRA = {"tranq", "cleanse", "lastStand", "stillReady", "opening", "platesKick", "enemiesKick", "targetKick", "focusKick"}
         local function help()
             local on = (ns.isOn("calls") and "calls " or "") .. (ns.isOn("procs") and "procs" or "")
             for _, kind in ipairs({"setup", "defend", "kick", "peel", unpack(EXTRA)}) do on = on .. (ns.saved[kind] and " " .. kind or "") end
@@ -684,7 +703,7 @@ do
         click("Important alerts") go()
         is("help: and back", help(), NORMAL)
         start() click("All alerts") go()
-        is("help: all means all", help(), NORMAL .. " kick peel tranq cleanse lastStand stillReady opening")
+        is("help: all means all", help(), NORMAL .. " kick peel " .. table.concat(EXTRA, " "))
         again()
         is("help: more is chosen the next time", chosen(3), "All alerts")
         click("No alerts") go()
@@ -703,6 +722,9 @@ do
         is("help: your own is still offered", chosen(3) .. #SlideUIStage.asks.choices[3].list, "All alerts4")
         click("My own") go()
         is("help: and comes back as it was", help(), mine)
+        ns.saved.ownHelp.platesKick = nil
+        again() click("All alerts") go() again() click("My own") go()
+        is("help: your own from before the interrupt was a setting has it off", tostring(ns.saved.platesKick) .. help(), "false" .. mine)
         again() click("No alerts") SlideUIStage:Hide()
         is("help: closed, nothing changes", help(), mine)
         ns.setOn("units", false)

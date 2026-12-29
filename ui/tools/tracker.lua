@@ -140,7 +140,50 @@ banner.BlackBar = banner:CreateTexture(nil, "BACKGROUND") banner.BlackBar:SetAtl
 words(banner, "Title", "Swarm of the Deep", 70, -40) words(banner, "Subtitle", "World Quest", 110, -64)
 for _, key in ipairs({"GLine", "GLine2"}) do local line = EventToastManagerFrame:CreateTexture() line:SetAtlas("line") line:SetSize(300, 2) line:SetPoint("CENTER") EventToastManagerFrame[key] = line end
 
+-- The game lays the lists out one below the other, under a headline for all of them.
+local ALL, PAD = ObjectiveTrackerFrame, 38
+ALL:SetSize(260, 700) ALL:ClearAllPoints() ALL:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -40, -200) ALL.topModulePadding = PAD
+ALL.Header:SetSize(260, 32) ALL.Header:SetPoint("TOPLEFT") ALL.Header.Text:SetText("All Objectives")
+local high = {[TRACKED] = 0, [LIST] = 0, [QUESTS] = 200}
+for list in pairs(high) do function list:GetContentsHeight() return ALL.isCollapsed and 0 or high[list] end end
+function ALL:HasAnyModules() return true end
+function ALL:UpdateHeaderPosition() self.Header:SetPoint("TOPLEFT", self, "TOPLEFT", 0, 0) end
+local function layOut()
+    local before
+    for _, list in ipairs(ALL.modules) do
+        if list:GetContentsHeight() > 0 then
+            list:ClearAllPoints()
+            if before then list:SetPoint("TOP", before, "BOTTOM", 0, -10) else list:SetPoint("TOP", 0, -PAD) end
+            before = list
+        end
+    end
+    ALL:UpdateHeaderPosition()
+end
+
 fire("PLAYER_LOGIN") fire("PLAYER_ENTERING_WORLD") tick(1)
+do
+    local places = {}
+    for list in pairs(high) do places[list] = list.pts end
+    local function heads() -- which headlines are seen, and how far below the top the first list begins
+        layOut()
+        local seen = {}
+        for _, list in ipairs({ALL, LIST, QUESTS}) do
+            if (list == ALL or list:GetContentsHeight() > 0) and list.Header.alpha ~= 0 then seen[#seen + 1] = list == ALL and "all" or list == LIST and "scenario" or "quests" end
+        end
+        local first = LIST:GetContentsHeight() > 0 and LIST or QUESTS
+        local _, top, _, tall = rect(ALL) local _, y, _, h = rect(first)
+        return table.concat(seen, " ") .. " " .. math.floor(top + tall - y - h + 0.5)
+    end
+    is("only quests: one headline, at the top", heads(), "quests 2")
+    is("the hidden one takes no clicks", ALL.Header.MinimizeButton.mouse, false)
+    high[LIST] = 100 is("more than quests: one for all of it above", heads(), "all scenario quests 38")
+    is("and it can be folded", ALL.Header.MinimizeButton.mouse ~= false, true)
+    high[QUESTS] = 0 is("only a scenario", heads(), "scenario 2")
+    high[QUESTS] = 200 high[LIST] = 0 ALL.isCollapsed = true layOut() is("folded: it stays, to unfold it again", ALL.Header.alpha ~= 0, true)
+    ALL.isCollapsed = false is("and back", heads(), "quests 2")
+    for list, pts in pairs(places) do list.pts = pts end
+    MOVES = (MOVES or 0) + 1
+end
 
 local function under(o, root) while o and o ~= root do o = o.parent end return o == root end
 -- What is left of the game's art on a frame and below, also on what is not open right now.

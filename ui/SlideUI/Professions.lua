@@ -151,38 +151,45 @@ local function money(amount)
     return GetMoneyString(math.floor(amount), true)
 end
 
-function ns.disenchantTip(tooltip, data)
+local function told(tooltip, data)
     if not ns.forever or not ns.saved.profChances or tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip or not tooltip:CanBeAccessedInContext() or not ns.known(DISENCHANT) then
-        return
+        return nil
     end
     local link = readable(data.hyperlink) or readable(data.id)
-    local list = link and ns.yields(link)
-    if not list then
-        return
+    return link and ns.yields(link), link
+end
+
+-- What brings most: "apart", "vendor" or "auction". nil as long as a price is missing. What is bound only has the merchant.
+function ns.bestWay(tooltip, data)
+    local list, link = told(tooltip, data)
+    local worth = list and ns.yieldWorth(list)
+    if not worth then
+        return nil
     end
-    local worth = ns.yieldWorth(list)
-    -- What selling it brings: the better of auction house and merchant. What is bound only has the merchant.
     local place = readable(data.guid) and C_Item.GetItemLocation(data.guid)
     local bound = place and place:IsValid() and C_Item.IsBound(place) or select(14, C_Item.GetItemInfo(link)) == Enum.ItemBind.OnAcquire
     local auction, vendor = not bound and ns.priceOf(C_Item.GetItemInfoInstant(link)) or nil, select(11, C_Item.GetItemInfo(link)) or 0
-    local sells, merchant = math.max((auction or 0) * CUT, vendor), bound or auction and vendor > auction * CUT
-    -- Two ways to go with what each brings, the better one bright and with a tick.
-    local function way(sign, words, brings, better)
-        local color = ns.COLORS[better and "text" or "soft"]
-        tooltip:AddDoubleLine(ns.signText(sign, 14) .. "  " .. words, (better and ns.signText("check", 13) .. " " or "") .. (brings and money(brings) or ""),
-            color[1], color[2], color[3], color[1], color[2], color[3])
+    if not auction and not bound then
+        return nil
     end
-    local both = worth and (merchant or auction)
+    auction = (auction or 0) * CUT
+    return worth > math.max(auction, vendor) and "apart" or vendor > auction and "vendor" or "auction"
+end
+
+function ns.disenchantTip(tooltip, data)
+    local list = told(tooltip, data)
+    if not list then
+        return
+    end
+    local worth, soft = ns.yieldWorth(list), ns.COLORS.soft
     tooltip:AddLine(" ")
-    way("apart", "Disenchant", worth, both and worth > sells)
-    local soft = ns.COLORS.soft
+    ns.tipPrice(tooltip, "apart", "Disenchant", worth and money(worth) or "", ns.bestWay(tooltip, data) == "apart")
     for _, one in ipairs(list) do
         local price, icon = ns.priceOf(one[2]), C_Item.GetItemIconByID(one[2])
         local count = one[4] == 1 and "" or (one[3] == one[4] and one[3] or one[3] .. "-" .. one[4]) .. " "
         tooltip:AddDoubleLine(("|T%s:16:16:0:0:64:64:5:59:5:59|t  %s%s  %s%%"):format(icon or 134400, count, C_Item.GetItemNameByID(one[2]) or "...", one[1]),
             price and money(price * (one[3] + one[4]) / 2) or "no price yet", soft[1], soft[2], soft[3], soft[1], soft[2], soft[3])
     end
-    way(merchant and "vendor" or "auction", merchant and "Vendor" or "Auction", (merchant or auction) and sells or nil, both and sells >= worth)
 end
 
 -- One item after the other.

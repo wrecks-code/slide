@@ -1309,7 +1309,7 @@ local function page(on)
     if not ns.forever then
         shows[#shows + 1] = {"platesNumber", "number", "Arena number", "1, 2 or 3 beside an enemy, the same as on frames and in macros."}
     end
-    tAppendAll(shows, {{"platesMine", "dots", "Your debuffs", "Below the health bar of an enemy."}, {"platesImmune", "guard", "Immune", "A crossed out shield on their icon."}})
+    tAppendAll(shows, {{"platesMine", "dots", "Your debuffs", "Below the health bar of an enemy."}, {"platesImmune", "guard", "Immune", "A crossed out shield on their icon."}, {"platesKick", "castbar", unpack(ns.KICK)}})
     if ns.forever then
         shows[#shows + 1] = {"platesThreat", "crowd", "Threat", "In groups: whether enemies attack you. Tanks see which ones they lost."}
     else

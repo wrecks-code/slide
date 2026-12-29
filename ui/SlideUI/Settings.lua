@@ -649,7 +649,7 @@ local function partTabs(on, parts)
 end
 
 -- On top of a page where each of its things has everything by itself, not only size and place. Then come eachSlider and eachTiles:
--- ending: the setting is <thing><ending>.
+-- ending: the setting is <thing><ending>. A tile may be for some of them only: {[thing] = true} as its fifth.
 local function each(on)
     on.page.parts = PARTS[on.page.key]
     partTabs(on, on.page.parts)
@@ -680,11 +680,14 @@ end
 local function eachTiles(on, list)
     local shows = {}
     for i, one in ipairs(list) do
+        local only = one[5]
         for _, part in ipairs(on.page.parts) do
-            owns(on, part[1] .. one[1])
-            specs[part[1] .. one[1]] = {name = one[3]}
+            if not only or only[part[1]] then
+                owns(on, part[1] .. one[1])
+                specs[part[1] .. one[1]] = {name = one[3]}
+            end
         end
-        shows[i] = {function() return on.page.chosen() .. one[1] end, one[2], one[3], one[4]}
+        shows[i] = {function() return on.page.chosen() .. one[1] end, one[2], one[3], one[4], only and function() return only[on.page.chosen()] == true end}
     end
     ns.kit.tiles(on, shows)
 end
@@ -971,7 +974,7 @@ end
 
 -- Things to switch on and off, each with its picture: {key, sign, name, words that come with the mouse}. What is off is grey and
 -- has no tick. Up to five in a row.
--- list: {setting, picture, name, words under the mouse}. A function as the setting says which one it is now.
+-- list: {setting, picture, name, words under the mouse, whether it is there now}. A function as the setting says which one it is now.
 local function tiles(on, list)
     local shown = {}
     for _, one in ipairs(list) do
@@ -1014,6 +1017,11 @@ local function tiles(on, list)
         end
         index[#index + 1] = {name = one[3], hint = one[4], scroll = on.page, sheet = on, y = on.y, frame = tile}
         controls[#controls + 1] = function()
+            local here = not one[5] or one[5]()
+            tile:SetShown(here)
+            if not here then
+                return
+            end
             local lit = get()
             picture:SetDesaturated(not lit)
             picture:SetAlpha(lit and 1 or 0.4)
@@ -1305,6 +1313,7 @@ local function buildOverview(on)
         text:SetText(words)
         on.y = on.y + 36
     end
+    know("eye", "Click anything on your screen, and its settings open here.")
     know("search", "Looking for something? Type it into the search on the top left.")
     know("all_general", "The switch beside a name in the list turns that part on or off.")
     on.content:SetHeight(on.y)
@@ -1480,6 +1489,7 @@ local function spells(from, key, name, hint)
     local head, many, arrow = opener(on, name, hint, function() unfolded = not unfolded end)
     head.list = key
     index[#index].words = "spell spells list add remove own " .. mine.name
+    index[#index].unfold = function() unfolded = true end
     local body = CreateFrame("Frame", nil, on.content)
     body:SetSize(width, 1)
     body:SetPoint("TOPLEFT", 0, -on.y)
@@ -2290,7 +2300,7 @@ local ALSO = {["Alert animation"] = "animations effects appear disappear pop up 
     ["Slide UI look for the rest"] = "micro menu tracker objectives skin", ["Order of the bars"] = "layout rows position setup standard twelve button mouse switch change", ["Charges of a spell"] = "stacks count", ["Auto repair"] = "vendor armor durability", ["Sell junk"] = "vendor trash gray autosell", ["Faster loot"] = "autoloot auto quick",
     ["Easy delete"] = "destroy confirm item", ["Auto quests"] = "accept turn in", ["Skip dialogs"] = "gossip npc talk", ["Skip cinematics"] = "movie cutscene video", ["Auto accept"] = "invite summon resurrect party", ["Hide errors"] = "text out of range not ready", ["No screen glow"] = "bloom death effect",
     ["Teleports"] = "portals dungeon", ["Show the time"] = "timestamps", ["Shorter and calmer"] = "filter spam clean", ["Whispers go to"] = "tabs dm private", ["Friends button"] = "social battle.net", ["Show buttons"] = "addon icons", ["Rotate minimap"] = "turn north", ["Show zone name"] = "location area",
-    ["Health text"] = "numbers percent hp value", ["Icon"] = "portrait face", ["Your debuffs"] = "dots auras", ["Out of range"] = "distance opacity", ["Dispel"] = "cleanse decurse magic curse poison disease", ["Roles"] = "tank healer icon", ["Boss debuffs"] = "auras mechanics",
+    ["Health text"] = "numbers percent hp value", ["Icon"] = "portrait face", ["Your debuffs"] = "dots auras", ["Your interrupt"] = "kick counter silence cast bar", ["Out of range"] = "distance opacity", ["Dispel"] = "cleanse decurse magic curse poison disease", ["Roles"] = "tank healer icon", ["Boss debuffs"] = "auras mechanics",
     ["Who attacks a team mate"] = "targeted threat focus", ["DR icons"] = "diminishing returns", ["DR"] = "diminishing returns", ["Smart Tab targeting"] = "tabtarget next enemy", ["Flag carriers"] = "fc efc", ["Calls"] = "inc incoming", ["Auto release"] = "spirit ghost graveyard",
     ["Bag slots per row"] = "columns width", ["Bank slots per row"] = "columns width", ["Sort bags automatically"] = "cleanup order", ["Auction prices"] = "value worth", ["Show who has it"] = "count warband", ["One per specialization"] = "spec character switch", ["Export and import"] = "share string copy backup",
     ["Run the setup again"] = "wizard install", ["Position"] = "place lock", ["Size"] = "scale bigger smaller large small", ["Width"] = "size wide long", ["Height"] = "size high tall", ["Show focus, mana or energy"] = "resource power", ["Short numbers"] = "format abbreviate",
@@ -2447,9 +2457,12 @@ local function show(entry)
     if entry.sheet and entry.sheet.folded then
         entry.sheet.folded = false
     end
+    if entry.unfold then
+        entry.unfold()
+    end
     open(entry.scroll.key)
     if entry.frame then
-        entry.scroll:SetVerticalScroll(math.max(0, entry.sheet.top + entry.y - 2 * ROW))
+        entry.scroll:SetVerticalScroll(math.max(0, entry.sheet.top + entry.y - (entry.unfold and 5 or 2) * ROW)) -- a long list may start lower
         layout()
         if not entry.light then
             entry.light = ns.block(entry.frame, "lightblue", "BACKGROUND")
@@ -2582,7 +2595,9 @@ function build()
     ns.draggable(window, function(point, x, y)
         window:ClearAllPoints()
         window:SetPoint(point, x / window:GetScale(), y / window:GetScale())
+        ns.placeStrip()
     end)
+    window:HookScript("OnDragStop", function() ns.placeStrip(true) end)
     window.loose = true
     -- With the interface at its largest the screen is lower than the window.
     window:HookScript("OnShow", function()
@@ -2849,11 +2864,15 @@ function build()
     window:HookScript("OnShow", function()
         ns.settingsUsed = true
         refresh()
+        ns.placeStrip(true)
     end)
     window:SetScript("OnHide", function()
         search:SetText("")
         showZones()
+        ns.browse(false)
+        ns.placeStrip(true)
     end)
+    CreateFrame("Frame", nil, window):SetScript("OnUpdate", function() ns.browse(true) end)
     open(FIRST)
 end
 

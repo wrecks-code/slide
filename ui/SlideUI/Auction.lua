@@ -109,11 +109,16 @@ local function onSellPrice(tooltip, line)
     end
 end
 
+-- A line with a price, bright and with a tick if nothing brings more.
+function ns.tipPrice(tooltip, sign, name, price, best)
+    local quiet, text = ns.COLORS[best and "text" or "soft"], ns.COLORS.text
+    tooltip:AddDoubleLine(ns.signText(sign, 14) .. "  " .. name, (best and ns.signText("check", 13) .. " " or "") .. price, quiet[1], quiet[2], quiet[3], text[1], text[2], text[3])
+end
+
 -- each: the price of one, if there are more.
-local function addPrice(tooltip, sign, name, price, each, count)
-    local quiet, text = ns.COLORS.soft, ns.COLORS.text
+local function addPrice(tooltip, data, sign, name, price, each, count)
     local sum = each and soft(("%d x %s  ="):format(count, money(each))) .. "  " or ""
-    tooltip:AddDoubleLine(ns.signText(sign, 14) .. "  " .. name, sum .. money(price), quiet[1], quiet[2], quiet[3], text[1], text[2], text[3])
+    ns.tipPrice(tooltip, sign, name, sum .. money(price), ns.bestWay and ns.bestWay(tooltip, data) == sign)
 end
 
 local function onItem(tooltip, data)
@@ -132,7 +137,7 @@ local function onItem(tooltip, data)
             stack = vendor / each -- what a recipe or a quest names in the plural has the price of all of them
         end
         tooltip:AddLine(" ")
-        addPrice(tooltip, "vendor", "Vendor", vendor, stack > 1 and each and each * stack == vendor and each or nil, stack)
+        addPrice(tooltip, data, "vendor", "Vendor", vendor, stack > 1 and each and each * stack == vendor and each or nil, stack)
     end
     if not id then
         return
@@ -150,7 +155,7 @@ local function onItem(tooltip, data)
     if not vendor then
         tooltip:AddLine(" ")
     end
-    addPrice(tooltip, "auction", "Auction", price * stack, stack > 1 and price or nil, stack)
+    addPrice(tooltip, data, "auction", "Auction", price * stack, stack > 1 and price or nil, stack)
 end
 
 -- Reading all prices. WoW Forever hands out the whole list at once, all of it in a few seconds, but only every quarter of an hour. Else,
@@ -371,10 +376,8 @@ local function newCraft()
     craft:SetHeight(30)
     craft:SetPoint("TOPRIGHT", ProfessionsFrame, "BOTTOMRIGHT", -4, -3)
     craft:EnableMouse(true)
-    local sign = ns.sign(craft, "auction", 16, "soft")
-    sign:SetPoint("LEFT", 10, 0)
-    craft.words = ns.text(craft, 13)
-    craft.words:SetPoint("LEFT", sign, "RIGHT", 7, 0)
+    craft.words = ns.text(craft, 14)
+    craft.words:SetPoint("LEFT", 12, 0)
     craft:SetScript("OnEnter", function()
         local sum = craft.sum
         GameTooltip:SetOwner(craft, "ANCHOR_TOPRIGHT")
@@ -400,7 +403,7 @@ local function drawCraft()
         local out = C_TradeSkillUI.GetRecipeOutputItemData(info.recipeID)
         sum = ns.recipePrice(info.recipeID, out and out.itemID and (out.hyperlink or "item:" .. out.itemID))
     end
-    if not sum or #sum.parts == 0 or sum.cost == 0 then
+    if not sum or sum.cost == 0 or sum.unknown > 0 then -- half a price says nothing
         if craft then
             craft:Hide()
         end
@@ -410,12 +413,12 @@ local function drawCraft()
         newCraft()
     end
     craft.sum = sum
-    local text = soft("Materials ") .. money(sum.cost) .. (sum.unknown > 0 and soft((" and %d without a price"):format(sum.unknown)) or "")
+    local text = ns.signText("bags", 15) .. soft(" Costs ") .. money(sum.cost)
     if sum.worth then
-        text = text .. soft(sum.how == "auction" and "    Auction " or "    Vendor ") .. money(sum.worth)
+        text = text .. "      " .. ns.signText(sum.how, 15) .. soft(" Sells for ") .. money(sum.worth)
     end
     craft.words:SetText(text)
-    craft:SetWidth(craft.words:GetStringWidth() + 45)
+    craft:SetWidth(craft.words:GetStringWidth() + 24)
     craft:Show()
 end
 
@@ -1278,7 +1281,7 @@ local function page(on)
     kit.slider(on, "auctionCut", "Undercut by", 0, 10, 1, cut)
     kit.choice(on, "auctionHours", "Auction duration", nil, HOURS)
     kit.heading(on, "Prices elsewhere")
-    kit.toggle(on, "auctionCraft", "Prices of a recipe", "Materials and what the result sells for, below the profession window.")
+    kit.toggle(on, "auctionCraft", "Prices of a recipe", "What it costs to make and what it sells for, below the profession window.")
 end
 
 ns.module({key = "auction", name = "Auction house", text = "Faster selling and a search for recipe materials.", default = false, start = start, page = page})

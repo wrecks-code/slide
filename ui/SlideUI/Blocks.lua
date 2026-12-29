@@ -318,8 +318,8 @@ end
 
 -- A cast bar that follows a unit by itself. Casts that can't be kicked have another colour, dark stripes over the whole bar, a
 -- line around it and a lock over the icon. The bar of an enemy is faint while your own kick isn't ready, and bright again the
--- moment it is; one that can't be kicked never is. Once your kick is ready and reaches that far, it stands behind the bar with the
--- gold edge of a spell to press. Your own is always plain: whether an enemy could kick it is nothing to act on.
+-- moment it is; one that can't be kicked never is. For those who want it (<key>Kick), the kick stands behind the bar with the gold
+-- edge of a spell to press, once it is ready and reaches that far. Your own is always plain: whether an enemy could kick it is nothing to act on.
 local WAITS = 0.4
 ns.CAST = 32 -- as high as the cast bars of the frames are
 function ns.castBar(parent, width, height, key)
@@ -384,6 +384,7 @@ function ns.castBar(parent, width, height, key)
     frame.kick.cooldown:Hide()
     ns.outline(frame.kick, "gold", 2):Show()
     frame.kick:Hide()
+    frame.ask = key and key .. "Kick" -- the setting for that
     function frame:Fit(newHeight, newWidth)
         width = newWidth or width
         frame:SetWidth(width)
@@ -416,7 +417,7 @@ function ns.castBar(parent, width, height, key)
             ready, spell = ns.kickReady(frame.unit)
         end
         bar.fill:SetAlpha(ready == false and WAITS or 1)
-        frame.kick:SetShown(spell ~= nil)
+        frame.kick:SetShown(spell ~= nil and frame.ask ~= nil and ns.db[frame.ask] == true)
         if spell then
             frame.kick.art:SetTexture(C_Spell.GetSpellTexture(spell))
         end
@@ -512,7 +513,7 @@ function ns.castBar(parent, width, height, key)
         bar.fill:SetAlpha(1)
         frame.fixed:SetAlpha(fixed and 1 or 0)
         local _, spell = ns.kickReady("player")
-        frame.kick:SetShown(spell ~= nil and not fixed and not frame.color) -- your own bar has a colour of its own
+        frame.kick:SetShown(spell ~= nil and not fixed and frame.ask ~= nil and ns.db[frame.ask] == true)
         frame.kick:SetAlpha(1)
         if spell then
             frame.kick.art:SetTexture(C_Spell.GetSpellTexture(spell))

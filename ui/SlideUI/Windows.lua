@@ -636,7 +636,7 @@ local SYSTEMS = {
     {9, 0, {"TOPLEFT", "UIParent", "BOTTOM", 357, 234}, ""},
     {11, 0, {"TOPLEFT", "UIParent", "BOTTOMRIGHT", -307.4, 304}, ""},
     {12, 0, {"TOPLEFT", "UIParent", "TOPRIGHT", -277.4, -211}, "0=0 1=0 2=0"},
-    {13, 0, {"TOP", "UIParent", "BOTTOM", 0, 38}, "0=0 1=0 2=3"},
+    {13, 0, {"TOP", "UIParent", "BOTTOM", 0, ns.forever and 34 or 38}, "0=0 1=0 2=3"}, -- in WoW Forever below the experience
     -- Above the chat are the raid and the calls for your team, so the bags go into the corner, the first one outermost.
     {14, 0, {"BOTTOMRIGHT", "UIParent", "BOTTOMRIGHT", -19, 4}, "0=0 1=0 2=5"},
     {15, 1, {"TOP", "UIParent", "TOP", 0, -2}, "3=10"},
@@ -993,6 +993,17 @@ function ns.nameLayout()
         C_EditMode.SaveLayouts(info)
         SlideUIProfiles.bagsLeft = true
     end
+    if ns.forever and ours and not SlideUIProfiles.menuLower then
+        for _, system in ipairs(info.layouts[ours].systems) do
+            local x, y = spot(system)
+            if system.system == 13 and math.abs(x - UIParent:GetWidth() / 2) < 1 and math.abs(y - 38) < 1 then -- else you have moved it
+                putOurs(info.layouts[ours], {[13] = true}, nil, true)
+                C_EditMode.SaveLayouts(info)
+                break
+            end
+        end
+        SlideUIProfiles.menuLower = true
+    end
     if ours and not SlideUIProfiles.freePlaces then
         freePlaces(info.layouts[ours])
         C_EditMode.SaveLayouts(info)
@@ -1149,7 +1160,7 @@ function ns.takeLook()
     elseif place then
         table.insert(info.layouts, place.at, newLayout(place.kind))
         fitLetters()
-        SlideUIProfiles.noGryphons, SlideUIProfiles.bagsLeft, SlideUIProfiles.freePlaces, SlideUIProfiles.stancesMiddle, SlideUIProfiles.questsLevel = true, true, true, true, true
+        SlideUIProfiles.noGryphons, SlideUIProfiles.bagsLeft, SlideUIProfiles.freePlaces, SlideUIProfiles.stancesMiddle, SlideUIProfiles.questsLevel, SlideUIProfiles.menuLower = true, true, true, true, true, true
         C_EditMode.SaveLayouts(info)
         C_EditMode.OnLayoutAdded(place.at, true, false)
     else

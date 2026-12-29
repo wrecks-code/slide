@@ -108,7 +108,7 @@ local function addBuffs(list)
         end
         if cast and not there and fits(line) and (not line.rage or C_Spell.IsSpellUsable(cast)) then
             local name = C_Spell.GetSpellName(cast)
-            list[#list + 1] = {icon = C_Spell.GetSpellTexture(cast), word = "Buff", tip = name, act = {type = "spell", spell = name, unit = "player"}}
+            list[#list + 1] = {icon = C_Spell.GetSpellTexture(cast), word = "Buff", tip = name, from = "Which buffs", act = {type = "spell", spell = name, unit = "player"}}
         end
     end
 end
@@ -161,7 +161,7 @@ local function addWeapon(list, slot, hand, words)
             return
         end
     end
-    list[#list + 1] = {icon = icon, word = word, tip = words, act = act}
+    list[#list + 1] = {icon = icon, word = word, tip = words, from = "Buffs", act = act}
 end
 
 -- [1] = bag, [2] = slot of the best food your pet eats.
@@ -191,7 +191,7 @@ local function addPet(list)
         return
     end
     local bag, slot, icon = petFood()
-    list[#list + 1] = {icon = icon or C_Spell.GetSpellTexture(FEED), word = bag and "Feed" or "No food", tip = mood == 1 and "Your pet is unhappy" or "Your pet is only content",
+    list[#list + 1] = {icon = icon or C_Spell.GetSpellTexture(FEED), word = bag and "Feed" or "No food", from = "Unhappy pet", tip = mood == 1 and "Your pet is unhappy" or "Your pet is only content",
         act = bag and {type = "spell", spell = C_Spell.GetSpellName(FEED), ["target-bag"] = bag, ["target-slot"] = slot} or nil}
 end
 
@@ -256,7 +256,7 @@ local function addDrink(list)
     if readable(UnitPower("player", Enum.PowerType.Mana)) and isThirsty(THIRSTY) then
         local item, icon = meal(DRINK)
         if item then
-            list[#list + 1] = {icon = icon, word = "Drink", tip = "Your mana is low", act = {type = "macro", macrotext = "/use item:" .. item}}
+            list[#list + 1] = {icon = icon, word = "Drink", tip = "Your mana is low", from = "Food and water", act = {type = "macro", macrotext = "/use item:" .. item}}
         end
     end
 end
@@ -265,7 +265,7 @@ local function addSupplies(list)
     for _, one in ipairs({{FOOD, true, "Food runs low"}, {DRINK, usesMana() and ns.class ~= "MAGE", "Water runs low"}}) do
         local _, icon, count = meal(one[1])
         if one[2] and count < FEW then
-            list[#list + 1] = {icon = icon or C_Spell.GetSpellTexture(one[1][1]), word = tostring(count), tip = one[3]}
+            list[#list + 1] = {icon = icon or C_Spell.GetSpellTexture(one[1][1]), word = tostring(count), tip = one[3], from = "Food and water"}
         end
     end
 end
@@ -300,7 +300,7 @@ local function addAmmo(list)
     local item = GetInventoryItemID("player", AMMO)
     local count = item and C_Item.GetItemCount(item) or 0
     if count < ns.saved.needsArrows then
-        list[#list + 1] = {icon = item and C_Item.GetItemIconByID(item) or C_Spell.GetSpellTexture(75), word = tostring(count), tip = "Ammunition runs low"}
+        list[#list + 1] = {icon = item and C_Item.GetItemIconByID(item) or C_Spell.GetSpellTexture(75), word = tostring(count), tip = "Ammunition runs low", from = "Ammunition"}
     end
 end
 
@@ -312,7 +312,7 @@ local function addReagents(list)
             count = count + C_Item.GetItemCount(item)
         end
         if count < least and knows(spell) then
-            list[#list + 1] = {icon = C_Item.GetItemIconByID(items[1]), word = tostring(count), tip = "For " .. (C_Spell.GetSpellName(spell) or "")}
+            list[#list + 1] = {icon = C_Item.GetItemIconByID(items[1]), word = tostring(count), tip = "For " .. (C_Spell.GetSpellName(spell) or ""), from = "Reagents"}
         end
     end
 end
@@ -326,7 +326,7 @@ local function addGear(list)
         end
     end
     if slot and worst < ns.saved.needsWear then
-        list[#list + 1] = {icon = GetInventoryItemTexture("player", slot), word = ("%d%%"):format(worst), tip = "Repair your gear"}
+        list[#list + 1] = {icon = GetInventoryItemTexture("player", slot), word = ("%d%%"):format(worst), tip = "Repair your gear", from = "Damaged gear"}
     end
 end
 
@@ -335,17 +335,22 @@ local function addBags(list)
         return
     end
     local one = ns.cheapest()
-    list[#list + 1] = {icon = one and one.info.iconFileID or 133633, word = "Bags full", tip = one and "Worth the least: " .. one.info.itemName .. ", " .. GetMoneyString(one.worth) or "No free slot"}
+    list[#list + 1] = {icon = one and one.info.iconFileID or 133633, word = "Bags full", from = "Full bags", tip = one and "Worth the least: " .. one.info.itemName .. ", " .. GetMoneyString(one.worth) or "No free slot"}
 end
 
 local SAMPLES = {{icon = 135932, word = "Buff"}, {icon = 132165, word = "Feed"}, {icon = 132382, word = "120"}, {icon = 132341, word = "18%"}}
+local PLACES = {none = "needsWorld", party = "needsDungeon", raid = "needsRaid", pvp = "needsPvp"}
 
 local function wanted()
     if ns.isSample("needs") then
         return ns.isBattleSample() and not ns.isUnlocked() and {} or SAMPLES
     end
     local list = {}
-    if select(2, IsInInstance()) == "pvp" and ns.readable(C_PvP.GetActiveMatchState()) == Enum.PvPMatchState.Engaged then
+    local _, place = IsInInstance()
+    if ns.saved[PLACES[place] or "needsWorld"] == false then
+        return list
+    end
+    if place == "pvp" and ns.readable(C_PvP.GetActiveMatchState()) == Enum.PvPMatchState.Engaged then
         return list -- the bases and the flags are there now
     end
     if UnitIsDeadOrGhost("player") or UnitOnTaxi("player") or UnitInVehicle("player") or TalkingHeadFrame and TalkingHeadFrame:IsShown() then
@@ -416,7 +421,7 @@ local function update()
     for i, button in ipairs(buttons) do
         local one = named[names[i]]
         if one then
-            button.tip, button.does = one.tip, one.act ~= nil
+            button.tip, button.does, button.from = one.tip, one.act ~= nil, one.from
             for _, name in ipairs(ACTS) do
                 button:SetAttribute(name, one.act and one.act[name] or nil)
             end
@@ -459,6 +464,13 @@ ns.module({key = "needs", name = "Before the next fight", text = "Reminds you of
     anchor = ns.anchor("needs", "Before the next fight", 0, 270, MOST * (SIZE + GAP) - GAP, SIZE + 18, true)
     anchor.place()
     anchor.fit()
+    anchor.setting = function() -- of the icon under the mouse
+        for _, button in ipairs(buttons) do
+            if button:IsShown() and button:IsMouseOver(0, -18) then
+                return button.from
+            end
+        end
+    end
     pictures = ns.symbols(newPicture, SIZE + GAP, "TOPLEFT")
     for i = 1, MOST do
         buttons[i] = newButton()
@@ -489,6 +501,8 @@ end, page = function(on)
     end
     kit.heading(on, "What it reminds you of")
     kit.tiles(on, list)
+    kit.heading(on, "Where it shows")
+    kit.tiles(on, {{"needsWorld", "all_world", "World"}, {"needsDungeon", "dungeon", "Dungeon"}, {"needsRaid", "raid", "Raid"}, {"needsPvp", "all_pvp", "Battleground", "Until the gates open."}})
     kit.tell(on, "Set the key Eat and drink in the game's keybindings to use the best you carry.", true)
     if hunter then
         kit.slider(on, "needsArrows", "Ammunition below", 50, 1000, 50, function(value) return tostring(value) end)

@@ -1500,35 +1500,55 @@ local CORNERS = {BagsBar = true, MainStatusTrackingBarContainer = true}
 local function hides(name)
     return CORNERS[name] and ns.isOn("everyday") and ns.db.everydayCorners or type(name) == "string" and ns.saved["fade" .. name] == 0
 end
-local function newDoors()
-    local list = {{"ChatFrame1", "chat", "Chat", 34}, {"Minimap", "minimap", "Minimap"}, {"BuffFrame", "minimap", "Buffs"}, {"DebuffFrame", "minimap", "Debuffs"},
-        {"MicroMenu", "actionbars", "Menu"}, {"BagsBar", "actionbars", "Bag bar"}, {"MainStatusTrackingBarContainer", "experience", "Experience"}, {"DamageMeter", "meter", "Damage meter"}}
-    for _, bar in ipairs(ns.FADING) do
-        list[#list + 1] = {bar[1], "actionbars", bar[2]}
+-- What lies over something, outlined and with its name above, and takes the click.
+local function newPane(level)
+    local pane = CreateFrame("Frame", nil, UIParent)
+    pane:Hide()
+    pane:SetFrameStrata("HIGH")
+    pane:SetFrameLevel(level)
+    pane:EnableMouse(true)
+    pane.edge = CreateFrame("Frame", nil, pane)
+    pane.edge:SetAllPoints()
+    ns.box(pane.edge, "lightblue", "lightblue").fill:SetAlpha(0.1)
+    local tag = CreateFrame("Frame", nil, pane.edge)
+    ns.box(tag, "dark", "lightblue")
+    local label = ns.text(tag, 12)
+    label:SetPoint("CENTER")
+    tag:SetPoint("BOTTOM", pane, "TOP", 0, 3)
+    tag:SetClampedToScreen(true)
+    pane.say = function(name)
+        label:SetText(name)
+        tag:SetSize(label:GetStringWidth() + 14, 19)
     end
+    pane.cover = function(frame, above)
+        pane:ClearAllPoints()
+        pane:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, above)
+        pane:SetPoint("BOTTOMRIGHT", frame)
+    end
+    return pane
+end
+local theirs
+local function theirParts()
+    if not theirs then
+        theirs = {{"ChatFrame1", "chat", "Chat", 34}, {"Minimap", "minimap", "Minimap"}, {"BuffFrame", "minimap", "Buffs"}, {"DebuffFrame", "minimap", "Debuffs"},
+            {"MicroMenu", "actionbars", "Menu"}, {"BagsBar", "actionbars", "Bag bar"}, {"MainStatusTrackingBarContainer", "experience", "Experience"}, {"DamageMeter", "meter", "Damage meter"}}
+        for _, bar in ipairs(ns.FADING) do
+            theirs[#theirs + 1] = {bar[1], "actionbars", bar[2]}
+        end
+    end
+    return theirs
+end
+local function newDoors()
+    local list = {unpack(theirParts())}
     for which, name in pairs({"Enemy nameplate", "Enemy nameplate", mate = "Friendly nameplate", mine = "Nameplate of your pet"}) do
         list[#list + 1] = {function() return ns.plateSample and ns.plateSample(which) end, "plates", name}
     end
     doors = {}
     for i, one in ipairs(list) do
-        local door = CreateFrame("Frame", nil, UIParent)
-        door:Hide()
-        door:SetFrameStrata("HIGH")
-        door:SetFrameLevel(600) -- above the parts of ours that lie there too
-        door:EnableMouse(true)
-        door.edge = CreateFrame("Frame", nil, door)
-        door.edge:SetAllPoints()
-        ns.box(door.edge, "lightblue", "lightblue").fill:SetAlpha(0.1)
-        local tag = CreateFrame("Frame", nil, door.edge)
-        ns.box(tag, "dark", "lightblue")
-        local label = ns.text(tag, 12)
-        label:SetPoint("CENTER")
-        tag:SetPoint("BOTTOM", door, "TOP", 0, 3)
-        tag:SetClampedToScreen(true)
+        local door = newPane(600) -- above the parts of ours that lie there too
         door.edge:Hide()
         door:SetScript("OnEnter", function()
-            label:SetText(one[3] .. (hides(one[1]) and ", only shows under the mouse" or ""))
-            tag:SetSize(label:GetStringWidth() + 14, 19)
+            door.say(one[3] .. (hides(one[1]) and ", only shows under the mouse" or ""))
             door.edge:Show()
         end)
         door:SetScript("OnLeave", function() door.edge:Hide() end)
@@ -1563,16 +1583,124 @@ function ns.fitDoors(open)
         local there = open and not InCombatLockdown() and (showsThere(frame) or hides(door.of) and frame ~= nil and frame:IsVisible()) and not absent[door.page] and not given[door.page]
         door:SetShown(there == true)
         if there then
-            door:ClearAllPoints()
-            door:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, door.above)
-            door:SetPoint("BOTTOMRIGHT", frame)
+            door.cover(frame, door.above)
         end
     end
+    ns.placeStrip(true)
+end
+
+-- With the settings open and no preview, one such pane goes with the mouse, over whatever really shows there. A click opens its page
+-- and does nothing else: no buff is cast, nobody becomes your target. What lies behind another window is left alone.
+local spot
+function ns.browse(open)
+    local on = open and not InCombatLockdown() and not ns.isUnlocked() and not ns.isShowing() and not GetCursorInfo()
+    if spot and spot:IsShown() then
+        if on and spot.of:IsVisible() and spot:IsMouseOver() then
+            return
+        end
+        spot:Hide()
+    end
+    if not on or IsMouseButtonDown() then
+        return
+    end
+    local under = GetMouseFoci()[1]
+    if under == WorldFrame or under == UIParent then
+        under = nil
+    elseif under and not under:CanBeAccessedInContext() then
+        return
+    end
+    local frame, page, name, above = ns.elementAt(under), nil, nil, 0
+    if frame then
+        page, name = frame.key, frame.title
+    else
+        for _, one in ipairs(theirParts()) do
+            local part, up = _G[one[1]], under
+            while up and up ~= part do
+                up = up:GetParent()
+            end
+            if not frame and part and (up or not under and ns.readable(part:IsMouseOver())) and showsThere(part) and not absent[one[2]] and not given[one[2]] then
+                frame, page, name, above = part, one[2], one[3], one[4] or 0
+            end
+        end
+    end
+    if not frame then
+        return
+    end
+    if not spot then
+        spot = newPane(700)
+        spot:SetScript("OnMouseDown", function()
+            spot:Hide()
+            local setting = spot.of.setting and spot.of.setting()
+            if setting then
+                ns.openPage(spot.page, setting)
+            else
+                ns.openPart(spot.page)
+            end
+        end)
+    end
+    spot.of, spot.page = frame, page
+    spot.cover(frame, above)
+    spot.say(name)
+    spot:Show()
 end
 
 function ns.isShowing()
     return strip ~= nil and strip:IsShown()
 end
+
+-- The line of the preview has its place in the middle, or where you pulled it. It never lies on the settings: then it goes to the
+-- nearest place beside them, best one where nothing shows. On a screen without any it waits outside until they are closed.
+-- again: also look whether it can go back.
+function ns.placeStrip(again)
+    if not ns.isShowing() then
+        return
+    end
+    local wide, high, width, height = UIParent:GetWidth(), UIParent:GetHeight(), strip:GetSize()
+    local left, low, across, up = ns.rectOf(SlideUIWindow or strip)
+    local open = SlideUIWindow and SlideUIWindow:IsShown() and left ~= nil
+    local function onIt(x, y)
+        return open and x < left + across + 8 and left - 8 < x + width and y < low + up + 8 and low - 8 < y + height
+    end
+    local x, y = ns.rectOf(strip)
+    if not again and x and not onIt(x, y) then
+        return
+    end
+    strip:SetClampedToScreen(true)
+    strip:ClearAllPoints()
+    strip:SetPoint(unpack(strip.home))
+    x, y = ns.rectOf(strip)
+    if not x or not onIt(x, y) then
+        return
+    end
+    local taken = {}
+    for key in pairs(ns.elements()) do
+        local frame = ns.elementFrame(key)
+        taken[#taken + 1] = frame.body:IsVisible() and {ns.rectOf(frame)} or nil
+    end
+    for _, one in ipairs(theirParts()) do
+        taken[#taken + 1] = _G[one[1]] and showsThere(_G[one[1]]) and {ns.rectOf(_G[one[1]])} or nil
+    end
+    local best, spotX, spotY
+    for toX = 10, wide - width - 10, 15 do
+        for toY = 10, high - height - 10, 15 do
+            local far = (toX - x) ^ 2 + (toY - y) ^ 2
+            if (not best or far < best) and not onIt(toX, toY) then
+                for _, one in ipairs(taken) do
+                    if one[1] and toX < one[1] + one[3] and one[1] < toX + width and toY < one[2] + one[4] and one[2] < toY + height then
+                        far = far + 1e8 -- only if there is no other
+                    end
+                end
+                if not best or far < best then
+                    best, spotX, spotY = far, toX, toY
+                end
+            end
+        end
+    end
+    strip:SetClampedToScreen(best ~= nil)
+    strip:ClearAllPoints()
+    strip:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", spotX or 0, spotY or -2 * height)
+end
+
 function ns.endPreview()
     if ns.isShowing() then
         strip:Hide()
@@ -1617,11 +1745,13 @@ function ns.showPreview()
         strip.players:SetPoint("LEFT", last, "RIGHT", 9, 0)
         strip.players:SetText("players")
         strip:SetSize(x + 12 + 64, 80)
-        strip:SetPoint("CENTER", 0, ns.forever and 124 or 65) -- the one gap in every place: above it scores, flags and the healer selection, below it your own spells
+        strip.home = {"CENTER", UIParent, "CENTER", 0, ns.forever and 124 or 65} -- the one gap in every place: above it scores, flags and the healer selection, below it your own spells
         ns.draggable(strip, function(point, left, top)
+            strip.home = {point, UIParent, point, left, top}
             strip:ClearAllPoints()
-            strip:SetPoint(point, UIParent, point, left, top)
+            strip:SetPoint(unpack(strip.home))
         end)
+        strip:HookScript("OnDragStop", function() ns.placeStrip(true) end)
         strip:RegisterEvent("PLAYER_REGEN_DISABLED")
         strip:SetScript("OnEvent", function() strip:Hide() end)
         strip:SetScript("OnHide", function()
@@ -2161,6 +2291,7 @@ end
 local HELP = {
     calls = true, procs = true, setup = true, defend = true,
     kick = false, peel = false, tranq = false, cleanse = false, lastStand = false, stillReady = false, opening = false,
+    platesKick = false, enemiesKick = false, targetKick = false, focusKick = false,
 }
 local function helpWith(other)
     return setmetatable(other, {__index = HELP})
@@ -2168,7 +2299,8 @@ end
 -- kick and peel have places of their own, everything else shares one and shows one icon at a time.
 local HELPS = {
     none = helpWith({calls = false, procs = false}), main = HELP,
-    more = helpWith({kick = true, peel = true, tranq = true, cleanse = true, lastStand = true, stillReady = true, opening = true}),
+    more = helpWith({kick = true, peel = true, tranq = true, cleanse = true, lastStand = true, stillReady = true, opening = true,
+        platesKick = true, enemiesKick = true, targetKick = true, focusKick = true}),
 }
 local function helpNow()
     local now = {}
@@ -2195,7 +2327,7 @@ local function setHelp(one)
     local now = helpNow()
     for key in pairs(HELP) do
         if not byKey[key] then
-            ns.saved[key] = one[key]
+            ns.saved[key] = one[key] or false -- your own from an older version may lack one
         elseif now[key] ~= one[key] or ns.saved.modules[key] == nil then
             ns.setOn(key, one[key])
         end
@@ -2320,7 +2452,7 @@ ns.VIEWS = {
 }
 local MUCH = {
     newOption("help", "none", "No alerts", "No icons. You still see casts, crowd control and cooldowns."),
-    newOption("help", "main", "Important alerts", "An icon shows when it is time for a proc, a defensive or your stun."),
+    newOption("help", "main", "Important alerts", "An icon shows when it is time for a proc, a defensive or your crowd control."),
     newOption("help", "more", "All alerts", "Also when to kick, dispel or use your trinket."),
 }
 local MY_HELP = newOption("help", "own", "My own", OWN)

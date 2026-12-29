@@ -222,9 +222,13 @@ end
 
 ns.barBare = hasNone
 
--- A bar without a single button on it is out of sight. In the layout of blocks all of them stay, so every character looks the same.
+-- Both bars at the right edge come together.
+local EDGE = {MultiBarRight = "MultiBarLeft", MultiBarLeft = "MultiBarRight"}
+
+-- A bar without a single button on it is out of sight. In the layout of blocks all of them stay, so every character looks the same,
+-- and so do those at the right edge: what stands beside them has made room.
 function ns.barEmpty(name)
-    return blockOf(name) == name and hasNone(name)
+    return blockOf(name) == name and not (SlideUIProfiles.edge and EDGE[name]) and hasNone(name)
 end
 
 local function tidy()
@@ -391,8 +395,6 @@ local function overBlock()
     end
 end
 
--- Both bars at the right edge come together.
-local EDGE = {MultiBarRight = "MultiBarLeft", MultiBarLeft = "MultiBarRight"}
 local function overEdge(name)
     local other = SlideUIProfiles.edge == 2 and _G[EDGE[name] or ""]
     return other and other:IsVisible() and other:IsMouseOver() or false
@@ -508,7 +510,13 @@ function ns.barsBottom()
     return lowest or 45
 end
 
--- How far they reach to the right of the middle, not counting those at a side of the screen.
+-- Whether a button there belongs to the bars in the middle, and not to those at a side of the screen.
+function ns.inMiddle(left, low, wide)
+    local middle = UIParent:GetWidth() / 2
+    return low < UIParent:GetHeight() / 4 and math.abs(left + wide / 2 - middle) < middle * 0.6
+end
+
+-- How far they reach to the right of the middle.
 function ns.barsRight()
     local middle, right = UIParent:GetWidth() / 2, 0
     for _, name in ipairs(BARS) do
@@ -516,7 +524,7 @@ function ns.barsRight()
             local button = _G[name .. number]
             if button and button:IsVisible() then
                 local left, low, wide = ns.rectOf(button)
-                if left and low < UIParent:GetHeight() / 4 and math.abs(left + wide / 2 - middle) < middle * 0.6 then
+                if left and ns.inMiddle(left, low, wide) then
                     right = math.max(right, left + wide - middle)
                 end
             end
