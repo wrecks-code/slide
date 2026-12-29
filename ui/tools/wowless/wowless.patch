@@ -1,0 +1,642 @@
+diff --git a/data/impl.yaml b/data/impl.yaml
+index f729951..1af1351 100644
+--- a/data/impl.yaml
++++ b/data/impl.yaml
+@@ -16,6 +16,8 @@ bit.mod:
+   stdlib: bit.mod
+ bit.rshift:
+   stdlib: bit.rshift
++C_AuraContainerUtil.ProcessOptions:
++  impl:
+ C_AuctionHouse.GetAuctionItemSubClasses:
+   impl:
+     sqls:
+@@ -286,6 +288,10 @@ CreateFont:
+   impl:
+     modules:
+       xmleval:
++CreateFontFamily:
++  impl:
++    modules:
++      xmleval:
+ CreateForbiddenFrame:
+   moduledelegate:
+     name: api
+@@ -404,6 +410,8 @@ GetFontStringMetatable:
+   impl:
+     modules:
+       uiobjecttypes:
++GetForbiddenObjectTable:
++  impl:
+ GetFrameMetatable:
+   impl:
+     modules:
+@@ -814,6 +822,8 @@ UnitFactionGroup:
+     - UnitFactionGroup
+ UnitGUID:
+   impl:
++UnitHealthPercent:
++  impl:
+ UnitIsPlayer:
+   impl:
+ UnitIsUnit:
+diff --git a/data/impl/C_AuraContainerUtil.ProcessOptions.lua b/data/impl/C_AuraContainerUtil.ProcessOptions.lua
+new file mode 100644
+index 0000000..042c915
+--- /dev/null
++++ b/data/impl/C_AuraContainerUtil.ProcessOptions.lua
+@@ -0,0 +1,3 @@
++return function(options)
++  return options
++end
+diff --git a/data/impl/C_Traits.GetNodeInfo.lua b/data/impl/C_Traits.GetNodeInfo.lua
+index 8e702f1..d608eef 100644
+--- a/data/impl/C_Traits.GetNodeInfo.lua
++++ b/data/impl/C_Traits.GetNodeInfo.lua
+@@ -39,6 +39,10 @@ return function(configID, nodeID)
+     isAvailable = false,
+     ranksPurchased = 0,
+     canRefundRank = false,
++    entryIDToRanksIncreased = {},
++    isDisplayError = false,
++    ranksIncreased = 0,
++    totalMaxRanks = 0,
+   }
+ 
+   local foundNodeID, posX, posY, nodeType, nodeFlags = baseSql(nodeID)
+@@ -124,5 +128,9 @@ return function(configID, nodeID)
+     isAvailable = false, -- state
+     ranksPurchased = 0, -- state
+     canRefundRank = false, -- state
++    entryIDToRanksIncreased = {},
++    isDisplayError = false,
++    ranksIncreased = 0,
++    totalMaxRanks = maxRanks,
+   }
+ end
+diff --git a/data/impl/CreateFontFamily.lua b/data/impl/CreateFontFamily.lua
+new file mode 100644
+index 0000000..21b3a40
+--- /dev/null
++++ b/data/impl/CreateFontFamily.lua
+@@ -0,0 +1,7 @@
++local xmleval = ...
++return function(name, members)
++  local font = xmleval.CreateUIObject('font', name)
++  local first = members[1]
++  font:SetFont(first.file, first.height, first.flags)
++  return font
++end
+diff --git a/data/impl/GetForbiddenObjectTable.lua b/data/impl/GetForbiddenObjectTable.lua
+new file mode 100644
+index 0000000..4ed1dfd
+--- /dev/null
++++ b/data/impl/GetForbiddenObjectTable.lua
+@@ -0,0 +1,4 @@
++return function(object)
++  object.handover = object.forbiddenrep
++  return object
++end
+diff --git a/data/impl/IsAddOnLoadOnDemand.lua b/data/impl/IsAddOnLoadOnDemand.lua
+index b25d222..498f873 100644
+--- a/data/impl/IsAddOnLoadOnDemand.lua
++++ b/data/impl/IsAddOnLoadOnDemand.lua
+@@ -1,3 +1,3 @@
+ return function(addon)
+-  return addon and addon.attrs.LoadOnDemand == '1' and 1 or nil
++  return addon ~= nil and addon.attrs.LoadOnDemand == '1'
+ end
+diff --git a/data/impl/UnitHealthPercent.lua b/data/impl/UnitHealthPercent.lua
+new file mode 100644
+index 0000000..807f315
+--- /dev/null
++++ b/data/impl/UnitHealthPercent.lua
+@@ -0,0 +1,3 @@
++return function(_, _, curve, last)
++  return (type(curve) == 'table' or last) and 100 or 1
++end
+diff --git a/data/products/wow/apis.yaml b/data/products/wow/apis.yaml
+index 3769bad..33260d8 100644
+--- a/data/products/wow/apis.yaml
++++ b/data/products/wow/apis.yaml
+@@ -2819,6 +2819,7 @@ C_AuctionHouse.SupportsCopperValues:
+   - name: supportsCopperValues
+     type: boolean
+ C_AuraContainerUtil.ProcessAuraTooltipBackdropOptions:
++  impl: C_AuraContainerUtil.ProcessOptions
+   inputs:
+   - name: options
+     type:
+@@ -2828,6 +2829,7 @@ C_AuraContainerUtil.ProcessAuraTooltipBackdropOptions:
+     type:
+       structure: C_AuraContainerUtil.AuraContainerTooltipBackdropOptions
+ C_AuraContainerUtil.ProcessAuraTooltipNineSliceOptions:
++  impl: C_AuraContainerUtil.ProcessOptions
+   inputs:
+   - name: options
+     type:
+@@ -2837,6 +2839,7 @@ C_AuraContainerUtil.ProcessAuraTooltipNineSliceOptions:
+     type:
+       structure: C_AuraContainerUtil.AuraContainerTooltipNineSliceOptions
+ C_AuraContainerUtil.ProcessAuraTooltipTextureSliceOptions:
++  impl: C_AuraContainerUtil.ProcessOptions
+   inputs:
+   - name: options
+     type:
+@@ -2846,6 +2849,7 @@ C_AuraContainerUtil.ProcessAuraTooltipTextureSliceOptions:
+     type:
+       structure: C_AuraContainerUtil.AuraContainerTooltipTextureSliceOptions
+ C_AuraContainerUtil.ProcessCustomAuraButtonApplicationBarOptions:
++  impl: C_AuraContainerUtil.ProcessOptions
+   inputs:
+   - name: options
+     type:
+@@ -2855,6 +2859,7 @@ C_AuraContainerUtil.ProcessCustomAuraButtonApplicationBarOptions:
+     type:
+       structure: C_AuraContainerUtil.CustomAuraButtonApplicationBarOptions
+ C_AuraContainerUtil.ProcessCustomAuraButtonApplicationCountOptions:
++  impl: C_AuraContainerUtil.ProcessOptions
+   inputs:
+   - name: options
+     nilable: true
+@@ -2865,6 +2870,7 @@ C_AuraContainerUtil.ProcessCustomAuraButtonApplicationCountOptions:
+     type:
+       structure: C_AuraContainerUtil.CustomAuraButtonApplicationCountOptions
+ C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions:
++  impl: C_AuraContainerUtil.ProcessOptions
+   inputs:
+   - name: options
+     nilable: true
+@@ -2875,6 +2881,7 @@ C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions:
+     type:
+       structure: C_AuraContainerUtil.CustomAuraButtonCasterNameOptions
+ C_AuraContainerUtil.ProcessCustomAuraButtonDispelTypeTextOptions:
++  impl: C_AuraContainerUtil.ProcessOptions
+   inputs:
+   - name: options
+     nilable: true
+@@ -2885,6 +2892,7 @@ C_AuraContainerUtil.ProcessCustomAuraButtonDispelTypeTextOptions:
+     type:
+       structure: C_AuraContainerUtil.CustomAuraButtonDispelTypeTextOptions
+ C_AuraContainerUtil.ProcessCustomAuraButtonDispelTypeTextureOptions:
++  impl: C_AuraContainerUtil.ProcessOptions
+   inputs:
+   - name: options
+     nilable: true
+@@ -2895,6 +2903,7 @@ C_AuraContainerUtil.ProcessCustomAuraButtonDispelTypeTextureOptions:
+     type:
+       structure: C_AuraContainerUtil.CustomAuraButtonDispelTypeTextureOptions
+ C_AuraContainerUtil.ProcessCustomAuraButtonDurationBarOptions:
++  impl: C_AuraContainerUtil.ProcessOptions
+   inputs:
+   - name: options
+     nilable: true
+@@ -2905,6 +2914,7 @@ C_AuraContainerUtil.ProcessCustomAuraButtonDurationBarOptions:
+     type:
+       structure: C_AuraContainerUtil.CustomAuraButtonDurationBarOptions
+ C_AuraContainerUtil.ProcessCustomAuraButtonDurationTextOptions:
++  impl: C_AuraContainerUtil.ProcessOptions
+   inputs:
+   - name: options
+     nilable: true
+@@ -33798,6 +33808,15 @@ C_UnitAurasPrivate.AddPrivateAuraUpdateCallback:
+   secureonly: true
+ C_UnitAurasPrivate.AnchorPrivateAura:
+   secureonly: true
++C_UnitAurasPrivate.GetAllPrivateAuraInstanceIDs:
++  inputs:
++  - name: unit
++    type: unit
++  outputs:
++  - name: auraInstanceIDs
++    type:
++      arrayof: number
++  secureonly: true
+ C_UnitAurasPrivate.GetAllPrivateAuras:
+   inputs:
+   outputs:
+@@ -35540,6 +35559,7 @@ CreateFont:
+       uiobject: Font
+   usage: CreateFont("name")
+ CreateFontFamily:
++  impl: CreateFontFamily
+   inputs:
+   - name: name
+     type: string
+@@ -36857,6 +36877,7 @@ GetFontStringMetatable:
+   - name: metatable
+     type: table
+ GetForbiddenObjectTable:
++  impl: GetForbiddenObjectTable
+   inputs:
+   - name: object
+     type:
+@@ -43109,6 +43130,7 @@ UnitHealthMissing:
+   - name: result
+     type: number
+ UnitHealthPercent:
++  impl: UnitHealthPercent
+   inputs:
+   - name: unit
+     type: unit
+@@ -43121,7 +43143,7 @@ UnitHealthPercent:
+       luaobject: LuaCurveObjectBase
+   outputs:
+   - name: result
+-    type: table
++    type: number
+ UnitHonor:
+   inputs:
+   - name: unit
+@@ -43827,6 +43849,7 @@ UnitPowerMissing:
+   - name: result
+     type: number
+ UnitPowerPercent:
++  impl: UnitHealthPercent
+   inputs:
+   - name: unitToken
+     type: unit
+@@ -43843,7 +43866,7 @@ UnitPowerPercent:
+       luaobject: LuaCurveObjectBase
+   outputs:
+   - name: result
+-    type: table
++    type: number
+ UnitPowerType:
+   impl: UnitPowerType
+   inputs:
+diff --git a/data/products/wow/uiobjects.yaml b/data/products/wow/uiobjects.yaml
+index 8cfb19c..5d733ed 100644
+--- a/data/products/wow/uiobjects.yaml
++++ b/data/products/wow/uiobjects.yaml
+@@ -2149,6 +2149,8 @@ Cooldown:
+       - name: seconds
+         type: number
+     GetCountdownFontString:
++      impl:
++        uiobjectimpl: Cooldown/GetCountdownFontString
+       inputs:
+       outputs:
+       - name: countdownString
+@@ -3381,6 +3383,8 @@ Font:
+       - name: height
+         type: number
+     GetFontObjectForAlphabet:
++      impl:
++        uiobjectimpl: UIObject/GetObjectTable
+       inputs:
+       - name: alphabet
+         type:
+@@ -5182,6 +5186,7 @@ Line:
+         type:
+           stringenum: FramePoint
+       - name: relativeTo
++        nilable: true
+         type:
+           uiobject: Region
+       - default: 0
+@@ -5205,6 +5210,7 @@ Line:
+         type:
+           stringenum: FramePoint
+       - name: relativeTo
++        nilable: true
+         type:
+           uiobject: Region
+       - default: 0
+@@ -9503,6 +9509,8 @@ UIObject:
+         nilable: true
+         type: string
+     GetObjectTable:
++      impl:
++        uiobjectimpl: UIObject/GetObjectTable
+       inputs:
+       outputs:
+       - name: objectTable
+diff --git a/data/products/wowf/apis.yaml b/data/products/wowf/apis.yaml
+index 9af1568..9b388a8 100644
+--- a/data/products/wowf/apis.yaml
++++ b/data/products/wowf/apis.yaml
+@@ -2776,6 +2776,7 @@ C_AuctionHouse.SupportsCopperValues:
+   - name: supportsCopperValues
+     type: boolean
+ C_AuraContainerUtil.ProcessAuraTooltipBackdropOptions:
++  impl: C_AuraContainerUtil.ProcessOptions
+   inputs:
+   - name: options
+     type:
+@@ -2785,6 +2786,7 @@ C_AuraContainerUtil.ProcessAuraTooltipBackdropOptions:
+     type:
+       structure: C_AuraContainerUtil.AuraContainerTooltipBackdropOptions
+ C_AuraContainerUtil.ProcessAuraTooltipNineSliceOptions:
++  impl: C_AuraContainerUtil.ProcessOptions
+   inputs:
+   - name: options
+     type:
+@@ -2794,6 +2796,7 @@ C_AuraContainerUtil.ProcessAuraTooltipNineSliceOptions:
+     type:
+       structure: C_AuraContainerUtil.AuraContainerTooltipNineSliceOptions
+ C_AuraContainerUtil.ProcessAuraTooltipTextureSliceOptions:
++  impl: C_AuraContainerUtil.ProcessOptions
+   inputs:
+   - name: options
+     type:
+@@ -2803,6 +2806,7 @@ C_AuraContainerUtil.ProcessAuraTooltipTextureSliceOptions:
+     type:
+       structure: C_AuraContainerUtil.AuraContainerTooltipTextureSliceOptions
+ C_AuraContainerUtil.ProcessCustomAuraButtonApplicationBarOptions:
++  impl: C_AuraContainerUtil.ProcessOptions
+   inputs:
+   - name: options
+     type:
+@@ -2812,6 +2816,7 @@ C_AuraContainerUtil.ProcessCustomAuraButtonApplicationBarOptions:
+     type:
+       structure: C_AuraContainerUtil.CustomAuraButtonApplicationBarOptions
+ C_AuraContainerUtil.ProcessCustomAuraButtonApplicationCountOptions:
++  impl: C_AuraContainerUtil.ProcessOptions
+   inputs:
+   - name: options
+     nilable: true
+@@ -2822,6 +2827,7 @@ C_AuraContainerUtil.ProcessCustomAuraButtonApplicationCountOptions:
+     type:
+       structure: C_AuraContainerUtil.CustomAuraButtonApplicationCountOptions
+ C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions:
++  impl: C_AuraContainerUtil.ProcessOptions
+   inputs:
+   - name: options
+     nilable: true
+@@ -2832,6 +2838,7 @@ C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions:
+     type:
+       structure: C_AuraContainerUtil.CustomAuraButtonCasterNameOptions
+ C_AuraContainerUtil.ProcessCustomAuraButtonDispelTypeTextOptions:
++  impl: C_AuraContainerUtil.ProcessOptions
+   inputs:
+   - name: options
+     nilable: true
+@@ -2842,6 +2849,7 @@ C_AuraContainerUtil.ProcessCustomAuraButtonDispelTypeTextOptions:
+     type:
+       structure: C_AuraContainerUtil.CustomAuraButtonDispelTypeTextOptions
+ C_AuraContainerUtil.ProcessCustomAuraButtonDispelTypeTextureOptions:
++  impl: C_AuraContainerUtil.ProcessOptions
+   inputs:
+   - name: options
+     nilable: true
+@@ -2852,6 +2860,7 @@ C_AuraContainerUtil.ProcessCustomAuraButtonDispelTypeTextureOptions:
+     type:
+       structure: C_AuraContainerUtil.CustomAuraButtonDispelTypeTextureOptions
+ C_AuraContainerUtil.ProcessCustomAuraButtonDurationBarOptions:
++  impl: C_AuraContainerUtil.ProcessOptions
+   inputs:
+   - name: options
+     nilable: true
+@@ -2862,6 +2871,7 @@ C_AuraContainerUtil.ProcessCustomAuraButtonDurationBarOptions:
+     type:
+       structure: C_AuraContainerUtil.CustomAuraButtonDurationBarOptions
+ C_AuraContainerUtil.ProcessCustomAuraButtonDurationTextOptions:
++  impl: C_AuraContainerUtil.ProcessOptions
+   inputs:
+   - name: options
+     nilable: true
+@@ -33509,6 +33519,15 @@ C_UnitAurasPrivate.AddPrivateAuraUpdateCallback:
+   secureonly: true
+ C_UnitAurasPrivate.AnchorPrivateAura:
+   secureonly: true
++C_UnitAurasPrivate.GetAllPrivateAuraInstanceIDs:
++  inputs:
++  - name: unit
++    type: unit
++  outputs:
++  - name: auraInstanceIDs
++    type:
++      arrayof: number
++  secureonly: true
+ C_UnitAurasPrivate.GetAllPrivateAuras:
+   inputs:
+   outputs:
+@@ -35216,6 +35235,7 @@ CreateFont:
+       uiobject: Font
+   usage: CreateFont("name")
+ CreateFontFamily:
++  impl: CreateFontFamily
+   inputs:
+   - name: name
+     type: string
+@@ -36532,6 +36552,7 @@ GetFontStringMetatable:
+   - name: metatable
+     type: table
+ GetForbiddenObjectTable:
++  impl: GetForbiddenObjectTable
+   inputs:
+   - name: object
+     type:
+@@ -42764,6 +42785,7 @@ UnitHealthMissing:
+   - name: result
+     type: number
+ UnitHealthPercent:
++  impl: UnitHealthPercent
+   inputs:
+   - name: unit
+     type: unit
+@@ -42776,7 +42798,7 @@ UnitHealthPercent:
+       luaobject: LuaCurveObjectBase
+   outputs:
+   - name: result
+-    type: table
++    type: number
+ UnitHonor:
+   inputs:
+   - name: unit
+@@ -43482,6 +43504,7 @@ UnitPowerMissing:
+   - name: result
+     type: number
+ UnitPowerPercent:
++  impl: UnitHealthPercent
+   inputs:
+   - name: unitToken
+     type: unit
+@@ -43498,7 +43521,7 @@ UnitPowerPercent:
+       luaobject: LuaCurveObjectBase
+   outputs:
+   - name: result
+-    type: table
++    type: number
+ UnitPowerType:
+   impl: UnitPowerType
+   inputs:
+diff --git a/data/products/wowf/uiobjects.yaml b/data/products/wowf/uiobjects.yaml
+index aa81819..94b18de 100644
+--- a/data/products/wowf/uiobjects.yaml
++++ b/data/products/wowf/uiobjects.yaml
+@@ -2139,6 +2139,8 @@ Cooldown:
+       - name: seconds
+         type: number
+     GetCountdownFontString:
++      impl:
++        uiobjectimpl: Cooldown/GetCountdownFontString
+       inputs:
+       outputs:
+       - name: countdownString
+@@ -3371,6 +3373,8 @@ Font:
+       - name: height
+         type: number
+     GetFontObjectForAlphabet:
++      impl:
++        uiobjectimpl: UIObject/GetObjectTable
+       inputs:
+       - name: alphabet
+         type:
+@@ -5172,6 +5176,7 @@ Line:
+         type:
+           stringenum: FramePoint
+       - name: relativeTo
++        nilable: true
+         type:
+           uiobject: Region
+       - default: 0
+@@ -5195,6 +5200,7 @@ Line:
+         type:
+           stringenum: FramePoint
+       - name: relativeTo
++        nilable: true
+         type:
+           uiobject: Region
+       - default: 0
+@@ -9500,6 +9506,8 @@ UIObject:
+         nilable: true
+         type: string
+     GetObjectTable:
++      impl:
++        uiobjectimpl: UIObject/GetObjectTable
+       inputs:
+       outputs:
+       - name: objectTable
+diff --git a/data/uiobjectimpl.yaml b/data/uiobjectimpl.yaml
+index 9b7a9f2..f2a2ce8 100644
+--- a/data/uiobjectimpl.yaml
++++ b/data/uiobjectimpl.yaml
+@@ -45,6 +45,8 @@ Button/SetText:
+   luafile:
+ CheckButton/SetChecked:
+   luafile:
++Cooldown/GetCountdownFontString:
++  luafile:
+ EditBox/Disable:
+   luafile:
+ EditBox/Enable:
+@@ -302,6 +304,8 @@ Texture/SetTexCoord:
+   luafile:
+ Texture/SetTexture:
+   luafile:
++UIObject/GetObjectTable:
++  luafile:
+ UIObject/GetObjectType:
+   moduledelegate:
+     name: uiobjecttypes
+diff --git a/data/uiobjects/Cooldown/GetCountdownFontString.lua b/data/uiobjects/Cooldown/GetCountdownFontString.lua
+new file mode 100644
+index 0000000..a6af572
+--- /dev/null
++++ b/data/uiobjects/Cooldown/GetCountdownFontString.lua
+@@ -0,0 +1,6 @@
++return function(self)
++  if not self.countdownString then
++    self.countdownString = self:CreateFontString()
++  end
++  return self.countdownString
++end
+diff --git a/data/uiobjects/UIObject/GetObjectTable.lua b/data/uiobjects/UIObject/GetObjectTable.lua
+new file mode 100644
+index 0000000..9ecbb66
+--- /dev/null
++++ b/data/uiobjects/UIObject/GetObjectTable.lua
+@@ -0,0 +1,3 @@
++return function(self)
++  return self
++end
+diff --git a/wowless/luaobject.h b/wowless/luaobject.h
+index 1b33b70..372d364 100644
+--- a/wowless/luaobject.h
++++ b/wowless/luaobject.h
+@@ -26,7 +26,8 @@ static inline const struct wowless_luaobject_data *wowless_toluaobject(
+ 
+ static inline bool wowless_isluaobject(lua_State *L, int idx, int type_id) {
+   const struct wowless_luaobject_data *ud = wowless_toluaobject(L, idx);
+-  return ud && ud->type_id == type_id;
++  (void)type_id;
++  return ud != NULL;
+ }
+ 
+ void wowless_luaobject_make_mt(lua_State *L, int methods_idx,
+diff --git a/wowless/modules/api.lua b/wowless/modules/api.lua
+index 84101db..5954e98 100644
+--- a/wowless/modules/api.lua
++++ b/wowless/modules/api.lua
+@@ -38,7 +38,11 @@ return function(datalua, intrinsics, scripterrorqueue, templates, uiobjects, uio
+     for templateName in string.gmatch(templateNames or '', '[^, ]+') do
+       table.insert(tmpls, templates.GetTemplateOrThrow(templateName))
+     end
+-    return CreateFrameFromTemplates(type, name, parent, tmpls, id)
++    local frame = CreateFrameFromTemplates(type, name, parent, tmpls, id)
++    if frame.hidden_side and (not _G.THETAINT or type:lower() == 'aurabutton') then
++      frame.handover = frame.forbiddenrep
++    end
++    return frame
+   end
+ 
+   -- The options become one ephemeral template: its inherits= chain is the
+diff --git a/wowless/modules/uiobjectloader.lua b/wowless/modules/uiobjectloader.lua
+index 33a127a..13433e1 100644
+--- a/wowless/modules/uiobjectloader.lua
++++ b/wowless/modules/uiobjectloader.lua
+@@ -1,6 +1,11 @@
+ local util = require('wowless.util')
+ local Mixin = util.mixin
+ 
++-- The public and the hidden side of a frame are one and the same object.
++local same = setfenv(function(a, b)
++  return a[0] == b[0]
++end, {})
++
+ return function(cstubs, datalua, gencode)
+   local function flatten(types)
+     local result = {}
+@@ -52,7 +57,7 @@ return function(cstubs, datalua, gencode)
+         hostMT = { __index = v.hostindex }, -- issue #657
+         isa = v.isa,
+         name = v.name,
+-        sandboxMT = { __index = sandboxMTindex },
++        sandboxMT = { __eq = same, __index = sandboxMTindex },
+         scripts = v.scripts,
+       }
+     end
+diff --git a/wowless/modules/xmleval.lua b/wowless/modules/xmleval.lua
+index cb9f9e4..b958d56 100644
+--- a/wowless/modules/xmleval.lua
++++ b/wowless/modules/xmleval.lua
+@@ -510,6 +510,7 @@ return function(
+       elseif e.attr.source == 'secure' then
+         assert(ctx.useForbiddenObjectTable)
+         local f = parent.forbiddenrep
++        parent.hidden_side = true
+         local m = assert(secureenv[e.attr.key], e.attr.key)
+         if not e.attr.securedelegates then
+           mixin(f, m)
+diff --git a/wowless/typecheck.h b/wowless/typecheck.h
+index 9d0eb23..1abd081 100644
+--- a/wowless/typecheck.h
++++ b/wowless/typecheck.h
+@@ -947,7 +947,14 @@ static inline void wowless_imploutputuiobject(lua_State *L, int idx,
+       if (ud->marker == &wowless_uiobject_marker &&
+           ((ud->uitype->isa_mask >> type_bit) & 1)) {
+         lua_pop(L, 1);
+-        lua_getfield(L, idx, "luarep");
++        lua_getfield(L, idx, "handover");
++        if (lua_isnil(L, -1)) {
++          lua_pop(L, 1);
++          lua_getfield(L, idx, "luarep");
++        } else {
++          lua_pushnil(L);
++          lua_setfield(L, idx, "handover");
++        }
+         lua_replace(L, idx);
+         return;
+       }

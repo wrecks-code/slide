@@ -176,6 +176,12 @@ letters="$here/../../brand/slide-brush.ttf"
 for case in stub asleep running sleeping broken fresh late app; do
     { OWN=1 CASE=$case luajit "$here/sim.lua" "$addon" "$here/former.lua" 2>&1 || echo "FAIL former $case broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/former_$case" &
 done
+# With Blizzard's own code, where it is set up: finds what our stand-in answers more kindly than the game.
+if [ -e "${SLIDE_WOWLESS:-$HOME/.local/share/slide/wowless}/built" ]; then
+    "$here/wowless/run.sh" > "$parts/wowless" &
+else
+    echo "NOTE Blizzard's own code was left out, tools/wowless/setup.sh sets it up" > "$parts/wowless"
+fi
 wait
 cat "$parts"/* | grep -v '^ok' | grep .
 ! grep -q '^FAIL' "$parts"/*

@@ -864,7 +864,7 @@ local function drawSample(group)
             block.free:Watch(nil)
             for i, icon in ipairs(block.tendSamples) do
                 icon:SetShown(tended ~= nil and tended ~= false and not block.isYou) -- your pet stands below you
-                icon.art:SetTexture(tended and C_Spell.GetSpellTexture(tended[i]))
+                icon.art:SetTexture(tended and C_Spell.GetSpellTexture(tended[i]) or nil)
             end
             for i, tab in ipairs(block.attackers) do
                 local foe, way = foes and foes[i], ns.saved.partyAttackers
