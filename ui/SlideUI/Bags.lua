@@ -1028,7 +1028,7 @@ local function newBags()
     end)
     window.openAll = openAll
     window.drawMore = function()
-        local taken = PAD + FULL + window.fitApart()
+        local taken = PAD + FULL
         for _, view in ipairs(window.strip.views) do
             view.draw()
         end
@@ -1049,39 +1049,6 @@ local function newBags()
     local field = ns.box(CreateFrame("Frame", nil, window), "track")
     field:SetPoint("TOPLEFT", PAD + 34, -13)
     field:SetPoint("BOTTOMRIGHT", window, "TOPRIGHT", -PAD - 64, -39)
-    -- With its word at the foot, in a narrow window only the sign. Says how much room it takes.
-    function window.fitApart()
-        if not ns.takeApart then
-            return 0
-        end
-        local can, word = ns.canTakeApart()
-        local apart = window.apart
-        if can and not apart then
-            apart = ns.kit.button(window, "", 26, 26, ns.takeApart)
-            apart:SetPoint("BOTTOMLEFT", PAD + FULL + 12, 8)
-            apart.sign = ns.sign(apart, "apart", 18)
-            apart.label:SetPoint("CENTER", 11, 0)
-            apart:HookScript("OnEnter", function()
-                if not apart.wide then
-                    tell(apart, window, apart.word)
-                end
-            end)
-            apart:HookScript("OnLeave", function() GameTooltip:Hide() end)
-            window.apart = apart
-        end
-        if apart then
-            apart:SetShown(can)
-        end
-        if not can then
-            return 0
-        end
-        apart.word, apart.wide = word, columnsOf(window) >= 11
-        apart.label:SetText(apart.wide and word or "")
-        apart:SetWidth(apart.wide and apart.label:GetStringWidth() + 42 or 26)
-        apart.sign:ClearAllPoints()
-        apart.sign:SetPoint(apart.wide and "LEFT" or "CENTER", apart.wide and 8 or 0, 0)
-        return apart:GetWidth() + 12
-    end
     local search = CreateFrame("EditBox", nil, field)
     search:SetPoint("TOPLEFT", 9, 0)
     search:SetPoint("BOTTOMRIGHT", -28, 0)

@@ -118,7 +118,7 @@ function ns.renamedMacro(body)
 end
 
 -- Keys and macros belong to each character, so this looks after them at every loading screen.
-local BUTTONS = {"JoinShuffle", "JoinSkirmish", "JoinTwo", "JoinThree", "JoinBlitz", "TakeApart", "Eat"}
+local BUTTONS = {"JoinShuffle", "JoinSkirmish", "JoinTwo", "JoinThree", "JoinBlitz", "Eat"}
 local function renameKeys()
     local moved = false
     for _, name in ipairs(BUTTONS) do

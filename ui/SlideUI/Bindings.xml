@@ -10,6 +10,5 @@
     <Binding name="CLICK SlideUIJoinDungeon:LeftButton" category="Slide UI"/>
     <Binding name="CLICK SlideUIJoinRaid:LeftButton" category="Slide UI"/>
     <Binding name="CLICK SlideUIJoinFinder:LeftButton" category="Slide UI"/>
-    <Binding name="CLICK SlideUITakeApart:LeftButton" category="Slide UI"/>
     <Binding name="CLICK SlideUIEat:LeftButton" category="Slide UI"/>
 </Bindings>

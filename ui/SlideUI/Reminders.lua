@@ -68,7 +68,7 @@ if ns.forever then
         partyThreat = true, platesThreat = true, threatRole = "auto",
         needsScale = 1, needsAlpha = 1, needsBuffs = true, needsPet = true, needsAmmo = true, needsReagents = true, needsGear = true, needsBags = true, needsFood = true,
         needsWorld = true, needsDungeon = true, needsRaid = true, needsPvp = true,
-        needsArrows = 200, needsWear = 25, newRanks = true, trainer = true, profSteps = true, profChances = true, profApart = true, apartRare = false,
+        needsArrows = 200, needsWear = 25, newRanks = true, trainer = true, profSteps = true, profChances = true,
     }) do
         DEFAULTS[key] = value
     end

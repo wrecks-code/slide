@@ -32,7 +32,6 @@ for _, bracket in ipairs(BRACKETS) do
     _G["BINDING_NAME_CLICK SlideUIJoin" .. bracket.key .. ":LeftButton"] = (bracket.opens and "Open: " or "Queue: ") .. bracket.name
         .. (ns.forever and not bracket.opens and " (Retail)" or "")
 end
-_G["BINDING_NAME_CLICK SlideUITakeApart:LeftButton"] = "Disenchant or pick the next lock" .. (ns.forever and "" or " (WoW Forever)")
 _G["BINDING_NAME_CLICK SlideUIEat:LeftButton"] = "Eat and drink" .. (ns.forever and "" or " (WoW Forever)")
 
 if ns.forever then -- battlegrounds only at the battlemaster, and its group finder is a list

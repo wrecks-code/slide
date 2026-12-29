@@ -5,6 +5,7 @@
 - **Page of the first bar:** its number stands beside the bar with two arrows, as in the game itself. The first bar has several pages, and Shift with a number or the mouse wheel turns them. Without the number a bar on an empty page looked as if your spells were gone. Point at an arrow to see the keys. With another bar right beside it the number is slim and stands in between. The switch is under Action bars.
 - **The arrows at your target** stand right beside what is on its nameplate. With a level on the left, the right one stood too far out.
 - **Action bars** are complete at once after a page, a form or a vehicle, no longer half a second later.
+- **Disenchanting and picking locks one by one** is gone: the button in the bags, its window and its key. What disenchanting brings still stands in the tooltip.
 - **WoW Forever, PvP:** the crest on your own frame is larger, sharp and without a box around it, so you can see what it is.
 
 ## 0.8.4
