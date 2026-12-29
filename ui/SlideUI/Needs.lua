@@ -42,7 +42,8 @@ end
 for _, kind in ipairs({"Mace1H", "Mace2H", "Staff"}) do
     STONES[Enum.ItemWeaponSubclass[kind]] = BLUNT
 end
--- {items of which one is enough, the spell that eats them, how many there should be}
+-- {items of which one is enough, the spell that eats them, how many there should be}. Only what somebody in a city sells: a warlock's
+-- soul shards come from fights.
 local REAGENTS = {
     MAGE = {{{17020}, 23028, 5}, {{17031}, 3561, 2}, {{17031}, 3567, 2}},
     PRIEST = {{{17028, 17029}, 21562, 5}},
@@ -50,7 +51,6 @@ local REAGENTS = {
     SHAMAN = {{{17030}, 20608, 1}},
     DRUID = {{{17021, 17026}, 21849, 5}},
     ROGUE = {{{5140}, 1856, 3}},
-    WARLOCK = {{{6265}, 693, 2}},
 }
 local anchor, buttons = nil, {} -- what is clicked, unseen, as only that can't change in a fight
 local pictures -- what is seen

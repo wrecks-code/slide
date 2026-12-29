@@ -23,7 +23,7 @@ local DEFAULTS = {
     defend = true,
     opening = false, lastStand = false, stillReady = false,
     tranq = false, cleanse = false, -- the first two are the important ones, the rest is an offer
-    auctionTips = true, auctionSell = true, auctionCraft = true, auctionSpace = true, auctionCut = 0, auctionHours = 2,
+    auctionTips = true, auctionSell = true, auctionCraft = true, auctionOffer = true, auctionAlone = false, auctionSpace = true, auctionCut = 0, auctionHours = 2,
     everydayLoot = true, everydayMenu = true, everydaySparkle = true, everydayYes = true, everydayRelease = true, everydayTab = true, everydaySell = true, everydayRepair = true, othersQuests = true, othersDungeons = true, everydayErrors = true, everydayCorners = false, everydayTalk = true, everydayQuests = false, everydayFilms = false, everydayDelete = true, everydayCalm = false,
     runningScale = 1, runningAlpha = 1, guardScale = 1, guardAlpha = 1, petheldScale = 1, petheldAlpha = 1, combatScale = 1, combatAlpha = 1, nearbyScale = 1, nearbyAlpha = 1, nearbySound = "none", nearbyWeak = false, deniedScale = 1, deniedAlpha = 1, scoreScale = 1, scoreAlpha = 1, basesScale = 1, basesAlpha = 1,
     versusScale = 1, versusAlpha = 1, flagScale = 1, flagAlpha = 1, sayScale = 1, sayAlpha = 1, versus = true, flag = true, say = true,
@@ -47,7 +47,7 @@ local DEFAULTS = {
     blockMainActionBar = 1, blockMultiBarBottomLeft = 1, blockMultiBarBottomRight = 2, blockMultiBarRight = 3, blockMultiBarLeft = 4,
     blockMultiBar5 = 0, blockMultiBar6 = 0, blockMultiBar7 = 0, fadeMultiBarLeft = 1, fadeMultiBarRight = 1,
     textSize = 1, fadeWhen = "never", fadeTo = 0.5, fadeBars = true, fadeFrames = true, fadeMap = true, fadeBuffs = true, fadeMeter = true, controlWord = true, controlRoots = false,
-    chatSize = 14, chatClock = "short", chatFriends = true, chatFades = true, chatTabs = false, chatTips = true, chatWords = true, chatFade = 10, castLong = 200, castHigh = 22, castName = true, castTime = true, castLate = true, castBatch = "all", teamOrder = "me healer tank damage", enemyHealer = 1, askHealer = true, cursorWhen = "fight", cursorShake = true, cursorSize = 52, castIcon = true, platesStar = true, tooltipLevel = true, tooltipRating = true, tooltipReturns = true, chatWhispers = "both", chatParty = "both", chatRaid = "both", chatInstance = "both", chatGuild = "both", chatLeaves = true, chatReminders = true,
+    chatSize = 14, chatClock = "short", chatFriends = true, chatFades = true, chatTabs = false, chatTips = true, chatWords = true, chatFade = 10, castLong = 200, castHigh = 22, castName = true, castTime = true, castLate = true, castBatch = "all", teamOrder = "me healer tank damage", enemyHealer = 1, askHealer = true, cursorWhen = "fight", cursorShake = true, cursorSize = 52, castIcon = true, platesStar = true, tooltipLevel = true, tooltipRating = true, tooltipReturns = true, chatWhispers = "both", chatParty = "both", chatRaid = "both", chatInstance = "both", chatGuild = "both", chatJoined = "own", chatLeaves = true, chatReminders = true,
     mapNumbers = true, mapFade = false,
     enemiesLong = 270, enemiesHigh = 56, enemiesName = true, partyOutside = true, raidOutside = true, partyLong = 270, partyHigh = 56, partyName = true,
     playerLong = 270, playerHigh = 56, playerName = false, targetLong = 270, targetHigh = 56, targetName = true, focusLong = 270, focusHigh = 56, focusName = true,

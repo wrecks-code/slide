@@ -21,6 +21,57 @@ local CHANNELS = {
     {"instance", "INSTANCE_CHAT", "chatInstance", {"INSTANCE_CHAT", "INSTANCE_CHAT_LEADER"}, LE_PARTY_CATEGORY_INSTANCE},
     {"guild", "GUILD", "chatGuild", {"GUILD", "OFFICER"}},
 }
+-- The keys of channels you joined yourself, such as "World", begin with this. The game's own ones, Trade for instance, stay in General.
+local JOINED = "#"
+
+local function hears(id, name)
+    local heard = {GetChatWindowChannels(id)}
+    for i = 1, #heard, 2 do
+        if heard[i]:upper() == name:upper() then
+            return true
+        end
+    end
+    return false
+end
+
+-- Whether you gave it a window yourself. Ours stand alone and are called like the channel.
+local function hasWindow(name)
+    for id = 3, NUM_CHAT_WINDOWS do
+        local title, _, _, _, _, _, shown, _, docked = GetChatWindowInfo(id)
+        if (shown or docked) and (docked or title ~= name) and hears(id, name) then
+            return true
+        end
+    end
+    return false
+end
+
+-- Those above, and behind them the joined ones as {key, name, setting, {}, nil, name}.
+local function eachChannel()
+    local all, own = {unpack(CHANNELS)}, (SlideUIProfiles.chatTabs or {})[UnitGUID("player")] or {}
+    local names, heard = {}, {GetChatWindowChannels(1)}
+    for key in pairs(own) do
+        if key:sub(1, 1) == JOINED then
+            names[#names + 1] = key:sub(2)
+        end
+    end
+    for i = 1, #heard, 2 do -- name, number of the zone's channel or 0. Those of communities have a name of their own kind
+        if heard[i + 1] == 0 and not heard[i]:find("^Community:") and not own[JOINED .. heard[i]] and not hasWindow(heard[i]) then
+            names[#names + 1] = heard[i]
+        end
+    end
+    table.sort(names)
+    for _, name in ipairs(names) do
+        all[#all + 1] = {JOINED .. name, name, "chatJoined", {}, nil, name}
+    end
+    return all
+end
+
+local function titleOf(channel)
+    return channel[6] or _G[channel[2]]
+end
+
+local closed = {} -- [key] = true for a channel whose tab you closed: it is never quiet there, so it stays closed until the next login
+
 local tabbed, showing = {}, nil -- [key] = true while its tab is there, and the chat frame of the one that is open
 local MODES = {own = "popout", both = "popout_and_inline", general = "inline"} -- the game opens the tabs of whispers itself
 
@@ -358,6 +409,9 @@ local function drawLines(frame)
             local text = readable(info.message)
             if type(text) == "string" then
                 text = ns.chatText(text, frame.isTemporary and WHISPERS[event] and event:find("INFORM") ~= nil, event, info.timestamp)
+                if window.channel and window.channel:sub(1, 1) == JOINED then -- its name is on the tab
+                    text = text:gsub("|Hchannel:[^|]*|h%[[^%]]*%]|h%s?", "", 1)
+                end
                 line:SetText((ns.db.chatClock ~= "off" and CLOCK:format(clockOf(info)) or "") .. text)
             end
             band:SetShown(event ~= nil and WHISPERS[event] == true and not frame.isTemporary) -- in a tab of its own all are
@@ -616,11 +670,16 @@ local function fitBar(window, low)
     window.plate:SetPoint("BOTTOMRIGHT", 0, low)
 end
 
+-- Whether what is new there may call.
+local function isLoud(window)
+    return not window.channel or window.channel:sub(1, 1) ~= JOINED or window.named == true
+end
 local function setNews(window, count)
     local before = window.news
     window.news = count
-    window.used = count > before and GetTime() or window.used
-    window.call.say(count > 0)
+    window.named = count > 0 and window.named or nil
+    window.used = count > before and isLoud(window) and GetTime() or window.used
+    window.call.say(count > 0 and isLoud(window))
     if window.tucked and count > before then
         placeTabs(GENERAL_CHAT_DOCK)
     end
@@ -773,7 +832,7 @@ end
 -- Those windows are always there and listening, out of sight. The open one lies on top of General, its tab after the game's own.
 local AWAY = -3000
 local function placeChannels()
-    for _, channel in ipairs(CHANNELS) do
+    for _, channel in ipairs(eachChannel()) do
         for frame, window in pairs(windows) do
             if channelOf(frame) == channel[1] then
                 local tab = window.tab
@@ -804,7 +863,8 @@ local function showChannel(frame)
 end
 
 local function closeChannel(frame)
-    tabbed[windows[frame].channel] = nil
+    local key = windows[frame].channel
+    tabbed[key], closed[key] = nil, key:sub(1, 1) == JOINED or nil
     setNews(windows[frame], 0)
     if showing == frame then
         showing = nil
@@ -933,7 +993,7 @@ function placeTabs(dock)
             all[#all + 1] = {frame = frame}
         end
     end
-    for _, channel in ipairs(CHANNELS) do
+    for _, channel in ipairs(eachChannel()) do
         for frame in pairs(windows) do
             if channelOf(frame) == channel[1] and tabbed[channel[1]] then
                 all[#all + 1] = {frame = frame}
@@ -1011,7 +1071,7 @@ end
 local function showMore(docked, gone)
     local news = false
     for _, window in pairs(windows) do
-        news = news or window.tucked and window.news > 0
+        news = news or window.tucked and window.news > 0 and isLoud(window)
     end
     more.call.say(news == true)
     ns.tint(more.sign, ns.COLORS[(news or more.box:IsShown()) and "text" or "soft"])
@@ -1247,7 +1307,7 @@ local function stepTab(frame, window, hover, gone)
         head:SetFrameStrata(window.tucked and "HIGH" or "MEDIUM")
         head:SetFrameLevel(tab:GetParent():GetFrameLevel() + 3)
     end
-    local alpha = gone and 0 or (news or ns.db.chatTabs or window.tucked) and 1 or hover
+    local alpha = gone and 0 or (news and isLoud(window) or ns.db.chatTabs or window.tucked) and 1 or hover
     tab.Text:SetAlpha(0)
     local channel = channelOf(frame)
     local inBar = frame.isDocked or channel
@@ -1259,7 +1319,7 @@ local function stepTab(frame, window, hover, gone)
     showName(window)
     window.name:SetTextColor(unpack(ns.COLORS[(front or news or readable(tab:IsMouseOver()) == true) and "text" or "soft"]))
     showStroke(window, front)
-    window.call.say(news)
+    window.call.say(news and isLoud(window))
     window.friend:SetShown(isFriend(frame) == true)
     window.light:SetShown(window.tucked == true and readable(tab:IsMouseOver()) == true)
     if front and window.tucked then -- picked in the box: into the bar with it
@@ -1369,11 +1429,17 @@ local function freeWindow(own)
     end
 end
 
+local function hear(id, name, on)
+    if hears(id, name) ~= on then
+        (on and AddChatWindowChannel or RemoveChatWindowChannel)(id, name)
+    end
+end
+
 -- Ours from before the settings were lost: exactly the same name and messages, by itself on the screen.
-local function isLeftOver(id, name, kinds)
+local function isLeftOver(id, name, kinds, joined)
     local title, _, _, _, _, _, shown, locked, docked = GetChatWindowInfo(id)
     local heard = {GetChatWindowMessages(id)}
-    if title ~= name or not shown or not locked or docked or #heard ~= #kinds then
+    if title ~= name or not shown or not locked or docked or #heard ~= #kinds or joined and not hears(id, joined) then
         return false
     end
     for _, kind in ipairs(kinds) do
@@ -1389,6 +1455,10 @@ local function dropWindow(id)
     SetChatWindowDocked(id, nil)
     for _, kind in ipairs({GetChatWindowMessages(id)}) do
         listen(id, kind, false)
+    end
+    local heard = {GetChatWindowChannels(id)}
+    for i = 1, #heard, 2 do
+        hear(id, heard[i], false)
     end
 end
 
@@ -1411,12 +1481,12 @@ local function writeWindows(all)
     for _, id in pairs(own) do
         taken[#taken + 1] = id
     end
-    for _, channel in ipairs(CHANNELS) do
-        local key, name, setting, kinds = unpack(channel)
+    for _, channel in ipairs(eachChannel()) do
+        local key, name, setting, kinds, joined = channel[1], titleOf(channel), channel[3], channel[4], channel[6]
         local mode = all and "general" or ns.saved[setting]
         local id = own[key]
         for other = 4, NUM_CHAT_WINDOWS do
-            if not tContains(taken, other) and isLeftOver(other, _G[name], kinds) then
+            if not tContains(taken, other) and isLeftOver(other, name, kinds, joined) then
                 if id or mode == "general" then
                     dropWindow(other)
                     stale = true
@@ -1439,7 +1509,14 @@ local function writeWindows(all)
                 for _, kind in ipairs(kinds) do
                     listen(id, kind, true)
                 end
-                SetChatWindowName(id, _G[name])
+                local heard = {GetChatWindowChannels(id)}
+                for i = 1, #heard, 2 do
+                    hear(id, heard[i], joined ~= nil and heard[i]:upper() == joined:upper())
+                end
+                if joined then
+                    hear(id, joined, true)
+                end
+                SetChatWindowName(id, name)
                 SetChatWindowLocked(id, true)
                 SetChatWindowDocked(id, nil)
                 SetChatWindowShown(id, true)
@@ -1457,6 +1534,10 @@ local function writeWindows(all)
                 local here = mode ~= "own" and (not heard or tContains(heard, kind))
                 listen(1, kind, here)
                 stale = stale or ChatFrame1:IsEventRegistered("CHAT_MSG_" .. kind) ~= here
+            end
+            if joined then
+                hear(1, joined, mode ~= "own")
+                stale = stale or ChatFrame1:ContainsChannel(joined) ~= (mode ~= "own")
             end
         end
     end
@@ -1492,14 +1573,25 @@ local function sayWindows(all, chosen)
     end)
 end
 
--- Somebody wrote: the tab is there from now on, and says how many until it was looked at.
+-- Somebody wrote: the tab is there from now on, and says how many until it was looked at. A channel you joined is never quiet, so there
+-- the name only gets brighter, and the gold is for when somebody names you.
 local sentAt = 0
-local function noteChannel(key, who)
+local function isNamed(text)
+    local name = UnitName("player"):match("^%S+"):lower()
+    local from, to = (type(text) == "string" and text:lower() or ""):find(name, 1, true)
+    return from ~= nil and not text:sub(from - 1, from - 1):find("[%a\128-\255]") and not text:sub(to + 1, to + 1):find("[%a\128-\255]")
+end
+local function noteChannel(key, who, text)
+    local joined = key:sub(1, 1) == JOINED
+    if closed[key] then
+        return
+    end
     for frame, window in pairs(windows) do
         if channelOf(frame) == key then
             who = readable(who)
             local mine = who and ns.isMe(who) or not who and GetTime() - sentAt < 1
             if not mine and not isFront(frame) then
+                window.named = window.named or joined and isNamed(readable(text))
                 setNews(window, window.news + 1)
             end
             if not tabbed[key] then
@@ -1512,11 +1604,51 @@ end
 
 -- Out of the group: its tab goes. If General doesn't have the same, not while something in it is unread or it is open.
 local function leaveChannels()
-    for _, channel in ipairs(CHANNELS) do
+    for _, channel in ipairs(CHANNELS) do -- the joined ones have no group
         for frame, window in pairs(windows) do
             if ns.db.chatLeaves and tabbed[channel[1]] and channel[5] and channelOf(frame) == channel[1] and (ns.db[channel[3]] == "both" or window.news == 0 and showing ~= frame) and not IsInGroup(channel[5]) then
                 closeChannel(frame)
             end
+        end
+    end
+end
+
+-- The key of a joined channel that has a window, however its name is written.
+local function keyOf(name)
+    for key in pairs((SlideUIProfiles.chatTabs or {})[UnitGUID("player")] or {}) do
+        if key:upper() == (JOINED .. name):upper() then
+            return key
+        end
+    end
+end
+
+local function leaveJoined(name)
+    local key = keyOf(name)
+    if not key or GetChannelName(name) ~= 0 then -- only for a moment, and in it again
+        return
+    end
+    for frame, window in pairs(windows) do
+        if window.channel == key then
+            closeChannel(frame)
+        end
+    end
+    local own = SlideUIProfiles.chatTabs[UnitGUID("player")]
+    dropWindow(own[key])
+    own[key], closed[key] = nil, nil
+end
+
+local settled = false -- whether the game's list of windows is there
+-- Joined just now. The game builds the window, so the tab comes with the next reload.
+local function meetJoined()
+    local before = {}
+    for key in pairs((SlideUIProfiles.chatTabs or {})[UnitGUID("player")] or {}) do
+        before[key] = true
+    end
+    writeWindows()
+    adoptChannels()
+    for key in pairs(SlideUIProfiles.chatTabs[UnitGUID("player")]) do
+        if not before[key] and key:sub(1, 1) == JOINED then
+            ns.tell("One more /reload", ("Then \"%s\" has a tab of its own."):format(key:sub(2)))
         end
     end
 end
@@ -1569,9 +1701,25 @@ local function start()
         end
     end
     talk:RegisterEvent("GROUP_LEFT")
-    talk:SetScript("OnEvent", function(_, event, _, who)
+    talk:RegisterEvent("CHAT_MSG_CHANNEL")
+    talk:RegisterEvent("CHAT_MSG_CHANNEL_NOTICE")
+    talk:SetScript("OnEvent", function(_, event, what, who, _, _, _, _, zone, _, name)
         if keys[event] then
             noteChannel(keys[event], who)
+        elseif event ~= "GROUP_LEFT" then
+            name = readable(name)
+            if type(name) ~= "string" or readable(zone) ~= 0 then
+                return
+            elseif event == "CHAT_MSG_CHANNEL" then
+                local key = keyOf(name)
+                if key then
+                    noteChannel(key, who, what)
+                end
+            elseif readable(what) == "YOU_LEFT" then
+                C_Timer.After(2, function() leaveJoined(name) end)
+            elseif settled and not keyOf(name) then
+                C_Timer.After(1, meetJoined) -- the game notes it in General first
+            end
         else
             C_Timer.After(1, leaveChannels)
         end
@@ -1597,7 +1745,10 @@ local function start()
             setNews(windows[frame], 0)
         end
     end)
-    C_Timer.After(3, function() sayWindows() end) -- the game's list of windows comes late
+    C_Timer.After(3, function() -- the game's list of windows comes late
+        settled = true
+        sayWindows()
+    end)
     dropLogBar()
     EventUtil.ContinueOnAddOnLoaded("Blizzard_CombatLog", dropLogBar)
     hooksecurefunc("FCFDock_UpdateTabs", placeTabs)
@@ -1672,7 +1823,7 @@ local function page(on)
     kit.tell(on, "Choose where messages appear. Right-click a whisper or group tab to close it.", true)
     kit.inArenas(on, "hideChat", "hidden until you start typing")
     kit.choice(on, "chatWhispers", "Whispers go to", "A tab for each person, General, or both.", where, ns.updateChat)
-    for _, channel in ipairs({{"chatParty", "Party", "Its tab opens with the first message."}, {"chatRaid", "Raid"}, {"chatInstance", "Instance", "Arenas, battlegrounds and dungeons."}, {"chatGuild", "Guild"}}) do
+    for _, channel in ipairs({{"chatParty", "Party", "Its tab opens with the first message."}, {"chatRaid", "Raid"}, {"chatInstance", "Instance", "Arenas, battlegrounds and dungeons."}, {"chatGuild", "Guild"}, {"chatJoined", "Joined channels", "Such as World. A right click on its tab closes it."}}) do
         kit.choice(on, channel[1], channel[2], channel[3], where, function()
             if font then
                 sayWindows(nil, true)

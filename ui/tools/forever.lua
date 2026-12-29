@@ -676,6 +676,10 @@ do
     is("in town: runs low", select(2, needs():gsub("%f[%d]3%f[%D]", "")), class == "MAGE" and 1 or 2)
     carry(8101, 8101, 8105, 8105)
     is("enough of both", needs():find("6"), nil)
+    if class == "WARLOCK" then
+        W.known = {[693] = true}
+        is("no soul shards in town, nobody sells them", needs():find("%f[%d]0%f[%D]"), nil)
+    end
     W.town, W.bags, W.known, W.comma = nil, bags, nil, nil
     C_Item.GetItemInfo, C_Item.GetItemSpell, C_Spell.GetSpellDescription = about, spellOf, text
     UnitPower, UnitPowerMax, UnitLevel, IsResting = power, powerMax, level, rest
@@ -1406,7 +1410,7 @@ do
     house:Hide()
 end
 
--- What a recipe costs and brings, below its window. Linen 1s each, thread from the merchant, the bag 10s in the auction house.
+-- What a recipe costs and brings (in its window: recipes.lua). Linen 1s each, thread from the merchant, the bag 10s in the auction house.
 do
     local recipe, info, instant, named, out = ProfessionsUtil.GetRecipeSchematic, C_Item.GetItemInfo, C_Item.GetItemInfoInstant, C_Item.GetItemNameByID, C_TradeSkillUI.GetRecipeOutputItemData
     local slots = {{required = true, quantityRequired = 3, reagents = {{itemID = 2996}}}, {required = true, quantityRequired = 2, reagents = {{itemID = 2320}}}, {required = false, quantityRequired = 1, reagents = {{itemID = 77}}}}
@@ -1425,26 +1429,6 @@ do
     slots[4] = {required = true, quantityRequired = 1, reagents = {{itemID = 88}}}
     is("a price that is missing is said", ns.recipePrice(1, "item:4238").unknown, 1)
     slots[4] = nil
-    local window = CreateFrame("Frame", nil, UIParent)
-    window:SetSize(782, 560) window:SetPoint("CENTER")
-    ProfessionsFrame = window
-    window.CraftingPage = CreateFrame("Frame", nil, window)
-    local form = CreateFrame("Frame", nil, window.CraftingPage)
-    window.CraftingPage.SchematicForm = form
-    function form:Init(one) self.recipe = one end
-    function form:GetRecipeInfo() return self.recipe end
-    form:Init({recipeID = 1, learned = true})
-    ns.updateCraft()
-    local function said() for _, o in ipairs(allobjs) do if o.sum and o.words and visible(o) then return (o.words.text:gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")), o end end end
-    local words, line = said()
-    is("a line below the window", words, " Costs 0g 3s       Sells for 0g 9s")
-    is("and not in it", select(2, ns.rectOf(line)) + select(4, ns.rectOf(line)) <= select(2, ns.rectOf(window)), true)
-    if line then line.scripts.OnEnter(line) end
-    slots[4] = {required = true, quantityRequired = 1, reagents = {{itemID = 88}}} ns.updateCraft() is("not with half of the prices", said(), nil) slots[4] = nil
-    list[4238] = 200 ns.updateCraft() is("no sum to read twice", said() and said():find("[GL][ao][is][ns]"), nil)
-    ns.saved.auctionCraft = false ns.updateCraft() is("switched off", said(), nil) ns.saved.auctionCraft = true
-    window:Hide()
-    ProfessionsFrame = nil
     ProfessionsUtil.GetRecipeSchematic, C_Item.GetItemInfo, C_Item.GetItemInfoInstant, C_Item.GetItemNameByID, C_TradeSkillUI.GetRecipeOutputItemData = recipe, info, instant, named, out
 end
 

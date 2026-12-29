@@ -12,12 +12,16 @@
 - **Chat with many tabs:** always one row. What was quiet longest waits behind three dots. Point at the dots to see all of them with their whole names.
 - **Chat, something new in a tab:** a gold brush stroke swells and fades behind its name, no longer a number beside it. So more tabs fit into the row.
 - **Chat, click what people write:** "inv" or "invite" invites whoever wrote it, coordinates such as 42, 16 or /way 37.4 85.1 mark the spot on your map, and "LFM" or "LF1M DPS" starts an answer with your level, class and role. You still send it yourself. Point at such a word to see what it does. The switch is under Chat.
+- **Chat, a tab for each channel you joined,** such as World. It no longer runs through General. Because it is never quiet, its tab only pulses when somebody writes your name, else the name just gets brighter. A right click closes it until the next login. Under Chat you can have it in General again, or in both. A channel you join while you play gets its tab with the next /reload.
 - **"Has come online"** pops up on the left above the chat tabs again, no longer beside the chat.
 - **Cast bar:** the name stands on the left and has all the room up to the time, so long names are no longer cut off with half the bar empty.
 - **Chat, posted items and spells:** point at one and its tooltip opens right at your mouse. The switch is under Chat.
+- **Prices of a recipe** stand in the profession window itself now, beside each material, with the sum and the profit below. It says that they are auction house prices and how old they are. The line below the window is gone.
+- **Old auction prices:** the button "Scan" in the auction house glows when your prices are over a day old or missing, and a small window offers a scan, once a day at most. Tick "Always" and it scans by itself, or choose "Don't show again".
 - **Damage meter:** when you are alone again it starts anew with your first fight, so nobody from an earlier group stays in the list. Can be switched off. Its title says "Overall" or "Current", no longer just "O" or "C".
 - **Bags:** a section with nothing left in it, "New" for instance, goes as soon as your mouse leaves the bags.
 - **WoW Forever, disenchanting in the tooltip:** the price beside a material is for one of it ("each"), and the line above says it is the average of everything that can come out. The tick at the best way to sell shows again.
+- **WoW Forever, warlocks:** no more reminder of missing soul shards in cities, where nobody sells them.
 - **WoW Forever, PvP:** the crest on your own frame is larger, sharp and without a box around it, so you can see what it is.
 
 ## 0.8.4
