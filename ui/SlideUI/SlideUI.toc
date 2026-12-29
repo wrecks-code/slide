@@ -48,6 +48,7 @@ Needs.lua [AllowLoadGameType camelot]
 Experience.lua [AllowLoadGameType camelot]
 Professions.lua [AllowLoadGameType camelot]
 Talk.lua
+Words.lua
 Everyday.lua
 Others.lua
 Join.lua

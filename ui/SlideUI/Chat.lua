@@ -158,7 +158,7 @@ local function friendName(link, name, rest)
 end
 
 -- mine: a line of yours in the tab of one person, whose name is on the tab already.
-function ns.chatText(text, mine)
+function ns.chatText(text, mine, event, when)
     if not gains then
         readSentences()
     end
@@ -169,7 +169,7 @@ function ns.chatText(text, mine)
     end
     text = text:gsub("(|HBNplayer%a*:.-|h)%[(.-)%](.-|h)", friendName)
     text = text:gsub("(|H%a*player:[^|]*|h)%[(.-)%]|h", playerName)
-    return (shortSentence(text):gsub("[^%s|]+", linkUrl))
+    return (ns.chatWords(shortSentence(text), event, when):gsub("[^%s|]+", linkUrl))
 end
 
 -- What nobody needs to read. Each kind has its switch.
@@ -357,7 +357,7 @@ local function drawLines(frame)
             local event = info.extraData and readable(info.extraData[4])
             local text = readable(info.message)
             if type(text) == "string" then
-                text = ns.chatText(text, frame.isTemporary and WHISPERS[event] and event:find("INFORM") ~= nil)
+                text = ns.chatText(text, frame.isTemporary and WHISPERS[event] and event:find("INFORM") ~= nil, event, info.timestamp)
                 line:SetText((ns.db.chatClock ~= "off" and CLOCK:format(clockOf(info)) or "") .. text)
             end
             band:SetShown(event ~= nil and WHISPERS[event] == true and not frame.isTemporary) -- in a tab of its own all are
@@ -513,7 +513,6 @@ end
 local FRIEND = 18 -- the sign of a Battle.net friend
 local WIDEST, LONGEST = 110, 160 -- a tab whose name is secret, and the longest of one
 local TAB_GAP, TAB_NEAR, TAB_HIGH, TAB_ROW = 22, 14, 14, 28 -- the name has half the gap on each side, less with many tabs
-local BADGE, BADGE_ROOM = 16, 22 -- how many are unread
 local ABOVE = 6 -- from the text to the row of tabs
 local DOTS = 18 -- how wide the three dots are
 local STROKE, PULL = 22, 0.25 -- how high the blue behind the front one is, and how long it takes to come
@@ -534,6 +533,26 @@ local function showStroke(window, front)
             plate:SetScript("OnUpdate", nil)
         end
     end or nil)
+end
+-- Something new behind it: the same brush in gold, which swells and fades like the game's own light there.
+local function newCall(parent)
+    local call = ns.stroke(parent, 1, STROKE, ns.COLORS.gold)
+    call:SetAlpha(0.7)
+    call:Hide()
+    local pulse = call:CreateAnimationGroup()
+    pulse:SetLooping("BOUNCE")
+    local fade = pulse:CreateAnimation("Alpha")
+    fade:SetFromAlpha(0.7)
+    fade:SetToAlpha(0.12)
+    fade:SetDuration(0.75)
+    fade:SetSmoothing("IN_OUT")
+    function call.say(on)
+        call:SetShown(on)
+        if on and not pulse:IsPlaying() then -- the game stops it with whatever hides the tab
+            pulse:Play()
+        end
+    end
+    return call
 end
 -- What is on a tab. With little room a person has only the first name there: "Hakke" for "Hakke Atshi" or "Hakke-Everlook".
 local function showName(window)
@@ -572,23 +591,7 @@ local function dressTab(window, tab)
     window.name:SetJustifyH("LEFT")
     window.name:SetPoint("LEFT", TAB_GAP / 2, 0)
     showName(window)
-    -- Unread: how many, until the tab is clicked. It jumps once with each of them.
-    window.badge = CreateFrame("Frame", nil, window.plate)
-    window.badge:SetSize(BADGE, BADGE)
-    window.badge:SetPoint("LEFT", window.name, "RIGHT", BADGE_ROOM - BADGE, 0)
-    local round = window.badge:CreateTexture(nil, "ARTWORK")
-    round:SetTexture(ns.ROUND)
-    round:SetVertexColor(unpack(ns.COLORS.gold))
-    round:SetAllPoints()
-    window.count = ns.text(window.badge, 11, "dark")
-    window.count:SetPoint("CENTER")
-    window.badge:Hide()
-    window.jump = window.badge:CreateAnimationGroup()
-    local jump = window.jump:CreateAnimation("Scale")
-    jump:SetScaleFrom(1.5, 1.5)
-    jump:SetScaleTo(1, 1)
-    jump:SetDuration(0.3)
-    jump:SetSmoothing("OUT")
+    window.call = newCall(window.plate) -- unread, until the tab is clicked
     window.friend = ns.picture(window.plate, "bnet", FRIEND)
     window.friend:SetPoint("RIGHT", window.name, "LEFT", -1, 0)
     window.friend:Hide()
@@ -617,13 +620,8 @@ local function setNews(window, count)
     local before = window.news
     window.news = count
     window.used = count > before and GetTime() or window.used
-    window.count:SetText(count > 9 and "9+" or count)
-    window.badge:SetShown(count > 0)
-    if count > before then
-        window.jump:Stop()
-        window.jump:Play()
-    end
-    if (count > 0) ~= (before > 0) or window.tucked and count > before then
+    window.call.say(count > 0)
+    if window.tucked and count > before then
         placeTabs(GENERAL_CHAT_DOCK)
     end
 end
@@ -852,7 +850,7 @@ local function wishOf(window, sign, gap)
     showName(window)
     window.name:SetWidth(0)
     local width = readable(window.name:GetStringWidth())
-    return (width and math.ceil(width) + gap + sign or WIDEST) + (window.news > 0 and BADGE_ROOM or 0), width == nil
+    return (width and math.ceil(width) + gap + sign or WIDEST), width == nil
 end
 
 -- What has no room in the bar waits behind three dots, in a box above them for as long as the mouse is there, as at the minimap. The
@@ -861,21 +859,16 @@ local more
 local function newMore()
     more = CreateFrame("Button", nil, UIParent)
     more:SetFrameStrata("MEDIUM")
-    more:SetHeight(TAB_ROW)
+    more:SetSize(DOTS + TAB_NEAR, TAB_ROW)
     more.art = CreateFrame("Frame", nil, more)
     more.art:SetSize(DOTS, DOTS)
     more.art:SetPoint("LEFT", TAB_NEAR / 2, 0)
     more.sign = ns.sign(more.art, "more", 22)
     more.sign:SetPoint("CENTER")
-    more.badge = CreateFrame("Frame", nil, more)
-    more.badge:SetSize(BADGE, BADGE)
-    more.badge:SetPoint("LEFT", more.art, "RIGHT", BADGE_ROOM - BADGE, 0)
-    local round = more.badge:CreateTexture(nil, "ARTWORK")
-    round:SetTexture(ns.ROUND)
-    round:SetVertexColor(unpack(ns.COLORS.gold))
-    round:SetAllPoints()
-    more.count = ns.text(more.badge, 11, "dark")
-    more.count:SetPoint("CENTER")
+    more.call = newCall(more)
+    more.call.widen(DOTS + TAB_NEAR - 2)
+    more.call.pull(1)
+    more.call:SetPoint("LEFT", 1, 0)
     more.box = ns.box(CreateFrame("Frame", nil, UIParent), "panel")
     more.box:SetFrameStrata("HIGH")
     more.box:SetPoint("BOTTOMLEFT", more, "TOPLEFT", 0, 2)
@@ -917,14 +910,11 @@ local function seat(one, parent, gap, x, y, width)
     name:ClearAllPoints()
     name:SetPoint("LEFT", gap / 2 + one.sign, 0)
     if one.cut then
-        name:SetWidth(width - gap - one.sign - (window.news > 0 and BADGE_ROOM or 0))
+        name:SetWidth(width - gap - one.sign)
     end
-    window.badge:ClearAllPoints()
-    if tucked then
-        window.badge:SetPoint("RIGHT", -gap / 2 + 2, 0)
-    else
-        window.badge:SetPoint("LEFT", name, "RIGHT", BADGE_ROOM - BADGE, 0)
-    end
+    window.call.widen(tucked and width - 8 or width + 1)
+    window.call.pull(1)
+    window.call:SetPoint("LEFT", tucked and 4 or 1, 0)
     window.stroke.widen(width + gap / 2 - 5) -- its rough end is beyond the name
     window.stroke:SetPoint("LEFT", 1, 0)
     window.stroke.pull(1 - (1 - (window.pulled or 1)) ^ 3)
@@ -984,7 +974,7 @@ function placeTabs(dock)
             end
             return a.place < b.place
         end)
-        local room = text - taken + gap - DOTS - TAB_NEAR - BADGE_ROOM
+        local room = text - taken + gap - DOTS - TAB_NEAR
         for _, one in ipairs(ranked) do
             room = room - one.wish
             one.tucked = room < 0 and one.rank < 1e12
@@ -1017,17 +1007,15 @@ function placeTabs(dock)
     placeFriends()
 end
 
--- How many are unread in there, and as faint or bright as the tabs beside it.
+-- Whether something in there is unread, and as faint or bright as the tabs beside it.
 local function showMore(docked, gone)
-    local news = 0
+    local news = false
     for _, window in pairs(windows) do
-        news = news + (window.tucked and window.news or 0)
+        news = news or window.tucked and window.news > 0
     end
-    more.count:SetText(news > 9 and "9+" or news)
-    more.badge:SetShown(news > 0)
-    more:SetWidth(DOTS + TAB_NEAR + (news > 0 and BADGE_ROOM or 0))
-    ns.tint(more.sign, ns.COLORS[(news > 0 or more.box:IsShown()) and "text" or "soft"])
-    more:SetAlpha(gone and 0 or (news > 0 or ns.db.chatTabs or more.box:IsShown()) and 1 or docked)
+    more.call.say(news == true)
+    ns.tint(more.sign, ns.COLORS[(news or more.box:IsShown()) and "text" or "soft"])
+    more:SetAlpha(gone and 0 or (news or ns.db.chatTabs or more.box:IsShown()) and 1 or docked)
     more:EnableMouse(not hidden)
 end
 
@@ -1081,6 +1069,18 @@ local function newFriends()
     hooksecurefunc(button, "UpdateDisplayedFriendCount", count)
     button:UpdateDisplayedFriendCount()
     count()
+    -- "Has come online" and what else pops up there stands on that button for the game. So it goes above the first tab, where it is without us.
+    if ChatAlertFrame and ChatAlertFrame.UpdateAnchors then
+        hooksecurefunc(ChatAlertFrame, "UpdateAnchors", function(self)
+            for _, system in ipairs(self.alertFrameSubSystems) do
+                local popup = system.anchorFrame
+                if popup and popup ~= button and popup:IsShown() and select(2, popup:GetPoint()) == button then
+                    popup:ClearAllPoints()
+                    popup:SetPoint("BOTTOMLEFT", ChatFrame1, "TOPLEFT", 0, ABOVE + TAB_ROW + 4)
+                end
+            end
+        end)
+    end
 end
 
 function placeFriends()
@@ -1259,6 +1259,7 @@ local function stepTab(frame, window, hover, gone)
     showName(window)
     window.name:SetTextColor(unpack(ns.COLORS[(front or news or readable(tab:IsMouseOver()) == true) and "text" or "soft"]))
     showStroke(window, front)
+    window.call.say(news)
     window.friend:SetShown(isFriend(frame) == true)
     window.light:SetShown(window.tucked == true and readable(tab:IsMouseOver()) == true)
     if front and window.tucked then -- picked in the box: into the bar with it
@@ -1624,11 +1625,16 @@ local function start()
         local url = type(readable(link)) == "string" and link:match("^" .. LINK .. "(.+)")
         if url then
             copy(url, 78)
+        elseif type(readable(link)) == "string" then
+            ns.clickWord(link)
         end
     end, windows)
     EventRegistry:RegisterCallback("ChatFrame.OnHyperlinkEnter", function(_, frame, link)
         link = readable(link)
-        if ns.db.chatTips and not hidden and type(link) == "string" and TIPS[link:match("^%a+")] then
+        if hidden or type(link) ~= "string" or ns.tipWord(frame, link) then
+            return
+        end
+        if ns.db.chatTips and TIPS[link:match("^%a+")] then
             GameTooltip:SetOwner(frame, "ANCHOR_CURSOR_RIGHT", 14, 6)
             GameTooltip:SetHyperlink(link)
             GameTooltip:Show()
@@ -1688,6 +1694,13 @@ local function page(on)
     end
     kit.toggle(on, "chatTabs", "Always show the tabs", "Off: only while you point at the chat, or when something new is there.")
     kit.toggle(on, "chatTips", "Tooltip for what is posted", "Point at an item, a spell or a quest and it opens at your mouse.")
+    kit.toggle(on, "chatWords", "Click what people write", "An \"inv\" invites, 42, 16 marks the map, LFM starts an answer.", function()
+        for frame, window in pairs(windows) do
+            if window.marks and frame:IsVisible() then
+                drawLines(frame)
+            end
+        end
+    end)
     kit.toggle(on, "chatFades", "Fade old messages", "Point at the chat to see them again.")
     kit.slider(on, "chatFade", "Fade messages after", 5, 120, 5, seconds)
     kit.toggle(on, "chatReminders", "Shorter and calmer", "Short lines for loot, no system messages, no loot of others, no repeats.")

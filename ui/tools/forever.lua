@@ -1466,6 +1466,15 @@ do
     remaining = 21 own.scripts.OnEvent(own, "UNIT_SPELLCAST_START") is("the third", find("3 / 24") ~= nil, true)
     ns.saved.castBatch = "one" ticks.scripts.OnUpdate(ticks, 0.1) is("only this one", clock.text, "2.0")
     ns.saved.castBatch = "off" own.scripts.OnEvent(own, "UNIT_SPELLCAST_START") is("switched off", find("3 / 24"), nil) ns.saved.castBatch = "all"
+    -- A long name has all the room between count and time, gets smaller first, and never touches either.
+    local bar, count for i = 1, 20 do local name, value = debug.getupvalue(ticks.scripts.OnUpdate, i) if name == "bar" then bar = value elseif name == "count" then count = value end end
+    local function lay(name) UnitCastingInfo = function(unit) if unit == "player" then return name, name, 1, 1000, 4000, true, "id", false, spell end end own.scripts.OnEvent(own, "UNIT_SPELLCAST_START") bar.name:SetText(name) bar:FitName() end
+    local function free() local left, _, wide = ns.rectOf(bar.name) local at, _, long = ns.rectOf(count) return left >= at + long + 2 and left + wide <= ns.rectOf(clock) end
+    ns.saved.castBatch = "one" remaining = 21
+    lay("Bolt") is("a short name in its size", bar.name.size, ns.db.castHigh * 0.6) is("beside the count and the time", free(), true)
+    lay("Robe of the Archmage") is("a long one gets smaller", bar.name.size < ns.db.castHigh * 0.6 and bar.name.size > ns.db.castHigh * 0.5, true) is("and still touches neither", free(), true)
+    ns.saved.castTime = false lay("Bolt") is("no time: room up to the end", bar.name:GetWidth() > 100, true) ns.saved.castTime = true
+    ns.saved.castBatch = "all"
     own.scripts.OnEvent(own, "UPDATE_TRADESKILL_CAST_STOPPED") remaining = 0
     own.scripts.OnEvent(own, "UNIT_SPELLCAST_START") is("a single one isn't counted", find("1 / 1"), nil)
     UnitCastingInfo, C_TradeSkillUI.GetRemainingRecasts, ns.castOf = cast, rest, duration

@@ -385,6 +385,23 @@ function ns.castBar(parent, width, height, key)
     ns.outline(frame.kick, "gold", 2):Show()
     frame.kick:Hide()
     frame.ask = key and key .. "Kick" -- the setting for that
+    -- The name stands in the middle, or with something on its sides (frame.sides = {left, right}) between them from the left on. There
+    -- one that is too long gets a little smaller first, before it ends in dots.
+    local high, SMALLER = height, {1, 0.93, 0.86}
+    function frame:FitName()
+        local sides, room = frame.sides, width - (frame.bare and 0 or high) - 12
+        frame.name:ClearAllPoints()
+        frame.name:SetPoint(sides and "LEFT" or "CENTER", sides and sides[1] or 0, 0)
+        frame.name:SetJustifyH(sides and "LEFT" or "CENTER")
+        room = sides and room + 12 - sides[1] - sides[2] or room
+        for _, part in ipairs(SMALLER) do
+            frame.name:SetFont(ns.FONT, high * 0.6 * part, "OUTLINE")
+            if not sides or (readable(frame.name:GetUnboundedStringWidth()) or 0) <= room then
+                break
+            end
+        end
+        frame.name:SetWidth(room)
+    end
     function frame:Fit(newHeight, newWidth)
         width = newWidth or width
         frame:SetWidth(width)
@@ -398,8 +415,8 @@ function ns.castBar(parent, width, height, key)
         lock:SetSize(newHeight, newHeight)
         lock:ClearAllPoints()
         lock:SetPoint(frame.bare and "RIGHT" or "CENTER", frame.bare and frame.fixed or frame.icon)
-        frame.name:SetFont(ns.FONT, newHeight * 0.6, "OUTLINE")
-        frame.name:SetWidth(width - (frame.bare and 0 or newHeight) - 12 - (frame.timed and 4 * newHeight or 0))
+        high = newHeight
+        frame:FitName()
     end
     frame:Hide()
 
@@ -440,6 +457,9 @@ function ns.castBar(parent, width, height, key)
             return
         end
         frame.name:SetText(name)
+        if frame.sides then
+            frame:FitName()
+        end
         frame.icon.art:SetTexture(texture)
         bar.fill:SetTimerDuration(duration, Enum.StatusBarInterpolation.Immediate, way)
         if frame.unit == "player" then -- nobody kicks themselves

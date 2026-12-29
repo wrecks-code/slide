@@ -9,7 +9,11 @@
 - **Disenchant and other spells for an item:** when the item you click can't be used for it, the game's red message says why again. It was hidden with the other red messages, so nothing seemed to happen.
 - **Party frames** fill from below outside of arenas: whoever plays with you alone stands right above your own frame, no longer far up.
 - **Minimap:** the buttons of your addons come out below the map now, in a box of their own, and no longer lie on it. The three dots stand beside the coordinates. Calendar and tracking are in there too, and a middle click on the map opens tracking right away. What waits for you (mail, invites, orders) stands in the top right corner, one below the other. The sign for day and night is gone.
-- **Chat with many tabs:** always one row. What was quiet longest waits behind three dots, with its number when somebody writes. Point at the dots to see all of them with their whole names.
+- **Chat with many tabs:** always one row. What was quiet longest waits behind three dots. Point at the dots to see all of them with their whole names.
+- **Chat, something new in a tab:** a gold brush stroke swells and fades behind its name, no longer a number beside it. So more tabs fit into the row.
+- **Chat, click what people write:** "inv" or "invite" invites whoever wrote it, coordinates such as 42, 16 or /way 37.4 85.1 mark the spot on your map, and "LFM" or "LF1M DPS" starts an answer with your level, class and role. You still send it yourself. Point at such a word to see what it does. The switch is under Chat.
+- **"Has come online"** pops up on the left above the chat tabs again, no longer beside the chat.
+- **Cast bar:** the name stands on the left and has all the room up to the time, so long names are no longer cut off with half the bar empty.
 - **Chat, posted items and spells:** point at one and its tooltip opens right at your mouse. The switch is under Chat.
 - **Damage meter:** when you are alone again it starts anew with your first fight, so nobody from an earlier group stays in the list. Can be switched off. Its title says "Overall" or "Current", no longer just "O" or "C".
 - **Bags:** a section with nothing left in it, "New" for instance, goes as soon as your mouse leaves the bags.

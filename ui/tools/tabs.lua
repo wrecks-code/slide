@@ -62,7 +62,7 @@ local function drive() -- one second
     end
 end
 local more, box
-for _, o in ipairs(allobjs) do if o.box and o.badge and o.kind == "Button" then more, box = o, o.box end end
+for _, o in ipairs(allobjs) do if o.box and o.call and o.kind == "Button" then more, box = o, o.box end end
 local function where() -- what stands in the bar and what in the box, from the bottom up
     local bar, rest = {}, {}
     for i = 1, 8 do
@@ -104,11 +104,20 @@ is("who writes comes into the bar", bar:find(quiet) ~= nil and rest:find(quiet) 
 for i = 3, 8 do FCF_StartAlertFlash(_G["ChatFrame" .. i]) end tick(1)
 bar, rest = where()
 drive()
-local waiting = 0
-for i in rest:gmatch("%d") do waiting = waiting + (i == "2" and 0 or i == tostring(quiet) and 2 or 1) end
-is("what is unread in the box stands at the dots", visible(more.badge) and tostring(more.count.text), tostring(waiting))
+is("what is unread in the box lights up the dots", visible(more.call), true)
+local function lit(i) -- the gold stroke behind a tab
+    for _, o in ipairs(allobjs) do
+        if o.say and o.pull and o.parent ~= more and o.parent.parent.pts and o.parent.parent.pts.TOPLEFT and o.parent.parent.pts.TOPLEFT[1] == _G["ChatFrame" .. i .. "Tab"] then return o end
+    end
+end
+local first = tonumber(bar:sub(-1))
+is("and the tab of who wrote", lit(first) ~= nil and visible(lit(first)), true)
+is("not the open one", visible(lit(1)), false)
+is("no wider than the name and its air", select(3, rect(lit(first))) <= _G["ChatFrame" .. first .. "Tab"].w + 1, true)
+local wide = _G["ChatFrame" .. first .. "Tab"].w
 for i = 3, 8 do FCF_StopAlertFlash(_G["ChatFrame" .. i]) end tick(1) drive()
-is("until you have looked", more.badge.shown, false)
+is("until you have looked", more.call.shown, false) is("the tab as well", lit(first).shown, false)
+is("news take no room", _G["ChatFrame" .. first .. "Tab"].w, wide)
 is("the game's list is not needed", dock.overflowButton.shown, false)
 names[4] = "Inquisidor Thar"
 is("and back", (lay(4))[4], free[4]) is("no dots then", more.shown, false)
@@ -192,4 +201,19 @@ do
     end
     is("it comes smoothly, with every picture", last > 0.8 and steps > 0 and steps < 0.05, true)
     for i = 1, 8 do _G["ChatFrame" .. i].IsMouseOver = mouse end
+end
+
+-- "Has come online" hangs on the friends button for the game, which is at the right end of the row with us.
+do
+    local toast, voice, other = CreateFrame("Frame", nil, UIParent), CreateFrame("Frame", nil, UIParent), CreateFrame("Frame", nil, UIParent)
+    for _, one in ipairs({toast, voice, other}) do one:SetSize(250, 50) end
+    ChatAlertFrame.alertFrameSubSystems = {{anchorFrame = QuickJoinToastButton}, {anchorFrame = toast}, {anchorFrame = voice}, {alertFramePool = {}}}
+    toast:SetPoint("BOTTOMLEFT", QuickJoinToastButton, "TOPLEFT") voice:SetPoint("BOTTOMLEFT", toast, "TOPLEFT")
+    ChatAlertFrame:UpdateAnchors()
+    local x, y = rect(toast)
+    local left, _, _, high = rect(ChatFrame1)
+    is("a friend comes online: above the first tab", ("%.0f"):format(x - left), "0")
+    local row, tall = select(2, rect(ChatFrame1Tab)), select(4, rect(ChatFrame1Tab))
+    is("and not on it", y >= row + tall, true)
+    is("the next popup stands on that one", voice.pts.BOTTOMLEFT[1], toast)
 end

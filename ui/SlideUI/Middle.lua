@@ -797,7 +797,8 @@ local function startCast()
             count:SetText(done .. " / " .. of)
             all:SetSize(math.max(1, bar.bar.fill:GetWidth() * done / of), 2)
         end
-        bar.timed = ns.db.castTime or of ~= nil
+        local digits = ns.db.castHigh * 0.6 -- as high as they are, and so wide that the name stands still while they count
+        bar.sides = (ns.db.castTime or of) and {of and 6 + count:GetStringWidth() + digits * 0.6 or 6, ns.db.castTime and 12 + digits * (of and ns.db.castBatch == "all" and 2.6 or 2.2) or 6} or nil
         bar:Fit(ns.db.castHigh, ns.db.castLong)
     end
     local function noteBatch()
@@ -852,8 +853,7 @@ local function startCast()
     local function update()
         width, height = ns.db.castLong, ns.db.castHigh
         anchor.fit(width, height)
-        bar.bare, bar.timed = not ns.db.castIcon, ns.db.castTime
-        bar:Fit(height, width)
+        bar.bare = not ns.db.castIcon
         timer:SetWidth(width)
         clock:SetFont(ns.FONT, height * 0.6, "OUTLINE")
         count:SetFont(ns.FONT, height * 0.6, "OUTLINE")

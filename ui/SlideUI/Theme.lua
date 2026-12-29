@@ -640,11 +640,11 @@ function ns.brandButton(button)
 end
 
 -- One pull of the brush, once in a window and never on what is on the screen in a fight. stroke.pull(part): only so far, 0 to 1.
-function ns.stroke(parent, wide, high)
+function ns.stroke(parent, wide, high, color)
     local stroke = parent:CreateTexture(nil, "BACKGROUND", nil, 3)
     stroke:SetTexture(FOLDER .. "stroke", nil, nil, "TRILINEAR")
     stroke:SetSize(wide, high)
-    ns.tint(stroke, ns.COLORS.blue)
+    ns.tint(stroke, color or ns.COLORS.blue)
     function stroke.widen(now)
         wide = now
     end
