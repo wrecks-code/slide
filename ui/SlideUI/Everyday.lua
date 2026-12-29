@@ -249,10 +249,13 @@ local function calmErrors()
     function group.errors()
         UIErrorsFrame[ns.db.everydayErrors and "UnregisterEvent" or "RegisterEvent"](UIErrorsFrame, "UI_ERROR_MESSAGE")
     end
-    -- A spell at the mouse that wants an item, such as Disenchant: why it doesn't work is said nowhere else.
+    -- A spell at the mouse that wants an item, such as Disenchant, and a queue you can't join: why it doesn't work is said nowhere else.
     local aimed = 0
+    function ns.awaitAnswer()
+        aimed = GetTime()
+    end
     ns.every(0.1, function()
-        if SpellCanTargetItem() or SpellCanTargetItemID() then
+        if SpellCanTargetItem() or SpellCanTargetItemID() or PVEFrame and PVEFrame:IsShown() and not InCombatLockdown() then
             aimed = GetTime()
         end
     end)

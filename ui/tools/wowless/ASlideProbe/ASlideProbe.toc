@@ -1,5 +1,5 @@
 ## Interface: 120107, 16001
 ## Title: ASlideProbe
-## SavedVariables: ProbeLog
+## SavedVariables: ProbeLog, SceneLog
 settings.lua
 probe.lua

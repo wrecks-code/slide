@@ -311,12 +311,25 @@ function ns.flatIcon(parent, size)
     return frame
 end
 
+-- A recipe has the icon of what it makes: in WoW Forever many of their spells only have a placeholder.
+local made = {}
+local function iconOf(recipe)
+    if not made[recipe] then
+        local output, info = C_TradeSkillUI.GetRecipeOutputItemData(recipe), C_TradeSkillUI.GetRecipeInfo(recipe)
+        made[recipe] = output and output.icon or info and info.icon or nil
+    end
+    return made[recipe]
+end
+
 -- The running cast of a unit: duration, direction, name, texture, whether it can't be kicked, spell. nil without one.
 -- Only the info tells whether there is one: the duration of a channel stays after its end.
 function ns.castOf(unit)
     local ways = Enum.StatusBarTimerDirection
-    local name, _, texture, _, _, _, _, fixed, spell = UnitCastingInfo(unit)
+    local name, _, texture, _, _, crafts, _, fixed, spell = UnitCastingInfo(unit)
     if type(name) ~= "nil" then
+        if ns.readable(crafts) and ns.readable(spell) then
+            texture = iconOf(spell) or texture
+        end
         return UnitCastingDuration(unit), ways.ElapsedTime, name, texture, fixed, spell
     end
     local empowered

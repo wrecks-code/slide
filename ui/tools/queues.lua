@@ -30,6 +30,21 @@ function ns.edgedPicture(parent, key, size)
     function frame.say(other) frame.is = other return say(other) end
     return frame
 end
+W.pvpRoles, W.canBe, W.pvpLevel, W.least = {false, false, true}, {true, false, true}, 700, 0
+function GetPVPRoles() return unpack(W.pvpRoles, 1, 3) end
+function SetPVPRoles(...) W.pvpRoles = {...} end
+function UnitGetAvailableRoles() return unpack(W.canBe, 1, 3) end
+function GetAverageItemLevel() return 700, 700, W.pvpLevel end
+C_PvP.GetRatedSoloShuffleMinItemLevel = function() return W.least end
+C_PvP.GetRatedSoloRBGMinItemLevel = function() return W.least end
+W.menu = {}
+MenuUtil = MenuUtil or {}
+MenuUtil.CreateContextMenu = function(_, build)
+    W.menu = {}
+    build(nil, {CreateTitle = function() end, CreateButton = function(_, name, call) W.menu[#W.menu + 1] = name W.menu[name] = call end})
+end
+local function joinButton() return {IsEnabled = function() return W.joins ~= false end} end
+ConquestJoinButton, HonorFrameQueueButton = joinButton(), joinButton()
 W.inst, W.q, W.combat = nil, {}, false
 SlideUISettings = {welcomed = true, modules = {}, places = {}}
 for _, module in ipairs(ns.modules()) do
@@ -156,6 +171,33 @@ else
     run(b) is("it grows", art.scale, 1.1)
     b.scripts.OnMouseDown(b) run(b) is("pressed it gives way", art.scale, 0.94)
     b.scripts.OnMouseUp(b) b.scripts.OnLeave(b)
+    -- why it doesn't go: a role for PvP, too low an item level, whatever the game says on its own button
+    local told
+    local tell = ns.tell
+    ns.tell = function(title, detail) told = title .. ": " .. detail end
+    W.pvpRoles = {false, false, false} send("PVP_ROLE_UPDATE") b.scripts.OnEnter(b)
+    is("no role for PvP: says so", words(), "Shuffle, Choose your role first")
+    is("and doesn't join", b.attr.macrotext, "")
+    b.scripts.PostClick(b)
+    is("a click asks for it, only what you can be", table.concat(W.menu, " "), "Tank Damage")
+    W.menu.Damage()
+    is("chosen", W.pvpRoles[3] and not W.pvpRoles[1], true)
+    is("and the next click joins", b.attr.macrotext, "/click SlideUIPickShuffle\n/click ConquestJoinButton")
+    W.pvpRoles, W.canBe = {false, false, false}, {false, false, true} send("PVP_ROLE_UPDATE")
+    is("one role only: nobody asks", W.pvpRoles[3], true)
+    b.scripts.PostClick(b) is("all is well: not a word", told, nil)
+    W.pvpLevel, W.least = 612.4, 640 b.scripts.OnEnter(b)
+    is("too low", words(), "Shuffle, PvP item level 612, it takes 640")
+    b.scripts.PostClick(b) is("and after a click", told, "Can't queue for Solo Shuffle: PvP item level 612, it takes 640")
+    W.least, W.joins, ConquestJoinButton.tooltip, told = 0, false, "You are listed", nil
+    b.scripts.PostClick(b) is("what the game says", told, "Can't queue for Solo Shuffle: You are listed")
+    ConquestJoinButton.tooltip = "You need 1 more" button("Two").scripts.PostClick(button("Two"))
+    is("the key for a team, alone", told, "Can't queue for Arena 2v2: You need 1 more")
+    group, leads = 2, false send("GROUP_ROSTER_UPDATE") button("Battle").scripts.PostClick(button("Battle"))
+    is("not the leader", told, "Can't queue for Battleground: Only the leader queues")
+    group, leads = 0, true send("GROUP_ROSTER_UPDATE")
+    W.joins, ConquestJoinButton.tooltip, ns.tell = nil, nil, tell
+    b.scripts.OnLeave(b)
     button("Dungeon").scripts.OnEnter(button("Dungeon"))
     is("which dungeon", words(), "Dungeon, Random Heroic Dungeon")
     W.roles = {false, false, false, false} point(false) point(true)

@@ -36,6 +36,9 @@
 - **Preview:** the made-up tooltip and the made-up loot roll no longer lie on each other after a login or reload.
 - **Bags:** the number at the bottom only counts slots that take anything. A reagent bag with room in it made it look as if there were space left while "Bags full" was right.
 - **Damage meter:** if you have more than one window of it, the first setup puts the others above your chat instead of leaving them wherever they were. After that they stay where you pull them.
+- **Queue buttons:** without a role for PvP a click asks for it, and nothing happens in silence any more: if your PvP item level is too low or something else is in the way, the reason stands below the button, and in the chat after a click.
+- **Cast bar:** while you craft it shows the icon of what you make. In WoW Forever many recipes had the logo of the game there.
+- **Fewer red messages** no longer swallows why you can't join a queue.
 
 ## 0.8.4
 

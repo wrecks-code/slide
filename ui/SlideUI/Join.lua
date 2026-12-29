@@ -50,6 +50,51 @@ local function hasNoRole()
     return not (tank or healer or dps)
 end
 
+-- PvP asks for a role of its own. Who can only be one thing has it without being asked.
+local given = false -- only tried once, each try comes back as an event
+local function hasNoPvpRole()
+    local tank, healer, dps = GetPVPRoles()
+    if tank or healer or dps then
+        return false
+    end
+    tank, healer, dps = UnitGetAvailableRoles("player")
+    if not given and (tank and 1 or 0) + (healer and 1 or 0) + (dps and 1 or 0) == 1 then
+        given = true
+        SetPVPRoles(tank, healer, dps)
+        return false
+    end
+    return true
+end
+
+local function chooseRole(bracket, after)
+    local tank, healer, dps = UnitGetAvailableRoles("player")
+    MenuUtil.CreateContextMenu(UIParent, function(_, root)
+        root:CreateTitle("Your role for " .. bracket.name)
+        for _, role in ipairs({{"Tank", tank, true, false, false}, {"Healer", healer, false, true, false}, {"Damage", dps, false, false, true}}) do
+            if role[2] then
+                root:CreateButton(role[1], function()
+                    SetPVPRoles(role[3], role[4], role[5])
+                    after()
+                end)
+            end
+        end
+    end)
+end
+
+-- Why the game wouldn't let you in. It says so only on the button in its own window.
+local function reasonFor(bracket)
+    if not bracket.part then
+        return
+    elseif hasNoPvpRole() then
+        return "Choose your role first"
+    end
+    local least = bracket.key == "Shuffle" and C_PvP.GetRatedSoloShuffleMinItemLevel() or bracket.key == "Blitz" and C_PvP.GetRatedSoloRBGMinItemLevel() or 0
+    local level = readable((select(3, GetAverageItemLevel())))
+    if level and level < least then
+        return ("PvP item level %d, it takes %d"):format(level, least)
+    end
+end
+
 -- What the finder has chosen: the game takes the best one, or what you took last. Nothing until it has told about them.
 local function chosen(bracket)
     local what
@@ -112,6 +157,8 @@ end
 local function macroFor(bracket)
     if bracket.clicks then
         return "/click " .. (hasNoRole() and "LFDMicroButton" or bracket.clicks)
+    elseif hasNoPvpRole() then
+        return "" -- the click asks for it
     end
     return "/click SlideUIPick" .. bracket.key .. "\n/click " .. (bracket.casual and "HonorFrameQueueButton" or "ConquestJoinButton")
 end
@@ -123,6 +170,10 @@ local function noteFor(bracket)
         return "Opens the window"
     elseif bracket.clicks then
         return hasNoRole() and "Choose your role first" or chosen(bracket)
+    end
+    local reason = reasonFor(bracket)
+    if reason then
+        return reason
     end
     local rating = bracket.rated and readable((GetPersonalRatedInfo(bracket.rated))) or 0
     return rating > 0 and rating or nil
@@ -147,7 +198,7 @@ local function start()
     local holder = CreateFrame("Frame", nil, UIParent)
     holder:SetFrameStrata("MEDIUM")
     holder:Hide()
-    local open, write
+    local open, write, update
     for _, bracket in ipairs(BRACKETS) do
         if bracket.part then
             local pick = secure("SlideUIPick" .. bracket.key, UIParent)
@@ -158,6 +209,28 @@ local function start()
         button:SetSize(SIZE, SIZE)
         button:SetAttribute("type", "macro")
         bracket.button, button.art = button, newSign(button, bracket.sign)
+        -- Also for its key, with the row closed: a press that does nothing says why.
+        button:HookScript("PostClick", function()
+            if not bracket.part or button.waits or InCombatLockdown() or IsInInstance() then
+                return
+            elseif hasNoPvpRole() then
+                chooseRole(bracket, function() update() end)
+                return
+            end
+            if ns.awaitAnswer then
+                ns.awaitAnswer()
+            end
+            local join = bracket.casual and HonorFrameQueueButton or ConquestJoinButton
+            local reason = reasonFor(bracket)
+            if not reason and button:GetAttribute("macrotext") == "" then
+                reason = GetNumGroupMembers() > 0 and not UnitIsGroupLeader("player") and "Only the leader queues" or "Not open right now"
+            elseif not reason and not join:IsEnabled() then
+                reason = join.tooltip
+            end
+            if reason then
+                ns.tell("Can't queue for " .. bracket.name, reason)
+            end
+        end)
         button:HookScript("OnEnter", function()
             open = bracket
             write()
@@ -201,7 +274,7 @@ local function start()
     end
 
     -- They come one after the other and go the same way back. To another place the whole row glides.
-    local since, path, update = 0, nil, nil
+    local since, path = 0, nil
     local side, x, y, atX, atY, lines
     local function put(left, low)
         atX, atY = left, low
@@ -341,7 +414,7 @@ local function start()
     local events = CreateFrame("Frame")
     for _, event in ipairs({"PLAYER_ENTERING_WORLD", "UPDATE_BATTLEFIELD_STATUS", "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED",
             "PLAYER_REGEN_ENABLED", "PLAYER_LEVEL_UP", "PVP_RATED_STATS_UPDATE", "LFG_UPDATE", "LFG_UPDATE_RANDOM_INFO",
-            "LFG_LOCK_INFO_RECEIVED", "LFG_ROLE_UPDATE"}) do
+            "LFG_LOCK_INFO_RECEIVED", "LFG_ROLE_UPDATE", "PVP_ROLE_UPDATE", "PLAYER_SPECIALIZATION_CHANGED"}) do
         events:RegisterEvent(event)
     end
     events:RegisterEvent("PLAYER_REGEN_DISABLED") -- comes just before the lock

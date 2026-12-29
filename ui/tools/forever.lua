@@ -1514,6 +1514,14 @@ do
     local remaining, spell = 23, 2963
     UnitCastingInfo = function(unit) if unit == "player" and spell then return "Bolt", "Bolt", 1, 1000, 4000, true, "id", false, spell end end
     C_TradeSkillUI.GetRemainingRecasts = function() return remaining end
+    local out, about = C_TradeSkillUI.GetRecipeOutputItemData, C_TradeSkillUI.GetRecipeInfo
+    C_TradeSkillUI.GetRecipeOutputItemData, C_TradeSkillUI.GetRecipeInfo = function() end, function() end
+    is("nothing known about a recipe: the icon of the spell", select(4, ns.castOf("player")), 1)
+    C_TradeSkillUI.GetRecipeOutputItemData = function(id) return id == 2963 and {icon = 77} or {} end
+    is("a recipe has the icon of what it makes", select(4, ns.castOf("player")), 77)
+    spell = 7421 C_TradeSkillUI.GetRecipeInfo = function() return {icon = 78} end
+    is("without an item its own", select(4, ns.castOf("player")), 78)
+    spell, C_TradeSkillUI.GetRecipeOutputItemData, C_TradeSkillUI.GetRecipeInfo = 2963, out, about
     ns.castOf = function() return {GetRemainingDuration = function() return 2 end}, 1, "Bolt", 1, false end
     local own for _, o in ipairs(allobjs) do if o.scripts.OnEvent and debug.getinfo(o.scripts.OnEvent).source:find("/Middle.lua") and (function() for i = 1, 20 do if debug.getupvalue(o.scripts.OnEvent, i) == "noteBatch" then return true end end end)() then own = o end end
     is("the cast bar listens", own ~= nil, true)
