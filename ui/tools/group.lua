@@ -91,8 +91,16 @@ is("switched off: arenas have them", rows(), "player party1 party2")
 ns.saved.partyOutside = true
 
 local raiders = ns.frameGroups.raid
+go("party", 5)
+W.combat = true
+go("party", 5)
+is("in a fight they stay", ns.frameGroups.party.holder:GetAlpha(), 1)
+go("raid", 20, true)
+is("a raid in the middle of a fight: the party goes out of sight", ns.frameGroups.party.holder:GetAlpha(), 0)
+W.combat = false
 go("raid", 20, true)
 is("a raid", raiders.live, true)
+is("the party is back in sight for the next time", ns.frameGroups.party.holder:GetAlpha(), 1)
 is("no party in it", rows(), "")
 is("without the game's own", theirs(CompactRaidFrameContainer), false)
 is("whatever a boss does, to those who come in a fight too", select(2, bosses():gsub("raid", "")), 40)
@@ -101,6 +109,13 @@ ns.apply() tick(1)
 is("switched off", raiders.live, false)
 is("the game's own again", theirs(CompactRaidFrameContainer), true)
 is("and no boss", bosses(), "")
+ns.saved.raidOutside = true
+go("arena", 3, true)
+is("none in an arena, even where the team counts as a raid", raiders.live, false)
+is("nor the game's own", theirs(CompactRaidFrameContainer), false)
+ns.saved.raidOutside = false
+go("raid", 20, true)
+is("the game's own are back afterwards", theirs(CompactRaidFrameContainer), true)
 go("pvp", 40, true)
 is("battlegrounds have them anyway", raiders.live, true)
 is("without bosses", bosses(), "")

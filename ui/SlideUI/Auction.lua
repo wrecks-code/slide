@@ -346,7 +346,7 @@ end
 local function startScan()
     if scan then
         endScan(false)
-    elseif C_AuctionHouse.IsThrottledMessageSystemReady() then
+    else -- if the auction house is still busy, the first page is asked for as soon as it isn't
         ns.endFinish(scanner)
         local stock = ns.stock()
         scan = {pages = 0, since = GetTime(), count = 0, seen = {}, first = true}
@@ -438,9 +438,11 @@ local function drawCurrent()
     end
     panel.gain:SetText(price and "You get " .. money(price * count * CUT) .. (count > 1 and (" if all %d sell"):format(count) or "") or "Type a price")
     panel.deposit:SetText(deposit and "Deposit " .. money(deposit) or "")
-    panel.note:SetText(against or "")
-    panel.post:SetEnabled(price ~= nil and not current.busy)
-    panel.post.label:SetText(current.busy and "Posting" or (current.pending or current.sure) and "Sure? Post" or "Post")
+    local broke = deposit and deposit > GetMoney()
+    panel.note:SetText(broke and "You can't pay the deposit" or against or "")
+    local wait = current.wait and not C_AuctionHouse.IsThrottledMessageSystemReady()
+    panel.post:SetEnabled(price ~= nil and not current.busy and not broke and not wait)
+    panel.post.label:SetText(current.busy and "Posting" or wait and "One moment" or (current.pending or current.sure) and "Sure? Post" or "Post")
 end
 
 local function setPrice(price)
@@ -511,7 +513,7 @@ local function query(entry)
 end
 
 function ask()
-    if not current or not C_AuctionHouse.IsThrottledMessageSystemReady() then
+    if not current or current.wait or not C_AuctionHouse.IsThrottledMessageSystemReady() then
         return
     elseif not current.asked then
         query(current)
@@ -784,8 +786,12 @@ end
 
 local function post()
     local price = current and typed()
-    if not price or current.busy or not own(current.location) or C_Item.GetItemID(current.location) ~= current.id
-        or not C_AuctionHouse.IsThrottledMessageSystemReady() then
+    if not price or not panel.post:IsEnabled() or not own(current.location) or C_Item.GetItemID(current.location) ~= current.id then
+        return
+    end
+    current.wait = not C_AuctionHouse.IsThrottledMessageSystemReady() or nil -- your next press goes before our own questions
+    if current.wait then
+        drawCurrent()
         return
     end
     if doubt(price) and not current.sure and not current.pending then
@@ -1215,7 +1221,7 @@ local function start()
     for _, event in ipairs({"AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AUCTION_HOUSE_BROWSE_RESULTS_ADDED", "AUCTION_HOUSE_BROWSE_FAILURE",
             "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED", "ITEM_KEY_ITEM_INFO_RECEIVED",
             "AUCTION_HOUSE_AUCTION_CREATED", "AUCTION_HOUSE_SHOW_ERROR", "AUCTION_HOUSE_POST_ERROR", "AUCTION_HOUSE_POST_WARNING", "BAG_UPDATE_DELAYED", "PLAYER_REGEN_DISABLED",
-            "COMMODITY_PURCHASE_SUCCEEDED", "REPLICATE_ITEM_LIST_UPDATE", "AUCTION_MULTISELL_START", "AUCTION_MULTISELL_UPDATE", "AUCTION_MULTISELL_FAILURE"}) do
+            "COMMODITY_PURCHASE_SUCCEEDED", "REPLICATE_ITEM_LIST_UPDATE", "AUCTION_MULTISELL_START", "AUCTION_MULTISELL_UPDATE", "AUCTION_MULTISELL_FAILURE", "PLAYER_MONEY"}) do
         events:RegisterEvent(event)
     end
     events:SetScript("OnEvent", function(_, event, first, second)
@@ -1231,6 +1237,10 @@ local function start()
             onPage(first)
         elseif event == "REPLICATE_ITEM_LIST_UPDATE" then
             onWhole()
+        elseif event == "PLAYER_MONEY" then
+            if panel and panel:IsVisible() then
+                drawCurrent()
+            end
         elseif event == "AUCTION_HOUSE_BROWSE_FAILURE" then
             if scan and scan.pages == 0 and not scan.whole then
                 endScan(false)
@@ -1264,6 +1274,9 @@ local function start()
         elseif event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" then
             nextPage()
             if panel and panel:IsShown() then
+                if current and current.wait then
+                    drawCurrent()
+                end
                 ask()
             end
         elseif not panel or not panel:IsShown() then

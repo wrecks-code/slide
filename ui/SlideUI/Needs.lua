@@ -4,7 +4,7 @@
 local _, ns = ...
 local readable = ns.readable
 local MOST, SIZE, GAP = 5, 38, 14
-local FEED, FED, POISONS, AMMO = 6991, 1539, 2842, 0
+local FEED, FED, POISONS, AMMO, ARROW = 6991, 1539, 2842, 0, 2512
 -- What each class wears for longer than a fight, checked against all its spells there. Any of a line is enough, the first one you
 -- know is cast. Spells of any rank, compared by name. again: rather the one you wore last. pet: only while yours is there. tank:
 -- only for whoever has that role. rage: only while there is some for it. WoW Forever has some under other numbers than the game
@@ -300,7 +300,7 @@ local function addAmmo(list)
     local item = GetInventoryItemID("player", AMMO)
     local count = item and C_Item.GetItemCount(item) or 0
     if count < ns.saved.needsArrows then
-        list[#list + 1] = {icon = item and C_Item.GetItemIconByID(item) or C_Spell.GetSpellTexture(75), word = tostring(count), tip = "Ammunition runs low", from = "Ammunition"}
+        list[#list + 1] = {icon = C_Item.GetItemIconByID(item or ARROW), word = tostring(count), tip = "Ammunition runs low", from = "Ammunition"}
     end
 end
 

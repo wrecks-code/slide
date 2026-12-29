@@ -17,6 +17,7 @@ Scene(function()
     wait(6)
     till("a raid of 25", 30, function() server("bot group") wait(1) return GetNumGroupMembers() == 25 end)
     server("bot hurt") wait(2) shot()
+    server("npc add temp " .. FOE.id) server("bot fight") wait(3) shot() -- who is attacked, in a raid
     server("bot add 15")
     wait(5)
     till("a raid of 40", 30, function() server("bot group") wait(1) return GetNumGroupMembers() == 40 end)

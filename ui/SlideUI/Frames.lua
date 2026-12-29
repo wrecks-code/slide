@@ -987,7 +987,11 @@ end
 
 -- Gives every row its unit. Buttons can't change in combat, so then it waits for the next time.
 local function assign(group, again)
-    if InCombatLockdown() then
+    local locked = InCombatLockdown()
+    if group.own then
+        group.holder:SetAlpha(locked and IsInRaid() and not wanted(group) and 0 or 1) -- became a raid in the middle of a fight
+    end
+    if locked then
         return
     end
     local sample = ns.isSample(group.own and "party" or "enemies") and ns.editPlace()
@@ -1092,6 +1096,7 @@ local function hideOld(group)
     else
         store({CompactPartyFrame or false, PartyFrame or false}, wanted(group))
         store({CompactRaidFrameManager or false}, arena or ns.forever and wanted(group)) -- marks and countdowns are in there
+        store({CompactRaidFrameContainer or false}, arena)
     end
 end
 
@@ -1267,6 +1272,7 @@ local function start(key, title, own)
     end
     if not own then
         ns.setCVar("enemies", "spellDiminishPVPEnemiesEnabled", "1")
+        ns.setCVar("enemies", "pvpFramesDisplayClassColor", "1") -- the color before the gates open comes from there, red without it
         watchReturns()
         ns.onImmune(function(is, texture)
             each(function(block)

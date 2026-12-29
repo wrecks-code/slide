@@ -516,7 +516,7 @@ local function update()
     end
     group.late = nil
     local sample = ns.isSample("raid")
-    local live = IsInRaid() and not sample and (ns.forever or ns.saved.raidOutside or inBattle())
+    local live = IsInRaid() and select(2, IsInInstance()) ~= "arena" and not sample and (ns.forever or ns.saved.raidOutside or inBattle())
     if (live or sample) and #group.blocks == 0 then
         for index = 1, MOST do
             group.blocks[index] = newBlock(index)

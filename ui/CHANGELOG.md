@@ -42,6 +42,12 @@
 - **World map:** dungeons, ships and portals inside a zone you have explored were hidden below the map. They can be seen now.
 - **Buffs:** the time stands a little lower and no longer touches the icon. Buffs and minimap end on the same line at the top on every screen.
 - **Fewer red messages** no longer swallows why you can't join a queue.
+- **Quick Sell** says so when you can't pay the deposit, and "One moment" while the auction house is still busy with your last item. Before, a click on "Post" did nothing then.
+- **Auction scan** starts right away, also while the auction house is busy.
+- **Opponents in an arena** have the color of their class before the gates open too. They were red if class colors were off in the game's own options.
+- **Arenas:** no raid frames beside the party frames any more.
+- **A group that becomes a raid in the middle of a fight:** the party frames no longer lie over the raid frames until the fight is over.
+- **WoW Forever, hunters:** the reminder of missing ammunition shows an arrow, no longer a question mark.
 
 ## 0.8.4
 

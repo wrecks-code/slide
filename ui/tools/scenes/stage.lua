@@ -185,34 +185,61 @@ function wait(seconds) C_Timer.After(seconds, go) coroutine.yield() end
 function till(what, seconds, fn)
     local till = GetTime() + seconds
     while not fn() and GetTime() < till do wait(0.1) end
-    is(what, not not fn(), true)
+    local done = not not fn()
+    is(what, done, true)
+    return done
 end
 function hand(what) server("bot ready " .. what) wait(1.2 + #what * 0.03) end
 -- A battleground for real, queue to score, with bots on both sides. button: which of Slide's buttons is pressed (Join.lua, BRACKETS).
 function battleground(friends, foes, button)
     SetPVPRoles(false, false, true)
-    server("bot add " .. friends) server("bot add " .. foes .. " alliance") server("bot war")
+    if type(friends) == "table" then
+        for _, side in ipairs({friends, foes}) do
+            for _, who in ipairs(side) do server("bot add 1 " .. who) end
+        end
+        friends, foes = #friends, #foes
+    else
+        server("bot add " .. friends) server("bot add " .. foes .. " alliance")
+    end
+    server("bot war")
     till("no queue is left over", 100, function() return GetBattlefieldStatus(1) == "none" and GetBattlefieldStatus(2) == "none" end)
     PVEFrame_ShowFrame("PVPUIFrame") wait(1.2)
     shot()
     if button == "Arena" then -- rated, as the server knows no skirmish
-        server("bot group") wait(1) server("bot arena") wait(2)
+        wait(5) -- until all of them have logged in
+        till("a team", 15, function() server("bot group") wait(1) return GetNumGroupMembers() == friends + 1 end)
+        server("bot arena") wait(2)
     elseif button == "Epic" then -- it knows no random one either: the Isle of Conquest
         server("bot queue 30") wait(1)
     else
         hand("type /click SlideUIJoin" .. button)
     end
-    till("queued", 5, function() return GetBattlefieldStatus(1) ~= "none" end)
+    if not till("queued", 5, function() return GetBattlefieldStatus(1) ~= "none" end) then shot() return end
     PVEFrame:Hide()
-    till("the window asks", 20, function() return PVPReadyDialog:IsShown() or GetBattlefieldStatus(1) == "confirm" end)
+    if not till("the window asks", 40, function() return PVPReadyDialog:IsShown() or GetBattlefieldStatus(1) == "confirm" end) then shot() return end
     wait(0.5) shot()
     hand("type /click PVPReadyDialogEnterBattleButton")
-    till("inside", 20, function() return (IsInInstance()) end)
+    if not till("inside", 20, function() return (IsInInstance()) end) then shot() return end
     wait(friends > 9 and 12 or 6) shot()
     note("players", GetNumBattlefieldScores())
+    if button == "Arena" then
+        is("the other side is named before the gates open", GetNumArenaOpponentSpecs(), foes)
+    end
     TogglePVPScoreboardOrResults() wait(3) shot() TogglePVPScoreboardOrResults()
     till("they fight", 40, InCombatLockdown)
-    for _ = 1, 4 do wait(4) shot() end
+    if button == "Arena" then -- the bots see to it that it comes to an end
+        local seen = 0
+        for _ = 1, 14 do
+            wait(4) shot()
+            for i = 1, foes do seen = math.max(seen, UnitExists("arena" .. i) and i or 0) end
+            note("round", _, "arena1", UnitExists("arena1"), "arena2", UnitExists("arena2"), "arena3", UnitExists("arena3"), "plates", #C_NamePlate.GetNamePlates())
+            if C_PvP.GetActiveMatchState() == Enum.PvPMatchState.PostRound or C_PvP.IsMatchComplete() then break end
+        end
+        is("all of the other side were seen", seen, foes)
+        till("it is over", 15, C_PvP.IsMatchComplete) wait(2) shot()
+    else
+        for _ = 1, 4 do wait(4) shot() end
+    end
     LeaveBattlefield()
     till("outside again", 20, function() return not IsInInstance() end)
     wait(2) server("bot gone")

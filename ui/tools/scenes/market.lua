@@ -47,11 +47,20 @@ Scene(function()
     note("Linen Cloth costs", ns.priceOf(2589))
     SlideUIAuctionTab:Click() wait(1.5)
     SlideUIAuction.rows[1]:Click() wait(1.5) shot()
+    if SlideUIAuction.price:GetText() == "" then -- nobody sells it, so you say
+        SlideUIAuction.price:SetText("0.05") wait(0.5) shot()
+    end
     local created = false
     local events = CreateFrame("Frame")
     events:RegisterEvent("AUCTION_HOUSE_AUCTION_CREATED")
-    events:SetScript("OnEvent", function() created = true end)
+    events:RegisterEvent("AUCTION_HOUSE_SHOW_ERROR")
+    events:RegisterEvent("AUCTION_HOUSE_POST_ERROR")
+    events:SetScript("OnEvent", function(_, event, what)
+        if event == "AUCTION_HOUSE_AUCTION_CREATED" then created = true else note(event, what) end
+    end)
+    note("the auction house is ready", C_AuctionHouse.IsThrottledMessageSystemReady(), "the button says", SlideUIAuction.post.label:GetText(), SlideUIAuction.note:GetText())
     hand("key space") wait(1) shot()
+    note("ready", C_AuctionHouse.IsThrottledMessageSystemReady(), SlideUIAuction.post.label:GetText(), SlideUIAuction.note:GetText())
     if not created then hand("key space") end -- a price that looks wrong wants a second yes
     till("something is up for sale", 6, function() return created end)
     shot()
