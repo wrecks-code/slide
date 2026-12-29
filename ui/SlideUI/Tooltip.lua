@@ -446,6 +446,7 @@ local function movable()
         if sample then
             sample:SetShown(on)
             sample.fill:SetAlpha(ns.db.tooltipGlass)
+            anchor.place() -- the bars may have come after it
         end
         for _, name in ipairs({"GameTooltip", "ShoppingTooltip1", "ShoppingTooltip2"}) do
             if _G[name] then

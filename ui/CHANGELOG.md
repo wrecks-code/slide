@@ -31,8 +31,9 @@
 - **WoW Forever, disenchanting in the tooltip:** vendor, auction and disenchant stand right below each other, so the three ways to money are easy to compare. "~" says it is the average of everything that can come out. Below that small icons show what comes out, how many and how likely. Hold Shift for the names and the price of one. The tick at the best way to sell shows again.
 - **WoW Forever, warlocks:** no more reminder of missing soul shards in cities, where nobody sells them.
 - **WoW Forever, PvP:** the crest on your own frame is larger, sharp and without a box around it, so you can see what it is.
-- **With the bags on,** a part of Slide stopped at login in 0.8.4: the number of free slots, our look of the quest list, looting by itself, fewer red messages, and menu and experience bar that fade. All of it is back.
+- **Retail, with the bags on:** a part of Slide stopped at login in 0.8.4: the number of free slots, our look of the quest list, looting by itself, fewer red messages, and menu and experience bar that fade. All of it is back.
 - **Setup window:** when a second question came up over it, the whole interface stayed hidden after "Later" until the next reload. It comes back now.
+- **Preview:** the made-up tooltip and the made-up loot roll no longer lie on each other after a login or reload.
 
 ## 0.8.4
 

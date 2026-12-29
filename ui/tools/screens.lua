@@ -605,6 +605,16 @@ through(OURS, function()
     end
     button:ClearAllPoints()
     button:SetPoint(unpack(points))
+    -- At login only some of the bars are there. What was placed by them has to follow.
+    local bottom = ns.barsBottom
+    ns.barsBottom = function() return bottom() + 77 end
+    tip.place()
+    ns.barsBottom = bottom
+    ns.apply()
+    local _, there = rect(tip)
+    tip.place()
+    local _, wanted = rect(tip)
+    is("the made-up tooltip follows the bars", there, wanted)
     ns.setPreview(false)
 end)
 if W.forever then -- with a tracked faction there are two lines below the bars
