@@ -97,6 +97,7 @@ local function soft(words)
     local shade = ns.COLORS.soft
     return ("|cff%02x%02x%02x%s|r"):format(shade[1] * 255, shade[2] * 255, shade[3] * 255, words)
 end
+ns.softText = soft
 
 local function ours(tooltip)
     return ns.db.auctionTips and not C_AddOns.IsAddOnLoaded("Auctionator") and (tooltip == GameTooltip or tooltip == ItemRefTooltip) and tooltip:CanBeAccessedInContext()
@@ -119,9 +120,16 @@ function ns.tipPrice(tooltip, sign, name, price, best)
 end
 
 -- each: the price of one, if there are more.
+local priced = {} -- [tooltip] = the line with the last price
 local function addPrice(tooltip, data, sign, name, price, each, count)
     local sum = each and soft(("%d x %s  ="):format(count, money(each))) .. "  " or ""
     ns.tipPrice(tooltip, sign, name, sum .. money(price), ns.bestWay and ns.bestWay(tooltip, data) == sign)
+    priced[tooltip] = tooltip:NumLines()
+end
+
+-- Whether a price is the last thing it says, so another one goes right below.
+function ns.endsWithPrice(tooltip)
+    return priced[tooltip] == tooltip:NumLines()
 end
 
 local function onItem(tooltip, data)
@@ -1143,7 +1151,7 @@ local function start()
     dropLevels()
     EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions", ns.watchRecipes)
     TooltipDataProcessor.AddTooltipPreCall(Enum.TooltipDataType.Item, function(tooltip)
-        pays[tooltip] = nil
+        pays[tooltip], priced[tooltip] = nil, nil
         if ours(tooltip) then
             pays[tooltip] = false
         end

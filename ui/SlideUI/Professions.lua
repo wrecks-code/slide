@@ -176,21 +176,113 @@ function ns.bestWay(tooltip, data)
     return worth > math.max(auction, vendor) and "apart" or vendor > auction and "vendor" or "auction"
 end
 
+-- What comes out, below that line: icons with how many and how likely, and while Shift is held their names and what one of them costs.
+-- Icons with numbers on them are no text, so a blank line of the tooltip keeps the room free and they lie on it.
+local ROOM = "|TInterface\\AddOns\\SlideUI\\signs:1:%d:0:0:1024:1024:960:1024:448:512|t" -- nothing is drawn at that place of the picture
+local INDENT = 20 -- as far in as the words above
+local function newYields(tooltip)
+    local row = CreateFrame("Frame", nil, tooltip)
+    row.slots = {}
+    for i = 1, 3 do
+        local slot = {icon = row:CreateTexture(nil, "ARTWORK")}
+        slot.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        for _, part in ipairs({"chance", "count", "name", "price"}) do
+            slot[part] = ns.text(row, 12, part == "count" and "text" or "soft", part == "count" and "THICKOUTLINE" or nil)
+        end
+        row.slots[i] = slot
+    end
+    local function put(part, ...)
+        part:ClearAllPoints()
+        part:SetPoint(...)
+    end
+    function row.draw()
+        local all, line, full = row.list, row.line, IsShiftKeyDown()
+        local font, size = line:GetFont()
+        size = math.floor(size + 0.5)
+        local icon, step = full and size + 2 or size * 2 - 2, size + 4
+        local tall = full and #all * step or icon
+        local at, wide, chances = INDENT, 0, 0
+        for i, slot in ipairs(row.slots) do
+            if all[i] then
+                slot.chance:SetFont(font, size, "")
+                slot.chance:SetText(all[i][1] .. "%")
+                chances = math.max(chances, slot.chance:GetStringWidth())
+            end
+        end
+        for i, slot in ipairs(row.slots) do
+            local one = all[i]
+            slot.icon:SetShown(one ~= nil)
+            slot.chance:SetShown(one ~= nil)
+            slot.count:SetShown(one ~= nil and not full and one[4] > 1)
+            slot.name:SetShown(one ~= nil and full)
+            slot.price:SetShown(one ~= nil and full)
+            if one then
+                local count = one[3] == one[4] and tostring(one[3]) or one[3] .. "-" .. one[4]
+                local price = ns.priceOf(one[2])
+                slot.name:SetFont(font, size, "")
+                slot.price:SetFont(font, size, "")
+                slot.count:SetFont(font, size - 1, "THICKOUTLINE")
+                slot.icon:SetTexture(C_Item.GetItemIconByID(one[2]) or 134400)
+                slot.icon:SetSize(icon, icon)
+                slot.count:SetText(count)
+                slot.name:SetText((one[4] > 1 and count .. " " or "") .. (C_Item.GetItemNameByID(one[2]) or "..."))
+                slot.price:SetText(price and (one[4] > 1 and "each  " or "") .. money(price) or "no price yet")
+                if full then
+                    local x, y = INDENT + chances + 6, (#all / 2 - i + 0.5) * step
+                    put(slot.chance, "RIGHT", row, "LEFT", INDENT + chances, y)
+                    put(slot.icon, "LEFT", x, y)
+                    put(slot.name, "LEFT", x + icon + 6, y)
+                    put(slot.price, "RIGHT", 0, y)
+                    wide = math.max(wide, x + icon + 6 + slot.name:GetStringWidth() + 18 + slot.price:GetStringWidth())
+                else
+                    put(slot.icon, "LEFT", at, 0)
+                    put(slot.count, "BOTTOMRIGHT", slot.icon, 1, 0)
+                    put(slot.chance, "LEFT", slot.icon, "RIGHT", 5, 0)
+                    wide = at + icon + 5 + slot.chance:GetStringWidth()
+                    at = wide + 14
+                end
+            end
+        end
+        line:SetText(ROOM:format(math.ceil(wide)) .. ("\n "):rep(math.ceil(tall / size) - 1))
+        row:SetSize(math.max(wide, tooltip:GetWidth() - 20), math.max(line:GetStringHeight(), tall))
+        row.full = full
+    end
+    row:RegisterEvent("MODIFIER_STATE_CHANGED")
+    row:SetScript("OnEvent", function()
+        if row:IsVisible() and row.full ~= IsShiftKeyDown() then
+            row.draw()
+            tooltip:Show() -- fits the box to it
+        end
+    end)
+    tooltip:HookScript("OnTooltipCleared", function() row:Hide() end)
+    tooltip:HookScript("OnSizeChanged", function() -- the prices end where those above do
+        if row:IsShown() then
+            row:SetWidth(tooltip:GetWidth() - 20)
+        end
+    end)
+    return row
+end
+
+local yields = {} -- [tooltip]
 function ns.disenchantTip(tooltip, data)
     local list = told(tooltip, data)
     if not list then
         return
     end
-    local worth, soft = ns.yieldWorth(list), ns.COLORS.soft
-    tooltip:AddLine(" ")
+    local worth = ns.yieldWorth(list)
     local sure = #list == 1 and list[1][3] == list[1][4]
-    ns.tipPrice(tooltip, "apart", worth and not sure and "Disenchant, on average" or "Disenchant", worth and money(worth) or "", ns.bestWay(tooltip, data) == "apart")
-    for _, one in ipairs(list) do
-        local price, icon = ns.priceOf(one[2]), C_Item.GetItemIconByID(one[2])
-        local count = one[4] == 1 and "" or (one[3] == one[4] and one[3] or one[3] .. "-" .. one[4]) .. " "
-        tooltip:AddDoubleLine(("|T%s:16:16:0:0:64:64:5:59:5:59|t  %s%s  %s%%"):format(icon or 134400, count, C_Item.GetItemNameByID(one[2]) or "...", one[1]),
-            price and (one[4] > 1 and "each  " or "") .. money(price) or "no price yet", soft[1], soft[2], soft[3], soft[1], soft[2], soft[3])
+    if not ns.endsWithPrice(tooltip) then
+        tooltip:AddLine(" ")
     end
+    ns.tipPrice(tooltip, "apart", "Disenchant", worth and (sure and "" or "~") .. money(worth) or ns.softText("no price yet"), ns.bestWay(tooltip, data) == "apart")
+    tooltip:AddLine(" ")
+    local line = _G[tooltip:GetName() .. "TextLeft" .. tooltip:NumLines()]
+    local row = yields[tooltip] or newYields(tooltip)
+    yields[tooltip], row.list, row.line = row, list, line
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", line, "TOPLEFT")
+    row.draw()
+    row:Show()
 end
 
 local function start()
@@ -223,6 +315,6 @@ ns.module({key = "professions", name = "Professions", text = "Shows how far your
     local kit = ns.kit
     kit.toggle(on, "profSteps", "Tell me the next step", "A chat message. Point at the professions button to see all skills.")
     if ns.forever then
-        kit.toggle(on, "profChances", "What disenchanting yields", "For enchanters, on items: the chances, prices and if selling is better.")
+        kit.toggle(on, "profChances", "What disenchanting yields", "For enchanters, on items. Hold Shift for names and prices.")
     end
 end})

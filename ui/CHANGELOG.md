@@ -27,7 +27,7 @@
 - **Your target's outline:** a gap always stays between icon and health bar, on every screen and in every size. On smaller screens the two lines ran into each other, on nameplates as well.
 - **Low health warning:** the number above your character could show with plenty of health left. It only comes below your limit now.
 - **Blessing of Protection** and the like no longer show twice on you: they stand among your defensives, not as crowd control in the middle as well.
-- **WoW Forever, disenchanting in the tooltip:** the price beside a material is for one of it ("each"), and the line above says it is the average of everything that can come out. The tick at the best way to sell shows again.
+- **WoW Forever, disenchanting in the tooltip:** vendor, auction and disenchant stand right below each other, so the three ways to money are easy to compare. "~" says it is the average of everything that can come out. Below that small icons show what comes out, how many and how likely. Hold Shift for the names and the price of one. The tick at the best way to sell shows again.
 - **WoW Forever, warlocks:** no more reminder of missing soul shards in cities, where nobody sells them.
 - **WoW Forever, PvP:** the crest on your own frame is larger, sharp and without a box around it, so you can see what it is.
 

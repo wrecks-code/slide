@@ -1526,7 +1526,26 @@ do
     is("on average", math.floor(ns.yieldWorth(got)), math.floor(2200 * 3.5 * 0.75 + 30000 * 2.5 * 0.2 + 60000 * 0.05))
     local lines, raw = {}, ""
     local tip = GameTooltip
-    local double, line = tip.AddDoubleLine, tip.AddLine
+    local double, line, number, shift = tip.AddDoubleLine, tip.AddLine, tip.NumLines, W.shift
+    tip.NumLines = function() return #lines end
+    local below = tip:CreateFontString() -- the blank line below that for disenchanting
+    below:SetFont("", 12, "")
+    local names = {}
+    for i = 1, 20 do names[i], _G["GameTooltipTextLeft" .. i] = _G["GameTooltipTextLeft" .. i] or false, below end
+    local function row() -- what lies on that line, from left to right or, with Shift, from top to bottom
+        local list, slots = {}, nil
+        for _, o in ipairs(allobjs) do if o.slots and o.parent == tip then slots = visible(o) and o.slots end end
+        for i, slot in ipairs(slots or {}) do
+            if visible(slot.icon) then
+                local out = {}
+                for _, part in ipairs({"count", "chance", "name", "price"}) do
+                    if visible(slot[part]) then out[#out + 1] = (slot[part].text:gsub("|T.-|t", "")) end
+                end
+                list[#list + 1] = table.concat(out, " ")
+            end
+        end
+        return table.concat(list, ", ")
+    end
     tip.AddDoubleLine = function(_, a, b) raw = raw .. b lines[#lines + 1] = a:gsub("|T.-|t", "") .. " | " .. b:gsub("|T.-|t", "+") end
     tip.AddLine = function(_, a) lines[#lines + 1] = a end
     -- All of ours in the order in which the game calls it: prices, then what disenchanting brings.
@@ -1540,11 +1559,23 @@ do
     local function tell(tooltip, data) for i = 1, 2 do post[i](tooltip, data) end end
     tell(tip, {id = 13867, hyperlink = "item:13867"})
     local all = table.concat(lines, "\n")
-    is("chance, amount, what and the price of one", all:find("2-5 Illusion Dust  75% | each  0g 22s", 1, true) ~= nil, true)
-    is("a single thing without that word", all:find("Large Brilliant Shard  5% | 6g", 1, true) ~= nil, true)
+    is("how many and how likely", row(), "2-5 75%, 2-3 20%, 5%")
+    is("right below the prices", all:find("Auction[^\n]*\n *Disenchant") ~= nil, true)
+    do
+        local before = below.text
+        W.shift = true
+        for _, o in ipairs(allobjs) do if o.slots and o.scripts.OnEvent then o.scripts.OnEvent(o, "MODIFIER_STATE_CHANGED", "LSHIFT", 1) end end
+        is("with Shift names and the price of one", row(), "75% 2-5 Illusion Dust each  0g 22s, 20% 2-3 Greater Eternal Essence each  3g 0s, 5% Large Brilliant Shard 6g 0s")
+        is("in a higher line", select(2, below.text:gsub("\n", "")) > select(2, before:gsub("\n", "")), true)
+        W.shift = shift
+        for _, o in ipairs(allobjs) do if o.slots and o.scripts.OnEvent then o.scripts.OnEvent(o, "MODIFIER_STATE_CHANGED", "LSHIFT", 0) end end
+        is("short again after it", row() .. below.text, "2-5 75%, 2-3 20%, 5%" .. before)
+        if tip.scripts.OnTooltipCleared then tip.scripts.OnTooltipCleared(tip) end
+        is("gone with the tooltip", row(), "")
+    end
     is("the tick is one that can be seen, in white", raw:find("signs:13:13:0:0:1024:1024:384:448:256:320|t", 1, true) ~= nil, true)
-    local function order(text) local out = {} for name in text:gsub(", on average", ""):gmatch("(%a+) |") do if name == "Vendor" or name == "Auction" or name == "Disenchant" then out[#out + 1] = name end end return table.concat(out, " ") end
-    is("the better way with a tick", (all:find("Disenchant, on average | + ", 1, true) and all:find("Auction | 0g 50s", 1, true)) ~= nil and select(2, all:gsub("| %+", "")) == 1, true)
+    local function order(text) local out = {} for name in text:gmatch("(%a+) |") do if name == "Vendor" or name == "Auction" or name == "Disenchant" then out[#out + 1] = name end end return table.concat(out, " ") end
+    is("the better way with a tick", (all:find("Disenchant | + ~", 1, true) and all:find("Auction | 0g 50s", 1, true)) ~= nil and select(2, all:gsub("| %+", "")) == 1, true)
     is("the prices first, then disenchanting", order(all), "Auction Disenchant")
     list[13867], lines = 500000, {} tell(tip, {id = 13867, hyperlink = "item:13867"}) is("or selling", table.concat(lines, "\n"):find("Auction | + 50g", 1, true) ~= nil, true)
     is("then without one below", select(2, table.concat(lines, "\n"):gsub("| %+", "")), 1)
@@ -1562,18 +1593,18 @@ do
     is("without a price from the auction house that line is missing", order(table.concat(lines, "\n")), "Vendor Disenchant")
     list[13867], lines = 5000, {}
     list[16203], lines = nil, {} tell(tip, {id = 13867, hyperlink = "item:13867"}) all = table.concat(lines, "\n")
-    is("no average without all prices", all:find("Disenchant | ", 1, true) ~= nil, true)
-    is("a missing price is said", all:find("no price yet", 1, true) ~= nil and not all:find("+", 1, true), true)
+    is("no average without all prices", all:find("Disenchant | |cff%x+no price yet") ~= nil and not all:find("+", 1, true), true)
     C_AddOns.IsAddOnLoaded = auctionator
     list[16203] = 30000
     class = Enum.ItemClass.Weapon is("essence first from weapons", ns.yields("item:13867")[1][2], 16203)
     quality = 3 is("a shard from blue ones", ns.yields("item:13867")[1][2], 14344)
-    high, lines = 50, {} tell(tip, {id = 13867, hyperlink = "item:13867"})
-    is("nothing to average with only one thing", table.concat(lines, "\n"):find("Disenchant | ", 1, true) ~= nil, true) high = 63
+    high, lines, list[11178] = 50, {}, 10000 tell(tip, {id = 13867, hyperlink = "item:13867"})
+    is("nothing to average with only one thing", table.concat(lines, "\n"):find("Disenchant | + 1g", 1, true) ~= nil and row(), "100%") high = 63
     quality = 4 high = 66 is("crystals from epic ones", ns.yields("item:13867")[1][2], 20725)
     is("not what can't be", ns.yields("item:12584"), nil)
     quality = 1 is("nor white ones", ns.yields("item:13867"), nil) quality = 2
     ns.saved.profChances, lines = false, {} tell(tip, {id = 13867, hyperlink = "item:13867"}) is("switched off", order(table.concat(lines, "\n")), "Auction") ns.saved.profChances = true
-    tip.AddDoubleLine, tip.AddLine = double, line
+    tip.AddDoubleLine, tip.AddLine, tip.NumLines = double, line, number
+    for i, name in ipairs(names) do _G["GameTooltipTextLeft" .. i] = name or nil end
     C_Item.GetItemInfo, C_Item.GetItemInfoInstant, C_Item.GetDetailedItemLevelInfo, C_Item.GetItemNameByID, ns.known, C_Item.GetItemLocation = info, instant, level, named, known, place
 end
