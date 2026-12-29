@@ -203,6 +203,9 @@ local function dressMeter(meter)
     kind.TypeName:SetPoint("RIGHT", meter.MinimizeButton, "LEFT", -4, 0)
     clear(kind.Arrow)
     clearAll(session, {"Background", "Arrow"})
+    if session.Text then
+        session.Text:SetAlpha(0) -- the choice of the list once more, squeezed to "O..."
+    end
     for text, color in pairs({[time] = "soft", [kind.TypeName] = "text", [session.SessionName] = "soft", [list.NotActive] = "soft"}) do
         text:SetFont(ns.FONT, 13, "OUTLINE")
         text:SetTextColor(unpack(ns.COLORS[color]))

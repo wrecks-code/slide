@@ -2,7 +2,6 @@
 -- covers: Needs Theme
 -- games: forever
 -- server: tele name Slidetest Crossroads
--- wait: 5
 Scene(function()
     at(0.5, function() note("resting", IsResting()) shot() end)
     at(1, function() server("tele Orgrimmar") end)

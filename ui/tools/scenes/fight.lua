@@ -1,7 +1,6 @@
 -- A fight with somebody in front of you: target, nameplate, damage meter, and that nothing complains when it begins and ends.
--- covers: Units Nameplates Middle Frames Threat Bars Dots Theme Blocks Reminders
+-- covers: Units Nameplates Middle Frames Threat Bars Dots Theme Blocks Reminders QuestSign Talk
 -- server: tele name Slidetest ValleyOfTrials
--- wait: 5
 -- after: /target Mottled Boar
 -- after: /startattack
 Scene(function()

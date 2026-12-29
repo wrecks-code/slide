@@ -1,8 +1,7 @@
 -- Flight points of the own faction on the world map of WoW Forever.
--- covers: Map MapDataForever FlightDataForever
+-- covers: Map MapDataForever FlightDataForever Flights
 -- games: forever
 -- server: tele name Slidetest Crossroads
--- wait: 5
 Scene(function()
     at(0.5, function()
         for _, name in ipairs({"TaxiNode_Undiscovered", "TaxiNode_Horde", "TaxiNode_Neutral", "TaxiNode_Continent_Horde"}) do

@@ -258,12 +258,13 @@ end
 
 local function endScan(done)
     local count, took = scan.count, math.max(1, math.floor(GetTime() - scan.since + 0.5))
+    done = done and count > 0 -- nothing came: the old prices stay as old as they are
     if done then
         book().at, book().pages = time(), scan.pages > 0 and not scan.of and scan.pages or book().pages
         ns.tell("Auction scan done", ("%s prices in %s, now in your tooltips"):format(BreakUpLargeNumbers(count), left(took)))
         PlaySound(SOUNDKIT.IG_QUEST_LIST_COMPLETE)
     else
-        ns.tell("Auction scan stopped", ("%s prices read, they stay"):format(BreakUpLargeNumbers(count)))
+        ns.tell("Auction scan stopped", count > 0 and ("%s prices read, they stay"):format(BreakUpLargeNumbers(count)) or "No prices came, try it again later")
     end
     scan = nil
     showScan()

@@ -1,5 +1,6 @@
 #!/bin/sh
 # Runs the addon outside WoW. test.sh checks it, test.sh shots <folder> [name ...] draws the settings and previews as PNG.
+{ # read whole before it starts, so it can be changed while it runs
 here=$(dirname "$(readlink -f "$0")")
 addon="$here/../SlideUI"
 if [ "$1" = shots ]; then
@@ -182,6 +183,16 @@ if [ -e "${SLIDE_WOWLESS:-$HOME/.local/share/slide/wowless}/built" ]; then
 else
     echo "NOTE Blizzard's own code was left out, tools/wowless/setup.sh sets it up" > "$parts/wowless"
 fi
+# Every part of Slide is played in the real client too, by a scene (tools/scenes) whose first lines name it.
+scened=$(sed -n 's/^-- covers: //p' "$here"/scenes/*.lua | tr ' ' '\n' | sort -u)
+files=$(basename -s .lua "$addon"/*.lua | sort)
+{
+    # Data, the old names, and what only the app on the PC needs: nothing of it is seen in the game.
+    comm -13 <(echo "$scened") <(echo "$files") | grep -vxE 'FlightData|TrainerData|Former|Replay' | sed 's/.*/FAIL no scene covers &.lua/'
+    comm -23 <(echo "$scened") <(echo "$files") | sed 's/.*/FAIL a scene covers &.lua, which is not there/'
+} > "$parts/scenes"
 wait
 cat "$parts"/* | grep -v '^ok' | grep .
 ! grep -q '^FAIL' "$parts"/*
+exit
+}

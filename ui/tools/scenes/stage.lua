@@ -1,14 +1,20 @@
 -- What a scene is made of. Scene(function() ... end) runs once after the reload that brought it.
 --   at(seconds, fn)       later, counted from the start of the scene
+--   wait(seconds)         the scene goes on after that
+--   till(what, seconds, fn)  goes on as soon as fn() is true, a check that fails after so many seconds
+--   hand("type /target Mottled Boar")  what only a player may do, done from outside: type ..., click 1016 1040, key f
 --   note(what, ...)       a line for the result
 --   is(what, got, want)   a check: ok or FAIL
---   shot()                a picture
+--   shot()                a picture, and a look at what lies on each other or off the screen (LOOK in the result)
+--   apart(what, a, b)     a check: both frames are seen, on the screen, and not on each other
+--   SlideNS               what the files of Slide share: SlideNS.setBarShape("mouse"), SlideNS.setView("few")
 --   server(command)       a command for the test server, as a game master: server("additem 2589 20")
 --   fake(event, ...)      an event of the game as if it had happened, for everybody who listens: chat, loot, invitations
 --   stand(name, value)    another answer of a function of the game for this scene: stand("IsResting", function() return true end)
 -- "-- say: <line>" is typed into the chat, such as .additem 2589 20. "-- wait: <seconds>" until all that is through.
 -- "-- after: <line>" is typed once the scene runs, for what only a player may do: /target, /cast, /startattack.
--- "-- after: click 1016 1040" is a click there, as on a screen of 2560 x 1440.
+-- "-- after: click 1016 1040" is a click there, as on a screen of 2560 x 1440. "key f" is a key: f talks to the target
+-- in every scene. "pause 5" waits.
 -- "-- covers: Map FlightData" at the top names the files of Slide it is for: scenes.sh plays it when one of them has changed.
 -- "-- last: 8" how many seconds it takes, if that stands nowhere as at(8, ...).
 -- "-- games: forever" if it is only for one of them.
@@ -16,13 +22,27 @@
 local function quiet() -- the game's own hints lie over what is to be seen
     MainMenuMicroButton_SetAlertsEnabled(false, "slidetest")
     HelpTip:SetHelpTipsEnabled("slidetest", false)
+    SetCVar("RenderScale", 0.5) -- the world only, never the interface
     SetCVar("showTutorials", 0) SetCVar("showNPETutorials", 0) SetCVar("hideHelptips", 1)
 end
 quiet()
+-- What is typed into a loading screen reaches the character and makes it run off, so here no key walks.
+local function stay_put()
+    if InCombatLockdown() then return end
+    for _, what in ipairs({"MOVEFORWARD", "MOVEBACKWARD", "TURNLEFT", "TURNRIGHT", "STRAFELEFT", "STRAFERIGHT", "JUMP", "TOGGLEAUTORUN", "TOGGLERUN", "SITORSTAND"}) do
+        for _, key in ipairs({GetBindingKey(what)}) do SetBinding(key) end
+    end
+    SetBinding("F", "INTERACTTARGET")
+    SaveBindings(GetCurrentBindingSet())
+end
 -- Slide's setup switches off addons it doesn't know, and this is one.
 local stay = CreateFrame("Frame")
 stay:RegisterEvent("PLAYER_LOGOUT")
-stay:SetScript("OnEvent", function() C_AddOns.EnableAddOn("ASlideProbe", UnitGUID("player")) end)
+local kept = {}
+stay:SetScript("OnEvent", function()
+    C_AddOns.EnableAddOn("ASlideProbe", UnitGUID("player"))
+    for name, was in pairs(kept) do _G[name] = was end -- the next scene finds Slide's settings as this one did
+end)
 SceneLog = {}
 local log = {notes = {}, errors = {}}
 local function text(...)
@@ -38,6 +58,9 @@ seterrorhandler(function(message)
     log.errors[#log.errors + 1] = tostring(message) .. "  <  " .. (debugstack(3) or ""):gsub("\n", " < "):sub(1, 300)
     return old(message)
 end)
+local blocked = CreateFrame("Frame")
+for _, event in ipairs({"ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "MACRO_ACTION_BLOCKED", "MACRO_ACTION_FORBIDDEN"}) do blocked:RegisterEvent(event) end
+blocked:SetScript("OnEvent", function(_, event, addon, what) log.errors[#log.errors + 1] = text(event, addon, what) end)
 function note(what, ...) log.notes[#log.notes + 1] = what .. ": " .. text(...) end
 function is(what, got, want) log.notes[#log.notes + 1] = (got == want and "ok   " or "FAIL ") .. what .. (got == want and "" or ": " .. text(got) .. " instead of " .. text(want)) end
 function at(seconds, fn) log.last = math.max(log.last or 0, seconds) C_Timer.After(seconds, function() xpcall(fn, geterrorhandler()) end) end
@@ -46,9 +69,6 @@ function fake(event, ...)
         local handler = not frame:IsForbidden() and frame:GetScript("OnEvent")
         if handler then xpcall(handler, geterrorhandler(), frame, event, ...) end
     end
-    -- Many go through a table of the game instead: PARTY_INVITE_REQUEST is GameEvent.HandlePartyInviteRequest there.
-    local own = GameEvent and GameEvent["Handle" .. event:lower():gsub("_?(%a+)", function(word) return word:sub(1, 1):upper() .. word:sub(2) end)]
-    if own then xpcall(own, geterrorhandler(), nil, event, ...) end
 end
 function stand(name, value)
     local at = _G
@@ -56,7 +76,147 @@ function stand(name, value)
     at[name:match("[^.]+$")] = value
 end
 function server(command) C_ChatInfo.SendChatMessage("." .. command, "WHISPER", nil, UnitName("player")) end
-function shot() Screenshot() end
+local function place(frame)
+    if not frame or not frame:IsVisible() then return end
+    local x, y, w, h = frame:GetScaledRect()
+    return x and not (issecretvalue and issecretvalue(x)) and {x, y, x + w, y + h} or nil
+end
+function apart(what, a, b)
+    local one, two, wide, high = place(a), place(b), UIParent:GetScaledRect() and select(3, UIParent:GetScaledRect()), select(4, UIParent:GetScaledRect())
+    if not one or not two then return note("FAIL " .. what, one and "" or "the first isn't seen", two and "" or "the second isn't seen") end
+    is(what, one[1] >= -1 and one[2] >= -1 and one[3] <= wide + 1 and one[4] <= high + 1
+        and (one[3] <= two[1] + 1 or two[3] <= one[1] + 1 or one[4] <= two[2] + 1 or two[4] <= one[2] + 1), true)
+end
+-- With every picture: what lies on something else, and what reaches off the screen. Each is said once in a scene.
+local function open_value(...) for i = 1, select("#", ...) do if issecretvalue and issecretvalue((select(i, ...))) then return false end end return true end
+local function ink(frame, box, depth) -- what can be seen of it, not the size of the frame
+    if depth > 9 or frame:IsForbidden() then return end
+    for _, region in ipairs({frame:GetRegions()}) do
+        local alpha, around = region:GetAlpha(), frame:GetEffectiveAlpha()
+        local seen = open_value(alpha, around, region:IsVisible()) and region:IsVisible() and alpha * around > 0.15
+        if seen and region:IsObjectType("FontString") then
+            local said = region:GetText()
+            seen = said ~= nil and (not open_value(said) or said:gsub("|T.-|t", "i") ~= "")
+        elseif seen and region:IsObjectType("Texture") then
+            seen = region:GetTexture() ~= nil or region:GetAtlas() ~= nil
+        else
+            seen = false
+        end
+        if seen then
+            local x, y, w, h = region:GetScaledRect()
+            if x and open_value(x, y, w, h) and w > 0.5 and h > 0.5 then
+                box[1], box[2] = math.min(box[1] or x, x), math.min(box[2] or y, y)
+                box[3], box[4] = math.max(box[3] or x + w, x + w), math.max(box[4] or y + h, y + h)
+            end
+        end
+    end
+    for _, child in ipairs({frame:GetChildren()}) do
+        if not child:IsForbidden() and open_value(child:IsVisible()) and child:IsVisible() then ink(child, box, depth + 1) end
+    end
+end
+-- Over everything on purpose, or part of what it lies on.
+local FREE = {MicroMenuContainer = true, BagsBar = true, MainActionBar = true, GameTooltip = true, SlideUICursor = true, SlideUIStrip = true, UIErrorsFrame = true, ActionStatus = true, RaidWarningFrame = true, RaidBossEmoteFrame = true}
+local WINDOWS = {HIGH = true, DIALOG = true, FULLSCREEN = true, FULLSCREEN_DIALOG = true}
+local said = {}
+local function once(...)
+    local line = text(...)
+    if not said[line] then said[line] = true log.notes[#log.notes + 1] = line end
+end
+local function look()
+    local _, _, wide, high = UIParent:GetScaledRect()
+    local list = {}
+    for _, frame in ipairs({UIParent:GetChildren()}) do
+        if not frame:IsForbidden() and select(2, pcall(frame.IsVisible, frame)) == true then
+            local name, box = frame.title or frame:GetName(), {}
+            name = type(name) == "string" and name or nil
+            if not (name and FREE[name]) then pcall(ink, frame, box, 0) end
+            if box[1] and (box[3] - box[1]) * (box[4] - box[2]) < wide * high * 0.5 then
+                box.name, box.window = name or frame:GetDebugName(), UIPanelWindows[name or 0] ~= nil or WINDOWS[frame:GetFrameStrata()] or false
+                box.popup = name and name:find("^StaticPopup") or name == "EventToastManagerFrame"
+                list[#list + 1] = box
+            end
+        end
+    end
+    for i, one in ipairs(list) do
+        if one[1] < -3 or one[2] < -3 or one[3] > wide + 3 or one[4] > high + 3 then once("LOOK off the screen", one.name) end
+        for j = i + 1, #list do
+            local two = list[j]
+            local w, h = math.min(one[3], two[3]) - math.max(one[1], two[1]), math.min(one[4], two[4]) - math.max(one[2], two[2])
+            if w > 4 and h > 4 and (one.window == two.window or one.popup or two.popup) then once("LOOK on each other", one.name, two.name) end
+        end
+    end
+end
+function shot() Screenshot() xpcall(look, function(wrong) once("LOOK broke", wrong) end) end
+-- Says something to the scripts outside: that the game can be typed into again after a loading screen or a jump, or what they are to do.
+local function ready(what) C_Timer.After(0.3, function() server("bot ready " .. what) end) end
+local loads = CreateFrame("Frame")
+loads:RegisterEvent("LOADING_SCREEN_DISABLED")
+loads:SetScript("OnEvent", function() ready("world") end)
+local told, carded
+local wasX, wasY
+C_Timer.NewTicker(0.2, function()
+    if not told and SlideUIStage and SlideUIStage:IsVisible() and SlideUIStage:GetAlpha() > 0.9 then
+        told = true
+        local x, y = SlideUIStage.go:GetCenter()
+        local scale = SlideUIStage.go:GetEffectiveScale() / UIParent:GetEffectiveScale()
+        ready(("setup %.0f %.0f"):format(x * scale / UIParent:GetWidth() * 2560, 1440 - y * scale / UIParent:GetHeight() * 1440))
+    end
+    if SlideUICard and SlideUICard:IsVisible() and GetTime() > (carded or 0) then
+        if carded then SlideUICard:Hide() end
+        carded = carded and nil or GetTime() + 3 -- long enough for a picture of it
+    end
+    local x, y = UnitPosition("player")
+    if x and wasX and math.abs(x - wasX) + math.abs(y - wasY) > 60 then ready("world") end
+    wasX, wasY = x, y
+end)
+local walked, speed
+local function watch(began)
+    local now = GetUnitSpeed("player")
+    if not walked and not (issecretvalue and issecretvalue(now)) and now > 0 then walked, speed = ("%.1f s after the reload"):format(GetTime() - began), now end
+end
+local running
+local function go()
+    local fine, wrong = coroutine.resume(running)
+    if not fine then log.errors[#log.errors + 1] = text(wrong) end
+end
+-- Somebody to hit who stays on their feet: in Retail a monk falls at the first blow.
+FOE = select(4, GetBuildInfo()) < 20000 and {id = 4540, name = "Scarlet Monk"} or {id = 31146, name = "Raider's Training Dummy"}
+function wait(seconds) C_Timer.After(seconds, go) coroutine.yield() end
+function till(what, seconds, fn)
+    local till = GetTime() + seconds
+    while not fn() and GetTime() < till do wait(0.1) end
+    is(what, not not fn(), true)
+end
+function hand(what) server("bot ready " .. what) wait(1.2 + #what * 0.03) end
+-- A battleground for real, queue to score, with bots on both sides. button: which of Slide's buttons is pressed (Join.lua, BRACKETS).
+function battleground(friends, foes, button)
+    SetPVPRoles(false, false, true)
+    server("bot add " .. friends) server("bot add " .. foes .. " alliance") server("bot war")
+    till("no queue is left over", 100, function() return GetBattlefieldStatus(1) == "none" and GetBattlefieldStatus(2) == "none" end)
+    PVEFrame_ShowFrame("PVPUIFrame") wait(1.2)
+    shot()
+    if button == "Arena" then -- rated, as the server knows no skirmish
+        server("bot group") wait(1) server("bot arena") wait(2)
+    elseif button == "Epic" then -- it knows no random one either: the Isle of Conquest
+        server("bot queue 30") wait(1)
+    else
+        hand("type /click SlideUIJoin" .. button)
+    end
+    till("queued", 5, function() return GetBattlefieldStatus(1) ~= "none" end)
+    PVEFrame:Hide()
+    till("the window asks", 20, function() return PVPReadyDialog:IsShown() or GetBattlefieldStatus(1) == "confirm" end)
+    wait(0.5) shot()
+    hand("type /click PVPReadyDialogEnterBattleButton")
+    till("inside", 20, function() return (IsInInstance()) end)
+    wait(friends > 9 and 12 or 6) shot()
+    note("players", GetNumBattlefieldScores())
+    TogglePVPScoreboardOrResults() wait(3) shot() TogglePVPScoreboardOrResults()
+    till("they fight", 40, InCombatLockdown)
+    for _ = 1, 4 do wait(4) shot() end
+    LeaveBattlefield()
+    till("outside again", 20, function() return not IsInInstance() end)
+    wait(2) server("bot gone")
+end
 function Scene(fn)
     local events = CreateFrame("Frame")
     events:RegisterEvent("ADDON_LOADED")
@@ -65,11 +225,24 @@ function Scene(fn)
         SceneLog = log
         if event == "PLAYER_ENTERING_WORLD" then
             events:UnregisterAllEvents()
-            quiet()
-            C_Timer.After(2, function()
-                xpcall(fn, geterrorhandler())
-                C_Timer.After((log.last or 0) + 1.5, function()
+            quiet() stay_put()
+            local began = GetTime()
+            C_Timer.NewTicker(0.1, function() watch(began) end)
+            C_Timer.After(1.5, function()
+                if SlideUIStage and SlideUIStage:IsVisible() then return end -- the setup comes first, and a reload after it
+                local start = GetTime()
+                for _, name in ipairs({"SlideUISettings", "SlideUIProfiles", "SlideUIStock", "SlideUIOptions", "SlideUIDB"}) do
+                    kept[name] = _G[name] and CopyTable(_G[name])
+                end
+                running = coroutine.create(fn)
+                go()
+                local over
+                over = C_Timer.NewTicker(0.1, function()
+                    if coroutine.status(running) ~= "dead" or GetTime() < start + (log.last or 0) + 0.7 then return end
+                    over:Cancel()
+                    if walked then note("walked by itself", walked, "at", ("%.0f"):format(speed)) end
                     log.finished = true
+                    ready("scene")
                 end)
             end)
         end

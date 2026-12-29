@@ -1,0 +1,25 @@
+-- Somebody else beside you: tooltips, a whisper with words to click, an invitation, a summon.
+-- covers: Tooltip Owned Words Chat Others Everyday Found
+-- server: tele name Slidetest Crossroads
+Scene(function()
+    local function tip(set)
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        GameTooltip:SetPoint("CENTER", UIParent, "CENTER", 0, 200)
+        set(GameTooltip)
+        GameTooltip:Show()
+        wait(0.4) shot() wait(0.3)
+    end
+    tip(function(it) it:SetUnit("player") end)
+    tip(function(it) it:SetHyperlink("item:2589") end)
+    GameTooltip:Hide()
+    server("bot add 1")
+    wait(6)
+    server("bot say inv pls, I am at 52, 30") server("bot here") wait(1.5)
+    server("bot invite")
+    till("the invitation is there", 6, function() return StaticPopup_Visible("PARTY_INVITE") ~= nil or GetNumGroupMembers() > 0 end)
+    wait(0.5) shot()
+    local x = UnitPosition("player")
+    server("bot summon") wait(2)
+    note("summoned at once", UnitPosition("player") ~= x) shot()
+    server("bot gone") wait(1)
+end)

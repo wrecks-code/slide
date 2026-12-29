@@ -2,7 +2,6 @@
 -- covers: Join
 -- games: retail
 -- server: tele name Slidetest Orgrimmar
--- wait: 6
 Scene(function()
     at(0.5, function()
         PVPRoles = GetPVPRoles
