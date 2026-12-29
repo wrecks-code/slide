@@ -111,7 +111,7 @@ for _, place in ipairs({"raid", "pvp"}) do
                 if block.click and visible(block.click) then
                     looked = looked + 1
                     if (block.state.text or "") ~= "" then add("state", block.state) end
-                    if block.role.alpha ~= 0 then add("role", block.role) end add("mark", block.mark) add("aggro", block.aggro)
+                    add("role", block.role) add("mark", block.mark)
                     for i, icon in ipairs(block.samples and block.samples.tend or {}) do add("heal " .. i, icon) end
                     for i, icon in ipairs(block.samples and block.samples.side or {}) do add("side " .. i, icon) end
                     if visible(block.mana) then add("mana", block.mana) end

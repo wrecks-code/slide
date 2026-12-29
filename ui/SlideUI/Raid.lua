@@ -94,9 +94,8 @@ local function newBlock(index)
     block.role.art:SetAllPoints()
     block.role:Hide()
     block.mark = ns.raidMark(block.corner, block.corner, CORNER)
-    if ns.aggroSign then -- while it lasts these two are more important than the role
-        block.aggro = ns.aggroSign(block.corner, CORNER)
-        block.aggro:SetAllPoints()
+    if ns.forever then
+        block.aggro = ns.attackedLine(bar, block.shield:GetFrameLevel() + 1)
     end
     if not ns.forever then
         block.hidden = ns.hiddenDebuff(block.corner, CORNER)
@@ -119,9 +118,7 @@ end
 
 -- The name ends before the signs in the corner.
 local function room(block)
-    local hunted = block.aggro ~= nil and block.aggro:IsShown()
-    block.role:SetAlpha(hunted and 0 or 1)
-    local signs = (block.role:IsShown() or hunted) and 1 or 0
+    local signs = block.role:IsShown() and 1 or 0
     block.mark:ClearAllPoints()
     block.mark:SetPoint("TOPRIGHT", -signs * (CORNER + 1), 0)
     signs = signs + (block.mark:IsShown() and 1 or 0)
@@ -206,11 +203,7 @@ end
 local function drawView(block)
     local unit = block.unit
     if block.aggro then
-        local was = block.aggro:IsShown()
         block.aggro:Draw(unit)
-        if was ~= block.aggro:IsShown() then
-            room(block)
-        end
     end
     alphaFrom(block.target, C_Secrets.CanCompareUnitTokens(unit, "target") and UnitIsUnit(unit, "target") or false, 1, 0)
     if not ns.sameUnit(unit, "player") then

@@ -429,8 +429,7 @@ local function newBlock(group, row)
             block.boss.hidden:SetPoint("RIGHT", block.trinket, "LEFT", -GAP, 0)
         end
         if ns.forever then
-            block.aggro = ns.aggroSign(view, 34)
-            block.aggro:SetPoint("RIGHT", bar, "LEFT", -5, 0)
+            block.aggro = ns.attackedLine(bar, block.shield:GetFrameLevel() + 1)
         end
         block.tendSamples = {}
         for i = 1, 3 do
@@ -1311,7 +1310,7 @@ function ns.framePage(key)
             tAppendAll(shows, {{"partyLow", "health", "Blink when low", (ns.forever and "" or "Yours blinks too. ") .. "The limit is set under Alerts and cooldowns > Health."},
                 {"partySaves", "guard", "Defensives", "Lit icons beside a team mate, such as Divine Shield."}})
             if ns.forever then
-                shows[#shows + 1] = {"partyThreat", "crowd", "Aggro", "Three claw marks on who is being attacked. Also in raids."}
+                shows[#shows + 1] = {"partyThreat", "crowd", "Aggro", "A glowing line around who is being attacked. Also in raids."}
             end
         else
             tAppendAll(shows, {{"enemiesImmune", "guard", "Immune", "A crossed out shield on their icon."},

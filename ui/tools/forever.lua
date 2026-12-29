@@ -186,6 +186,36 @@ W.threat = {raid4 = 3}
 play()
 is("who is attacked", raiders.blocks[4].aggro.shown, true)
 is("who is not", raiders.blocks[3].aggro.shown, false)
+do -- a glowing line around the bar; the sign of the role and the name keep their place
+    local block, role = raiders.blocks[4], UnitGroupRolesAssigned
+    local wide = block.name:GetWidth()
+    UnitGroupRolesAssigned = function(unit) return unit == "raid4" and "TANK" or role(unit) end
+    send("Raid", "GROUP_ROSTER_UPDATE") play()
+    is("a tank keeps the shield", block.aggro.shown and visible(block.role) and block.role.alpha ~= 0, true)
+    local named = block.name:GetWidth()
+    W.threat = {} play()
+    is("the name has the same room", block.name:GetWidth(), named)
+    is("no line without a creature", visible(block.aggro), false)
+    W.threat = {raid4 = 3} play()
+    local parts, x, y, w, h = 0, rect(block.bar)
+    local most = 0
+    for _, o in ipairs(allobjs) do
+        if o.parent == block.aggro and visible(o) then
+            local px, py, pw, ph = rect(o)
+            parts, most = parts + 1, math.max(most, x - px, y - py, px + pw - x - w, py + ph - y - h)
+        end
+    end
+    is("a line and its glow", parts, 4 * 12)
+    local bx, _, bw = rect(raiders.blocks[1].bar)
+    local nx = rect(raiders.blocks[2].bar)
+    is("it touches no other frame", most > 0 and most <= nx - bx - bw + 0.01, true)
+    UnitGroupRolesAssigned = role
+    send("Raid", "GROUP_ROSTER_UPDATE") play()
+    is("back to where it was", block.name:GetWidth(), wide)
+    ns.saved.partyThreat = false play()
+    is("switched off", block.aggro.shown, false)
+    ns.saved.partyThreat = true play()
+end
 W.threat = {}
 W.combat = true
 W.roster[6] = 1

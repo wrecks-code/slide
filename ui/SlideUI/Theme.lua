@@ -35,10 +35,10 @@ ns.FONTS = {manrope = FOLDER .. "Manrope.ttf", narrow = "Fonts\\ARIALN.TTF"}
 ns.BARS = {soft = FOLDER .. "bar_soft.tga"}
 -- Told apart with every kind of colour blindness they are made for (measured with a simulation, tools/colors.py).
 ns.COLOR_SETS = {
-    standard = {target = {0.925, 0.933, 0.949}, low = {1, 0.812, 0.2}, cast = {1, 0.627, 0.302}, fixed = {0.9, 0.13, 0.2}},
-    redgreen = {target = {1, 1, 1}, low = {1, 0.86, 0.1}, cast = {0.25, 0.62, 1}, fixed = {0.85, 0.25, 0.05}},
-    blueyellow = {target = {1, 1, 1}, low = {1, 0.32, 0.32}, cast = {0.1, 0.78, 0.72}, fixed = {0.72, 0.1, 0.5}},
-    strong = {target = {1, 1, 1}, low = {1, 0.95, 0}, cast = {1, 0.45, 0}, fixed = {0.72, 0.1, 1}},
+    standard = {target = {0.925, 0.933, 0.949}, low = {1, 0.812, 0.2}, cast = {1, 0.627, 0.302}, fixed = {0.9, 0.13, 0.2}, attack = {1, 0.29, 0.29}},
+    redgreen = {target = {1, 1, 1}, low = {1, 0.86, 0.1}, cast = {0.25, 0.62, 1}, fixed = {0.85, 0.25, 0.05}, attack = {1, 0.29, 0.29}},
+    blueyellow = {target = {1, 1, 1}, low = {1, 0.32, 0.32}, cast = {0.1, 0.78, 0.72}, fixed = {0.72, 0.1, 0.5}, attack = {0.8, 0.25, 1}},
+    strong = {target = {1, 1, 1}, low = {1, 0.95, 0}, cast = {1, 0.45, 0}, fixed = {0.72, 0.1, 1}, attack = {1, 0.29, 0.29}},
 }
 for role, color in pairs(ns.COLOR_SETS.standard) do
     ns.COLORS[role] = {unpack(color)}

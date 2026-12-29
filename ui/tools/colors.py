@@ -10,10 +10,10 @@ def lab(r):
     X=.4124*r[0]+.3576*r[1]+.1805*r[2];Y=.2126*r[0]+.7152*r[1]+.0722*r[2];Z=.0193*r[0]+.1192*r[1]+.9505*r[2]
     f=lambda t:t**(1/3) if t>.008856 else 7.787*t+16/116
     x,y,z=f(X/.9505),f(Y),f(Z/1.089);return 116*y-16,500*(x-y),200*(y-z)
-S={'standard':dict(target=(.925,.933,.949),low=(1,.812,.2),cast=(1,.627,.302),fixed=(.9,.13,.2)),
-'redgreen':dict(target=(1,1,1),low=(1,.86,.1),cast=(.25,.62,1),fixed=(.85,.25,.05)),
-'blueyellow':dict(target=(1,1,1),low=(1,.32,.32),cast=(.1,.78,.72),fixed=(.72,.1,.5)),
-'strong':dict(target=(1,1,1),low=(1,.95,0),cast=(1,.45,0),fixed=(.72,.1,1))}
+S={'standard':dict(target=(.925,.933,.949),low=(1,.812,.2),cast=(1,.627,.302),fixed=(.9,.13,.2),attack=(1,.29,.29)),
+'redgreen':dict(target=(1,1,1),low=(1,.86,.1),cast=(.25,.62,1),fixed=(.85,.25,.05),attack=(1,.29,.29)),
+'blueyellow':dict(target=(1,1,1),low=(1,.32,.32),cast=(.1,.78,.72),fixed=(.72,.1,.5),attack=(.8,.25,1)),
+'strong':dict(target=(1,1,1),low=(1,.95,0),cast=(1,.45,0),fixed=(.72,.1,1),attack=(1,.29,.29))}
 for n,s in S.items():
   for v in M:
     L={k:lab([min(1,max(0,sum(m*lin(c) for m,c in zip(row,col)))) for row in M[v]]) for k,col in s.items()}

@@ -1,5 +1,5 @@
 -- Threat in WoW Forever, for groups: who has the creature. On nameplates as a word beside the bar, on the frames of your mates as a
--- sign. The game may keep all of it secret in instances, so it goes through alphas and formatted text wherever it can.
+-- line around it. The game may keep all of it secret in instances, so it goes through alphas and formatted text wherever it can.
 local _, ns = ...
 if not ns.forever then
     return
@@ -68,16 +68,44 @@ function ns.drawThreat(frame, unit)
     end
 end
 
--- On a mate, once a creature is after them. Where the game keeps that secret the sign stays away.
-function ns.aggroSign(parent, size)
-    local sign = CreateFrame("Frame", nil, parent)
-    sign:SetFrameLevel(parent:GetFrameLevel() + 12)
-    sign:SetSize(size, size)
-    ns.picture(sign, "aggro", size):SetAllPoints()
-    sign:Hide()
-    function sign:Draw(unit)
-        local status = ns.saved.partyThreat and unit and UnitExists(unit) and readable(UnitThreatSituation(unit)) or 0
-        sign:SetShown(status > 1)
+-- Around a mate, once a creature is after them: a red line that glows. The glow tells it from the sharp line of your target without the
+-- colour too. It fades pixel by pixel, no further out than there is room between two frames of a raid, and is made when it first shows.
+-- Where the game keeps the threat secret it stays away.
+local THICK, OUT, IN = 3, 6, 5
+function ns.attackedLine(bar, level)
+    local line = CreateFrame("Frame", nil, bar)
+    line:SetAllPoints()
+    line:SetFrameLevel(level)
+    line:Hide()
+    local function rim(out, thick, alpha) -- so many pixels outside, without the corners twice
+        local far, near = ns.px(line, out), ns.px(line, out - thick)
+        local parts = {}
+        for i, at in ipairs({{"TOPLEFT", -far, far, "TOPRIGHT", far, near}, {"BOTTOMLEFT", -far, -near, "BOTTOMRIGHT", far, -far},
+                {"TOPLEFT", -far, near, "BOTTOMLEFT", -near, -near}, {"TOPRIGHT", near, near, "BOTTOMRIGHT", far, -near}}) do
+            parts[i] = line:CreateTexture(nil, "OVERLAY")
+            parts[i]:SetPoint("TOPLEFT", line, at[1], at[2], at[3])
+            parts[i]:SetPoint("BOTTOMRIGHT", line, at[4], at[5], at[6])
+        end
+        ns.paint(function()
+            local red, green, blue = unpack(ns.COLORS.attack)
+            for _, part in ipairs(parts) do
+                part:SetColorTexture(red, green, blue, alpha)
+            end
+        end)
     end
-    return sign
+    line:SetScript("OnShow", function()
+        line:SetScript("OnShow", nil)
+        rim(0, THICK, 1)
+        for i = 1, OUT do
+            rim(i, 1, 0.8 * (1 - i / (OUT + 1)) ^ 1.2)
+        end
+        for i = 1, IN do
+            rim(-THICK - i + 1, 1, 0.45 * (1 - i / (IN + 1)) ^ 1.4)
+        end
+    end)
+    function line:Draw(unit)
+        local status = ns.saved.partyThreat and unit and UnitExists(unit) and readable(UnitThreatSituation(unit)) or 0
+        line:SetShown(status > 1)
+    end
+    return line
 end

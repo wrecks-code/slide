@@ -87,7 +87,7 @@ function ns.reach(frame, room, most)
     return math.min(math.max(math.floor((room / ns.px(frame, 1) + 0.01 - 2) / 2), 0), most)
 end
 
--- A line around a frame for "this is the one": "target" and "low" are colours you can choose.
+-- A line around a frame for "this is the one". The colours of a set, such as "target" and "low", change with it.
 function ns.outline(frame, color, out)
     local line = CreateFrame("Frame", nil, frame)
     local parts = {}
@@ -108,7 +108,7 @@ function ns.outline(frame, color, out)
         end
     end
     line.stretch()
-    if color == "low" or color == "target" or color == "fixed" then
+    if ns.COLOR_SETS.standard[color] then
         ns.paint(function()
             for _, part in ipairs(parts) do
                 part:SetColorTexture(unpack(ns.COLORS[color]))
