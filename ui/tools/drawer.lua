@@ -1,4 +1,4 @@
--- The buttons addons hang on the minimap: they come out of the three dots and stay on the map, however many there are.
+-- The buttons addons hang on the minimap: they come out of the three dots below it, in a box, and never lie on the map, however many there are.
 local FOREVER = os.getenv("FOREVER") == "1"
 local function is(what, got, want)
     print((got == want and "ok\t" or "FAIL\t") .. (FOREVER and "Forever " or "") .. "drawer " .. what .. (got == want and "" or ": " .. tostring(got) .. " ~= " .. tostring(want)))
@@ -14,7 +14,7 @@ fire("PLAYER_LOGIN")
 local events, more
 for _, o in ipairs(allobjs) do
     if o.scripts.OnEvent and debug.getinfo(o.scripts.OnEvent).source:find("Minimap.lua") then events = o end
-    if o.scripts.OnClick and o.count and o.pts.BOTTOMLEFT and debug.getinfo(o.scripts.OnClick).source:find("Minimap.lua") then more = o end
+    if o.scripts.OnClick and o.count and o.art and debug.getinfo(o.scripts.OnClick).source:find("Minimap.lua") then more = o end
 end
 local function send(...) events.scripts.OnEvent(events, ...) end
 send("PLAYER_ENTERING_WORLD") send("ADDON_LOADED", "x")
@@ -40,19 +40,23 @@ for _, many in ipairs({2, 3, 8, 21, 30, 38, 60}) do
     send("ADDON_LOADED", "x")
     W.over = more run(30)
     is(many .. ": there", visible(LibDBIcon10_Addon1) and LibDBIcon10_Addon1.alpha, 1)
-    is(many .. ": on the map", inside(drawer, Minimap), true)
+    local x, y, w, h = rect(drawer)
+    local mapX, mapY, mapW = rect(Minimap)
+    is(many .. ": right below the map, as wide as its edge", math.abs(y + h - mapY + 1) < 0.1 and math.abs(x - mapX + 2) < 0.1 and math.abs(w - mapW - 4) < 0.1, true)
+    is(many .. ": above the quests", drawer:GetFrameStrata() .. more:GetFrameStrata(), "HIGHHIGH")
     local seen, wrong = {more, tracking}, {}
     for _, o in ipairs(allobjs) do if o.kind == "Button" and o.parent == more.parent and o ~= more and o ~= tracking and visible(o) then seen[#seen + 1] = o end end
     for _, o in ipairs(allobjs) do
         if o.kind == "Button" and o.parent == drawer and visible(o) then seen[#seen + 1] = o end
     end
     for i, one in ipairs(seen) do
-        if not inside(one, Minimap) then wrong[#wrong + 1] = i .. " off the map" end
+        if one ~= tracking and one.parent ~= more.parent and not (inside(one, drawer) and apart(one, Minimap)) then wrong[#wrong + 1] = i .. " not in the box" end
         for j = i + 1, #seen do if not apart(one, seen[j]) then wrong[#wrong + 1] = i .. " on " .. j end end
     end
     is(many .. ": none on another", table.concat(wrong, ", ", 1, math.min(#wrong, 5)), "")
     is(many .. ": all of them", #seen >= many + 3, true)
     W.over = nil run(5) is(many .. ": gone with the mouse", drawer.shown, false)
+    is(many .. ": the dots go back into the line", more:GetFrameStrata() .. more.art.pts.CENTER[3], "LOW0")
 end
 -- The calendar has the corner, below the difficulty and beside day and night.
 local function calendars() local list = {} for _, o in ipairs(allobjs) do if o.kind == "Button" and visible(o) then W.calendar = nil local click = o.scripts.OnClick if click and o.parent == more.parent and o ~= more then click(o, "LeftButton") if W.calendar then list[#list + 1] = o end end end end return list end
@@ -78,6 +82,6 @@ W.inst, W.hard = "raid", {17, "Looking For Raid", 25, 24} tick(0.5) W.over = nil
 is("in a raid the difficulty is above it", #around(), 1)
 local wrong = {}
 for _, one in ipairs(around()) do if not apart(one, calendar) then wrong[#wrong + 1] = "corner" end end
-for _, o in ipairs(allobjs) do if o.kind == "Button" and o.parent == drawer and visible(o) and not (apart(o, calendar) and inside(o, Minimap)) then wrong[#wrong + 1] = o.gname or "?" end end
+for _, o in ipairs(allobjs) do if o.kind == "Button" and o.parent == drawer and visible(o) and not (apart(o, calendar) and inside(o, drawer)) then wrong[#wrong + 1] = o.gname or "?" end end
 is("and nothing lies on another", table.concat(wrong, ", ", 1, math.min(#wrong, 5)), "")
 print("drawer done")

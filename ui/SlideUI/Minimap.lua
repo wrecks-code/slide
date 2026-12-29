@@ -1,11 +1,12 @@
 -- A square minimap with a flat edge. Zone above, time and place below, each always there, under the mouse or never, mail and orders in
 -- its corner, the difficulty of a dungeon or raid and the calendar in the other. Every button that addons hang on it comes out of three
--- dots, on the map itself: beside it are the buffs, below it the quests.
+-- dots, in a box below the map that is only there for as long as the mouse is.
 local _, ns = ...
 local readable = ns.readable
-local SIZE, EDGE, ACROSS = 160, 4, 5
-local CELL = (SIZE - 2 * EDGE) / ACROSS
+local SIZE, EDGE, ACROSS = 160, 4, 6
+local CELL = SIZE / ACROSS
 local ICON, RING, SIGN = 20, 26, 18
+local RIM, PAD, LINE, DROP = 2, 3, 24, 4 -- the edge around the map, air in the box, the line below the map, and how far the dots go down with it
 local CORNER, HARD = 22, 24 -- calendar and day or night, and the line of the difficulty above them
 local STAYS, SOON = 3, 0.03 -- tenths of a second they stay when the mouse slips off, and one after the other
 local WHITE = "Interface\\Buttons\\WHITE8X8"
@@ -301,52 +302,44 @@ end
 -- They come out of the dots, one after the other.
 local since = 0
 local function come()
+    local function eased(late)
+        return 1 - (1 - math.min(math.max((since - late) / ns.FADE, 0), 1)) ^ 3
+    end
+    drawer:SetAlpha(eased(0))
+    tools.more.art:SetPoint("CENTER", 0, -DROP * eased(0))
     for _, button in ipairs(collected) do
         local cell = cells[button]
-        local way = math.min(math.max((since - (cell.turn or 0) * math.min(SOON, 0.3 / #collected)) / ns.FADE, 0), 1)
-        local done = 1 - (1 - way) ^ 3
+        local done = eased((cell.turn or 0) * math.min(SOON, 0.3 / #collected))
         cell:SetAlpha(done)
         button:SetAlpha(done)
-        cell:SetPoint("CENTER", drawer, "BOTTOMLEFT", (cell.x or 0) - 8 * (1 - done), cell.y or 0)
+        cell:SetPoint("CENTER", drawer, "TOPLEFT", (cell.x or 0) - 8 * (1 - done), cell.y or 0)
     end
 end
 
--- From the dots to the right as far as tracking in the other corner, then row by row upwards, as far as the calendar.
-local BESIDE = ACROSS - 2
+-- The dots have the first place, from there to the right and row by row down.
 local function layout()
-    local shown = {}
+    local count = 0
     for _, button in ipairs(collected) do
-        cells[button]:SetShown(button:IsShown())
+        local cell = cells[button]
+        cell:SetShown(button:IsShown())
         if button:IsShown() then
-            shown[#shown + 1] = button
+            cell.turn, count = count, count + 1
+            local row = math.floor(count / ACROSS)
+            cell.x, cell.y = RIM + CELL * (count % ACROSS + 0.5), -PAD - CELL * (row + 0.5)
+            -- Addons may have moved it since.
+            button:ClearAllPoints()
+            button:SetPoint("CENTER", cell, "CENTER")
+            cell.fits = math.min(1, ICON / math.max(button:GetWidth(), button:GetHeight(), 1))
+            button:SetScale(cell.fits)
+            -- The icon library nails its buttons to a layer below the drawer.
+            button:SetFixedFrameStrata(false)
+            button:SetFixedFrameLevel(false)
+            button:SetFrameStrata(drawer:GetFrameStrata())
+            button:SetFrameLevel(drawer:GetFrameLevel() + 3)
         end
     end
-    local across, high = ACROSS, SIZE - 2 * EDGE - CELL - below() - CORNER
-    while #shown > BESIDE + across * math.floor(high * across / (SIZE - 2 * EDGE)) do -- narrower rows for whoever has very many
-        across = across + 1
-    end
-    local step, rows = (SIZE - 2 * EDGE) / across, 1
-    for i, button in ipairs(shown) do
-        local cell, above = cells[button], i - BESIDE - 1
-        cell.turn = i - 1
-        cell.x, cell.y = EDGE + CELL * (i + 0.5), EDGE + CELL / 2
-        if above >= 0 then
-            local row = math.floor(above / across)
-            cell.x, cell.y, rows = EDGE + step * (above % across + 0.5), EDGE + CELL + step * (row + 0.5), row + 2
-        end
-        -- Addons may have moved it since.
-        button:ClearAllPoints()
-        button:SetPoint("CENTER", cell, "CENTER")
-        cell.fits = math.min(1, math.min(ICON, step - 2) / math.max(button:GetWidth(), button:GetHeight(), 1))
-        button:SetScale(cell.fits)
-        -- The icon library nails its buttons to a layer below the drawer.
-        button:SetFixedFrameStrata(false)
-        button:SetFixedFrameLevel(false)
-        button:SetFrameStrata(drawer:GetFrameStrata())
-        button:SetFrameLevel(drawer:GetFrameLevel() + 3)
-    end
-    drawer:SetHeight(2 * EDGE + CELL + (rows - 1) * step)
-    tools.more:SetShown(#shown > 0)
+    drawer:SetHeight(2 * PAD + CELL * (math.floor(count / ACROSS) + 1))
+    tools.more:SetShown(count > 0)
     come()
 end
 
@@ -406,18 +399,19 @@ end
 local function open()
     since = 0
     layout()
+    tools.more:SetFrameStrata(drawer:GetFrameStrata())
     drawer:Show()
 end
 
 local function newMore()
     local more = CreateFrame("Button", nil, tools)
-    more:SetSize(CELL, CELL)
-    more:SetPoint("BOTTOMLEFT", EDGE, EDGE)
-    local art = CreateFrame("Frame", nil, more)
-    art:SetSize(CELL, CELL)
-    art:SetPoint("CENTER")
-    ns.edgedPicture(art, "more", 26):SetPoint("CENTER")
-    ns.ringed(more, art, RING)
+    more:SetSize(CELL, LINE)
+    more:SetPoint("TOPLEFT", drawer, "TOPLEFT", RIM, -1)
+    more.art = CreateFrame("Frame", nil, more)
+    more.art:SetSize(CELL, CELL)
+    more.art:SetPoint("CENTER")
+    ns.edgedPicture(more.art, "more", 26):SetPoint("CENTER")
+    ns.ringed(more, more.art, RING)
     more:SetScript("OnClick", open)
     return more
 end
@@ -576,29 +570,31 @@ local function start()
     tools = CreateFrame("Frame", nil, view)
     tools:SetAllPoints()
     tools:SetAlpha(0)
-    tools.more = newMore()
     calendar = newSign(ns.forever and "ui-hud-minimap-calendar-button" or ("ui-hud-calendar-%d-up"):format(C_DateAndTime.GetCurrentCalendarTime().monthDay),
         today, openCalendar, CORNER)
-    drawer = CreateFrame("Frame", nil, view)
+    drawer = ns.box(CreateFrame("Frame", nil, view), "panel") -- no glass: words lie below it
+    drawer:SetFrameStrata("HIGH") -- above the quests and Zygor's guide
     tools:SetFrameLevel(drawer:GetFrameLevel() + 5)
-    drawer:SetPoint("BOTTOMLEFT")
-    drawer:SetPoint("BOTTOMRIGHT")
+    drawer:SetPoint("TOPLEFT", view, "BOTTOMLEFT", -RIM, -1)
+    drawer:SetPoint("TOPRIGHT", view, "BOTTOMRIGHT", RIM, -1)
+    drawer:SetClampedToScreen(true) -- on the map, if that stands at the lower edge
     drawer:EnableMouse(true)
     drawer:Hide()
+    tools.more = newMore()
+    anchor.lines = {tools.more, drawer}
+    drawer:SetScript("OnHide", function()
+        since = 0
+        tools.more:SetFrameStrata(tools:GetFrameStrata())
+        come()
+    end)
     drawer:SetScript("OnUpdate", function(_, passed)
         if since < ns.FADE + 0.3 then
             since = since + passed
             come()
         end
     end)
-    -- Darker below them instead of a box, so they can be told from the map.
-    local shade = drawer:CreateTexture(nil, "BACKGROUND")
-    shade:SetColorTexture(1, 1, 1)
-    shade:SetPoint("BOTTOMLEFT")
-    shade:SetPoint("TOPRIGHT", 0, CELL / 2)
-    shade:SetGradient("VERTICAL", CreateColor(0.02, 0.03, 0.05, 0.9), CreateColor(0.02, 0.03, 0.05, 0))
     local tracking, corner = MinimapCluster.Tracking, CreateFrame("Frame", nil, tools)
-    corner:SetSize(CELL, CELL)
+    corner:SetSize(RING + 4, RING + 4)
     corner:SetPoint("BOTTOMRIGHT", -EDGE, EDGE)
     tracking:SetParent(tools)
     tracking:ClearAllPoints()
@@ -652,7 +648,7 @@ local function start()
         texts[day] = "mapDay"
     end
     ns.every(0.1, function()
-        local over = readable(Minimap:IsMouseOver()) == true or drawer:IsShown() or ns.isSample("minimap")
+        local over = readable(Minimap:IsMouseOver(0, -LINE, 0, 0)) == true or drawer:IsShown() or ns.isSample("minimap")
         look()
         ns.glide(tools, (over or ns.db.mapTools == "always") and 1 or 0)
         for text, key in pairs(texts) do
@@ -676,7 +672,7 @@ end
 
 local WHEN = {{"always", "Always"}, {"hover", "Mouse"}, {"never", "Never"}}
 local function page(on)
-    ns.kit.tell(on, "The calendar is in the top left corner, the buttons of your addons come out of the three dots. Point at the map to see them.", true)
+    ns.kit.tell(on, "The calendar is in the top left corner, the buttons of your addons come out of the three dots below. Point at the map to see them.", true)
     ns.kit.inArenas(on, "hideMap", "hidden")
     ns.kit.toggle(on, "mapTurns", "Rotate minimap", "The top is where you look, an N shows north. Off: the top is north.")
     ns.kit.choice(on, "mapTools", "Show buttons", "Calendar, tracking and the three dots. Mouse: while you point at it.", {WHEN[1], WHEN[2]})
@@ -687,4 +683,4 @@ local function page(on)
     end
 end
 
-ns.module({key = "minimap", name = "Minimap", text = "A square minimap with your buffs beside it. The buttons of your addons come out of three dots.", default = false, start = start, page = page})
+ns.module({key = "minimap", name = "Minimap", text = "A square minimap with your buffs beside it. The buttons of your addons come out of three dots below it.", default = false, start = start, page = page})
