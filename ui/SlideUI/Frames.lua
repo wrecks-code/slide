@@ -967,6 +967,18 @@ local function watchAuras(block)
     end
 end
 
+-- Outside arenas the rows fill from below, in the same order: whoever plays with you alone is right above your own frame then.
+local function stand(group, count)
+    local free = group.own and count and not inArena() and #group.blocks - count or 0
+    if free ~= group.free then
+        group.free = free
+        local _, height = ns.frameSize(group.key)
+        for row, block in ipairs(group.blocks) do
+            block.click:SetPoint("TOP", 0, -(row - 1 + free) * (height + BELOW))
+        end
+    end
+end
+
 -- Gives every row its unit. Buttons can't change in combat, so then it waits for the next time.
 local function assign(group, again)
     if InCombatLockdown() then
@@ -984,6 +996,7 @@ local function assign(group, again)
     end
     group.fit()
     if sample then
+        stand(group)
         if again then
             drawSample(group)
             if group.pet then
@@ -994,6 +1007,7 @@ local function assign(group, again)
         return
     end
     local units = not wanted(group) and {} or not group.own and ns.enemies() or inArena() and ns.team() or ns.mates()
+    stand(group, #units)
     for row, block in ipairs(group.blocks) do
         local entry = units[row]
         local unit, healer = entry and entry.unit, entry ~= nil and entry.healer == true

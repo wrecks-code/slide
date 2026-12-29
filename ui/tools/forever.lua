@@ -108,6 +108,7 @@ is("nothing moves in a fight", rows(), "party1 party2 party3 party4")
 W.combat = false
 play()
 is("two are left", rows(), "party1 party2")
+is("they stand at the bottom, right above you", math.abs(select(2, rect(group.blocks[2].click)) - select(2, rect(group.holder))) < 1, true)
 W.inst = "party"
 run(fire, "PLAYER_ENTERING_WORLD")
 play()
