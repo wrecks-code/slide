@@ -33,7 +33,7 @@ local function bar(on, w, h, ...)
     pictures(one, ...)
     return one
 end
-local function pool(list) return {EnumerateActive = function() local i = 0 return function() i = i + 1 return list[i] end end} end
+local function pool(list) return {EnumerateActive = function() local all = {} for _, one in ipairs(list) do all[one] = true end return pairs(all) end} end
 local function dressed(button, w) -- a button with the frame of the game around its icon
     pictures(button, "NormalTexture", "PushedTexture")
     button.GetNormalTexture = function(self) return self.NormalTexture end

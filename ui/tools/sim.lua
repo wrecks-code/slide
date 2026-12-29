@@ -313,7 +313,7 @@ for _,n in ipairs{"ContainerFrameCombinedBags","ContainerFrame1","ContainerFrame
 -- The large buttons of quests and zones, which have their art around them.
 ExtraActionButton1=ExtraActionButton1 or new("CheckButton",UIParent) do local b=ExtraActionButton1 b:SetSize(52,52) b.shown=false b.icon=b.icon or new("tex",b) b.HotKey,b.Count=TEXTOF(b),TEXTOF(b) b.style=new("tex",b) b.normal=new("tex",b) end
 ZoneAbilityFrame=new("Frame",UIParent) do local z=ZoneAbilityFrame z.shown=false z.Style=new("tex",z) local b=new("Button",z) b:SetSize(52,52) b.Icon,b.Count=new("tex",b),TEXTOF(b) b.normal=new("tex",b) z.button=b
-  z.SpellButtonContainer={EnumerateActive=function() local done return function() if not done then done=true return b end end end} z.UpdateDisplayedZoneAbilities=function() end end
+  z.SpellButtonContainer={EnumerateActive=function() return pairs({[b]=true}) end} z.UpdateDisplayedZoneAbilities=function() end end
 MainMenuBarVehicleLeaveButton=new("Button",UIParent) MainMenuBarVehicleLeaveButton:SetSize(32,32) MainMenuBarVehicleLeaveButton.shown=false new("tex",MainMenuBarVehicleLeaveButton).atlas="art"
 -- The game's menu and bag bar, with what its own code does to them. A picture of a button that gets another parent is none of its any
 -- more, and then the game's code breaks off: with it every window that updates these buttons, such as the game menu.
@@ -339,7 +339,7 @@ for i,n in ipairs{"MainMenuBarBackpackButton","CharacterBag0Slot","CharacterBag1
   b.UpdateTextures=function(o) o:GetNormalTexture():SetAllPoints(o) o:GetHighlightTexture():SetAlpha(.4) end end BagBarExpandToggle:SetPoint("RIGHT",-48,0)
 if os.getenv("FOREVER")=="1" then KeyRingButton=new("Button",BagsBar) KeyRingButton:SetSize(18,39) KeyRingButton:SetPoint("RIGHT",-190,0) local a=new("tex",KeyRingButton) a.atlas="art" a:SetAllPoints()
   BagsBar.lines={} for i=1,3 do local l=new("tex",BagsBar) l.atlas="art" l:SetSize(2,30) l:SetPoint("RIGHT",-58-i*30,0) BagsBar.lines[i]=l end
-  BagsBar.HorizontalDividersPool={EnumerateActive=function() local i=0 return function() i=i+1 return BagsBar.lines[i] end end} BagsBar.VerticalDividersPool={EnumerateActive=function() return function() end end} function BagsBar:UpdateDividers() end end
+  BagsBar.HorizontalDividersPool={EnumerateActive=function() local all={} for _,l in ipairs(BagsBar.lines) do all[l]=true end return pairs(all) end} BagsBar.VerticalDividersPool={EnumerateActive=function() return pairs({}) end} function BagsBar:UpdateDividers() end end
 -- Action buttons as the game builds them, for the module Action bars. BARPARTS() dresses the twelve that are there.
 RANGE_INDICATOR="*" function ActionButton_UpdateRangeIndicator(b,checks,inside) if checks and not inside then b.HotKey:SetVertexColor(1,.1,.1) else b.HotKey:SetVertexColor(.6,.6,.6) end end
 C_ActionBar.GetActionCharges=C_ActionBar.GetActionCharges or function() return {currentCharges=0,maxCharges=0} end
@@ -400,7 +400,7 @@ if not CreateColor then function CreateColor(r,g,b,a) return {r=r,g=g,b=b,a=a or
 -- The game menu: a list the game lays out anew each time it opens.
 ADDONS="AddOns" SOUNDKIT.IG_MAINMENU_OPTION=4 do local menu,list=GameMenuFrame,{} menu:SetSize(256,400) menu:SetPoint("CENTER")
  for _,t in ipairs{"Options","Shop","-","AddOns","What's New","Edit Mode","Support","Macros","-","Log Out","Exit Game","-","Return to Game"} do if t=="-" then list.gap=20 else local b=new("Button",menu) b:SetSize(200,36) b:SetText(t) b.label=b:CreateFontString() b.label.size=16 b.label:SetText(t) b.label:SetPoint("CENTER") b.gap=list.gap or 0 list.gap=nil list[#list+1]=b end end
- menu.buttonPool={EnumerateActive=function() local i=0 return function() i=i+1 return list[i] end end}
+ menu.buttonPool={EnumerateActive=function() local all={} for _,o in ipairs(list) do all[o]=true end return pairs(all) end}
  function menu:Layout() local y=48 for _,b in ipairs(list) do y=y+b.gap b:ClearAllPoints() b:SetPoint("TOPLEFT",menu,"TOPLEFT",28,-y) y=y+36 end menu:SetSize(256,y+34) end
  menu.list=list menu:HookScript("OnShow",function() if UpdateMicroButtons then UpdateMicroButtons() end menu:Layout() end) end
 function METER() local function part(o,k,kind) local p=new(kind or "tex",o); p:SetAllPoints(); o[k]=p return p end

@@ -340,8 +340,10 @@ local function dressBags()
         -- WoW Forever draws a line between any two of them, and anew with every change.
         local function clearLines()
             for _, key in ipairs({"HorizontalDividersPool", "VerticalDividersPool"}) do
-                for line in BagsBar[key] and BagsBar[key]:EnumerateActive() or pairs({}) do
-                    line:SetAlpha(0)
+                if BagsBar[key] then
+                    for line in BagsBar[key]:EnumerateActive() do
+                        line:SetAlpha(0)
+                    end
                 end
             end
         end
@@ -1006,8 +1008,10 @@ local function dressQuests()
     end
     if ObjectiveTrackerManager then
         hooksecurefunc(ObjectiveTrackerManager, "ShowRewardsToast", function(self)
-            for toast in self.rewardsToastPool and self.rewardsToastPool:EnumerateActive() or pairs({}) do
-                dressRewards(toast)
+            if self.rewardsToastPool then
+                for toast in self.rewardsToastPool:EnumerateActive() do
+                    dressRewards(toast)
+                end
             end
         end)
     end
