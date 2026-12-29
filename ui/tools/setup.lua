@@ -962,3 +962,13 @@ do
     is("any other question has a title with the stroke", SlideUIStage.title.shown and SlideUIStage.stroke.shown and not SlideUIStage.brand.shown, true)
     SlideUIStage:Hide()
 end
+
+-- A question over one that hides all the rest: closing it brings the interface back.
+do
+    ns.ask({title = "Alone", alone = true, action = {"Go"}, other = {"Not now"}})
+    is("alone: the rest is hidden", UIParent:IsShown(), false)
+    ns.ask({title = "Over it", action = {"Go"}, other = {"Later"}})
+    SlideUIStage:Hide()
+    is("the interface is back after a second question", UIParent:IsShown(), true)
+    UIParent:Show()
+end

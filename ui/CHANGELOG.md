@@ -32,6 +32,7 @@
 - **WoW Forever, warlocks:** no more reminder of missing soul shards in cities, where nobody sells them.
 - **WoW Forever, PvP:** the crest on your own frame is larger, sharp and without a box around it, so you can see what it is.
 - **With the bags on,** a part of Slide stopped at login in 0.8.4: the number of free slots, our look of the quest list, looting by itself, fewer red messages, and menu and experience bar that fade. All of it is back.
+- **Setup window:** when a second question came up over it, the whole interface stayed hidden after "Later" until the next reload. It comes back now.
 
 ## 0.8.4
 

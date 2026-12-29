@@ -1481,9 +1481,12 @@ function ns.ask(asks)
     ns.glide(stage, 0)
     stage:SetAlpha(0)
     stage:Show()
+    local before = stage.alone
     stage.alone = asks.alone or false -- nothing else is seen meanwhile
     if stage.alone then
         UIParent:Hide()
+    elseif before and not ns.watching() then -- asked over a question that had hidden the rest
+        UIParent:Show()
     end
     ns.glide(stage, 1)
     return stage

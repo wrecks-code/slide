@@ -1,5 +1,6 @@
 -- Hears every error of a run, ours and the game's, and walks through what a player would open.
 ProbeLog = {errors = {}}
+local log = ProbeLog -- what the last run left is loaded over it
 local step, seen, later = "loading", {}, nil
 local function hear(message, kind)
     message = tostring(message)
@@ -9,7 +10,7 @@ local function hear(message, kind)
         return
     end
     seen[key] = {kind = kind, message = message, step = step, count = 1, stack = debugstack(3) or ""}
-    ProbeLog.errors[#ProbeLog.errors + 1] = seen[key]
+    log.errors[#log.errors + 1] = seen[key]
 end
 local function handler(message)
     hear(message, "error")
@@ -30,11 +31,14 @@ local function try(name, fn)
 end
 
 local events = CreateFrame("Frame")
-for _, event in ipairs({"ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "LUA_WARNING", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"}) do
+for _, event in ipairs({"ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "LUA_WARNING", "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"}) do
     pcall(events.RegisterEvent, events, event)
 end
 events:SetScript("OnEvent", function(_, event, ...)
-    if event == "PLAYER_LOGIN" then
+    if event == "ADDON_LOADED" then
+        ProbeLog = log
+        return
+    elseif event == "PLAYER_LOGIN" then
         step = "login"
         return
     elseif event ~= "PLAYER_ENTERING_WORLD" then
@@ -43,7 +47,11 @@ events:SetScript("OnEvent", function(_, event, ...)
     end
     step = "world"
     local list = {}
-    local function add(name, fn) list[#list + 1] = {name, fn} end
+    local function add(name, fn)
+        if not (ProbeSkip and ProbeSkip[name]) then
+            list[#list + 1] = {name, fn}
+        end
+    end
     local slide = SlashCmdList.SLIDEUI
     if slide then
         for _, words in ipairs({"", "", "setup", "preview", "preview", "errors", "test", "dummy", "dummy off"}) do
@@ -66,7 +74,7 @@ events:SetScript("OnEvent", function(_, event, ...)
             C_Timer.After(ProbePause or 0.5, nextStep)
         else
             step = "later"
-            ProbeLog.finished = true
+            log.finished = true
         end
     end
     C_Timer.After(1, nextStep)
