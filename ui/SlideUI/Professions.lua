@@ -134,7 +134,6 @@ function ns.yields(item)
 end
 
 -- What that brings on average, and nil as long as a price is missing. The chance for one in two hundred doesn't count then.
-local CUT = 0.95 -- the auction house keeps the rest
 function ns.yieldWorth(list)
     local sum = 0
     for _, one in ipairs(list) do
@@ -142,7 +141,7 @@ function ns.yieldWorth(list)
         if not price and one[1] >= 1 then
             return nil
         end
-        sum = sum + (price or 0) * CUT * one[1] / 100 * (one[3] + one[4]) / 2
+        sum = sum + (price or 0) * one[1] / 100 * (one[3] + one[4]) / 2
     end
     return sum
 end
@@ -160,6 +159,7 @@ local function told(tooltip, data)
 end
 
 -- What brings most: "apart", "vendor" or "auction". nil as long as a price is missing. What is bound only has the merchant.
+local CUT = 0.95 -- the auction house keeps the rest
 function ns.bestWay(tooltip, data)
     local list, link = told(tooltip, data)
     local worth = list and ns.yieldWorth(list)
@@ -172,7 +172,7 @@ function ns.bestWay(tooltip, data)
     if not auction and not bound then
         return nil
     end
-    auction = (auction or 0) * CUT
+    worth, auction = worth * CUT, (auction or 0) * CUT
     return worth > math.max(auction, vendor) and "apart" or vendor > auction and "vendor" or "auction"
 end
 
@@ -183,12 +183,13 @@ function ns.disenchantTip(tooltip, data)
     end
     local worth, soft = ns.yieldWorth(list), ns.COLORS.soft
     tooltip:AddLine(" ")
-    ns.tipPrice(tooltip, "apart", "Disenchant", worth and money(worth) or "", ns.bestWay(tooltip, data) == "apart")
+    local sure = #list == 1 and list[1][3] == list[1][4]
+    ns.tipPrice(tooltip, "apart", worth and not sure and "Disenchant, on average" or "Disenchant", worth and money(worth) or "", ns.bestWay(tooltip, data) == "apart")
     for _, one in ipairs(list) do
         local price, icon = ns.priceOf(one[2]), C_Item.GetItemIconByID(one[2])
         local count = one[4] == 1 and "" or (one[3] == one[4] and one[3] or one[3] .. "-" .. one[4]) .. " "
         tooltip:AddDoubleLine(("|T%s:16:16:0:0:64:64:5:59:5:59|t  %s%s  %s%%"):format(icon or 134400, count, C_Item.GetItemNameByID(one[2]) or "...", one[1]),
-            price and money(price * (one[3] + one[4]) / 2) or "no price yet", soft[1], soft[2], soft[3], soft[1], soft[2], soft[3])
+            price and (one[4] > 1 and "each  " or "") .. money(price) or "no price yet", soft[1], soft[2], soft[3], soft[1], soft[2], soft[3])
     end
 end
 

@@ -112,7 +112,7 @@ end
 -- A line with a price, bright and with a tick if nothing brings more.
 function ns.tipPrice(tooltip, sign, name, price, best)
     local quiet, text = ns.COLORS[best and "text" or "soft"], ns.COLORS.text
-    tooltip:AddDoubleLine(ns.signText(sign, 14) .. "  " .. name, (best and ns.signText("check", 13) .. " " or "") .. price, quiet[1], quiet[2], quiet[3], text[1], text[2], text[3])
+    tooltip:AddDoubleLine(ns.signText(sign, 14) .. "  " .. name, (best and ns.signText("check", 13, true) .. " " or "") .. price, quiet[1], quiet[2], quiet[3], text[1], text[2], text[3])
 end
 
 -- each: the price of one, if there are more.
