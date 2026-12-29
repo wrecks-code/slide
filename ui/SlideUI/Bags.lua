@@ -319,10 +319,23 @@ local function rank(title)
 end
 
 -- While the window is open nothing moves: what is sold leaves a gap and what comes in goes to the end, so a click never
--- meets the wrong item. Everything closes up when it opens again and with Sort.
+-- meets the wrong item. Everything closes up when it opens again and with Sort. A section with nothing left in it goes as soon as
+-- the mouse is off the window.
 local function arrange(window, items)
     if window.fresh or GetTime() < window.sorting then
         window.sections = {}
+    end
+    local over = window:IsMouseOver()
+    window.hollow = false
+    for i = #window.sections, 1, -1 do
+        local section, empty = window.sections[i], true
+        for _, key in ipairs(section.keys) do
+            empty = empty and not (items[key] and items[key].section == section.title)
+        end
+        if empty and not over then
+            table.remove(window.sections, i)
+        end
+        window.hollow = window.hollow or empty and over
     end
     local known, placed = {}, {}
     for _, section in ipairs(window.sections) do
@@ -1346,6 +1359,13 @@ local function start()
         end
     end
     events:SetScript("OnEvent", onEvent)
+    ns.every(0.2, function()
+        for _, window in ipairs({bags, bank}) do
+            if window.hollow and window:IsShown() and not window:IsMouseOver() then
+                redraw()
+            end
+        end
+    end)
     bindKeys(events)
     C_Timer.After(4, noteBoxes) -- the bags are not all there at the login
     ns.frameGroups.bags = {update = function()

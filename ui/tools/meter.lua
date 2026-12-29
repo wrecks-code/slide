@@ -90,3 +90,26 @@ layout = {point = "TOPLEFT", relativeTo = "UIParent", relativePoint = "TOPLEFT",
 local before = select(2, rect(DamageMeter)) settle()
 is("a place of your own stays", select(2, rect(DamageMeter)), before)
 print("meter done")
+-- The title says the word, not its first letter.
+local dropdown = window.SessionDropdown
+window:SetSession(0) is("Overall", dropdown.SessionName.text, "Overall")
+is("wide enough for it", dropdown.w >= dropdown.SessionName:GetUnboundedStringWidth(), true)
+window:SetSession(1) is("Current", dropdown.SessionName.text, "Current")
+window:SetSession(nil, 7) is("a single fight has its number", dropdown.SessionName.text, "7")
+-- Alone after a group: anew with the first fight, not before, and only once.
+local function sources(...) local list = {} for i, me in ipairs({...}) do list[i] = {isLocalPlayer = me, totalAmount = 1} end W.meter = {[0] = list} end
+local group = IsInGroup
+local together = false
+IsInGroup = function() return together end
+local function starts(call) for i = 1, 5 do if debug.getupvalue(call, i) == "COUNTED" then return true end end end
+local function fight() for _, o in ipairs(allobjs) do local call = o.scripts.OnEvent if call and starts(call) then call(o, "PLAYER_REGEN_DISABLED") end end return W.meterReset or 0 end
+sources(true, false, false) together = true
+is("in the group it goes on", fight(), 0)
+together = false tick(1) is("the group's numbers stay after it", W.meterReset, nil)
+is("until the first fight alone", fight(), 1)
+sources(true, false) is("somebody passing by changes nothing", fight(), 1)
+together = true fight() together = false sources(true)
+is("nothing to clear, nothing cleared", fight(), 1)
+ns.db.meterAlone = false together = true fight() together = false sources(true, false)
+is("switched off", fight(), 1)
+ns.db.meterAlone, IsInGroup = true, group

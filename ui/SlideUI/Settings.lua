@@ -1610,7 +1610,7 @@ local QUICK = {
     party = {"partyLong", "partyName", "partyHealth"}, enemies = {"enemiesLong", "enemiesName", "enemiesHealth"},
     health = {"energy"}, low = {"lowPercent"}, control = {"controlSound"}, cast = {"castLong", "castHigh", "castName"},
     setup = {"trapSound"}, kick = {"kickSound"}, nearby = {"nearbySound", "nearbyWeak"}, pet = {"petSound"}, queue = {"queueSmall", "queueSound"}, procs = {"ignored"},
-    fps = {"fpsClock"}, minimap = {"mapTools", "mapZone", "mapCoords", ns.forever and "mapDay" or nil}, bags = {"bagsColumns", "bagsNew", "bagsBoxes", "bagsSort", "bagsOpen"}, bank = {"bankColumns"},
+    fps = {"fpsClock"}, minimap = {"mapTools", "mapZone", "mapCoords"}, bags = {"bagsColumns", "bagsNew", "bagsBoxes", "bagsSort", "bagsOpen"}, bank = {"bankColumns"},
 }
 
 -- Everything edit mode can change as it was when it opened.

@@ -1,4 +1,4 @@
--- Many chat tabs: they move together, then people have their first name only, then there is another row. No name is cut off.
+-- Many chat tabs: they move together, then people have their first name only, then the rest waits behind three dots. No name is cut off.
 local function is(what, got, want)
     print((got == want and "ok\t" or "FAIL\t") .. "tabs " .. what .. (got == want and "" or ": " .. tostring(got) .. " ~= " .. tostring(want)))
 end
@@ -19,6 +19,7 @@ local function lay(count)
     for i = 1, count do
         local tab = _G["ChatFrame" .. i .. "Tab"]
         dock.DOCKED_CHAT_FRAMES[i], tab.Text.text = _G["ChatFrame" .. i], names[i]
+        _G["ChatFrame" .. i].isDocked = true
         tab:ClearAllPoints()
         tab:SetPoint(last and "LEFT" or "BOTTOMLEFT", last or dock, last and "RIGHT" or "BOTTOMLEFT", last and 1 or 0, 0)
         tab.GetBottom, last = function(self) local _, y = rect(self) return y end, tab
@@ -53,20 +54,64 @@ lay(6)
 is("a hidden name stays whole", shown(4), "|Kq1|k")
 names[4], names[7], names[8] = "Inquisidorinquisidor Tharolin", "Anotherlongname One", "Onemoreofthemall Two"
 wide = lay(8)
-local function up(i) return select(2, rect(_G["ChatFrame" .. i .. "Tab"])) end
-is("too many: the rest stands in a row above", up(8) > up(1) and up(2) == up(1), true)
-is("with whole names", shown(7) .. ", " .. shown(2), "Anotherlongname One, Log")
-is("none beyond the edge of the text", (function()
-    local x, _, w = rect(ChatFrame1)
+local function drive() -- one second
+    for _, o in ipairs(allobjs) do
+        for _ = 1, 20 do
+            if o.scripts.OnUpdate and debug.getinfo(o.scripts.OnUpdate).source:find("Chat.lua") then o.scripts.OnUpdate(o, 0.05) end
+        end
+    end
+end
+local more, box
+for _, o in ipairs(allobjs) do if o.box and o.badge and o.kind == "Button" then more, box = o, o.box end end
+local function where() -- what stands in the bar and what in the box, from the bottom up
+    local bar, rest = {}, {}
     for i = 1, 8 do
-        local left, _, long = rect(_G["ChatFrame" .. i .. "Tab"])
-        if left < x - 11 or left + long > x + w + 11 then return false end
+        local tab = _G["ChatFrame" .. i .. "Tab"]
+        table.insert(tab.parent == box and rest or bar, {i, (select(2, rect(tab)))})
+    end
+    table.sort(rest, function(a, b) return a[2] < b[2] end)
+    local function say(list) for k, one in ipairs(list) do list[k] = one[1] end return table.concat(list, " ") end
+    return say(bar), say(rest)
+end
+is("too many: dots, and the rest in the box", more.shown and box ~= nil, true)
+local bar, rest = where()
+is("General is always in the bar, the combat log goes first", bar:sub(1, 1) .. rest:sub(-1), "12")
+is("one row, whatever happens", (function() for i in bar:gmatch("%d") do if math.abs(select(2, rect(_G["ChatFrame" .. i .. "Tab"])) - select(2, rect(ChatFrame1Tab))) > 0.1 then return false end end return true end)(), true)
+is("whole names in the box, first names in the bar", shown(2) .. ", " .. shown(tonumber(rest:sub(1, 1))):gsub("^%S+[ -]%S+$", "whole") .. ", " .. shown(tonumber(bar:sub(-1))):gsub("^%S+$", "first"), "Log, whole, first")
+is("nothing beyond the edge of the text", (function()
+    local x, _, w = rect(ChatFrame1)
+    local left, _, long = rect(more)
+    if left + long > x + w + 11 then return "the dots" end
+    for i in bar:gmatch("%d") do
+        left, _, long = rect(_G["ChatFrame" .. i .. "Tab"])
+        if left < x - 11 or left + long > x + w + 11 then return i end
+        if left + long > rect(more) + 0.1 then return i .. " on the dots" end
     end
     return true
 end)(), true)
+-- Somebody in the box writes: into the bar, and whoever was quiet longest goes.
+local quiet = tonumber(rest:sub(1, 1))
+is("the box is closed by itself", box.shown, false)
+local over
+more.IsMouseOver, box.IsMouseOver = function() return over == more end, function() return over == box end
+over = more tick(0.3) is("it opens under the mouse", box.shown, true)
+is("above the dots, off the text", select(2, rect(box)) >= select(2, rect(more)) + 28, true)
+over = box tick(1) is("stays while the mouse is in it", box.shown, true)
+over = nil for _ = 1, 4 do tick(0.1) end is("and goes with it", box.shown, false)
+tick(1) FCF_StartAlertFlash(_G["ChatFrame" .. quiet]) tick(1)
+bar, rest = where()
+is("who writes comes into the bar", bar:find(quiet) ~= nil and rest:find(quiet) == nil, true)
+for i = 3, 8 do FCF_StartAlertFlash(_G["ChatFrame" .. i]) end tick(1)
+bar, rest = where()
+drive()
+local waiting = 0
+for i in rest:gmatch("%d") do waiting = waiting + (i == "2" and 0 or i == tostring(quiet) and 2 or 1) end
+is("what is unread in the box stands at the dots", visible(more.badge) and tostring(more.count.text), tostring(waiting))
+for i = 3, 8 do FCF_StopAlertFlash(_G["ChatFrame" .. i]) end tick(1) drive()
+is("until you have looked", more.badge.shown, false)
 is("the game's list is not needed", dock.overflowButton.shown, false)
 names[4] = "Inquisidor Thar"
-is("and back", (lay(4))[4], free[4])
+is("and back", (lay(4))[4], free[4]) is("no dots then", more.shown, false)
 -- The one in front lies on the blue stroke: all of its name, and not that of the next one.
 lay(3)
 local function strokes()
@@ -75,13 +120,6 @@ local function strokes()
         if o.kind == "tex" and type(o.file) == "string" and o.file:find("stroke") and visible(o) then out[#out + 1] = o end
     end
     return out
-end
-local function drive() -- one second
-    for _, o in ipairs(allobjs) do
-        for _ = 1, 20 do
-            if o.scripts.OnUpdate and debug.getinfo(o.scripts.OnUpdate).source:find("Chat.lua") then o.scripts.OnUpdate(o, 0.05) end
-        end
-    end
 end
 local function name(i)
     for _, o in ipairs(allobjs) do

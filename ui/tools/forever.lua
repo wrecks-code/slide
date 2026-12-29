@@ -1538,20 +1538,3 @@ do
     tip.AddDoubleLine, tip.AddLine = double, line
     C_Item.GetItemInfo, C_Item.GetItemInfoInstant, C_Item.GetDetailedItemLevelInfo, C_Item.GetItemNameByID, ns.known, C_Item.GetItemLocation = info, instant, level, named, known, place
 end
--- The minimap says whether it is day or night, as the game's own does there.
-do
-    ns.setOn("minimap", true)
-    local sign, events
-    for _, o in ipairs(allobjs) do
-        if o.show and o.art and o.light ~= nil then sign = o end
-        if o.scripts.OnEvent and debug.getinfo(o.scripts.OnEvent).source:find("Minimap.lua") then events = o end
-    end
-    if not sign then ns.startModules() end
-    for _, o in ipairs(allobjs) do
-        if o.show and o.art and o.light ~= nil then sign = o end
-        if o.scripts.OnEvent and debug.getinfo(o.scripts.OnEvent).source:find("Minimap.lua") and o.scripts.OnEvent ~= nil and o.events and o.events.DIEL_CYCLE_CHANGED then events = o end
-    end
-    is("day: the sun", sign and sign.art.atlas, "UI-HUD-Minimap-DayCycle")
-    if events then events.scripts.OnEvent(events, "DIEL_CYCLE_CHANGED", false) end
-    is("night: the moon", sign and sign.art.atlas, "UI-HUD-Minimap-NightCycle")
-end

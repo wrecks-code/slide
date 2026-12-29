@@ -24,6 +24,9 @@ local CHANNELS = {
 local tabbed, showing = {}, nil -- [key] = true while its tab is there, and the chat frame of the one that is open
 local MODES = {own = "popout", both = "popout_and_inline", general = "inline"} -- the game opens the tabs of whispers itself
 
+-- The links a tooltip can show. With any other kind the game breaks off.
+local TIPS = {item = true, spell = true, enchant = true, talent = true, pvptal = true, quest = true, achievement = true, currency = true, keystone = true}
+
 local function shortChannel(target, rest)
     local short = target:match("^channel:(%d+)") or SHORT[target:upper()]
     return short and ("|Hchannel:%s|h[%s]|h"):format(target, short) .. rest or nil
@@ -512,8 +515,9 @@ local WIDEST, LONGEST = 110, 160 -- a tab whose name is secret, and the longest 
 local TAB_GAP, TAB_NEAR, TAB_HIGH, TAB_ROW = 22, 14, 14, 28 -- the name has half the gap on each side, less with many tabs
 local BADGE, BADGE_ROOM = 16, 22 -- how many are unread
 local ABOVE = 6 -- from the text to the row of tabs
+local DOTS = 18 -- how wide the three dots are
 local STROKE, PULL = 22, 0.25 -- how high the blue behind the front one is, and how long it takes to come
-local tabRows = 1
+local TUCKED, MOST_TUCKED, MARGIN = 150, 280, 12 -- how wide the box is for what has no room, and the air beside its names
 local placeTabs, placeFriends
 -- Pulled across like the brush from left to right when a tab comes to the front.
 local function showStroke(window, front)
@@ -521,6 +525,7 @@ local function showStroke(window, front)
         return
     end
     window.front, window.pulled = front, front and 0 or nil
+    window.used = GetTime()
     window.stroke:SetShown(front)
     window.plate:SetScript("OnUpdate", front and function(plate, passed)
         window.pulled = math.min(window.pulled + passed / PULL, 1)
@@ -530,7 +535,7 @@ local function showStroke(window, front)
         end
     end or nil)
 end
--- What is on a tab. With many of them a person has only the first name there: "Hakke" for "Hakke Atshi" or "Hakke-Everlook".
+-- What is on a tab. With little room a person has only the first name there: "Hakke" for "Hakke Atshi" or "Hakke-Everlook".
 local function showName(window)
     local name = window.log and "Log" or window.tab.Text:GetText()
     local whole = window.short and readable(name)
@@ -589,16 +594,21 @@ local function dressTab(window, tab)
     window.friend:Hide()
     window.stroke = ns.stroke(window.plate, 1, STROKE)
     window.stroke:Hide()
+    window.light = ns.block(window.plate, "text", "BACKGROUND") -- in the box, under the mouse
+    window.light:SetPoint("TOPLEFT", 4, -2)
+    window.light:SetPoint("BOTTOMRIGHT", -4, 2)
+    window.light:SetAlpha(0.12)
+    window.light:Hide()
+    window.used = GetTime()
 end
 
--- The sheet with the tabs on top, as high as there are rows. A window that was pulled out has a bar of its own, and
--- the game puts its tab a little lower.
-local function fitBar(window, rows, low)
-    if window.rows == rows and window.low == low then
+-- The sheet with the tabs on top. A window that was pulled out has a bar of its own, and the game puts its tab a little lower.
+local function fitBar(window, low)
+    if window.low == low then
         return
     end
-    window.rows, window.low = rows, low
-    window.panel:SetPoint("TOPLEFT", -SIDE, ABOVE + rows * TAB_ROW)
+    window.low = low
+    window.panel:SetPoint("TOPLEFT", -SIDE, ABOVE + TAB_ROW)
     window.plate:SetPoint("BOTTOMLEFT", 0, low)
     window.plate:SetPoint("BOTTOMRIGHT", 0, low)
 end
@@ -606,13 +616,14 @@ end
 local function setNews(window, count)
     local before = window.news
     window.news = count
+    window.used = count > before and GetTime() or window.used
     window.count:SetText(count > 9 and "9+" or count)
     window.badge:SetShown(count > 0)
     if count > before then
         window.jump:Stop()
         window.jump:Play()
     end
-    if (count > 0) ~= (before > 0) then
+    if (count > 0) ~= (before > 0) or window.tucked and count > before then
         placeTabs(GENERAL_CHAT_DOCK)
     end
 end
@@ -844,14 +855,86 @@ local function wishOf(window, sign, gap)
     return (width and math.ceil(width) + gap + sign or WIDEST) + (window.news > 0 and BADGE_ROOM or 0), width == nil
 end
 
--- All tabs in the bar on top of the sheet, each as wide as its name. With too little room they move together first, then the
--- names get short, and what still doesn't fit goes into another row above, whole again. No name is ever cut off for the room.
--- The first row ends before the button for your friends.
+-- What has no room in the bar waits behind three dots, in a box above them for as long as the mouse is there, as at the minimap. The
+-- tabs in it are the real ones, so a click there is the game's too.
+local more
+local function newMore()
+    more = CreateFrame("Button", nil, UIParent)
+    more:SetFrameStrata("MEDIUM")
+    more:SetHeight(TAB_ROW)
+    more.art = CreateFrame("Frame", nil, more)
+    more.art:SetSize(DOTS, DOTS)
+    more.art:SetPoint("LEFT", TAB_NEAR / 2, 0)
+    more.sign = ns.sign(more.art, "more", 22)
+    more.sign:SetPoint("CENTER")
+    more.badge = CreateFrame("Frame", nil, more)
+    more.badge:SetSize(BADGE, BADGE)
+    more.badge:SetPoint("LEFT", more.art, "RIGHT", BADGE_ROOM - BADGE, 0)
+    local round = more.badge:CreateTexture(nil, "ARTWORK")
+    round:SetTexture(ns.ROUND)
+    round:SetVertexColor(unpack(ns.COLORS.gold))
+    round:SetAllPoints()
+    more.count = ns.text(more.badge, 11, "dark")
+    more.count:SetPoint("CENTER")
+    more.box = ns.box(CreateFrame("Frame", nil, UIParent), "panel")
+    more.box:SetFrameStrata("HIGH")
+    more.box:SetPoint("BOTTOMLEFT", more, "TOPLEFT", 0, 2)
+    more.box:SetClampedToScreen(true)
+    more.box:EnableMouse(true)
+    more.box:Hide()
+    more:SetScript("OnEnter", function() more.box:Show() end)
+    more:SetScript("OnClick", function() more.box:Show() end)
+    more:Hide()
+    local gone = 0
+    ns.every(0.1, function()
+        local on = not hidden and more:IsVisible() and readable(more:IsMouseOver()) == true
+        if on then
+            more.box:Show()
+        end
+        gone = (on or readable(more.box:IsMouseOver(4, -4, -4, 4)) == true or Menu.GetManager():GetOpenMenu()) and 0 or gone + 1
+        if gone >= 3 or not more:IsShown() then
+            more.box:Hide()
+        end
+    end)
+end
+
+-- All tabs in one bar on top of the sheet, each as wide as its name. With too little room they move together first, then the names
+-- get short, then only those stay that were used last: General and the open one always, the combat log goes first. The bar ends
+-- before the button for your friends.
 local TIGHT = {{TAB_GAP, false}, {TAB_NEAR, false}, {TAB_NEAR, true}}
 local friends
+local function rankOf(window, frame, dock)
+    return frame == (dock.primary or ChatFrame1) and math.huge or isFront(frame) and 1e12 or window.log and -1 or window.used
+end
+local function seat(one, parent, gap, x, y, width)
+    local window, name = one.window, one.window.name
+    local tab, tucked = window.tab, parent == more.box
+    window.tucked = tucked
+    tab:SetParent(parent) -- the game keeps most of them in a frame that cuts off
+    tab:ClearAllPoints()
+    tab:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", x, y)
+    tab:SetSize(width, TAB_ROW)
+    name:ClearAllPoints()
+    name:SetPoint("LEFT", gap / 2 + one.sign, 0)
+    if one.cut then
+        name:SetWidth(width - gap - one.sign - (window.news > 0 and BADGE_ROOM or 0))
+    end
+    window.badge:ClearAllPoints()
+    if tucked then
+        window.badge:SetPoint("RIGHT", -gap / 2 + 2, 0)
+    else
+        window.badge:SetPoint("LEFT", name, "RIGHT", BADGE_ROOM - BADGE, 0)
+    end
+    window.stroke.widen(width + gap / 2 - 5) -- its rough end is beyond the name
+    window.stroke:SetPoint("LEFT", 1, 0)
+    window.stroke.pull(1 - (1 - (window.pulled or 1)) ^ 3)
+end
 function placeTabs(dock)
     if dock ~= GENERAL_CHAT_DOCK then
         return
+    end
+    if not more then
+        newMore()
     end
     placeChannels()
     local all = {}
@@ -869,14 +952,17 @@ function placeTabs(dock)
     end
     local text = readable((dock.primary or ChatFrame1):GetWidth()) or 0 -- the row itself is wider, by the game's scroll bar
     local taken = friends and ns.db.chatFriends and friends:GetWidth() + TAB_GAP / 2 or 0
+    local function size(one, gap, short, most)
+        one.window, one.sign = windows[one.frame], isFriend(one.frame) and FRIEND or 0
+        one.window.short, one.window.person = short, one.frame.isTemporary
+        local wish, secret = wishOf(one.window, one.sign, gap)
+        one.wish, one.cut = math.min(wish, most), secret or wish > most
+        return one.wish
+    end
     local function measure(gap, short)
         local sum = 0
         for _, one in ipairs(all) do
-            one.window, one.sign = windows[one.frame], isFriend(one.frame) and FRIEND or 0
-            one.window.short, one.window.person = short, one.frame.isTemporary
-            local wish, secret = wishOf(one.window, one.sign, gap)
-            one.wish, one.cut = math.min(wish, LONGEST), secret or wish > LONGEST
-            sum = sum + one.wish
+            sum = sum + size(one, gap, short, LONGEST)
         end
         return sum <= text - taken + gap
     end
@@ -886,44 +972,68 @@ function placeTabs(dock)
             gap, fits = step[1], measure(step[1], step[2])
         end
     end
+    local tucked = {}
     if not fits then
-        gap = TAB_GAP
-        measure(gap, false)
+        for i, one in ipairs(all) do
+            one.rank, one.place = rankOf(one.window, one.frame, dock), i
+        end
+        local ranked = {unpack(all)}
+        table.sort(ranked, function(a, b)
+            if a.rank ~= b.rank then
+                return a.rank > b.rank
+            end
+            return a.place < b.place
+        end)
+        local room = text - taken + gap - DOTS - TAB_NEAR - BADGE_ROOM
+        for _, one in ipairs(ranked) do
+            room = room - one.wish
+            one.tucked = room < 0 and one.rank < 1e12
+            if one.tucked then
+                room = -1 -- nobody less important slips in
+                tucked[#tucked + 1] = one
+            end
+        end
     end
     dock.overflowButton:Hide()
-    local x, row = 0, 0
+    local x = 0
     for _, one in ipairs(all) do
-        local window, name, width = one.window, one.window.name, one.wish
-        if x > 0 and x + width > text - (row == 0 and taken or 0) + gap then
-            x, row = 0, row + 1
-        end
-        local tab = window.tab
-        tab:SetParent(dock) -- the game keeps most of them in a frame that cuts off
-        tab:ClearAllPoints()
-        tab:SetPoint("BOTTOMLEFT", dock, "BOTTOMLEFT", x - gap / 2, row * TAB_ROW)
-        tab:SetSize(width, TAB_ROW)
-        x = x + width
-        name:ClearAllPoints()
-        name:SetPoint("LEFT", gap / 2 + one.sign, 0)
-        if one.cut then
-            name:SetWidth(width - gap - one.sign - (window.news > 0 and BADGE_ROOM or 0))
-        end
-        window.stroke.widen(width + gap / 2 - 5) -- its rough end is beyond the name
-        window.stroke:SetPoint("LEFT", 1, 0)
-        window.stroke.pull(1 - (1 - (window.pulled or 1)) ^ 3)
-    end
-    if tabRows ~= row + 1 then
-        tabRows = row + 1
-        if ns.raidAnchor then
-            ns.frameGroups.raid.update()
+        if not one.tucked then
+            seat(one, dock, gap, x - gap / 2, 0, one.wish)
+            x = x + one.wish
         end
     end
+    more:SetShown(#tucked > 0)
+    more:ClearAllPoints()
+    more:SetPoint("BOTTOMLEFT", dock, "BOTTOMLEFT", x - gap / 2, 0)
+    -- Whole names in the box, who wrote last at the bottom, right above the dots.
+    local wide = TUCKED
+    for _, one in ipairs(tucked) do
+        wide = math.max(wide, size(one, 2 * MARGIN, false, MOST_TUCKED))
+    end
+    for i, one in ipairs(tucked) do
+        seat(one, more.box, 2 * MARGIN, 0, 4 + (i - 1) * TAB_ROW, wide)
+    end
+    more.box:SetSize(wide, #tucked * TAB_ROW + 8)
     placeFriends()
+end
+
+-- How many are unread in there, and as faint or bright as the tabs beside it.
+local function showMore(docked, gone)
+    local news = 0
+    for _, window in pairs(windows) do
+        news = news + (window.tucked and window.news or 0)
+    end
+    more.count:SetText(news > 9 and "9+" or news)
+    more.badge:SetShown(news > 0)
+    more:SetWidth(DOTS + TAB_NEAR + (news > 0 and BADGE_ROOM or 0))
+    ns.tint(more.sign, ns.COLORS[(news > 0 or more.box:IsShown()) and "text" or "soft"])
+    more:SetAlpha(gone and 0 or (news > 0 or ns.db.chatTabs or more.box:IsShown()) and 1 or docked)
+    more:EnableMouse(not hidden)
 end
 
 -- How high the tabs reach above the text, for what stands above the chat.
 function ns.chatTabs()
-    return ABOVE + tabRows * TAB_ROW
+    return ABOVE + TAB_ROW
 end
 
 -- The game's own button for the list of friends, as one more word in the row of the tabs, at its other end: how many are online.
@@ -1091,7 +1201,7 @@ local AFTER = 1.5 -- seconds all of it stays once the mouse has left, before it 
 local function step(frame, window, passed, typing)
     local wasOpen, wasShown, wasHover = window.open, window.shown, window.hover
     local sample = ns.isSample()
-    local over = readable(frame:IsMouseOver(ABOVE + tabRows * TAB_ROW, -34, -SIDE, SIDE)) == true
+    local over = readable(frame:IsMouseOver(ABOVE + TAB_ROW, -34, -SIDE, SIDE)) == true or more ~= nil and more.box:IsShown()
     local gone = hidden and not typing
     local open = over or typing or sample or not frame:AtBottom()
     window.open = towards(window.open, open and 1 or 0, passed / ns.FADE)
@@ -1131,16 +1241,18 @@ local function stepTab(frame, window, hover, gone)
         setNews(window, 0)
     end
     local news = window.news > 0
-    local alpha = gone and 0 or (news or ns.db.chatTabs) and 1 or hover
     local tab, head = window.tab, window.head
-    if head:GetParent() ~= tab:GetParent() then -- docked or pulled out
+    if head:GetParent() ~= tab:GetParent() then -- docked, in the box or pulled out
         head:SetParent(tab:GetParent())
-        head:SetFrameStrata("MEDIUM")
+        head:SetFrameStrata(window.tucked and "HIGH" or "MEDIUM")
+        head:SetFrameLevel(tab:GetParent():GetFrameLevel() + 3)
     end
+    local alpha = gone and 0 or (news or ns.db.chatTabs or window.tucked) and 1 or hover
     tab.Text:SetAlpha(0)
     local channel = channelOf(frame)
     local inBar = frame.isDocked or channel
-    fitBar(window, inBar and tabRows or 1, inBar and 0 or 3)
+    window.tucked = inBar and window.tucked
+    fitBar(window, inBar and 0 or 3)
     head:SetShown(tab:IsShown() and (not channel or tabbed[channel] == true))
     head:SetAlpha(alpha)
     window.short = window.short and inBar
@@ -1148,6 +1260,11 @@ local function stepTab(frame, window, hover, gone)
     window.name:SetTextColor(unpack(ns.COLORS[(front or news or readable(tab:IsMouseOver()) == true) and "text" or "soft"]))
     showStroke(window, front)
     window.friend:SetShown(isFriend(frame) == true)
+    window.light:SetShown(window.tucked == true and readable(tab:IsMouseOver()) == true)
+    if front and window.tucked then -- picked in the box: into the bar with it
+        more.box:Hide()
+        placeTabs(GENERAL_CHAT_DOCK)
+    end
 end
 
 -- All docked windows are one to the eye: the one that comes to the front goes on where the last one was, so the sheet behind them
@@ -1191,6 +1308,9 @@ local function update(passed)
     for frame, window in pairs(windows) do
         stepTab(frame, window, (frame.isDocked or channelOf(frame)) and docked or window.hover, hidden and not typing)
     end
+    if more then
+        showMore(docked, hidden and not typing)
+    end
     if friends then -- like the tabs beside it
         friends:SetAlpha(hidden and not typing and 0 or ns.db.chatTabs and 1 or docked)
         QuickJoinToastButton:EnableMouse(not hidden)
@@ -1204,7 +1324,7 @@ local function isUsed()
         if isTyping(frame) then
             return "typing"
         end
-        over = over or frame:IsVisible() and readable(frame:IsMouseOver(ABOVE + tabRows * TAB_ROW, -34, -SIDE, SIDE)) == true and "over"
+        over = over or (more and more.box:IsShown() or frame:IsVisible() and readable(frame:IsMouseOver(ABOVE + TAB_ROW, -34, -SIDE, SIDE)) == true) and "over"
     end
     return over
 end
@@ -1506,6 +1626,19 @@ local function start()
             copy(url, 78)
         end
     end, windows)
+    EventRegistry:RegisterCallback("ChatFrame.OnHyperlinkEnter", function(_, frame, link)
+        link = readable(link)
+        if ns.db.chatTips and not hidden and type(link) == "string" and TIPS[link:match("^%a+")] then
+            GameTooltip:SetOwner(frame, "ANCHOR_CURSOR_RIGHT", 14, 6)
+            GameTooltip:SetHyperlink(link)
+            GameTooltip:Show()
+        end
+    end, windows)
+    EventRegistry:RegisterCallback("ChatFrame.OnHyperlinkLeave", function(_, frame)
+        if GameTooltip:IsOwned(frame) then
+            GameTooltip:Hide()
+        end
+    end, windows)
     -- Smooth while something moves, else a look now and then is enough.
     local clock, since, rested, used = CreateFrame("Frame"), 0, 0, false
     clock:SetScript("OnUpdate", function(_, passed)
@@ -1554,6 +1687,7 @@ local function page(on)
         return ("%d s"):format(value)
     end
     kit.toggle(on, "chatTabs", "Always show the tabs", "Off: only while you point at the chat, or when something new is there.")
+    kit.toggle(on, "chatTips", "Tooltip for what is posted", "Point at an item, a spell or a quest and it opens at your mouse.")
     kit.toggle(on, "chatFades", "Fade old messages", "Point at the chat to see them again.")
     kit.slider(on, "chatFade", "Fade messages after", 5, 120, 5, seconds)
     kit.toggle(on, "chatReminders", "Shorter and calmer", "Short lines for loot, no system messages, no loot of others, no repeats.")

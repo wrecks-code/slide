@@ -45,12 +45,11 @@ for _, many in ipairs({2, 3, 8, 21, 30, 38, 60}) do
     is(many .. ": right below the map, as wide as its edge", math.abs(y + h - mapY + 1) < 0.1 and math.abs(x - mapX + 2) < 0.1 and math.abs(w - mapW - 4) < 0.1, true)
     is(many .. ": above the quests", drawer:GetFrameStrata() .. more:GetFrameStrata(), "HIGHHIGH")
     local seen, wrong = {more, tracking}, {}
-    for _, o in ipairs(allobjs) do if o.kind == "Button" and o.parent == more.parent and o ~= more and o ~= tracking and visible(o) then seen[#seen + 1] = o end end
     for _, o in ipairs(allobjs) do
         if o.kind == "Button" and o.parent == drawer and visible(o) then seen[#seen + 1] = o end
     end
     for i, one in ipairs(seen) do
-        if one ~= tracking and one.parent ~= more.parent and not (inside(one, drawer) and apart(one, Minimap)) then wrong[#wrong + 1] = i .. " not in the box" end
+        if one ~= more and not (inside(one, drawer) and apart(one, Minimap)) then wrong[#wrong + 1] = i .. " not in the box" end
         for j = i + 1, #seen do if not apart(one, seen[j]) then wrong[#wrong + 1] = i .. " on " .. j end end
     end
     is(many .. ": none on another", table.concat(wrong, ", ", 1, math.min(#wrong, 5)), "")
@@ -58,30 +57,44 @@ for _, many in ipairs({2, 3, 8, 21, 30, 38, 60}) do
     W.over = nil run(5) is(many .. ": gone with the mouse", drawer.shown, false)
     is(many .. ": the dots go back into the line", more:GetFrameStrata() .. more.art.pts.CENTER[3], "LOW0")
 end
--- The calendar has the corner, below the difficulty and beside day and night.
-local function calendars() local list = {} for _, o in ipairs(allobjs) do if o.kind == "Button" and visible(o) then W.calendar = nil local click = o.scripts.OnClick if click and o.parent == more.parent and o ~= more then click(o, "LeftButton") if W.calendar then list[#list + 1] = o end end end end return list end
-local function around() local list = {} for _, o in ipairs(allobjs) do if (o.difficulty or o.light ~= nil) and visible(o) then list[#list + 1] = o end end return list end
+-- The calendar is the first in the box, tracking the second. An invite stands on the map, with the other things that wait.
+local function calendars(parent) local list = {} for _, o in ipairs(allobjs) do if o.kind == "Button" and visible(o) then W.calendar = nil local click = o.scripts.OnClick if click and o.parent == parent then click(o, "LeftButton") if W.calendar then list[#list + 1] = o end end end end return list end
+local view = more.parent.parent
 W.over = more run(30)
-local calendar = calendars()[1]
-is("the calendar is there", #calendars(), 1)
-is("in the top left corner", rect(calendar) - rect(Minimap) < 36 and select(2, rect(Minimap)) + 160 - select(2, rect(calendar)) < 32, true)
+local calendar = calendars(drawer)[1]
+is("the calendar is there", #calendars(drawer), 1)
+is("right beside the dots, then tracking", rect(calendar) - rect(more) < 32 and rect(calendar) < rect(tracking) and rect(tracking) - rect(calendar) < 32 and visible(tracking), true)
+is("nothing on the map without an invite", #calendars(view), 0)
 local lines = {}
 local tip, own = GameTooltip.AddLine, GameTooltip.SetText
 GameTooltip.AddLine = function(_, text) lines[#lines + 1] = text end
 GameTooltip.SetText = function(_, text) lines = {text} end
 local date = os.date("%A, ") .. tonumber(os.date("%d")) .. os.date(" %B")
 calendar.scripts.OnEnter(calendar) is("it says the day", table.concat(lines, "; "), "Calendar; " .. date)
-is("no number on it", visible(calendar.news), false)
-W.invites = 2 send("CALENDAR_UPDATE_PENDING_INVITES")
-calendar.scripts.OnEnter(calendar) is("and who waits", table.concat(lines, "; "), "Calendar; " .. date .. "; 2 invites wait for you")
-is("with a number", visible(calendar.news) and tostring(calendar.count.text), "2")
-is("and stays without the mouse", calendar.ignore, true)
-W.invites = nil send("CALENDAR_UPDATE_PENDING_INVITES") is("until you have looked", calendar.ignore, false)
+W.invites = 2 send("CALENDAR_UPDATE_PENDING_INVITES") W.over = nil run(5)
+local invite = calendars(view)[1]
+is("an invite is on the map, without the mouse", invite ~= nil, true)
+invite.scripts.OnEnter(invite) is("and who waits", table.concat(lines, "; "), "Calendar; " .. date .. "; 2 invites wait for you")
+is("with a number", visible(invite.news) and tostring(invite.count.text), "2")
+-- All at once: one below the other down the right side, the difficulty in the other corner.
+local crafts, errors = W.crafts, ns.errorSign
+W.mail, W.crafts = true, {{numPersonalOrders = 1, professionName = "Tailoring"}}
+W.inst, W.hard = "raid", {17, "Looking For Raid", 25, 24} tick(1) send("UPDATE_PENDING_MAIL")
+local column, wrong = {}, {}
+for _, o in ipairs(allobjs) do if visible(o) and o.parent == view and (o.ask or o.difficulty) then column[#column + 1] = o end end
+is("mail, invite, orders" .. (FOREVER and "" or " and the difficulty"), #column, FOREVER and 3 or 4)
+for i, one in ipairs(column) do
+    if not inside(one, Minimap) then wrong[#wrong + 1] = i .. " over the edge" end
+    if one.ask and math.abs(rect(one) - rect(invite)) > 0.1 then wrong[#wrong + 1] = i .. " not below the others" end
+    for j = i + 1, #column do if not apart(one, column[j]) then wrong[#wrong + 1] = i .. " on " .. j end end
+end
+is("one below the other", table.concat(wrong, ", "), "")
+W.mail, W.crafts, W.inst = nil, crafts, nil tick(0.5) send("UPDATE_PENDING_MAIL")
+local _, high = rect(invite)
+is("no gap where the mail was", select(2, rect(Minimap)) + 160 - high < 26, true)
+W.invites = nil tick(0.5) is("until you have looked", visible(invite), false)
 GameTooltip.AddLine, GameTooltip.SetText = tip, own
-W.inst, W.hard = "raid", {17, "Looking For Raid", 25, 24} tick(0.5) W.over = nil run(5) W.over = more run(30)
-is("in a raid the difficulty is above it", #around(), 1)
-local wrong = {}
-for _, one in ipairs(around()) do if not apart(one, calendar) then wrong[#wrong + 1] = "corner" end end
-for _, o in ipairs(allobjs) do if o.kind == "Button" and o.parent == drawer and visible(o) and not (apart(o, calendar) and inside(o, drawer)) then wrong[#wrong + 1] = o.gname or "?" end end
-is("and nothing lies on another", table.concat(wrong, ", ", 1, math.min(#wrong, 5)), "")
+local menu = W.menu W.menu = nil
+for _, o in ipairs(allobjs) do if o.scripts.OnMouseUp and debug.getinfo(o.scripts.OnMouseUp).source:find("Minimap.lua") then o.scripts.OnMouseUp(o, "MiddleButton") end end
+is("the menu of the tracking has its button to hang on", W.menu ~= nil and visible(tracking), true) W.menu = menu
 print("drawer done")

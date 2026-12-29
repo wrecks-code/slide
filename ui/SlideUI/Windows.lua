@@ -164,6 +164,16 @@ local function dressList(list)
     dressScrollBar(list.ScrollBar)
 end
 
+-- The game only writes "O" and "C". A single fight keeps its number.
+local SESSIONS = {[Enum.DamageMeterSessionType.Overall] = "Overall", [Enum.DamageMeterSessionType.Current] = "Current"}
+local function saySession(meter)
+    local dropdown, word = meter.SessionDropdown, SESSIONS[meter:GetSessionType()]
+    if word then
+        dropdown.SessionName:SetText(word)
+    end
+    dropdown:SetWidth(math.ceil(dropdown.SessionName:GetUnboundedStringWidth()) + 4)
+end
+
 local function dressMeter(meter)
     local list, head = meter.MinimizeContainer, meter.Header
     local own = {}
@@ -197,6 +207,9 @@ local function dressMeter(meter)
         text:SetFont(ns.FONT, 13, "OUTLINE")
         text:SetTextColor(unpack(ns.COLORS[color]))
     end
+
+    hooksecurefunc(meter, "SetSession", saySession)
+    saySession(meter)
 
     grey(meter.SettingsDropdown)
     local fold = meter.MinimizeButton
@@ -321,6 +334,25 @@ local function place(window)
     slider:SetScript("OnUpdate", slide)
 end
 
+-- Whoever was in your group stays in the list for good. Alone again, all of it starts anew with your first fight, so until then the
+-- numbers of the group are still there. In the moment before the fight, when nothing is secret yet.
+local COUNTED, mine = {Enum.DamageMeterType.DamageDone, Enum.DamageMeterType.HealingDone}, false
+local function startAnew()
+    if IsInGroup() then
+        mine = false
+    elseif ns.db.meterAlone and not mine then
+        mine = true
+        for _, kind in ipairs(COUNTED) do
+            for _, source in ipairs(C_DamageMeter.GetCombatSessionFromType(Enum.DamageMeterSessionType.Overall, kind).combatSources) do
+                if not source.isLocalPlayer then
+                    C_DamageMeter.ResetAllCombatSessions()
+                    return
+                end
+            end
+        end
+    end
+end
+
 local function watchMeters()
     local i = 1
     while _G["DamageMeterSessionWindow" .. i] do
@@ -353,9 +385,14 @@ ns.module({key = "meter", name = "Damage meter", text = "Changes the look of the
     watchMeters()
     ns.every(0.2, watchMeters)
     C_Timer.After(6, seatMeter)
+    local fights = CreateFrame("Frame")
+    fights:RegisterEvent("PLAYER_REGEN_DISABLED")
+    fights:RegisterEvent("GROUP_JOINED") -- a short one without a fight of yours counts too
+    fights:SetScript("OnEvent", startAnew)
 end, page = function(on)
     ns.kit.inArenas(on, "hideMeter", "hidden, it keeps counting")
     ns.kit.toggle(on, "meterRound", "Show last Solo Shuffle round", "Shows damage and healing of the last round until the next one starts.")
+    ns.kit.toggle(on, "meterAlone", "Start anew when you are alone", "After a group, with your first fight. Its numbers stay until then.")
     ns.kit.toggle(on, "meterShort", "Short numbers", "1.2M in place of 1,234,567.")
     ns.kit.slider(on, "meterBack", "Title bar opacity", 0, 1, 0.05, ns.kit.percent)
 end})

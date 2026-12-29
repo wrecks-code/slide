@@ -557,7 +557,7 @@ local function start()
             left, low, _, high = ns.rectOf(SlideUIPlayer)
         end
         local width, height = anchor:GetSize()
-        local above = math.max(ABOVE_CHAT, ns.chatTabs and CHAT + ns.chatTabs() + 8 or 0) -- with many tabs they need a second row
+        local above = math.max(ABOVE_CHAT, ns.chatTabs and CHAT + ns.chatTabs() + 8 or 0)
         local over = left and left < EDGE - margin() + width and low < above + 1.5 * height
         return "BOTTOMLEFT", UIParent, "BOTTOMLEFT", EDGE - margin(), over and low + high + 12 or above
     end

@@ -8,7 +8,11 @@
 - **Disenchanting and picking locks one by one** is gone: the button in the bags, its window and its key. What disenchanting brings still stands in the tooltip.
 - **Disenchant and other spells for an item:** when the item you click can't be used for it, the game's red message says why again. It was hidden with the other red messages, so nothing seemed to happen.
 - **Party frames** fill from below outside of arenas: whoever plays with you alone stands right above your own frame, no longer far up.
-- **Minimap:** the buttons of your addons come out below the map now, in a box of their own, and no longer lie on it. The three dots stand beside the coordinates.
+- **Minimap:** the buttons of your addons come out below the map now, in a box of their own, and no longer lie on it. The three dots stand beside the coordinates. Calendar and tracking are in there too, and a middle click on the map opens tracking right away. What waits for you (mail, invites, orders) stands in the top right corner, one below the other. The sign for day and night is gone.
+- **Chat with many tabs:** always one row. What was quiet longest waits behind three dots, with its number when somebody writes. Point at the dots to see all of them with their whole names.
+- **Chat, posted items and spells:** point at one and its tooltip opens right at your mouse. The switch is under Chat.
+- **Damage meter:** when you are alone again it starts anew with your first fight, so nobody from an earlier group stays in the list. Can be switched off. Its title says "Overall" or "Current", no longer just "O" or "C".
+- **Bags:** a section with nothing left in it, "New" for instance, goes as soon as your mouse leaves the bags.
 - **WoW Forever, disenchanting in the tooltip:** the price beside a material is for one of it ("each"), and the line above says it is the average of everything that can come out. The tick at the best way to sell shows again.
 - **WoW Forever, PvP:** the crest on your own frame is larger, sharp and without a box around it, so you can see what it is.
 

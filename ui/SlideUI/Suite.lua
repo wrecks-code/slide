@@ -2343,10 +2343,10 @@ end
 local helpChosen -- in the window, for ns.everything after it
 
 -- How much you see while nothing happens. What only shows under the mouse has a switch on its own page, one of these sets them all.
-local VIEW = {"fadeWhen", "barKeys", "petBarFight", "fadeMultiBarRight", "fadeMultiBarLeft", "everydayCorners", "mapTools", "mapZone", "mapCoords", "mapDay", "chatTabs", "chatFades"}
+local VIEW = {"fadeWhen", "barKeys", "petBarFight", "fadeMultiBarRight", "fadeMultiBarLeft", "everydayCorners", "mapTools", "mapZone", "mapCoords", "chatTabs", "chatFades"}
 local LESS = {"fadeTo", "fadeBars", "fadeFrames", "fadeMap", "fadeBuffs", "fadeMeter"} -- only counts while something fades
 local SEEN = {
-    all = {barKeys = "always", petBarFight = 1, mapTools = "always", mapZone = "always", mapCoords = "always", mapDay = "always", chatTabs = true, chatFades = false},
+    all = {barKeys = "always", petBarFight = 1, mapTools = "always", mapZone = "always", mapCoords = "always", chatTabs = true, chatFades = false},
     balanced = {},
     few = {fadeWhen = "rest", barKeys = "hover",
         fadeTo = 0.25, fadeBars = true, fadeFrames = true, fadeMap = true, fadeBuffs = true, fadeMeter = true},

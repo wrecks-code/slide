@@ -1,18 +1,19 @@
--- A square minimap with a flat edge. Zone above, time and place below, each always there, under the mouse or never, mail and orders in
--- its corner, the difficulty of a dungeon or raid and the calendar in the other. Every button that addons hang on it comes out of three
--- dots, in a box below the map that is only there for as long as the mouse is.
+-- A square minimap with a flat edge. Zone above, place below, each always there, under the mouse or never. On the map itself is only what
+-- waits for you, down its right side: mail, invites, orders, errors. The difficulty of a dungeon or raid has the other corner. All you
+-- click by yourself comes out of three dots, in a box below the map that is only there for as long as the mouse is: calendar, tracking
+-- and every button that addons hang on it.
 local _, ns = ...
 local readable = ns.readable
 local SIZE, EDGE, ACROSS = 160, 4, 6
 local CELL = SIZE / ACROSS
 local ICON, RING, SIGN = 20, 26, 18
 local RIM, PAD, LINE, DROP = 2, 3, 24, 4 -- the edge around the map, air in the box, the line below the map, and how far the dots go down with it
-local CORNER, HARD = 22, 24 -- calendar and day or night, and the line of the difficulty above them
+local HARD = 24 -- the line of the difficulty
 local STAYS, SOON = 3, 0.03 -- tenths of a second they stay when the mouse slips off, and one after the other
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local ZOOM_BACK = 10 -- seconds
 local NOT_ADDONS = {ExpansionLandingPageMinimapButton = true}
-local view, drawer, zone, coords, signs, tools, hard, day, calendar, north
+local view, drawer, zone, coords, signs, tools, hard, north
 local eventButton
 local collected, cells = {}, {} -- buttons in the drawer, in the order they came, and the place of each
 
@@ -94,6 +95,11 @@ local function openCalendar()
     GameTimeFrame:Click()
 end
 
+local function invites()
+    local title, lines = today()
+    return lines[2] and title, lines
+end
+
 local function mail()
     return HasNewMail() and HAVE_MAIL, {GetLatestThreeSenders()}
 end
@@ -110,28 +116,6 @@ end
 function eventButton()
     local button = MinimapBackdrop and MinimapBackdrop.ExternalEventURLButton
     return button and C_ExternalEventURL.CanShow() and C_ExternalEventURL.HasURL() and button or nil
-end
-
--- WoW Forever has day and night, and what goes by it.
-local function newDay()
-    local sign = CreateFrame("Frame", nil, view)
-    sign:SetSize(CORNER, CORNER)
-    sign.art = sign:CreateTexture(nil, "ARTWORK")
-    sign.art:SetAllPoints()
-    function sign.show(light)
-        sign.light = light
-        sign.art:SetAtlas(light and "UI-HUD-Minimap-DayCycle" or "UI-HUD-Minimap-NightCycle")
-    end
-    sign.show(C_DateAndTime.IsDayTime())
-    sign:SetMouseClickEnabled(false)
-    sign:SetMouseMotionEnabled(true)
-    sign:SetScript("OnEnter", function()
-        GameTooltip:SetOwner(sign, "ANCHOR_BOTTOMLEFT")
-        GameTooltip:SetText(sign.light and "Day" or "Night")
-        GameTooltip:Show()
-    end)
-    sign:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    return sign
 end
 
 -- A map that turns with you needs to say where north is.
@@ -169,35 +153,19 @@ local function updateNews()
     tools.more:SetIgnoreParentAlpha(count > 0)
 end
 
--- The calendar is there like the other buttons, with an invite it stays. Beside day or night, and below the difficulty.
-local function below()
-    return hard:IsShown() and HARD + 2 or 6
-end
-
-local function updateCorner()
-    local x = EDGE
-    if day then
-        day:SetShown(ns.db.mapDay ~= "never")
-        day:SetPoint("TOPLEFT", x, -below())
-        x = x + (day:IsShown() and CORNER + 8 or 0)
-    end
-    calendar:SetPoint("TOPLEFT", tools, "TOPLEFT", x, -below())
-    local count = C_Calendar.GetNumPendingInvites()
-    setNews(calendar, count)
-    calendar:SetIgnoreParentAlpha(count > 0)
-end
-
--- Only what waits for you, from the corner inwards.
+-- Only what waits for you, from the corner down.
+local waiting -- how many invites the signs know of
 local function updateSigns()
     updateNews()
-    updateCorner()
-    local x = -6
+    waiting = C_Calendar.GetNumPendingInvites()
+    setNews(signs.calendar, waiting)
+    local y = -6
     for _, sign in ipairs(signs) do
         local title = sign.ask()
         sign:SetShown(title ~= nil and title ~= false)
         if sign:IsShown() then
-            sign:SetPoint("TOPRIGHT", view, "TOPRIGHT", x, -6)
-            x = x - SIGN - 10
+            sign:SetPoint("TOPRIGHT", view, "TOPRIGHT", -6, y)
+            y = y - SIGN - 9
         end
     end
 end
@@ -216,17 +184,25 @@ local function fitAtlas(texture, atlas, size)
     texture:SetAtlas(atlas)
 end
 
+local function tell(from, title, lines)
+    GameTooltip:SetOwner(from, "ANCHOR_BOTTOMLEFT")
+    GameTooltip:SetText(title or "")
+    for _, line in ipairs(lines or {}) do
+        GameTooltip:AddLine(line, 1, 1, 1)
+    end
+    GameTooltip:Show()
+end
+
 -- The game's own picture, as bare as our signs and with the same dark edge.
-local function newSign(atlas, ask, click, size)
-    local sign = CreateFrame("Button", nil, size and tools or view)
-    size = size or SIGN
-    sign:SetSize(size, size)
+local function newSign(atlas, ask, click)
+    local sign = CreateFrame("Button", nil, view)
+    sign:SetSize(SIGN, SIGN)
     local art = CreateFrame("Frame", nil, sign)
-    art:SetSize(size, size)
+    art:SetSize(SIGN, SIGN)
     art:SetPoint("CENTER")
     for side = 0, 8 do
         local texture = art:CreateTexture(nil, side < 8 and "BACKGROUND" or "ARTWORK")
-        fitAtlas(texture, atlas, size)
+        fitAtlas(texture, atlas, SIGN)
         if side < 8 then
             texture:SetVertexColor(0, 0, 0)
             texture:SetPoint("CENTER", 1.3 * math.cos(side * math.pi / 4), 1.3 * math.sin(side * math.pi / 4))
@@ -235,17 +211,9 @@ local function newSign(atlas, ask, click, size)
         end
     end
     sign.ask = ask
-    sign:SetScript("OnEnter", function(self)
-        local title, lines = ask()
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
-        GameTooltip:SetText(title or "")
-        for _, line in ipairs(lines) do
-            GameTooltip:AddLine(line, 1, 1, 1)
-        end
-        GameTooltip:Show()
-    end)
+    sign:SetScript("OnEnter", function(self) tell(self, ask()) end)
     sign:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    ns.ringed(sign, art, size + 6)
+    ns.ringed(sign, art, SIGN + 6)
     sign:SetScript("OnClick", click)
     return sign
 end
@@ -280,13 +248,13 @@ local function flatten(button)
     end
 end
 
--- Each has a place with a ring. The button itself grows, whatever addon it is from.
-local function add(button)
+-- Each has a place with a ring. The button itself grows, whatever addon it is from. hears: what of it has the mouse.
+local function add(button, hears)
     local cell = CreateFrame("Frame", nil, drawer)
     cell:SetSize(CELL, CELL)
     cells[button], cell.fits = cell, 1
     collected[#collected + 1] = button
-    ns.ringed(button, cell, RING, function(scale) button:SetScale(cell.fits * scale) end)
+    ns.ringed(hears or button, cell, RING, function(scale) button:SetScale(cell.fits * scale) end)
 end
 
 local function collect(button)
@@ -339,7 +307,6 @@ local function layout()
         end
     end
     drawer:SetHeight(2 * PAD + CELL * (math.floor(count / ACROSS) + 1))
-    tools.more:SetShown(count > 0)
     come()
 end
 
@@ -348,7 +315,7 @@ local function plain(text)
     return (text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("^LibDBIcon10_", ""):gsub("%W", ""):lower())
 end
 local listed = {}
-local function newEntry(text, picture, click)
+local function newEntry(ask, picture, click)
     local button = CreateFrame("Button", nil, drawer)
     button:SetSize(ICON, ICON)
     local icon = button:CreateTexture(nil, "ARTWORK")
@@ -362,11 +329,7 @@ local function newEntry(text, picture, click)
     end
     button:RegisterForClicks("AnyUp")
     button:SetScript("OnClick", click)
-    button:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
-        GameTooltip:SetText(text)
-        GameTooltip:Show()
-    end)
+    button:SetScript("OnEnter", function(self) tell(self, ask()) end)
     button:SetScript("OnLeave", function() GameTooltip:Hide() end)
     add(button)
     return button
@@ -381,7 +344,7 @@ local function takeList()
         end
         if not there then
             listed[name] = true
-            newEntry(addon.text, addon.icon, function(self, mouse) addon.func(addon, {buttonName = mouse}, self) end)
+            newEntry(function() return addon.text end, addon.icon, function(self, mouse) addon.func(addon, {buttonName = mouse}, self) end)
         end
     end
 end
@@ -432,7 +395,7 @@ local function look()
     end
 end
 
--- Right click opens the calendar, middle click the tracking menu. The left button and the wheel stay with the map.
+-- Right click opens the calendar, middle click the tracking menu, which hangs on its button in the box. The left button and the wheel stay with the map.
 local function takeClicks()
     local clicks = CreateFrame("Frame", nil, Minimap)
     clicks:SetAllPoints()
@@ -443,6 +406,7 @@ local function takeClicks()
         if button == "RightButton" then
             openCalendar()
         elseif button == "MiddleButton" then
+            open()
             MinimapCluster.Tracking.Button:OpenMenu()
         end
     end)
@@ -493,7 +457,6 @@ local EVENTS = {
         layout()
         updateNews()
     end,
-    DIEL_CYCLE_CHANGED = function(light) day.show(light) end,
     PET_BATTLE_OPENING_START = function() Minimap:Hide() end,
     PET_BATTLE_CLOSE = function() Minimap:Show() end,
     PLAYER_ENTERING_WORLD = function()
@@ -552,26 +515,24 @@ local function start()
     coords = ns.text(view, 13, "text", "OUTLINE")
     coords:SetPoint("TOPRIGHT", view, "BOTTOMRIGHT", -2, -4)
 
+    local dates = ns.forever and "ui-hud-minimap-calendar-button" or ("ui-hud-calendar-%d-up"):format(C_DateAndTime.GetCurrentCalendarTime().monthDay)
     signs = {
         newSign("ui-hud-minimap-mail-up", mail),
+        newSign(dates, invites, openCalendar),
         newSign("ui-hud-minimap-craftingorder-up", orders),
         newSign("transmog-icon-warning-small", ns.errorSign, ns.showErrors),
     }
+    signs.calendar = signs[2]
 
     newDifficulty()
-    if ns.forever then
-        day = newDay()
-    end
     north = ns.text(view, 13, "text", "OUTLINE")
     north:SetText("N")
     north:Hide()
 
-    -- Tracking and the drawer, by default only while the mouse is on the map.
+    -- The three dots, by default only while the mouse is on the map.
     tools = CreateFrame("Frame", nil, view)
     tools:SetAllPoints()
     tools:SetAlpha(0)
-    calendar = newSign(ns.forever and "ui-hud-minimap-calendar-button" or ("ui-hud-calendar-%d-up"):format(C_DateAndTime.GetCurrentCalendarTime().monthDay),
-        today, openCalendar, CORNER)
     drawer = ns.box(CreateFrame("Frame", nil, view), "panel") -- no glass: words lie below it
     drawer:SetFrameStrata("HIGH") -- above the quests and Zygor's guide
     tools:SetFrameLevel(drawer:GetFrameLevel() + 5)
@@ -593,14 +554,11 @@ local function start()
             come()
         end
     end)
-    local tracking, corner = MinimapCluster.Tracking, CreateFrame("Frame", nil, tools)
-    corner:SetSize(RING + 4, RING + 4)
-    corner:SetPoint("BOTTOMRIGHT", -EDGE, EDGE)
-    tracking:SetParent(tools)
-    tracking:ClearAllPoints()
-    tracking:SetPoint("CENTER", corner, "CENTER")
+    newEntry(today, dates, openCalendar)
+    local tracking = MinimapCluster.Tracking
+    tracking:SetParent(drawer)
     tracking.Background:SetAlpha(0)
-    ns.ringed(tracking.Button, corner, RING, function(scale) tracking:SetScale(scale) end)
+    add(tracking, tracking.Button)
     if ExpansionLandingPageMinimapButton then
         collect(ExpansionLandingPageMinimapButton)
     end
@@ -627,9 +585,7 @@ local function start()
 
     local events = CreateFrame("Frame")
     for event in pairs(EVENTS) do
-        if event ~= "DIEL_CYCLE_CHANGED" or day then
-            events:RegisterEvent(event)
-        end
+        events:RegisterEvent(event)
     end
     events:SetScript("OnEvent", function(_, event, ...) EVENTS[event](...) end)
     local turns = false
@@ -641,12 +597,11 @@ local function start()
         end
         updateText()
         updateDifficulty()
-        updateCorner()
+        if C_Calendar.GetNumPendingInvites() ~= waiting then
+            updateSigns()
+        end
     end)
     local texts = {[zone] = "mapZone", [coords] = "mapCoords"}
-    if day then
-        texts[day] = "mapDay"
-    end
     ns.every(0.1, function()
         local over = readable(Minimap:IsMouseOver(0, -LINE, 0, 0)) == true or drawer:IsShown() or ns.isSample("minimap")
         look()
@@ -672,15 +627,12 @@ end
 
 local WHEN = {{"always", "Always"}, {"hover", "Mouse"}, {"never", "Never"}}
 local function page(on)
-    ns.kit.tell(on, "The calendar is in the top left corner, the buttons of your addons come out of the three dots below. Point at the map to see them.", true)
+    ns.kit.tell(on, "On the map is only what waits for you. Calendar, tracking and the buttons of your addons come out of the three dots below it.", true)
     ns.kit.inArenas(on, "hideMap", "hidden")
     ns.kit.toggle(on, "mapTurns", "Rotate minimap", "The top is where you look, an N shows north. Off: the top is north.")
-    ns.kit.choice(on, "mapTools", "Show buttons", "Calendar, tracking and the three dots. Mouse: while you point at it.", {WHEN[1], WHEN[2]})
+    ns.kit.choice(on, "mapTools", "Show buttons", "The three dots. Mouse: while you point at the map.", {WHEN[1], WHEN[2]})
     ns.kit.choice(on, "mapZone", "Show zone name", nil, WHEN)
     ns.kit.choice(on, "mapCoords", "Show coordinates", nil, WHEN)
-    if ns.forever then
-        ns.kit.choice(on, "mapDay", "Show day and night", "A sun or a moon beside the calendar.", WHEN)
-    end
 end
 
-ns.module({key = "minimap", name = "Minimap", text = "A square minimap with your buffs beside it. The buttons of your addons come out of three dots below it.", default = false, start = start, page = page})
+ns.module({key = "minimap", name = "Minimap", text = "A square minimap with your buffs beside it. Calendar, tracking and the buttons of your addons come out of three dots below it.", default = false, start = start, page = page})
