@@ -8,6 +8,7 @@
 - **Disenchanting and picking locks one by one** is gone: the button in the bags, its window and its key. What disenchanting brings still stands in the tooltip.
 - **Disenchant and other spells for an item:** when the item you click can't be used for it, the game's red message says why again. It was hidden with the other red messages, so nothing seemed to happen.
 - **Party frames** fill from below outside of arenas: whoever plays with you alone stands right above your own frame, no longer far up.
+- **Levels on the frames** (WoW Forever) stand as a small number in the corner of the class icon, no longer in a box below it. Other players with your own level have none, and yours is gone at the highest one. The cast bar of target and focus is as wide as the frame now.
 - **Minimap:** the buttons of your addons come out below the map now, in a box of their own, and no longer lie on it. The three dots stand beside the coordinates. Calendar and tracking are in there too, and a middle click on the map opens tracking right away. What waits for you (mail, invites, orders) stands in the top right corner, one below the other. The sign for day and night is gone.
 - **Chat with many tabs:** always one row. What was quiet longest waits behind three dots. Point at the dots to see all of them with their whole names.
 - **Chat, something new in a tab:** a gold brush stroke swells and fades behind its name, no longer a number beside it. So more tabs fit into the row.

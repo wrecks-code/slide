@@ -197,36 +197,58 @@ local function levelColor(unit)
     return {color.r, color.g, color.b}
 end
 
--- The level by itself. With a width it stands in a box, without one it is only the number, for nameplates.
-function ns.levelBox(parent, height, width)
-    local box = CreateFrame("Frame", nil, parent)
-    box:SetSize(width or height * 2, height)
-    if width then
-        ns.box(box, "dark")
+-- A mate or another player with your own level gets no number: at the highest one it would be the same everywhere. Your own stays until then.
+local function saysNothing(unit)
+    if unit == "player" then
+        return GameRulesUtil.IsPlayerAtEffectiveMaxLevel()
     end
-    box.text = ns.text(box, math.floor(height * (width and 0.8 or 1)), "text", not width and "OUTLINE" or nil)
-    box.text:SetPoint(width and "CENTER" or "RIGHT")
+    local level = readable(UnitLevel(unit))
+    return readable(UnitIsPlayer(unit)) == true and level ~= nil and level == readable(UnitLevel("player"))
+end
+
+-- The level as a plain number, as wide as what it says, so what stands beside it is as close as it looks. framed: on a unit frame,
+-- where it lies on a picture and is left out when it says nothing.
+local framedBoxes = {}
+function ns.levelBox(parent, height, framed)
+    local box = CreateFrame("Frame", nil, parent)
+    box:SetSize(height * 2, height)
+    box.text = ns.text(box, height, "text", framed and "THICKOUTLINE" or "OUTLINE")
+    box.text:SetPoint("RIGHT")
     box:Hide()
-    local function fit() -- without a back it is as wide as what it says, so what stands beside it is as close as it looks
-        if not width then
-            box:SetWidth(math.max(box.text:GetStringWidth(), 1))
-        end
+    local function fit()
+        box:SetWidth(math.max(box.text:GetStringWidth(), 1))
     end
     function box:Draw(unit)
-        local text = unit and ns.levelText(unit) or ""
+        box.unit = unit
+        local text = unit and not (framed and saysNothing(unit)) and ns.levelText(unit) or ""
         box.text:SetText((text:gsub("^%?%?.*", SKULL)))
         ns.tint(box.text, text ~= "" and levelColor(unit) or ns.COLORS.text)
         box:SetShown(text ~= "")
         fit()
     end
     function box:Sample(text)
+        box.unit = nil
         box.text:SetText(text)
         ns.tint(box.text, ns.COLORS.text)
         box:Show()
         fit()
     end
+    if framed then
+        framedBoxes[#framedBoxes + 1] = box
+    end
     return box
 end
+
+-- With your next level others have your own, or no longer.
+local grown = CreateFrame("Frame")
+grown:RegisterUnitEvent("UNIT_LEVEL", "player")
+grown:SetScript("OnEvent", function()
+    for _, box in ipairs(framedBoxes) do
+        if box.unit and UnitExists(box.unit) then
+            box:Draw(box.unit)
+        end
+    end
+end)
 
 -- A hunter shoots from 8 yards on and hits up to 5. Between the two nothing works: true if the unit stands there. No spell reaches
 -- just that far, so an item stands in for it.

@@ -251,8 +251,8 @@ function ns.unitBlock(name, parent, own, key)
         block.mark:SetPoint("CENTER", bar, "TOPLEFT", 10, 0)
     end
     if ns.forever then
-        block.level = ns.levelBox(view, 20, HEIGHT) -- in a row with the pet or the cast bar
-        block.level:SetPoint("TOP", block.icon, "BOTTOM", 0, -4)
+        block.level = ns.levelBox(view, 18, true)
+        block.level:SetFrameLevel(block.icon:GetFrameLevel() + 3) -- below crowd control
     end
     -- Width and names as the settings say. The click can't change in fights.
     function block.fit()
@@ -269,6 +269,10 @@ function ns.unitBlock(name, parent, own, key)
         click:SetSize(whole, HEIGHT)
         block.icon:SetAlpha(bare and 0 or 1) -- the bar takes its room, so nothing else moves
         bar:SetWidth(bare and whole or width)
+        if block.level then -- in the corner of the icon, without one below its place
+            block.level:ClearAllPoints()
+            block.level:SetPoint(bare and "TOP" or "BOTTOMRIGHT", block.icon, bare and "BOTTOM" or "BOTTOMRIGHT", bare and 0 or -5, bare and -5 or 4)
+        end
         point(block.pointed)
     end
     block.fit()

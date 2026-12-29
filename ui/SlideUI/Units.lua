@@ -70,7 +70,10 @@ local function newBlock(key)
         anchor.fit(math.floor(wide * PIXEL + 0.5), math.floor(HEIGHT * PIXEL + 0.5))
         block.fit()
         if block.cast then
-            block.cast:Fit(ns.CAST, ns.forever and width or wide)
+            local below = ns.forever and ns.saved[key .. "Icon"] == false -- the level stands there
+            block.cast:Fit(ns.CAST, below and width or wide)
+            block.cast:ClearAllPoints()
+            block.cast:SetPoint("TOPLEFT", block.icon, below and "BOTTOMRIGHT" or "BOTTOMLEFT", below and 5 or 0, below and -4 or -3) -- as in the arena
         end
     end
     block.click:SetAttribute("unit", key)
@@ -81,11 +84,6 @@ local function newBlock(key)
     if key ~= "player" then
         block.cast = ns.castBar(block.view, HEIGHT + 5 + WIDTH, ns.CAST, "units")
         block.cast.ask = key .. "Kick"
-        if ns.forever then -- the level is below the icon
-            block.cast:SetPoint("TOPLEFT", block.icon, "BOTTOMRIGHT", 5, -4)
-        else
-            block.cast:SetPoint("TOPLEFT", block.icon, "BOTTOMLEFT", 0, -3) -- as in the arena
-        end
         block.cast:SetUnit(key)
         block.auras = ns.auras(block.view, AURA, "RIGHT", ns.forever and {
             {filter = "HARMFUL|PLAYER", count = 5},

@@ -98,7 +98,53 @@ do
     is("back in sight", block.saves.unit, "party2")
 end
 is("the name alone", group.blocks[1].name.text, "One")
-is("the level in its own box", group.blocks[1].level.text.text, "14")
+do -- the level in the corner of the icon, without a number for whoever has your own
+    local level, isPlayer, top, leads = W.level.player, UnitIsPlayer, GameRulesUtil.IsPlayerAtEffectiveMaxLevel, UnitIsGroupLeader
+    UnitIsGroupLeader = function() return true end
+    local function tell(event, ...) -- everybody who listens, in the game's way
+        for _, o in ipairs(allobjs) do
+            local heard = o.scripts.OnEvent and (o.events and o.events[event] or o.heard and o.heard[event])
+            if heard then run(o.scripts.OnEvent, o, event, ...) end
+        end
+    end
+    UnitIsPlayer = function(unit) return unit ~= "target" end
+    W.level.player, W.level.party2, W.level.party3, W.level.party4 = 13, 13, 12, 14
+    for i = 1, 4 do tell("UNIT_LEVEL", "party" .. i) end
+    local function said()
+        local list = {}
+        for i, block in ipairs(group.blocks) do
+            list[i] = visible(block.level) and block.level.text.text or "-"
+        end
+        return table.concat(list, " ")
+    end
+    is("levels of the mates", said(), "14 - 12 14")
+    W.level.player = 14
+    tell("UNIT_LEVEL", "player")
+    is("after your next level", said(), "- 13 12 -")
+    for _, block in ipairs(group.blocks) do
+        if visible(block.level) then
+            local x, y, w, h = rect(block.level)
+            local ix, iy, iw, ih = rect(block.icon)
+            is("the level lies on the icon", x >= ix and y >= iy and x + w <= ix + iw and y + h <= iy + ih, true)
+        end
+    end
+    local box = ns.levelBox(UIParent, 18, true)
+    GameRulesUtil.IsPlayerAtEffectiveMaxLevel = function() return false end
+    box:Draw("player") is("your own while you grow", box.shown and box.text.text, "14")
+    GameRulesUtil.IsPlayerAtEffectiveMaxLevel = function() return true end
+    box:Draw("player") is("none at the highest", box.shown, false)
+    W.level.target, W.unitKind.target = 14, nil
+    box:Draw("target") is("a creature always has one", box.shown and box.text.text, "14")
+    ns.saved.partyIcon = false ns.apply() play()
+    local block = group.blocks[2]
+    local _, y, _, h = rect(block.level)
+    local _, by = rect(block.click)
+    is("without the icon it stands below", visible(block.level) and y + h <= by, true)
+    ns.saved.partyIcon = true ns.apply()
+    W.level.player, W.level.party2, W.level.party3, W.level.party4, W.level.target, W.unitKind.target = level, nil, nil, nil, -1, "elite"
+    UnitIsPlayer, GameRulesUtil.IsPlayerAtEffectiveMaxLevel, UnitIsGroupLeader = isPlayer, top, leads
+    run(fire, "GROUP_ROSTER_UPDATE") play()
+end
 is("no trinket", group.blocks[1].trinket.shown, false)
 is("everybody's power", group.blocks[3].mana.shown, true)
 W.combat, size = true, 2
