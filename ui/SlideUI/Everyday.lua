@@ -36,6 +36,7 @@ local function calmBlink(button)
     end)
 end
 
+local BELOW = 5 -- pixels from the icon to its time: the rim has three
 local function flatBuffs(frame)
     for _, button in ipairs(frame.auraFrames) do
         if button.Icon and not button.isAuraAnchor and not button.flat then -- anchors have a frame of that name, not a picture
@@ -48,6 +49,20 @@ local function flatBuffs(frame)
                 button.DebuffBorder:SetAlpha(0)
             end
             button.Duration:SetFont(ns.FONT, 11, "OUTLINE")
+            -- The game hangs the time right on the icon, where our rim is, and gives the icon its size just before that.
+            local busy = false
+            local function fit()
+                rim.fit()
+                local point, icon, on = button.Duration:GetPoint(1)
+                if not busy and readable(point) == "TOP" and on == "BOTTOM" then
+                    busy = true
+                    button.Duration:SetPoint(point, icon, on, 0, -ns.px(button, BELOW))
+                    busy = false
+                end
+            end
+            hooksecurefunc(button.Duration, "SetPoint", fit)
+            table.insert(ns.boxes, fit)
+            fit()
             -- The game rounds seconds down, so the last one is called 0 while the buff still works.
             hooksecurefunc(button, "UpdateDuration", function(_, left)
                 left = ns.readable(left)

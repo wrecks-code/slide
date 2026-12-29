@@ -113,10 +113,20 @@ local function newPlaces(map)
             return "Ship to " .. table.concat(to, ", ")
         end}
     end
+    -- The game knows every flight point and draws them in Retail, but not on the maps of WoW Forever.
+    local function eachFlight(id, put)
+        local own = side == 2 and Enum.FlightPathFaction.Horde or Enum.FlightPathFaction.Alliance
+        for _, point in ipairs(C_TaxiMap.ShouldMapShowTaxiNodes(id) and {} or C_TaxiMap.GetTaxiNodesForMap(id)) do
+            if (point.faction == own or point.faction == Enum.FlightPathFaction.Neutral) and ns.FLIGHTS[point.nodeID] then -- the others are for quests
+                put(point.position, point.isUndiscovered and "TaxiNode_Undiscovered" or point.atlasName, "Flight to " .. point.name:match("^[^,]*")
+                    .. (point.isUndiscovered and ", not discovered yet" or ""), C_Map.GetMapInfo(id).mapType > Enum.UIMapType.Continent) -- there is room for both
+            end
+        end
+    end
     local function newIcon()
         local icon = CreateFrame("Frame", nil, canvas)
         icon:SetSize(PLACE, PLACE)
-        icon:SetFrameLevel(canvas:GetFrameLevel() + 1000)
+        icon:SetFrameLevel(map:GetPinFrameLevelsManager():GetValidFrameLevel("PIN_FRAME_LEVEL_FLIGHT_POINT")) -- what is explored lies above anything lower
         icon.art = icon:CreateTexture(nil, "ARTWORK")
         icon.art:SetAllPoints()
         icon:SetScript("OnEnter", function()
@@ -134,31 +144,46 @@ local function newPlaces(map)
     local function draw()
         local id = map:GetMapID()
         local info = id and C_Map.GetMapInfo(id)
-        local on = ns.db.mapPlaces and info and info.mapType >= Enum.UIMapType.Continent
+        local near = info and info.mapType >= Enum.UIMapType.Continent
         local wide, high, scale, used = canvas:GetWidth(), canvas:GetHeight(), map:GetCanvasScale(), 0
-        for _, place in ipairs(on and places or {}) do
-            local _, spot = C_Map.GetMapPosFromWorldPos(place.at, place.where, id)
-            local x, y = spot and spot.x, spot and spot.y
-            if x and x > 0.01 and x < 0.99 and y > 0.01 and y < 0.99 and place.own ~= id then
+        local function over(x, y)
+            for i = used, 1, -1 do
+                if math.abs(icons[i].x - x) < CLOSE and math.abs(icons[i].y - y) < CLOSE then
+                    return icons[i]
+                end
+            end
+        end
+        local function put(spot, atlas, name, beside)
+            local x, y = spot.x, spot.y
+            if x > 0.01 and x < 0.99 and y > 0.01 and y < 0.99 then
                 x, y = x * wide * scale, -y * high * scale
-                local icon
-                for i = 1, used do
-                    icon = math.abs(icons[i].x - x) < CLOSE and math.abs(icons[i].y - y) < CLOSE and icons[i] or icon
+                local icon = over(x, y)
+                if icon and beside and icon.atlas ~= atlas and not over(icon.x + CLOSE, y) then
+                    icon, x = nil, icon.x + CLOSE
                 end
                 if icon then
-                    if not tContains(icon.names, place.name(id)) then
-                        icon.names[#icon.names + 1] = place.name(id)
+                    if not tContains(icon.names, name) then
+                        icon.names[#icon.names + 1] = name
                     end
                 else
                     used = used + 1
                     icon = icons[used] or newIcon()
-                    icon.x, icon.y, icon.names = x, y, {place.name(id)}
-                    icon.art:SetAtlas(place.atlas)
+                    icon.x, icon.y, icon.names, icon.atlas = x, y, {name}, atlas
+                    icon.art:SetAtlas(atlas)
                     icon:SetScale(1 / scale)
                     icon:SetPoint("CENTER", canvas, "TOPLEFT", x, y)
                     icon:Show()
                 end
             end
+        end
+        for _, place in ipairs(near and ns.db.mapPlaces and places or {}) do
+            local _, spot = C_Map.GetMapPosFromWorldPos(place.at, place.where, id)
+            if spot and place.own ~= id then
+                put(spot, place.atlas, place.name(id))
+            end
+        end
+        if near and ns.forever and ns.db.mapFlights then
+            eachFlight(id, put)
         end
         for i = used + 1, #icons do
             icons[i]:Hide()
@@ -267,6 +292,7 @@ local function page(on)
     local kit = ns.kit
     if ns.forever then
         kit.toggle(on, "mapPlaces", "Dungeons, ships and cities", "Entrances, stops of ships and zeppelins, and whose city it is.")
+        kit.toggle(on, "mapFlights", "Flight points", "Those of your faction. Where you haven't been yet, they are marked.")
     else
         kit.toggle(on, "mapPlaces", "Portals", "Point at one to see where it goes. Some only open with a quest.")
     end

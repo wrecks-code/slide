@@ -38,6 +38,9 @@
 - **Damage meter:** if you have more than one window of it, the first setup puts the others above your chat instead of leaving them wherever they were. After that they stay where you pull them.
 - **Queue buttons:** without a role for PvP a click asks for it, and nothing happens in silence any more: if your PvP item level is too low or something else is in the way, the reason stands below the button, and in the chat after a click.
 - **Cast bar:** while you craft it shows the icon of what you make. In WoW Forever many recipes had the logo of the game there.
+- **WoW Forever, world map:** shows the flight points of your faction. Point at one for its name; those you haven't discovered yet are marked.
+- **World map:** dungeons, ships and portals inside a zone you have explored were hidden below the map. They can be seen now.
+- **Buffs:** the time stands a little lower and no longer touches the icon. Buffs and minimap end on the same line at the top on every screen.
 - **Fewer red messages** no longer swallows why you can't join a queue.
 
 ## 0.8.4

@@ -500,8 +500,13 @@ local function start()
 
     local edge = CreateFrame("Frame", nil, Minimap)
     edge:SetFrameLevel(math.max(Minimap:GetFrameLevel() - 1, 0))
-    edge:SetPoint("TOPLEFT", -2, 2)
-    edge:SetPoint("BOTTOMRIGHT", 2, -2)
+    local function fitEdge() -- in pixels like the rims of the buffs beside it, so both end on one line
+        local out = ns.px(Minimap, 3)
+        edge:SetPoint("TOPLEFT", -out, out)
+        edge:SetPoint("BOTTOMRIGHT", out, -out)
+    end
+    fitEdge()
+    table.insert(ns.boxes, fitEdge)
     ns.back(edge)
     local clicks = takeClicks()
     view = CreateFrame("Frame", nil, Minimap)

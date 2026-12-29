@@ -1370,6 +1370,10 @@ do
     function map:EnumeratePinsByTemplate() return function() end end
     function map:OnMapChanged() end
     function map:OnCanvasScaleChanged() end
+    function map:GetPinFrameLevelsManager() return {GetValidFrameLevel = function(_, name) return name == "PIN_FRAME_LEVEL_FLIGHT_POINT" and 2013 or 0 end} end
+    local taxi, flights, side = C_TaxiMap, {}, UnitFactionGroup
+    Enum.FlightPathFaction = {Neutral = 0, Horde = 1, Alliance = 2}
+    C_TaxiMap = {ShouldMapShowTaxiNodes = function() return W.gameFlies or false end, GetTaxiNodesForMap = function() return flights end}
     C_ChatInfo = C_ChatInfo or {} C_ChatInfo.CancelEmote = C_ChatInfo.CancelEmote or function() end
     Enum.UIMapType = {World = 1, Continent = 2}
     CreateVector2D = function(x, y) return {x = x, y = y} end
@@ -1409,6 +1413,20 @@ do
     C_Map.GetMapPosFromWorldPos = jungle
     here = 947 map:OnMapChanged() is("not on the whole world", #seen(), 0)
     here = 1434 ns.saved.mapPlaces = false ns.updateMap() is("switched off", #seen(), 0) ns.saved.mapPlaces = true
+    -- Flight points of your own side and the neutral ones.
+    ns.updateMap()
+    is("above what is explored", seen()[1].level or seen()[1]:GetFrameLevel(), 2013)
+    local function flight(node, name, faction, x, new) return {nodeID = node, name = name, faction = faction, position = {x = x, y = 0.9}, atlasName = "own" .. faction, isUndiscovered = new or false} end
+    flights = {flight(18, "Booty Bay, Stranglethorn", 1, 0.1), flight(4, "Sentinel Hill, Westfall", 2, 0.2), flight(80, "Ratchet, The Barrens", 0, 0.3, true), flight(3206, "zzOLD", 0, 0.4), flight(23, "Orgrimmar", 1, -0.4)}
+    local function flying() ns.updateMap() local list = {} for _, icon in ipairs(seen()) do for _, name in ipairs(icon.names) do if name:find("^Flight") then list[#list + 1] = name .. " " .. icon.art.atlas end end end return table.concat(list, " | ") end
+    local own, other = "Flight to Booty Bay own1", "Flight to Sentinel Hill own2"
+    is("flights of your side", flying(), (side("player") == "Horde" and own or other) .. " | Flight to Ratchet, not discovered yet TaxiNode_Undiscovered")
+    for _, icon in ipairs(seen()) do if icon.names[1]:find("^Ship to Zone 1413") then flights[1].position = {x = icon.x / canvas:GetWidth() / zoom, y = -icon.y / canvas:GetHeight() / zoom} end end
+    is("beside the ship, not below it", flying():find(side("player") == "Horde" and own or "Ratchet", 1, true) ~= nil and (side("player") ~= "Horde" or seen()[#seen() - 1].names[1] == "Flight to Booty Bay"), true)
+    ns.saved.mapPlaces = false is("they have a switch of their own", #seen() > 0 and flying():find("Ratchet") ~= nil, true) ns.saved.mapPlaces = true
+    W.gameFlies = true is("not where the game shows them", flying(), "") W.gameFlies = nil
+    ns.saved.mapFlights = false is("switched off", flying(), "") ns.saved.mapFlights = true
+    C_TaxiMap = taxi
     C_Map.GetMapInfo, C_Map.GetMapPosFromWorldPos = info, position
 end
 
