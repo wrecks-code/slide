@@ -34,6 +34,8 @@
 - **Retail, with the bags on:** a part of Slide stopped at login in 0.8.4: the number of free slots, our look of the quest list, looting by itself, fewer red messages, and menu and experience bar that fade. All of it is back.
 - **Setup window:** when a second question came up over it, the whole interface stayed hidden after "Later" until the next reload. It comes back now.
 - **Preview:** the made-up tooltip and the made-up loot roll no longer lie on each other after a login or reload.
+- **Bags:** the number at the bottom only counts slots that take anything. A reagent bag with room in it made it look as if there were space left while "Bags full" was right.
+- **Damage meter:** if you have more than one window of it, the first setup puts the others above your chat instead of leaving them wherever they were. After that they stay where you pull them.
 
 ## 0.8.4
 

@@ -276,25 +276,25 @@ local function readItem(window, bag, slot, info, sets)
 end
 
 -- items: [key] = item. free: where to put what is dropped into the window. count of all are free, without the slots that only
--- take one kind of thing.
+-- take one kind of thing: the game calls the bags full too when only the one for reagents has room.
 local function read(window)
     local items, free, count, all = {}, nil, 0, 0
     local sets = gearSets()
     window.loading = false
     for _, bag in ipairs(window.bagList()) do
-        local special = window == bags and isSpecial(bag)
+        local special, reagents = window == bags and isSpecial(bag), bag == Enum.BagIndex.ReagentBag
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
             local info = C_Container.GetContainerItemInfo(bag, slot)
             if info then
                 local item = readItem(window, bag, slot, info, sets)
                 items[item.key] = item
             elseif not special then
-                count = count + 1
+                count = count + (reagents and 0 or 1)
                 if not free or free.bag == Enum.BagIndex.ReagentBag then
                     free = {bag = bag, slot = slot}
                 end
             end
-            all = all + (special and 0 or 1)
+            all = all + ((special or reagents) and 0 or 1)
         end
     end
     return items, free, count, all

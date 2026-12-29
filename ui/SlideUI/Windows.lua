@@ -272,6 +272,46 @@ local function seatMeter()
     end
 end
 
+-- The second and third window are no part of the layout: the game keeps their places by itself, wherever they were before Slide. The
+-- setup takes them along once, above the chat and one on the other. From then on they stay where you pull them.
+local BESIDE, BETWEEN = 16, 8
+function ns.seatOtherMeters()
+    local wait, who = SlideUIProfiles.metersWait or {}, UnitGUID("player")
+    if not wait[who] or InCombatLockdown() then
+        return
+    end
+    wait[who] = nil
+    local low = ns.aboveChat()
+    for i = 2, 3 do
+        local window = _G["DamageMeterSessionWindow" .. i]
+        if window and window:IsShown() then
+            local ratio = window:GetEffectiveScale() / UIParent:GetEffectiveScale()
+            window:ClearAllPoints()
+            window:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", BESIDE / ratio, low / ratio)
+            window:SetUserPlaced(true)
+            low = low + window:GetHeight() * ratio + BETWEEN
+        end
+    end
+    if ns.raidAnchor then
+        ns.raidAnchor.place()
+    end
+end
+
+-- How high they reach in the column above the chat, for the raid frames.
+function ns.metersAbove(low, right)
+    local top = low
+    for i = 2, 3 do
+        local window = _G["DamageMeterSessionWindow" .. i]
+        if window and window:IsVisible() then
+            local left, bottom, _, high = ns.rectOf(window)
+            if left and left < right and bottom < top + 2 * BETWEEN and bottom + high > top then
+                top = bottom + high + BETWEEN
+            end
+        end
+    end
+    return top
+end
+
 -- The list begins at the top, so a short one would leave a gap below and six rows stand on the bags. It slides along with its
 -- length: the last row always ends the same distance above them. Only its point is shifted, never its size, and only while the
 -- layout has it in our corner. Below the last row the mouse goes through to the bags. In edit mode it stands where the layout says.
@@ -384,7 +424,10 @@ ns.module({key = "meter", name = "Damage meter", text = "Changes the look of the
     ns.startRounds()
     watchMeters()
     ns.every(0.2, watchMeters)
-    C_Timer.After(6, seatMeter)
+    C_Timer.After(6, function()
+        seatMeter()
+        ns.seatOtherMeters()
+    end)
     local fights = CreateFrame("Frame")
     fights:RegisterEvent("PLAYER_REGEN_DISABLED")
     fights:RegisterEvent("GROUP_JOINED") -- a short one without a fight of yours counts too

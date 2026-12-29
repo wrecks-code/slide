@@ -113,3 +113,21 @@ is("nothing to clear, nothing cleared", fight(), 1)
 ns.db.meterAlone = false together = true fight() together = false sources(true, false)
 is("switched off", fight(), 1)
 ns.db.meterAlone, IsInGroup = true, group
+-- Further windows: the setup takes them above the chat, one on the other, and only the setup.
+local two, three = CreateFrame("Frame", "DamageMeterSessionWindow2", DamageMeter), CreateFrame("Frame", "DamageMeterSessionWindow3", DamageMeter)
+for i, one in ipairs({two, three}) do
+    one:SetSize(295, 150) one:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 40 * i, -300) one:Show()
+    one.SetUserPlaced = function(self, on) self.kept = on end
+end
+local function at(one) local x, y = rect(one) return ("%.0f %.0f"):format(x, y) end
+local before = at(two)
+ns.seatOtherMeters() is("a second window stays where you put it", at(two) == before and two.kept, nil)
+SlideUIProfiles.metersWait = {[UnitGUID("player")] = true}
+ns.seatOtherMeters()
+is("the setup takes it above the chat", at(two), ("16 %.0f"):format(ns.aboveChat()))
+is("and the third above that", at(three), ("16 %.0f"):format(ns.aboveChat() + 158))
+is("the game remembers it", two.kept and three.kept, true)
+is("raid frames begin above both", ns.metersAbove(ns.aboveChat(), 300), ns.aboveChat() + 316)
+two:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 500, 500) three:Hide()
+before = at(two) ns.seatOtherMeters() is("once", at(two), before)
+is("one that is elsewhere is in nobody's way", ns.metersAbove(ns.aboveChat(), 300), ns.aboveChat())

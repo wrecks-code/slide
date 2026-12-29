@@ -2218,6 +2218,8 @@ local function prepare(list, look, everywhere, kept)
     if look then
         mine.looks[ns.lookSlot()] = "wanted"
         ns.takeLook()
+        all.metersWait = all.metersWait or {}
+        all.metersWait[UnitGUID("player")] = true
     end
     switchOver(list, kept or {}, everywhere)
     if everywhere then

@@ -571,6 +571,10 @@ local UNIT_EVENTS = {
     UNIT_POWER_FREQUENT = drawMana, UNIT_MAXPOWER = drawMana, UNIT_NAME_UPDATE = drawBlock,
 }
 
+function ns.aboveChat()
+    return math.max(ABOVE_CHAT, ns.chatTabs and CHAT + ns.chatTabs() + 8 or 0)
+end
+
 local function start()
     group.wide, group.high = ns.saved.raidLong, ns.saved.raidHigh
     anchor = ns.anchor("raid", "Raid frames", 0, 0, margin() + ROW * (group.wide + GAP) - GAP, 2 * (group.high + GAP) - GAP)
@@ -580,7 +584,7 @@ local function start()
             left, low, _, high = ns.rectOf(SlideUIPlayer)
         end
         local width, height = anchor:GetSize()
-        local above = math.max(ABOVE_CHAT, ns.chatTabs and CHAT + ns.chatTabs() + 8 or 0)
+        local above = ns.metersAbove(ns.aboveChat(), EDGE + width)
         local over = left and left < EDGE - margin() + width and low < above + 1.5 * height
         return "BOTTOMLEFT", UIParent, "BOTTOMLEFT", EDGE - margin(), over and low + high + 12 or above
     end
