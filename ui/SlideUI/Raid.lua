@@ -246,13 +246,32 @@ local function each(call)
     end
 end
 
+local function byRole()
+    return ns.saved.raidOrder == "role"
+end
+
 local function margin()
-    return ns.saved.raidNumbers and NUMBER or 0
+    return ns.saved.raidNumbers and not byRole() and NUMBER or 0
 end
 
 local function put(block, row, column)
     block.click:ClearAllPoints()
     block.click:SetPoint("TOPLEFT", holder, "TOPLEFT", margin() + (column - 1) * (group.wide + GAP), -(row - 1) * (group.high + GAP))
+end
+
+-- Sorted by role: tanks, healers, then everybody else, each in the order of the groups. The rows are full then and have no numbers.
+local RANKS = {tank = 1, healer = 2}
+local function sorted(list) -- of {index, role, team}
+    table.sort(list, function(a, b)
+        local one, two = RANKS[a.role] or 3, RANKS[b.role] or 3
+        if one ~= two then
+            return one < two
+        elseif a.team ~= b.team then
+            return a.team < b.team
+        end
+        return a.index < b.index
+    end)
+    return list
 end
 
 -- Which group stands in which row, yours brighter than the others.
@@ -266,20 +285,24 @@ local function number(rows, mine)
         text:SetPoint("CENTER", holder, "TOPLEFT", (NUMBER - GAP) / 2, -(row - 1) * (group.high + GAP) - group.high / 2)
         text:SetText(rows[row] or "")
         text:SetTextColor(unpack(ns.COLORS[rows[row] == mine and "text" or "soft"]))
-        text:SetShown(ns.saved.raidNumbers and rows[row] ~= nil)
+        text:SetShown(ns.saved.raidNumbers and not byRole() and rows[row] ~= nil)
     end
 end
 
 -- Groups without anybody take no room. Numbers nobody has yet get the free places, for whoever comes during a fight.
 local function place()
-    local people, rows, shown, mine = {}, {}, {}, nil
+    local people, all, rows, shown, mine = {}, {}, {}, {}, nil
     for index = 1, MOST do
         local name, _, team = GetRaidRosterInfo(index)
         if name and team then
-            people[team] = people[team] or {}
-            table.insert(people[team], index)
+            all[#all + 1] = {index = index, role = roleOf("raid" .. index), team = team}
             mine = ns.sameUnit("raid" .. index, "player") and team or mine
         end
+    end
+    for i, one in ipairs(byRole() and sorted(all) or all) do
+        local team = byRole() and math.ceil(i / ROW) or one.team
+        people[team] = people[team] or {}
+        table.insert(people[team], one.index)
     end
     local free, row = {}, 0
     for team = 1, MOST / ROW do
@@ -318,7 +341,7 @@ local function groups()
             seen[number], count = true, count + 1
         end
     end
-    return math.max(count, 1)
+    return math.max(byRole() and math.ceil(GetNumGroupMembers() / ROW) or count, 1)
 end
 
 local function size(rows)
@@ -432,11 +455,18 @@ local function drawSamples()
     local many = ns.raidSize()
     local rows = math.ceil(many / ROW)
     size(rows)
+    local places = {}
+    for index = 1, many do
+        local data = SAMPLES[index]
+        places[index] = {index = index, role = data.healer and "healer" or data.tank and "tank" or nil, team = math.ceil(index / ROW)}
+    end
+    for place, one in ipairs(byRole() and sorted(places) or places) do
+        put(group.blocks[one.index], math.ceil(place / ROW), (place - 1) % ROW + 1)
+    end
     for index, block in ipairs(group.blocks) do
         local data = index <= many and SAMPLES[index] or nil
         block.click:SetShown(data ~= nil)
         if data then
-            put(block, math.ceil(index / ROW), (index - 1) % ROW + 1)
             block.name:SetText(data[1])
             if data.state == "Offline" then
                 block.bar.fill:SetStatusBarColor(unpack(OFFLINE))
@@ -579,7 +609,7 @@ local function start()
         end
     end)
     local events = CreateFrame("Frame")
-    for _, event in ipairs({"GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "RAID_TARGET_UPDATE", "PLAYER_TARGET_CHANGED",
+    for _, event in ipairs({"GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "PLAYER_ROLES_ASSIGNED", "RAID_TARGET_UPDATE", "PLAYER_TARGET_CHANGED",
             "READY_CHECK", "READY_CHECK_CONFIRM", "READY_CHECK_FINISHED", "INCOMING_RESURRECT_CHANGED", "INCOMING_SUMMON_CHANGED"}) do
         events:RegisterEvent(event)
     end
@@ -630,6 +660,7 @@ ns.module({key = "raid", name = "Raid frames", text = ns.forever and "Compact fr
         pick:SetPoint("RIGHT", (i - #SIZES) * 50, 0)
         kit.control(function() ns.lit(pick, ns.raidSize() == many) end)
     end
+    kit.choice(on, "raidOrder", "Order", "Role: tanks first, then healers.", {{"group", "Group"}, {"role", "Role"}})
     kit.slider(on, "raidLong", "Width", 60, 140, 2, kit.pixels, "Narrower with four or more groups.")
     kit.slider(on, "raidHigh", "Height", 32, 60, 2, kit.pixels)
     kit.slider(on, "raidFar", "Out of range", 0.2, 1, 0.05, kit.percent, "How visible they stay.")
@@ -641,7 +672,7 @@ ns.module({key = "raid", name = "Raid frames", text = ns.forever and "Compact fr
         shows[4] = {"raidBoss", "dots", "Boss debuffs", "What the boss put on them. Not in battlegrounds."}
     end
     tAppendAll(shows, {{"raidRoles", "tank", "Roles", "A sign for tanks and healers."}, {"raidMana", "resource", "Mana", ns.forever and "Of everybody who can heal." or "Of healers."},
-        {"raidNumbers", "number", "Group numbers", "Before each row. Your own group is brighter."}})
+        {"raidNumbers", "number", "Group numbers", "Before each row, while sorted by group."}})
     kit.tiles(on, shows)
     kit.elsewhere(on, "Which heals and defensives", "The same ones as on the party frames.", "party")
 end})

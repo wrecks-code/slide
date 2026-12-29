@@ -32,7 +32,7 @@ end
 local FIRST = "overview" -- what the window opens on, above the groups
 local LAST = {"everyday", "macros", "profiles", "about"} -- below the groups, in none of them
 -- What belongs to another page stands there, with a switch of its own if it is a module.
-local GUESTS = {tooltip = {"owned"}, fps = {"queue", "join"}, everyday = {"windows", "gear", "teleports", "spellqueue"}, app = {"recording", "phone"}, profiles = {"share"}, plates = {"dots"}}
+local GUESTS = {tooltip = {"owned"}, fps = {"queue", "flights", "join"}, everyday = {"windows", "gear", "teleports", "spellqueue"}, app = {"recording", "phone"}, profiles = {"share"}, plates = {"dots"}}
 local HOST = {}
 ns.hostOf = HOST
 for host, guests in pairs(GUESTS) do
@@ -174,6 +174,7 @@ ns.button = button
 -- An icon instead of the words, which come with the mouse. frame.say(): another icon, other words.
 local function iconed(frame, sign, words)
     frame.label:SetAlpha(0)
+    frame.wordless = true
     frame.sign = ns.sign(frame, sign, 17)
     frame.sign:SetPoint("CENTER")
     function frame.say(key, text)
@@ -195,7 +196,8 @@ end
 
 local function light(frame, on, color)
     ns.tint(frame.fill, ns.COLORS[on and (color or "blue") or "raised"])
-    frame.label:SetTextColor(unpack(ns.COLORS[on and color and "dark" or "text"]))
+    local color = ns.COLORS[on and color and "dark" or "text"]
+    frame.label:SetTextColor(color[1], color[2], color[3], frame.wordless and 0 or 1) -- a colour alone would bring it back
 end
 ns.lit = light
 
@@ -2220,7 +2222,7 @@ end
 
 -- What pages were called before, or what else people look for, so the search still finds them.
 local ONCE = {overview = "help how start guide tutorial home", calm = "preset minimal everything hide show mouseover fade", clicks = "clique clickcasting heal healing mouseover hovercast bind mouse button wheel key", cursor = "mouse pointer find lost circle", about = "restart setup welcome first login reset uninstall remove disable turn off", calls = "calls weakauras hints notifications rotation press fewer more", blocks = "blocks", control = "cc and cooldowns middle of the screen stunned crowd control on me healer", guard = "middle of the screen", running = "cc and cooldowns middle of the screen your cooldowns", match = "match info middle of the screen", score = "battleground predict", foes = "battleground enemy list", enemies = "enemy frames", party = "player vs. player", raid = "battleground team", errors = "bugs lua", macros = "fading and macros", owned = "who has it alts", calm = "dimming resting city fade out of combat", bars = "fade fading bars", denied = "not ready yet cooldown", everyday = "buffs and loot auto accept",
-    sorting = "frame order tab framesort healer tank first middle last", arena = "arena hide", queue = "queue", fps = "time clock ping queue buttons join shuffle blitz arena battleground dungeon raid group finder lfg", gear = "gear check", others = ns.forever and "zygor bigwigs guide arrow boss timers" or "zygor guide arrow", windows = "move scale resize game windows drag", spellqueue = "latency lag window key press early", look = "colour color blind colorblind deuteranopia protanopia tritanopia", app = "recording phone"}
+    sorting = "frame order tab framesort healer tank first middle last", arena = "arena hide", queue = "queue", flights = "flight taxi flight master gryphon wyvern", fps = "time clock ping queue buttons join shuffle blitz arena battleground dungeon raid group finder lfg", gear = "gear check", others = ns.forever and "zygor bigwigs guide arrow boss timers" or "zygor guide arrow", windows = "move scale resize game windows drag", spellqueue = "latency lag window key press early", look = "colour color blind colorblind deuteranopia protanopia tritanopia", app = "recording phone"}
 
 local before -- what the last reset of a page took away
 local results, search, nav

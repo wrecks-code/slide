@@ -81,20 +81,33 @@ local function inset(region, frame)
 end
 ns.back, ns.inset = back, inset
 
+-- Two lines side by side with so much room between what they are around: how many pixels each may reach out, so that at least two stay
+-- free. On a low screen and with small frames the same room is fewer pixels.
+function ns.reach(frame, room, most)
+    return math.min(math.max(math.floor((room / ns.px(frame, 1) + 0.01 - 2) / 2), 0), most)
+end
+
 -- A line around a frame for "this is the one": "target" and "low" are colours you can choose.
 function ns.outline(frame, color, out)
     local line = CreateFrame("Frame", nil, frame)
-    local gap, parts = ns.px(frame, out or 3), {}
-    line:SetPoint("TOPLEFT", -gap, gap)
-    line:SetPoint("BOTTOMRIGHT", gap, -gap)
+    local parts = {}
     for _, side in ipairs({"TOP", "BOTTOM", "LEFT", "RIGHT"}) do
         local flat = side == "TOP" or side == "BOTTOM"
         local part = ns.block(line, color or "text", "OVERLAY")
         parts[#parts + 1] = part
         part:SetPoint(flat and side .. "LEFT" or "TOP" .. side)
         part:SetPoint(flat and side .. "RIGHT" or "BOTTOM" .. side)
-        part[flat and "SetHeight" or "SetWidth"](part, ns.px(frame, 3))
+        part.flat = flat
     end
+    function line.stretch(reach) -- pixels it lies outside. Again whenever the frame has another size on the screen.
+        local gap, thick = ns.px(frame, reach or out or 3), ns.px(frame, 3)
+        line:SetPoint("TOPLEFT", frame, -gap, gap)
+        line:SetPoint("BOTTOMRIGHT", frame, gap, -gap)
+        for _, part in ipairs(parts) do
+            part[part.flat and "SetHeight" or "SetWidth"](part, thick)
+        end
+    end
+    line.stretch()
     if color == "low" or color == "target" or color == "fixed" then
         ns.paint(function()
             for _, part in ipairs(parts) do

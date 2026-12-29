@@ -45,6 +45,14 @@ end
 ns.saved.controlSound, ns.saved.kickSound = "alarm", "none" W.loc = {displayType = 2, displayText = "Stunned", iconTexture = 1}
 send("Middle.lua", "LOSS_OF_CONTROL_ADDED") is("sound for crowd control", #played, 1) send("Middle.lua", "LOSS_OF_CONTROL_ADDED") is("not for the next one in it", #played, 1)
 W.loc = nil send("Middle.lua", "LOSS_OF_CONTROL_UPDATE") played = {}
+-- The game calls a protection loss of control too, as you can't attack in it. It stands beside it already, among your defensives.
+do
+    local function word(want) for _, o in ipairs(allobjs) do if o.kind == "text" and o.text == want and visible(o) then return true end end return false end
+    local bubble, stun = {displayType = 2, locType = "INVULNERABILITY", displayText = "Invulnerable", iconTexture = 1, spellID = 1022}, {displayType = 2, locType = "STUN", displayText = "Stunned", iconTexture = 1, spellID = 408}
+    W.loc = {bubble} send("Middle.lua", "LOSS_OF_CONTROL_ADDED") is("a protection isn't crowd control", tostring(word("Invulnerable")) .. #played, "false0")
+    W.loc = {bubble, stun} send("Middle.lua", "LOSS_OF_CONTROL_ADDED") is("a stun during it is", tostring(word("Stunned")) .. #played, "true1")
+    W.loc = nil send("Middle.lua", "LOSS_OF_CONTROL_UPDATE") is("over", word("Stunned"), false) played = {}
+end
 send("Calls.lua", "UNIT_SPELLCAST_START", "target") is("kick sound off", #played, 0) ns.saved.kickSound = "ready"
 send("Calls.lua", "UNIT_SPELLCAST_START", "target") is("kick sound", #played, 1) W.range.target = false send("Calls.lua", "UNIT_SPELLCAST_START", "target") is("not out of reach", #played, 1) W.range.target = nil
 

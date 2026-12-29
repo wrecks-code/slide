@@ -69,6 +69,26 @@ is("without what you can remove", with("raidFree", function() return watches(3) 
 is("without protections", with("raidSaves", function() return tostring(blocks[3].side.off and blocks[3].side.off.Group2) end), "true")
 is("all back on", watches(3) .. tostring(blocks[3].side.off.Group1) .. tostring(blocks[3].side.off.Group2) .. tostring(blocks[1].role:IsShown()), "tend free sidefalsefalsetrue")
 
+-- Sorted by role: the tank, the two healers, then everybody else in the order of the groups, without numbers.
+local function order()
+    local list = {}
+    for i = 1, 10 do
+        local x, y = ns.rectOf(blocks[i].click)
+        list[i] = {i, x, y}
+    end
+    table.sort(list, function(a, b) return a[3] > b[3] + 1 or math.abs(a[3] - b[3]) < 1 and a[2] < b[2] end)
+    for i, one in ipairs(list) do list[i] = one[1] end
+    return table.concat(list, " ")
+end
+local function numbers() local n = 0 for _, text in ipairs(ns.frameGroups.raid.numbers) do n = n + (text:IsShown() and 1 or 0) end return n end
+is("by group at first", order() .. "/" .. numbers(), "1 2 3 4 5 6 7 8 9 10/2")
+ns.saved.raidOrder = "role" anew()
+is("by role", order() .. "/" .. numbers(), "2 1 6 3 4 5 7 8 9 10/0")
+W.roster[6] = 3 anew()
+is("a third group makes no third row then", select(2, ns.raidAnchor:GetSize()), 2 * (ns.frameGroups.raid.high + 4) - 4)
+W.roster[6] = 2 ns.saved.raidOrder = "group" anew()
+is("and back", order() .. "/" .. numbers(), "1 2 3 4 5 6 7 8 9 10/2")
+
 -- Nothing inside a frame lies on anything else, in every size there is, drawn with made-up players.
 ns.setPreview(true)
 for _, place in ipairs({"raid", "pvp"}) do

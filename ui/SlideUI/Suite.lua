@@ -261,7 +261,7 @@ local CLASHES = {
     Details = {"meter"}, DejaCharacterStats = {"gear"}, TeleportMenu = {"teleports"}, idTip = {"tooltip"}, Auctionator = {"auction"},
     FrameSort = {"sorting"}, MacroToolkit = {"macros"}, MacroToolkitIcons = {"macros"}, MiniAuras = {"calls", "plates"}, SweepyBoop = {"plates"},
     Leatrix_Plus = {"everyday"}, ["!WilduTools"] = {"everyday"}, AdvancedInterfaceOptions = {"game"}, Hyperframe = {"game"}, DialogKey = {"everyday"}, DialogKey_Numy = {"everyday"},
-    BugSack = {"errors"}, ["!BugGrabber"] = {"errors"}, SharedMediaAdditionalFonts = {},
+    BugSack = {"errors"}, ["!BugGrabber"] = {"errors"}, SharedMediaAdditionalFonts = {}, InFlight = {"flights"},
 }
 if ns.forever then
     CLASHES.DoesItDie, CLASHES.PintsDisenchant = {"dots"}, {"professions"}

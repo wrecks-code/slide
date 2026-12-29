@@ -631,6 +631,19 @@ local function startReady()
     update()
 end
 
+-- What holds you: its place in the game's list, and what the game says about it. The game counts protections such as Blessing of
+-- Protection too, as you can't attack under them. Those stand beside it already ("Defensives on me").
+local PROTECTS = {INVULNERABILITY = true, MAGICAL_IMMUNITY = true}
+local function held()
+    for i = 1, readable(C_LossOfControl.GetActiveLossOfControlDataCount()) or 0 do
+        local data = C_LossOfControl.GetActiveLossOfControlData(i)
+        local kind, spell = data and readable(data.locType), data and readable(data.spellID)
+        if data and not (kind and PROTECTS[kind] or spell and ns.spells("friends")[spell]) then
+            return i, data
+        end
+    end
+end
+
 local function startControl()
     local anchor = newAnchor("control", "Crowd control on you", 0, -20, 64, 84)
     local all = CreateFrame("Frame", nil, anchor.body)
@@ -649,8 +662,7 @@ local function startControl()
             ns.come(all, true)
             return
         end
-        local count = readable(C_LossOfControl.GetActiveLossOfControlDataCount()) or 0
-        local data = count > 0 and C_LossOfControl.GetActiveLossOfControlData(1)
+        local at, data = held()
         -- Most roots leave you able to act. What it is may be secret, then it shows: better a root too many than a stun missed.
         local show = data and readable(data.displayType) ~= 0 and (ns.db.controlRoots or readable(data.locType) ~= "ROOT")
         ns.come(all, show)
@@ -658,7 +670,7 @@ local function startControl()
             icon.art:SetTexture(data.iconTexture)
             kind:SetText(data.displayText)
             kind:SetShown(ns.db.controlWord)
-            local duration = C_LossOfControl.GetActiveLossOfControlDuration("player", 1)
+            local duration = C_LossOfControl.GetActiveLossOfControlDuration("player", at)
             if duration then
                 icon.cooldown:SetCooldownFromDurationObject(duration)
             else
@@ -673,15 +685,15 @@ local function startControl()
     events:RegisterUnitEvent("LOSS_OF_CONTROL_ADDED", "player")
     events:RegisterUnitEvent("LOSS_OF_CONTROL_UPDATE", "player")
     events:RegisterEvent("PLAYER_ENTERING_WORLD")
-    local before = 0
+    local before
     events:SetScript("OnEvent", function(_, event)
         update()
         -- What it is stays secret in arenas, that it begins doesn't. One that follows right after another stays quiet.
-        local count = readable(C_LossOfControl.GetActiveLossOfControlDataCount()) or 0
-        if event == "LOSS_OF_CONTROL_ADDED" and before == 0 and count > 0 then
+        local now = held()
+        if event == "LOSS_OF_CONTROL_ADDED" and not before and now then
             ns.play(ns.db.controlSound)
         end
-        before = count
+        before = now
     end)
     updates[#updates + 1] = update
     update()
@@ -1101,7 +1113,7 @@ function ns.startPetHeld()
         local now = GetTime()
         -- Under crowd control yourself it isn't the pet, and that already stands in the middle. For a dead or missing pet there is
         -- the large icon.
-        if (readable(C_LossOfControl.GetActiveLossOfControlDataCount()) or 0) > 0 or UnitIsDeadOrGhost("player")
+        if held() or UnitIsDeadOrGhost("player")
             or readable(UnitExists("pet")) == false or readable(UnitIsDead("pet")) == true then
             return
         end
@@ -1474,6 +1486,6 @@ local function startFrames()
     ns.every(1, update)
     update()
 end
-ns.module({key = "fps", name = "FPS, time and queues", text = "FPS, ping and the time. Below them your queues and the buttons for them.", start = startFrames, page = function(on)
+ns.module({key = "fps", name = "FPS, time and queues", text = "FPS, ping and the time. Below them your queues, the buttons for them, and how long you still fly.", start = startFrames, page = function(on)
     ns.kit.toggle(on, "fpsClock", "Show the time", "Click the time for alarm and stopwatch, the day for the calendar.")
 end})

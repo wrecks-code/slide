@@ -50,6 +50,9 @@ Professions.lua [AllowLoadGameType camelot]
 Talk.lua
 Words.lua
 Everyday.lua
+FlightData.lua
+FlightDataForever.lua [AllowLoadGameType camelot]
+Flights.lua
 Others.lua
 Join.lua
 Game.lua

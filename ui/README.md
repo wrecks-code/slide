@@ -25,7 +25,7 @@ Slide UI replaces the standard World of Warcraft interface with one clean design
 | **Action bars** | Two layouts, one of them for a mouse with 12 buttons. A small sign on each macro says whom it is for: mouseover, focus, a team mate or an enemy. Charges are lines, and keys can hide until the mouse is there. |
 | **Alerts and cooldowns** | Procs, your running cooldowns and defensives, a spell that isn't ready yet, class resource, health, cast bar, crowd control on you and your healer. |
 | **Bags** | Everything in one window, sorted, with item levels. The bank too. |
-| **Minimap and world map** | A clean square minimap. The world map shows unexplored areas and your coordinates. |
+| **Minimap and world map** | A clean square minimap. The world map shows unexplored areas and your coordinates. The flight map says how long a flight takes, and the time runs below the clock until you land. |
 | **Chat** | Short lines, whispers and groups in tabs of their own. |
 | **Tooltips** | Spec, item level, PvP ratings, auction prices and item counts for all your characters. Each can be switched off. |
 | **More windows** | Auction house, gear check, teleports, and the game's damage meter in the same look. |

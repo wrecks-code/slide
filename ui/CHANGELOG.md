@@ -21,6 +21,11 @@
 - **Old auction prices:** the button "Scan" in the auction house glows when your prices are over a day old or missing, and a small window offers a scan, once a day at most. Tick "Always" and it scans by itself, or choose "Don't show again".
 - **Damage meter:** when you are alone again it starts anew with your first fight, so nobody from an earlier group stays in the list. Can be switched off. Its title says "Overall" or "Current", no longer just "O" or "C".
 - **Bags:** a section with nothing left in it, "New" for instance, goes as soon as your mouse leaves the bags.
+- **Flight time:** when you take a flight, the time until you land stands below FPS and ping, in one list with your queues. On the flight map it stands in the tooltip of each point. A "~" means it is worked out from the length of the way. Once you have flown it, your own time counts. The switch is under FPS, time and queues.
+- **Raid frames** can be sorted by role: tanks, healers, then everybody else. Under Raid frames, "Order".
+- **Your target's outline:** a gap always stays between icon and health bar, on every screen and in every size. On smaller screens the two lines ran into each other, on nameplates as well.
+- **Low health warning:** the number above your character could show with plenty of health left. It only comes below your limit now.
+- **Blessing of Protection** and the like no longer show twice on you: they stand among your defensives, not as crowd control in the middle as well.
 - **WoW Forever, disenchanting in the tooltip:** the price beside a material is for one of it ("each"), and the line above says it is the average of everything that can come out. The tick at the best way to sell shows again.
 - **WoW Forever, warlocks:** no more reminder of missing soul shards in cities, where nobody sells them.
 - **WoW Forever, PvP:** the crest on your own frame is larger, sharp and without a box around it, so you can see what it is.

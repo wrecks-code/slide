@@ -52,13 +52,14 @@ end
 
 -- Both arrows stand equally close to what is next to them: level, icon or number, else the line around the bar. Leaving room on the
 -- right for a level that only stands on the left looked like a mistake. Without arrows only their place is gone.
-local ARROW, GAP = 34, 4
+local ARROW, GAP, BESIDE = 34, 4, 8 -- BESIDE: between icon and bar
 local function placeArrows(frame)
     local left, right = unpack(frame.arrows)
     local level = frame.level and frame.level:IsShown() and frame.level
     local look = ns.db.platesTarget
     local arrows, line = look == "both" or look == "arrows", look == "both" or look == "line"
-    local around = line and ns.px(frame.bar, 3) or 0 -- as thick as ns.outline draws it
+    local reach = ns.reach(frame.bar, BESIDE, 3)
+    local around = line and ns.px(frame.bar, reach) or 0
     local first = level or frame.icon:IsShown() and ns.db.platesSpec and frame.icon or frame.bar
     local last = frame.calm:IsShown() and frame.calm or frame.number:GetStringWidth() > 0 and frame.number or frame.bar
     left:ClearAllPoints()
@@ -72,6 +73,7 @@ local function placeArrows(frame)
         end
     end
     for _, around in ipairs({frame.target, frame.around}) do
+        around.stretch(reach)
         for _, part in ipairs(around.parts) do
             part:SetShown(line)
         end
@@ -85,7 +87,7 @@ local function dressPlayer(frame)
         part:SetShown(on)
     end
     icon:ClearAllPoints()
-    icon:SetPoint("RIGHT", frame.bar, "LEFT", on and -8 or -2 * GAP - ARROW, 0)
+    icon:SetPoint("RIGHT", frame.bar, "LEFT", on and -BESIDE or -2 * GAP - ARROW, 0)
     frame.healer:ClearAllPoints()
     frame.healer:SetPoint("CENTER", on and icon or frame.bar, on and "BOTTOMRIGHT" or "BOTTOMLEFT", on and -3 or 0, on and 3 or 0)
     frame.mark:SetPoint("CENTER", on and icon or frame.bar, on and "TOP" or "TOPLEFT")
@@ -151,8 +153,6 @@ local function newPlayer(sample)
     frame.mark = ns.raidMark(frame, frame.icon, 26)
     local around = ns.outline(frame.icon, "target")
     around:SetParent(frame.target)
-    around:SetPoint("TOPLEFT", frame.icon, -ns.px(frame.icon, 3), ns.px(frame.icon, 3))
-    around:SetPoint("BOTTOMRIGHT", frame.icon, ns.px(frame.icon, 3), -ns.px(frame.icon, 3))
     around:Show()
     frame.around = around
     frame.lock = ns.lockIcon(frame.icon, height + 10)

@@ -626,12 +626,35 @@ do -- did it look at all of it?
     end
     ns.setUnlocked(false)
 end
+-- The lines around icon and bar of your target never run into each other: at least two pixels of the screen lie between them.
+local function gaps(name)
+    local pixel = US * PH / 768 -- on the screen for each point of the interface
+    for _, scale in ipairs({1, 0.8, 1.3}) do
+        for _, key in ipairs({"player", "target", "focus", "party", "enemies"}) do ns.saved[key .. "Scale"] = scale end
+        ns.setPreview(true) ns.apply()
+        for _, key in ipairs({"units", "party", "enemies"}) do
+            local group, blocks = ns.frameGroups[key], {}
+            for _, block in pairs(group and (group.blocks or units) or {}) do if type(block) == "table" and block.targets then blocks[#blocks + 1] = block end end
+            for _, block in ipairs(blocks) do
+                local one, _, wide = rect(block.targets[1])
+                local two, _, small = rect(block.targets[2])
+                local free = math.max(one - two - small, two - one - wide) * pixel
+                if free < 1.99 then is(name .. ", " .. key .. " at " .. scale .. ": pixels between icon and bar", free, "2 or more") end
+                gapsSeen = (gapsSeen or 0) + 1
+            end
+        end
+        ns.setPreview(false)
+    end
+    for _, key in ipairs({"player", "target", "focus", "party", "enemies"}) do ns.saved[key .. "Scale"] = 1 end
+    ns.apply()
+end
 -- PART: 1 to 3 for one of the sizes of the interface, 4 and 5 for what is drawn in the preview. Without it everything, one after another.
 local PART = tonumber(os.getenv("PART"))
 for _, scale in ipairs(not PART and SCALES or {SCALES[PART]}) do
     for _, size in ipairs(SCREENS) do
         through({size[1], size[2], scale}, function(name)
             readPlaces("three")
+            if size[2] > 768 or scale > 0.7 then gaps(name) end
             look(name)
             windows(name)
             gameParts(name)

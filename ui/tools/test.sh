@@ -80,6 +80,9 @@ for look in NONE=1 BAGS=1 FOREVER=1; do
 done
 { FOREVER=1 BAGS=1 luajit "$here/sim.lua" "$addon" "$here/dressed.lua" 2>&1 || echo "FAIL dressed Forever with bags broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/dressed_forever_bags" &
 for game in CLASS=HUNTER FOREVER=1; do
+    { env "$game" luajit "$here/sim.lua" "$addon" "$here/flights.lua" 2>&1 || echo "FAIL flights $game broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/flights_$game" &
+done
+for game in CLASS=HUNTER FOREVER=1; do
     { env "$game" luajit "$here/sim.lua" "$addon" "$here/queues.lua" 2>&1 || echo "FAIL queues $game broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/queues_$game" &
 done
 { CLASS=HUNTER luajit "$here/sim.lua" "$addon" "$here/stuck.lua" 2>&1 || echo "FAIL stuck broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/stuck" &

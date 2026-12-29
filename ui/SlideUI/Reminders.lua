@@ -5,7 +5,7 @@ local db
 local DEFAULTS = {
     pet = true,
     procs = true,
-    queue = true,
+    queue = true, flights = true,
     petScale = 1, petAlpha = 1, petSound = "none",
     health = false, energy = true, healthScale = 1, healthAlpha = 1,
     hideMap = true, hideChat = true, hideMeter = true, quietTooltip = true, petNames = true, muteDialog = true, hideOwnFrame = true, hideTargetAuras = true, hideBuffs = true,
@@ -28,7 +28,7 @@ local DEFAULTS = {
     runningScale = 1, runningAlpha = 1, guardScale = 1, guardAlpha = 1, petheldScale = 1, petheldAlpha = 1, combatScale = 1, combatAlpha = 1, nearbyScale = 1, nearbyAlpha = 1, nearbySound = "none", nearbyWeak = false, deniedScale = 1, deniedAlpha = 1, scoreScale = 1, scoreAlpha = 1, basesScale = 1, basesAlpha = 1,
     versusScale = 1, versusAlpha = 1, flagScale = 1, flagAlpha = 1, sayScale = 1, sayAlpha = 1, versus = true, flag = true, say = true,
     raidScale = 1, raidAlpha = 1, raidLong = 72, raidHigh = 36, raidNumbers = true, raidFar = 0.45,
-    raidRoles = true, raidMana = true, raidTend = true, raidFree = true, raidSaves = true, raidBoss = true,
+    raidOrder = "group", raidRoles = true, raidMana = true, raidTend = true, raidFree = true, raidSaves = true, raidBoss = true,
     healerScale = 1, healerAlpha = 1,
     fpsScale = 1, fpsAlpha = 1, experienceScale = 1, experienceAlpha = 1, buffsScale = 1, buffsAlpha = 1,
     minimapScale = 1, minimapAlpha = 1, tooltipScale = 1, tooltipAlpha = 1, rollsScale = 1, rollsAlpha = 1,
@@ -859,7 +859,12 @@ function lowFrame.home() -- in the place of the health bar, or beside it
         return "LEFT", healthFrame, "RIGHT", 8, 0
     end
 end
-local lowPulse = CreateFrame("Frame", nil, lowFrame.body)
+-- Whether it shows is the alpha of a frame of its own around what blinks. On the text itself it didn't hold: setting a colour sets the
+-- alpha of a text too, and somebody saw "78%" there with the limit at 35.
+local lowShade = CreateFrame("Frame", nil, lowFrame.body)
+lowShade:SetAllPoints()
+lowShade:SetAlpha(0)
+local lowPulse = CreateFrame("Frame", nil, lowShade)
 lowPulse:SetAllPoints()
 local lowText = ns.text(lowPulse, 26, "low", "THICKOUTLINE")
 ns.paint(function() lowText:SetTextColor(unpack(ns.COLORS.low)) end)
@@ -870,7 +875,6 @@ local fade = pulse:CreateAnimation("Alpha")
 fade:SetFromAlpha(1)
 fade:SetToAlpha(0.4)
 fade:SetDuration(0.35)
-local lowCurve, lowLimit
 
 local function updateHealth()
     local sample = unlocked or previews("health") or shows("health")
@@ -887,24 +891,15 @@ local function updateHealth()
         return
     end
     local percent = UnitHealthPercent("player", true, CurveConstants.ScaleTo100)
-    if lowLimit ~= db.lowPercent then
-        lowLimit = db.lowPercent
-        lowCurve = C_CurveUtil.CreateCurve()
-        lowCurve:SetType(Enum.LuaCurveType.Linear)
-        lowCurve:AddPoint(0, 1)
-        lowCurve:AddPoint(lowLimit / 100, 1)
-        lowCurve:AddPoint(lowLimit / 100 + 0.001, 0)
-        lowCurve:AddPoint(1, 0)
-    end
     updateEnergy()
     healthBar:SetValue(percent)
     healthText:SetFormattedText("%.0f%%", percent)
     if sample then
-        lowText:SetText(lowLimit .. "%")
+        lowText:SetText(db.lowPercent .. "%")
     else
         lowText:SetFormattedText("%.0f%%", percent)
     end
-    lowText:SetAlpha(sample and 1 or UnitHealthPercent("player", true, lowCurve))
+    lowShade:SetAlpha(sample and 1 or ns.lowAlpha("player", db.lowPercent))
     if not showLow then
         pulse:Stop()
     elseif not pulse:IsPlaying() then
@@ -1191,7 +1186,8 @@ function queueFrame.home()
     return "TOPLEFT", UIParent, "TOPLEFT", 20, -20
 end
 function ns.isOnQueue(exactly) -- else with the phone beside it, and the way from the clock and to the buttons
-    local over = atClock() and queueFrame.waits and queueFrame:IsVisible() and (exactly and queueFrame:IsMouseOver() or not exactly and queueFrame:IsMouseOver(16, -16, -6, 36))
+    local over = atClock() and queueFrame.waits and queueFrame:IsVisible() and (exactly and queueFrame.queued and queueFrame:IsMouseOver(0, ns.flying() and LINE_HEIGHT or 0, 0, 0)
+        or not exactly and queueFrame:IsMouseOver(16, -16, -6, 36))
     return readable(over) == true
 end
 -- What the game may show below the clock: its frames for bosses and the seats of a vehicle. Returns the sides of one in this place.
@@ -1250,8 +1246,19 @@ local function newQueueSign(parent, size)
     grow:SetDuration(0.3)
     grow:SetSmoothing("OUT")
     local last
+    local icon
     function holder.show(queue)
-        art.say(queue.sign or "all_group")
+        art:SetShown(not queue.icon)
+        if queue.icon then -- a flight: the animal you sit on
+            icon = icon or ns.flatIcon(holder, size - 2)
+            icon:SetPoint("CENTER")
+            icon.art:SetTexture(queue.icon)
+        else
+            art.say(queue.sign or "all_group")
+        end
+        if icon then
+            icon:SetShown(queue.icon ~= nil)
+        end
         if last ~= queue.name then
             last = queue.name
             jump:Stop()
@@ -1275,7 +1282,7 @@ end)
 phone:SetScript("OnLeave", function() GameTooltip:Hide() end)
 phone:SetMouseClickEnabled(false)
 function ns.updatePhone()
-    phone:SetShown(ns.isOn("phone"))
+    phone:SetShown(ns.isOn("phone") and queueFrame.queued == true)
 end
 function ns.togglePhone()
     ns.setOn("phone", not ns.isOn("phone"))
@@ -1341,6 +1348,9 @@ local function drawRow(i, queue)
                 note = note .. ", " .. clock(queue.waited - expected) .. " over"
             end
         end
+    elseif queue.state == "flight" then
+        time, share = (queue.left and not queue.sure and "~" or "") .. clock(queue.left or queue.spent), queue.share or 0
+        note = queue.left and "Until you land" or "In the air"
     elseif queue.word then
         time, note = queue.word, ""
     else
@@ -1349,7 +1359,7 @@ local function drawRow(i, queue)
     row.sign.show(queue)
     row.name:SetText(queue.name)
     row.time:SetText(time)
-    row.time:SetTextColor(unpack(ns.COLORS[queue.state == "waiting" and "text" or color]))
+    row.time:SetTextColor(unpack(ns.COLORS[(queue.state == "waiting" or queue.state == "flight") and "text" or color]))
     row.note:SetText(note)
     row.bar:SetColorTexture(unpack(ns.COLORS[color]))
     row.bar:SetSize(math.max(ROW_WIDTH * share, 1), 3)
@@ -1359,6 +1369,10 @@ end
 
 -- The same as text in the look of the FPS: the queue on the left, on the right how long, below it the wait as a bar. Right under
 -- the time of day, so nothing here may look like one: the wait is told with its units.
+local function long(seconds)
+    seconds = math.floor(seconds)
+    return seconds < 60 and ("%dsec"):format(seconds) or ("%dmin %dsec"):format(math.floor(seconds / 60), seconds % 60)
+end
 local function waitWords(queue) -- how long, the share of the wait that is over, the same in short
     if queue.state == "ready" then
         return queue.left and queue.left > 0 and "READY " .. clock(queue.left) or "READY"
@@ -1367,11 +1381,17 @@ local function waitWords(queue) -- how long, the share of the wait that is over,
         return players and players.total > 0 and players.accepted .. " / " .. players.total or "READY"
     elseif queue.state == "paused" then
         return "paused"
+    elseif queue.state == "flight" then
+        if not queue.left then
+            return long(queue.spent)
+        end
+        local about = queue.sure and "" or "~"
+        return queue.left < 1 and "landing" or about .. long(queue.left), queue.share, queue.left >= 60 and about .. ("%dmin"):format(queue.left / 60 + 0.5) or nil
     elseif queue.state ~= "waiting" then
         return queue.word or ""
     end
     local seconds, expected = math.floor(queue.waited), queue.expected or 0
-    local time = seconds < 60 and ("%dsec"):format(seconds) or ("%dmin %dsec"):format(math.floor(seconds / 60), seconds % 60)
+    local time = long(seconds)
     if expected <= 0 then
         return time
     end
@@ -1379,8 +1399,15 @@ local function waitWords(queue) -- how long, the share of the wait that is over,
     return ("%s of ~%dmin"):format(time, whole), math.min(queue.waited / expected, 1),
         seconds >= 60 and ("%d of ~%dmin"):format(seconds / 60, whole) or nil
 end
+-- Queues have their places from the top. The flight has a line of its own below them, so none of them moves when it begins or ends,
+-- and it makes room at once for a queue that comes, or the two would lie on each other. When one goes it slides up.
+local flightLine
 local function drawLine(i, queue)
+    local flies = queue.state == "flight"
     local line = queueLines[i]
+    if flies then
+        line = flightLine
+    end
     if not line then
         line = CreateFrame("Frame", nil, queueFrame.body)
         line:SetSize(LINE_WIDTH, LINE_HEIGHT)
@@ -1402,7 +1429,24 @@ local function drawLine(i, queue)
         back:SetPoint("BOTTOMRIGHT", 1, -1)
         line.bar = ns.block(line.track, "text", "ARTWORK")
         line.bar:SetPoint("LEFT")
-        queueLines[i] = line
+        if flies then
+            flightLine, line.at = line, (i - 1) * LINE_HEIGHT
+            line:SetScript("OnUpdate", function(_, passed)
+                if line.at ~= line.goal then
+                    line.at = ns.step(line.at, line.goal, passed)
+                    line:SetPoint("TOPLEFT", 0, -line.at)
+                end
+            end)
+        else
+            queueLines[i] = line
+        end
+    end
+    if flies then
+        line.goal = (i - 1) * LINE_HEIGHT
+        if not line:IsShown() or line.goal > line.at then
+            line.at = line.goal
+            line:SetPoint("TOPLEFT", 0, -line.at)
+        end
     end
     local time, share, brief = waitWords(queue)
     line.sign.show(queue)
@@ -1862,11 +1906,15 @@ local function updateQueue()
     if not (first and first.state == "accepted") then
         wait.small = nil
     end
-    local sample = db.queue and #list == 0 and not (waiting and waiting:IsShown()) and (unlocked or preview or shows("queue"))
+    local flying = ns.flying()
+    local sample = db.queue and #list == 0 and not flying and not (waiting and waiting:IsShown()) and (unlocked or preview or shows("queue"))
     if sample then
         list = SAMPLES
     end
-    local small = db.queueSmall
+    local queued, small = #list, db.queueSmall
+    if flying and not small then
+        list[queued + 1] = flying
+    end
     local spot = small and (select(3, queueFrame.home())) or ""
     for i, queue in ipairs(list) do
         (small and drawLine or drawRow)(i, queue)
@@ -1877,11 +1925,17 @@ local function updateQueue()
     for i = small and #list + 1 or 1, #queueLines do
         dropLine(queueLines[i])
     end
+    if flying and small then
+        drawLine(queued + 1, flying)
+    elseif flightLine then
+        dropLine(flightLine)
+    end
     queuePanel:SetShown(not small)
+    queueFrame.queued = queued > 0
     ns.updatePhone()
-    queueFrame.waits = #list > 0
-    queueFrame:SetShown(queueFrame.waits or small and queueLines[1] ~= nil and queueLines[1].leaving == true)
-    local rows = math.max(#list, 1)
+    queueFrame.waits = queueFrame.queued or flying ~= nil
+    queueFrame:SetShown(queueFrame.waits or small and (queueLines[1] ~= nil and queueLines[1].leaving == true or flightLine ~= nil and flightLine.leaving == true))
+    local rows = math.max(queued + (flying and 1 or 0), 1)
     queueFrame.fit(small and LINE_WIDTH or ROW_WIDTH + 2 * PADDING, small and rows * LINE_HEIGHT or rows * ROW_HEIGHT + PADDING)
     if spot ~= queueFrame.spot then
         queueFrame.spot = spot
@@ -1899,9 +1953,10 @@ local function updateQueue()
         local ratio = queueFrame:GetEffectiveScale() / eye:GetEffectiveScale()
         local x = (eye:GetWidth() - queueFrame:GetWidth() * ratio) / 2
         local y = (eye:GetHeight() - queueFrame:GetHeight() * ratio) / 2
-        eye:SetHitRectInsets(x, x, y, y)
+        local below = flying and (small and LINE_HEIGHT or ROW_HEIGHT) * ratio or 0 -- a flight has no menu
+        eye:SetHitRectInsets(x, x, y, y + below)
     end
-    eye:EnableMouse(not eyeHidden or #list > 0 and not sample and not unlocked)
+    eye:EnableMouse(not eyeHidden or queued > 0 and not sample and not unlocked)
 end
 
 ns.updateQueue = updateQueue

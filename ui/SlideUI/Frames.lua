@@ -239,7 +239,7 @@ function ns.unitBlock(name, parent, own, key)
     end
     click:HookScript("OnEnter", function() point(true) end)
     click:HookScript("OnLeave", function() point(false) end)
-    -- Around icon and bar like the rim under the mouse. There are 5 between them, so each reaches out by 2.
+    -- Around icon and bar like the rim under the mouse.
     block.targets = {ns.outline(bar, "target", 2), ns.outline(block.icon, "target", 2)}
     for _, line in ipairs(block.targets) do
         line:Show()
@@ -257,6 +257,9 @@ function ns.unitBlock(name, parent, own, key)
     -- Width and names as the settings say. The click can't change in fights.
     function block.fit()
         block.name:SetAlpha(ns.saved[key .. "Name"] and 1 or 0)
+        for _, line in ipairs(block.targets) do
+            line.stretch(ns.reach(view, GAP, 2))
+        end
         if InCombatLockdown() then
             return
         end
