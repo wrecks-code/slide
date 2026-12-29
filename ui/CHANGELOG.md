@@ -17,6 +17,7 @@
 - **Cast bar:** the name stands on the left and has all the room up to the time, so long names are no longer cut off with half the bar empty.
 - **Chat, posted items and spells:** point at one and its tooltip opens right at your mouse. The switch is under Chat.
 - **Prices of a recipe** stand in the profession window itself now, beside each material, with the sum and the profit below. It says that they are auction house prices and how old they are. The line below the window is gone.
+- **Cursor ring:** the big ring when you shake the mouse is off now unless you switch it on, under Cursor ring.
 - **Old auction prices:** the button "Scan" in the auction house glows when your prices are over a day old or missing, and a small window offers a scan, once a day at most. Tick "Always" and it scans by itself, or choose "Don't show again".
 - **Damage meter:** when you are alone again it starts anew with your first fight, so nobody from an earlier group stays in the list. Can be switched off. Its title says "Overall" or "Current", no longer just "O" or "C".
 - **Bags:** a section with nothing left in it, "New" for instance, goes as soon as your mouse leaves the bags.

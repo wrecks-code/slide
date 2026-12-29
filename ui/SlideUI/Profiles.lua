@@ -36,7 +36,7 @@ local function takeApart(saved)
         saved.chatClock = saved.chatClock and "short" or "off"
     end
     if saved.cursorWhen == "shake" then
-        saved.cursorWhen = "never" -- shaking has a switch of its own
+        saved.cursorWhen, saved.cursorShake = "never", true -- shaking has a switch of its own
     end
     return saved
 end
