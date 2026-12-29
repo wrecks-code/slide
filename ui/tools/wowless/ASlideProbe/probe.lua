@@ -62,7 +62,8 @@ events:SetScript("OnEvent", function(_, event, ...)
         at = at + 1
         if list[at] then
             try(list[at][1], list[at][2])
-            C_Timer.After(0.5, nextStep)
+            if ProbeAfter then ProbeAfter(list[at][1]) end -- the real game takes a picture
+            C_Timer.After(ProbePause or 0.5, nextStep)
         else
             step = "later"
             ProbeLog.finished = true
