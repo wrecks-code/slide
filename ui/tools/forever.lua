@@ -796,13 +796,11 @@ do
     is("and of the other", (crest()), "Horde")
     W.marks = nil marked() local before = {rect(tile)}
     W.marks = {player = 8} marked()
-    local mark
-    for _, o in ipairs(allobjs) do if o.kind == "tex" and tostring(o.file):find("RaidTargetingIcons") and visible(o) and o.parent.parent == tile.parent then mark = {rect(o)} end end
     local after = {rect(tile)}
-    local swords
+    local swords, own
     for i = 1, 60 do
         local name, value = debug.getupvalue(ns.frameGroups.units.update, i)
-        if name == "blocks" then swords = value.player.fight end
+        if name == "blocks" then own, swords = value.player, value.player.fight end
     end
     local busy, named = UnitAffectingCombat, ns.saved.playerName
     local function apartFrom(what) -- the crossed swords stand beside the crest, never under it
@@ -810,7 +808,11 @@ do
         local x, y, w, h = rect(tile)
         local sx, sy, _, sh = rect(swords)
         is(what .. ": the swords are free", visible(swords) and (sx >= x + w - 0.1 or sy + sh <= y or sy >= y + h), true)
+        local bx, by, bw, bh = rect(own.bar)
+        local _, low, _, line = rect(own.mana)
+        is(what .. ": nothing of the crest stands over", x > bx and x + w < bx + bw and y > low + line and y + h < by + bh, true)
     end
+    local mark = {rect(own.mark)}
     UnitAffectingCombat = function() return true end
     ns.saved.playerName = false
     apartFrom("crest and raid mark")
@@ -823,10 +825,23 @@ do
     W.marks = {player = 8} marked()
     UnitAffectingCombat, ns.saved.playerName = busy, named
     ns.apply()
-    is("a raid mark takes its place", mark ~= nil and math.abs(mark[1] + mark[3] / 2 - before[1] - before[3] / 2) < 0.5, true)
-    is("and it stands beside that", mark ~= nil and after[1] >= mark[1] + mark[3], true)
+    is("a raid mark leaves the crest where it is", after[1], before[1])
+    is("and stands beside it", visible(own.mark) and mark[1] >= after[1] + after[3] and mark[2] + mark[4] <= after[2] + after[4], true)
+    do -- your own name begins after both and still ends before the number
+        ns.saved.playerName = true ns.apply()
+        local x, _, w = rect(own.name)
+        is("the name is free of them", visible(own.name) and x >= mark[1] + mark[3] and x + w <= rect(own.number), true)
+        ns.saved.playerName = named ns.apply()
+        local free = own.name:GetWidth()
+        UnitIsPVP = function() return false end ns.apply()
+        local mx, my, mw, mh = rect(own.mark)
+        local bx, by, bw, bh = rect(own.bar)
+        is("without the crest the mark is on the edge again", math.abs(my + mh / 2 - by - bh) < 0.1 and mx + mw / 2 < bx + bw / 4, true)
+        is("and the name has its room", own.name:GetWidth() > free, true)
+        UnitIsPVP = function() return true end ns.apply()
+    end
     W.marks = marks marked()
-    is("until the mark goes", rect(tile), before[1])
+    is("without the mark the crest stays", rect(tile), before[1])
     UnitIsPVPFreeForAll = function() return true end
     is("everybody against everybody", (crest()), "FFA")
     UnitFactionGroup = side

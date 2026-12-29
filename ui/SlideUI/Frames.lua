@@ -201,11 +201,17 @@ function ns.unitBlock(name, parent, own, key)
     block.name = ns.text(words, 19, "text", "OUTLINE")
     block.name:SetPoint("LEFT", 13, 0)
     local extra = 0 -- how much wider than the 270 the texts were made for
+    local before = 0 -- what stands in front of the name takes so much of its room
     block.name:SetJustifyH("LEFT")
     local function fitName()
         local how, sign = ns.saved[key .. "Health"], block.healer:IsShown()
         local width = how == "both" and (sign and 109 or 135) or (block.pointed or how == "number") and 135 or sign and 150 or 175
-        block.name:SetWidth(width + extra)
+        block.name:SetWidth(width + extra - before)
+    end
+    function block.nameAfter(room)
+        before = room
+        block.name:SetPoint("LEFT", 13 + room, 0)
+        fitName()
     end
     block.healer = ns.healerSign(words, 26)
     block.healer:SetPoint("LEFT", 9, 0)
