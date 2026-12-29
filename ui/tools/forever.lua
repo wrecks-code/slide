@@ -696,7 +696,8 @@ do
     local function crest()
         ns.apply()
         for _, o in ipairs(allobjs) do
-            local which = o.kind == "tex" and visible(o) and tostring(o.file):match("UI%-PVP%-(%a+)$")
+            local name = o.kind == "tex" and visible(o) and tostring(o.atlas) or ""
+            local which = name:match("SmallCircle%-(%a+)$") or name:match("PVP%-(FFA)Icon$")
             if which then return which, o.parent end
         end
         return "none"
@@ -717,6 +718,30 @@ do
     local mark
     for _, o in ipairs(allobjs) do if o.kind == "tex" and tostring(o.file):find("RaidTargetingIcons") and visible(o) and o.parent.parent == tile.parent then mark = {rect(o)} end end
     local after = {rect(tile)}
+    local swords
+    for i = 1, 60 do
+        local name, value = debug.getupvalue(ns.frameGroups.units.update, i)
+        if name == "blocks" then swords = value.player.fight end
+    end
+    local busy, named = UnitAffectingCombat, ns.saved.playerName
+    local function apartFrom(what) -- the crossed swords stand beside the crest, never under it
+        ns.apply()
+        local x, y, w, h = rect(tile)
+        local sx, sy, _, sh = rect(swords)
+        is(what .. ": the swords are free", visible(swords) and (sx >= x + w - 0.1 or sy + sh <= y or sy >= y + h), true)
+    end
+    UnitAffectingCombat = function() return true end
+    ns.saved.playerName = false
+    apartFrom("crest and raid mark")
+    W.marks = nil marked()
+    apartFrom("crest alone")
+    if os.getenv("SHOTS") and class == "WARLOCK" then
+        print("CREST", rect(tile))
+        svg(os.getenv("SHOTS") .. "crest.svg", 1.5)
+    end
+    W.marks = {player = 8} marked()
+    UnitAffectingCombat, ns.saved.playerName = busy, named
+    ns.apply()
     is("a raid mark takes its place", mark ~= nil and math.abs(mark[1] + mark[3] / 2 - before[1] - before[3] / 2) < 0.5, true)
     is("and it stands beside that", mark ~= nil and after[1] >= mark[1] + mark[3], true)
     W.marks = marks marked()
@@ -944,7 +969,7 @@ do
     W.plates.nameplate5, UnitCanAttack, ns.sameUnit = nil, attack, same
 end
 
--- The arrows at a creature are equally far from its bar, whatever its level, and stand close to it.
+-- The arrows at a creature are equally close to what is next to them, whatever its level: the level on the left, the line on the right.
 do
     local attack, same, player, getPlate, level = UnitCanAttack, ns.sameUnit, UnitIsPlayer, C_NamePlate.GetNamePlateForUnit, W.level.nameplate7
     UnitCanAttack, UnitIsPlayer = function() return true end, function() return false end
@@ -968,10 +993,16 @@ do
         local x, _, w = rect(frame.bar)
         local left, _, leftWide = rect(frame.arrows[1])
         local right = rect(frame.arrows[2])
-        is("both arrows equally far away, level " .. wide, math.abs((x - left - leftWide) - (right - x - w)) < 0.5, true)
         local number, _, numberWide = rect(frame.level)
+        local lineAt, _, lineWide = rect(frame.target)
+        is("both arrows equally close, level " .. wide, math.abs((number - left - leftWide) - (right - lineAt - lineWide)) < 0.1, true)
         is("the level between arrow and bar", number >= left + leftWide and number + numberWide <= x, true)
-        is("and not far away", x - left - leftWide < 45, true)
+        is("and close", right - x - w < 8, true)
+        ns.db.platesTarget = "arrows"
+        run(ns.updatePlates)
+        is("without the line as close to the bar itself", math.abs((rect(frame.arrows[2])) - x - w - (number - left - leftWide)) < 0.1, true)
+        ns.db.platesTarget = "both"
+        run(ns.updatePlates)
         if os.getenv("SHOTS") then
             local others = {}
             for _, o in ipairs(allobjs) do
@@ -1007,6 +1038,49 @@ do
             end
         end
     end
+    -- Whatever shows beside the bar just now: both arrows stand right at it, none leaves room for what isn't there.
+    local place
+    local function search(call, deep)
+        for i = 1, 60 do
+            local name, value = debug.getupvalue(call, i)
+            if not name or place then return end
+            if name == "placeArrows" then place = value elseif type(value) == "function" and deep < 4 and debug.getinfo(value).source:find("/Nameplates.lua") then search(value, deep + 1) end
+        end
+    end
+    search(ns.updatePlates, 1)
+    local keep = {ns.db.platesSpec, ns.db.platesTarget, ns.db.platesCalm}
+    for _, spec in ipairs({true, false}) do
+        for _, look in ipairs({"both", "arrows"}) do
+            for _, calm in ipairs({"always", "never"}) do
+                ns.db.platesSpec, ns.db.platesTarget, ns.db.platesCalm = spec, look, calm
+                run(ns.updatePlates)
+                for _, o in ipairs(allobjs) do
+                    if o.arrows and o.quest and visible(o) then
+                        for _, level in ipairs({true, false}) do
+                            o.level:SetShown(level)
+                            run(place, o)
+                            local function gap(side) -- to the nearest thing between arrow and bar
+                                local x, _, w = rect(o.arrows[side == "left" and 1 or 2])
+                                local least = 1000
+                                for _, part in ipairs({o.bar, o.icon, o.level, o.calm}) do
+                                    if visible(part) and not (part == o.icon and not spec) then
+                                        local px, _, pw = rect(part)
+                                        least = math.min(least, side == "left" and px - x - w or x - px - pw)
+                                    end
+                                end
+                                return least
+                            end
+                            local what = ("icon %s, %s, sap %s, level %s"):format(tostring(spec), look, calm, tostring(level))
+                            is("arrows right at what shows: " .. what, gap("left") > 0 and gap("left") < 5 and gap("right") > 0 and gap("right") < 5, true)
+                        end
+                        o.level:Show()
+                    end
+                end
+            end
+        end
+    end
+    ns.db.platesSpec, ns.db.platesTarget, ns.db.platesCalm = unpack(keep)
+    run(ns.updatePlates)
     is("plates to look at", seen > 0, true)
     ns.setPreview(false)
     run(ns.updatePlates)

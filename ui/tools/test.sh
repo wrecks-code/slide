@@ -71,6 +71,8 @@ done
 { luajit "$here/sim.lua" "$addon" "$here/world.lua" 2>&1 || echo "FAIL world broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/world" &
 { FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/world.lua" 2>&1 || echo "FAIL Forever world broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/world_forever" &
 { FOREVER=1 CLASS=ROGUE luajit "$here/sim.lua" "$addon" "$here/professions.lua" 2>&1 || echo "FAIL professions broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/professions" &
+{ luajit "$here/sim.lua" "$addon" "$here/barpage.lua" 2>&1 || echo "FAIL the page of the first bar broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/barpage" &
+{ FOREVER=1 CLASS=WARLOCK luajit "$here/sim.lua" "$addon" "$here/barpage.lua" 2>&1 || echo "FAIL Forever the page of the first bar broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/barpage_forever" &
 { luajit "$here/sim.lua" "$addon" "$here/news.lua" 2>&1 || echo "FAIL news broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/news" &
 { FOREVER=1 CLASS=MAGE luajit "$here/sim.lua" "$addon" "$here/news.lua" 2>&1 || echo "FAIL Forever news broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/news_forever" &
 for look in NONE=1 BAGS=1 FOREVER=1; do

@@ -1,5 +1,12 @@
 # What is new in Slide UI
 
+## 0.8.5
+
+- **Page of the first bar:** its number stands beside the bar with two arrows, as in the game itself. The first bar has several pages, and Shift with a number or the mouse wheel turns them. Without the number a bar on an empty page looked as if your spells were gone. Point at an arrow to see the keys. With another bar right beside it the number is slim and stands in between. The switch is under Action bars.
+- **The arrows at your target** stand right beside what is on its nameplate. With a level on the left, the right one stood too far out.
+- **Action bars** are complete at once after a page, a form or a vehicle, no longer half a second later.
+- **WoW Forever, PvP:** the crest on your own frame is larger, sharp and without a box around it, so you can see what it is.
+
 ## 0.8.4
 
 - **Click to change:** with the settings open, whatever you point at on your screen gets an outline and its name, and a click opens its page. The same as in the preview, only with what really shows. Nothing else happens then: a reminder casts no buff.

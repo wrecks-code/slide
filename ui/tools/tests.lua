@@ -1164,7 +1164,7 @@ ns.saved.addonsOff=nil W.reloaded=nil UnitGUID=guid SlideUIWindow:Hide() end
 -- blocks of bars: the default layout, keyboard on two bars, then 1 to 12, Shift, Ctrl
 do local keep={W.inst,W.combat} W.inst=nil W.combat=false local bars={}
 local function bar(n,w,h,x,y) local b=CreateFrame("Frame",nil,UIParent) b:SetSize(w,h) b:SetPoint("BOTTOMLEFT",UIParent,"BOTTOMLEFT",x,y) _G[n]=b bars[n]=b local first=n=="MainActionBar" and "ActionButton" or n.."Button" for i=1,2 do bars[first..i]=_G[first..i] or false local k=CreateFrame("Frame",nil,b) k:SetSize(45,45) k:SetPoint("BOTTOMLEFT",(i-1)*49,0) if n~="MainActionBar" or true then _G[first..i]=k end end return b end
-local old1,old2=ActionButton1,ActionButton2
+local old1,old2,first=ActionButton1,ActionButton2,MainActionBar
 local A,B,C,D,E=bar("MainActionBar",192,94,100,140),bar("MultiBarBottomLeft",192,94,100,42),bar("MultiBarBottomRight",143,192,300,42),bar("MultiBarRight",143,192,500,42),bar("MultiBarLeft",143,192,700,42)
 ns.saved.fadeMultiBarLeft=0 ns.placeBlocks()
 local function near(n,a,b) is(n,math.abs(a-b)<1.2,true) end local ax,ay=rect(A) local bx,by=rect(B) local cx,cy,cw=rect(C) local dx,dy,dw=rect(D) local ex=rect(E) local gap=16*ns.px(UIParent,1)
@@ -1181,7 +1181,7 @@ near("rows: bars of one row beside each other",bx-ax-192,4) near("at the same he
 local moved=0 local raw=A.SetPointBase A.SetPointBase=function(...) moved=moved+1 return raw(...) end for i=1,20 do ns.placeBlocks() end is("rows stay",moved,0) local _,y=rect(A) near("and don't climb",y,ay)
 ns.saved.fadeMultiBarLeft=0 ns.placeBlocks() local _,y=rect(E) local _,d=rect(D) near("a hidden row goes on top",y-42,2*(192+4*px)+94+4*px) near("the seen ones at the bottom",d,42) ns.saved.fadeMultiBarLeft=nil ns.saved.blocksWay="columns" ns.placeBlocks() near("and back",(rect(A))+(rect(E))+143,UW) end
 is("off by default",ns.isOn("blocks"),false)
-for n,b in pairs(bars) do if type(b)=="table" then b.shown=n:find("Button")~=nil end _G[n]=nil end ActionButton1,ActionButton2=old1,old2 W.inst,W.combat=keep[1],keep[2] end
+for n,b in pairs(bars) do if type(b)=="table" then b.shown=n:find("Button")~=nil end _G[n]=nil end ActionButton1,ActionButton2,MainActionBar=old1,old2,first W.inst,W.combat=keep[1],keep[2] end
 -- Who has it, and the auction house.
 do local after=C_Timer.After C_Timer.After=function(t,f) f() end local keep={W.bags,W.tabs,W.combat,W.inst,W.gear} W.combat,W.inst=false,nil W.gear={}
 W.bags={[0]={size=8,{id=500,name="Ore",quality=1,count=40},{id=600,name="Helm",quality=3,level=640},{id=700,name="Herb",quality=2,count=5},{id=800,name="Mine",quality=2,bound=true}},[6]={size=4,{id=500,name="Ore",quality=1,count=10}},[12]={size=4,{id=500,name="Ore",quality=1,count=100}}} W.tabs={[0]={6},[2]={12}} W.gearIDs={[600]=true,[1001]=true}

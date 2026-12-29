@@ -306,6 +306,142 @@ local function skin(button)
     end
 end
 
+-- The page of the first bar, with an arrow to the next one and to the one before, where the game has them too. Our layout leaves them
+-- out, and then a key that turns the page by accident (Shift with a number or the wheel) looks as if every spell were gone. Number
+-- and buttons are the game's own, so they work in fights. Only look and place are ours. All in units of UIParent.
+local PAGE, SLIM, PAGE_GAP = 22, 8, 5 -- slim: as wide as the gap between two of our bars
+local SIZES = {[PAGE] = {16, 18}, [SLIM] = {11, 12}} -- of number and arrow
+local PASS = {"DurabilityFrame"} -- and every other bar: it may stand behind these, but not behind what follows
+local STOP = {"ChatFrame1", "MicroMenuContainer", "BagsBar", "DamageMeter"}
+local page, pagePlace
+local arrows = {} -- [button] = its parts
+local function drawPage()
+    page:SetShown(ns.db.barPage and pagePlace ~= nil)
+    page.Text:SetTextColor(unpack(ns.COLORS[C_ActionBar.GetActionBarPage() > 1 and "gold" or "text"]))
+end
+
+-- What stands there already: its left and right end.
+local function inTheWay(names, x, wide, low, high)
+    for _, name in ipairs(names) do
+        local frame = _G[name]
+        if frame and frame:IsVisible() then
+            local left, bottom, w, h = ns.rectOf(frame)
+            if left and left < x + wide - 0.5 and left + w > x + 0.5 and bottom < low + high - 0.5 and bottom + h > low + 0.5 then
+                return left, left + w
+            end
+        end
+    end
+end
+
+-- Left of the first button. With another bar there: slim in the gap between the two, else behind that bar, else at the right end.
+local function findPlace(from, to, low, high)
+    local function free(x, wide)
+        return not inTheWay(PASS, x, wide, low, high) and not inTheWay(STOP, x, wide, low, high)
+    end
+    if inTheWay(PASS, from - PAGE_GAP - PAGE, PAGE + PAGE_GAP, low, high) and free(from - SLIM, SLIM) then
+        return from - SLIM, SLIM
+    end
+    for _, x in ipairs({from - PAGE_GAP - PAGE, to + PAGE_GAP}) do
+        local toLeft = x < from
+        local left, right = inTheWay(PASS, x, PAGE, low, high)
+        while left do
+            x = toLeft and left - PAGE_GAP - PAGE or right + PAGE_GAP
+            left, right = inTheWay(PASS, x, PAGE, low, high)
+        end
+        if x >= 0 and x + PAGE <= UIParent:GetWidth() and free(x, PAGE) then
+            return x, PAGE
+        end
+    end
+end
+
+local function placePage()
+    local left, low, _, high = ns.rectOf(ActionButton1)
+    local from, _, across = ns.rectOf(MainActionBar)
+    if not left or not from then
+        return
+    end
+    local x, wide = findPlace(math.min(from, left), from + across, low, high)
+    local one = UIParent:GetEffectiveScale() / page:GetEffectiveScale()
+    local place = x and ("%.1f %d %.1f %.3f"):format(x - left, wide, high, one)
+    if place == pagePlace then
+        return
+    end
+    pagePlace = place
+    drawPage()
+    if not place then
+        return
+    end
+    local number, size = unpack(SIZES[wide])
+    page:ClearAllPoints()
+    page:SetPoint("CENTER", ActionButton1, "LEFT", (x + wide / 2 - left) * one, 0)
+    page:SetSize(wide * one, high * one)
+    page.Text:ClearAllPoints()
+    page.Text:SetPoint("CENTER")
+    page.Text:SetSize(wide * one, (number + 4) * one)
+    page.Text:SetFont(ns.FONT, number * one, "OUTLINE")
+    for side, button in pairs({[1] = page.UpButton, [-1] = page.DownButton}) do
+        button:SetSize(wide * one, (high - number) / 2 * one)
+        button:ClearAllPoints()
+        button:SetPoint("CENTER", 0, side * (high + number) / 4 * one)
+        for _, part in ipairs(arrows[button]) do
+            part:SetSize(size * one, size * one)
+            part:SetPoint("CENTER", part.across * one, part.over * one)
+        end
+    end
+end
+
+local function skinArrow(button, up)
+    for _, texture in ipairs({button:GetNormalTexture(), button:GetPushedTexture(), button:GetDisabledTexture(), button:GetHighlightTexture()}) do
+        texture:SetAlpha(0)
+    end
+    local arrow = CreateFrame("Frame", nil, button)
+    arrow:SetPoint("CENTER")
+    arrow:SetSize(1, 1)
+    arrows[button] = {}
+    for side = 0, 8 do -- the dark edge around it, then the arrow itself
+        local part = ns.sign(arrow, "play", 18, side < 8 and "dark" or "text")
+        part:SetDrawLayer(side < 8 and "BACKGROUND" or "ARTWORK")
+        part.across = side < 8 and 1.1 * math.cos(side * math.pi / 4) or 0
+        part.over = side < 8 and 1.1 * math.sin(side * math.pi / 4) or 0
+        ns.setArrow(part, not up, false, up)
+        arrows[button][side + 1] = part
+    end
+    ns.grows(button, function(size) arrow:SetScale(size) end)
+    button:HookScript("OnEnter", function()
+        if KeybindFrames_InQuickKeybindMode() then
+            return
+        end
+        local function line(what, command, bright)
+            local key = GetBindingKey(command)
+            local shade = bright and ns.COLORS.text or ns.COLORS.soft
+            GameTooltip:AddDoubleLine(what, key and GetBindingText(key) or "", shade[1], shade[2], shade[3], shade[1], shade[2], shade[3])
+        end
+        GameTooltip:SetOwner(button, "ANCHOR_TOP", 0, 4)
+        line(up and "Next page" or "Previous page", button.commandName, true)
+        if C_ActionBar.GetActionBarPage() > 1 then
+            line("Back to page 1", "ACTIONPAGE1")
+        end
+        GameTooltip:Show()
+    end)
+end
+
+local function startPage()
+    for _, bar in ipairs(ns.FADING) do
+        PASS[#PASS + 1] = bar[1] ~= "MainActionBar" and bar[1] or nil
+    end
+    page = MainActionBar.ActionBarPageNumber
+    ns.barPage = page
+    skinArrow(page.UpButton, true)
+    skinArrow(page.DownButton, false)
+    placePage()
+    drawPage()
+    ns.every(0.5, placePage)
+    hooksecurefunc(MainActionBar, "UpdateSystemSettingHideBarScrolling", drawPage) -- the layout hides it again
+    local events = CreateFrame("Frame")
+    events:RegisterEvent("ACTIONBAR_PAGE_CHANGED")
+    events:SetScript("OnEvent", drawPage)
+end
+
 local function start()
     for name, count in pairs(COUNTS) do
         for i = 1, count do
@@ -320,6 +456,9 @@ local function start()
     -- The gryphons are parts of their own in WoW Forever, and a layout made before can still have them.
     if ns.forever and MainActionBar and MainActionBar.EndCaps then
         MainActionBar.EndCaps:SetAlpha(0)
+    end
+    if MainActionBar then
+        startPage()
     end
     ns.updateBars()
     -- What ends is often cleared by the game itself, without a call that could be hooked.
@@ -349,6 +488,9 @@ function ns.updateActionBars()
     for button in pairs(marks) do
         fit(button)
         drawKey(button)
+    end
+    if page then
+        drawPage()
     end
 end
 
@@ -386,6 +528,7 @@ local function page(on)
     ns.kit.switch(row, function() return ns.saved.fadeMultiBarRight == 0 and ns.saved.fadeMultiBarLeft == 0 end, function(value)
         ns.saved.fadeMultiBarRight, ns.saved.fadeMultiBarLeft = value and 0 or 1, value and 0 or 1
     end)
+    ns.kit.toggle(on, "barPage", "Page of the first bar", "The number with two arrows beside it. Some keys turn the page.")
     if ns.isOn("everyday") then
         ns.kit.toggle(on, "everydayCorners", "Hide bag bar and experience", "They show when the mouse is on them. The menu beside them only turns faint.")
         ns.kit.toggle(on, "everydayMenu", "Slide UI look for the rest", "Menu, bags, quest list and special buttons. Off needs a reload.")

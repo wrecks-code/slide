@@ -1527,11 +1527,18 @@ local function newPane(level)
     end
     return pane
 end
+local function partOf(which)
+    if type(which) == "function" then
+        return which()
+    end
+    return _G[which]
+end
 local theirs
 local function theirParts()
     if not theirs then
         theirs = {{"ChatFrame1", "chat", "Chat", 34}, {"Minimap", "minimap", "Minimap"}, {"BuffFrame", "minimap", "Buffs"}, {"DebuffFrame", "minimap", "Debuffs"},
             {"MicroMenu", "actionbars", "Menu"}, {"BagsBar", "actionbars", "Bag bar"}, {"MainStatusTrackingBarContainer", "experience", "Experience"}, {"DamageMeter", "meter", "Damage meter"}}
+        theirs[#theirs + 1] = {function() return ns.barPage end, "actionbars", "Page of the first bar"} -- a part of the bar, so before it
         for _, bar in ipairs(ns.FADING) do
             theirs[#theirs + 1] = {bar[1], "actionbars", bar[2]}
         end
@@ -1579,7 +1586,7 @@ function ns.fitDoors(open)
         end
     end
     for _, door in ipairs(doors or {}) do
-        local frame = type(door.of) == "function" and door.of() or _G[door.of]
+        local frame = partOf(door.of)
         local there = open and not InCombatLockdown() and (showsThere(frame) or hides(door.of) and frame ~= nil and frame:IsVisible()) and not absent[door.page] and not given[door.page]
         door:SetShown(there == true)
         if there then
@@ -1614,7 +1621,7 @@ function ns.browse(open)
         page, name = frame.key, frame.title
     else
         for _, one in ipairs(theirParts()) do
-            local part, up = _G[one[1]], under
+            local part, up = partOf(one[1]), under
             while up and up ~= part do
                 up = up:GetParent()
             end

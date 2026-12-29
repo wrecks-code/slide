@@ -552,8 +552,8 @@ function ns.setSign(texture, key)
     line = line + (texture.colored and 8 or 0)
     texture:SetTexCoord(column / 16, (column + 1) / 16, line / 16, (line + 1) / 16)
 end
--- An arrow to the right, down for what is open, or back to the left. Turned by its corners: the picture holds all icons.
-function ns.setArrow(texture, down, back)
+-- An arrow to the right, down for what is open, back to the left, or up. Turned by its corners: the picture holds all icons.
+function ns.setArrow(texture, down, back, up)
     ns.setSign(texture, "play")
     local column, line = signAt.play % 16, math.floor(signAt.play / 16)
     local left, right, top, bottom = column / 16, (column + 1) / 16, line / 16, (line + 1) / 16
@@ -561,6 +561,8 @@ function ns.setArrow(texture, down, back)
         texture:SetTexCoord(left, bottom, right, bottom, left, top, right, top)
     elseif back then
         texture:SetTexCoord(right, left, top, bottom)
+    elseif up then
+        texture:SetTexCoord(right, bottom, left, bottom, right, top, left, top)
     end
 end
 function ns.sign(frame, key, size, color)

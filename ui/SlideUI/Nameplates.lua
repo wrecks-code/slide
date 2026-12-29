@@ -50,25 +50,21 @@ local function drawCalm(frame, unit)
     end
 end
 
--- Both arrows are as far from what they point at. That is everything beside the bar, for creatures the bar alone: what stands left
--- of it is taken into account on the right too, so the bar is exactly in the middle. Without arrows only their place is gone.
+-- Both arrows stand equally close to what is next to them: level, icon or number, else the line around the bar. Leaving room on the
+-- right for a level that only stands on the left looked like a mistake. Without arrows only their place is gone.
 local ARROW, GAP = 34, 4
 local function placeArrows(frame)
     local left, right = unpack(frame.arrows)
     local level = frame.level and frame.level:IsShown() and frame.level
-    left:ClearAllPoints()
-    right:ClearAllPoints()
-    if frame.icon:IsShown() then
-        left:SetPoint("RIGHT", level or ns.db.platesSpec and frame.icon or frame.bar, "LEFT", -GAP, 0)
-        local last = frame.calm:IsShown() and frame.calm or frame.number:GetStringWidth() > 0 and frame.number or frame.bar
-        right:SetPoint("LEFT", last, "RIGHT", GAP, 0)
-    else
-        local beside = GAP + (level and level:GetWidth() + 8 or 0)
-        left:SetPoint("RIGHT", frame.bar, "LEFT", -beside, 0)
-        right:SetPoint("LEFT", frame.bar, "RIGHT", beside, 0)
-    end
     local look = ns.db.platesTarget
     local arrows, line = look == "both" or look == "arrows", look == "both" or look == "line"
+    local around = line and ns.px(frame.bar, 3) or 0 -- as thick as ns.outline draws it
+    local first = level or frame.icon:IsShown() and ns.db.platesSpec and frame.icon or frame.bar
+    local last = frame.calm:IsShown() and frame.calm or frame.number:GetStringWidth() > 0 and frame.number or frame.bar
+    left:ClearAllPoints()
+    left:SetPoint("RIGHT", first, "LEFT", -GAP - (first == level and 0 or around), 0)
+    right:ClearAllPoints()
+    right:SetPoint("LEFT", last, "RIGHT", GAP + (last == frame.bar and around or 0), 0)
     for _, arrow in ipairs(frame.arrows) do
         arrow:SetWidth(arrows and ARROW or 1)
         for _, part in ipairs(arrow.parts) do

@@ -112,22 +112,24 @@ local function newBlock(key)
         block.fight:SetFrameLevel(block.icon:GetFrameLevel() + 6)
         function block.fight.draw()
             local named, crest = ns.saved.playerName, block.pvp
-            local x = crest and crest:IsShown() and HEIGHT < 54 and (block.mark:IsShown() and 51 or 24) or 9 -- in a low bar beside the crest
+            local x = crest and crest:IsShown() and (block.mark:IsShown() and 61 or 30) or 9 -- beside the crest
             block.fight:ClearAllPoints()
             block.fight:SetPoint(named and "CENTER" or "LEFT", named and block.icon or block.name:GetParent(), named and "TOPRIGHT" or "LEFT", named and -4 or x, named and -4 or 0)
             block.fight:SetScale(named and 0.8 or 1)
             block.fight:SetShown(ns.isSample("units") or readable(UnitAffectingCombat("player")) == true)
         end
         block.fight.draw()
-        if ns.forever then -- others may attack you: the crest of your side where the raid mark is, or beside it
-            local crest = ns.flatIcon(block.view, 22)
+        if ns.forever then -- others may attack you: the crest of your side where the raid mark is, or beside it. The game's own pictures
+            local crest = CreateFrame("Frame", nil, block.view)
             crest:SetFrameLevel(block.mark:GetFrameLevel())
-            crest.cooldown:Hide()
-            crest.art:SetTexCoord(0.04, 0.633, 0, 0.594)
+            crest.art = crest:CreateTexture(nil, "OVERLAY")
+            crest.art:SetAllPoints()
             function crest.draw()
                 local alone = readable(UnitIsPVPFreeForAll("player")) == true
-                crest.art:SetTexture("Interface\\TargetingFrame\\UI-PVP-" .. (alone and "FFA" or UnitFactionGroup("player") == "Horde" and "Horde" or "Alliance"))
-                crest:SetPoint("CENTER", block.bar, "TOPLEFT", block.mark:IsShown() and 37 or 10, 0)
+                crest.art:SetAtlas(alone and "UI-HUD-UnitFrame-Player-PVP-FFAIcon"
+                    or "UI-HUD-UnitFrame-SmallCircle-" .. (UnitFactionGroup("player") == "Horde" and "Horde" or "Alliance"))
+                crest:SetSize(alone and 24 or 32, alone and 38 or 36)
+                crest:SetPoint("CENTER", block.bar, "TOPLEFT", block.mark:IsShown() and 41 or 10, 0)
                 crest:SetShown(ns.isSample("units") or not IsInInstance() and (alone or readable(UnitIsPVP("player")) == true))
                 block.fight.draw()
             end

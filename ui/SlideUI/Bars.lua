@@ -386,10 +386,15 @@ function ns.barsFaint()
     return isCalm() and ns.db.fadeBars and ns.db.fadeTo or 1
 end
 
+-- The arrows for its pages belong to the first bar.
+local function isOver(name)
+    return _G[name]:IsMouseOver() or name == "MainActionBar" and ns.barPage ~= nil and ns.barPage:IsVisible() and ns.barPage:IsMouseOver()
+end
+
 local function overBlock()
     for _, bar in ipairs(FADING) do
         local frame = _G[bar[1]]
-        if frame and frame:IsVisible() and frame:IsMouseOver() then
+        if frame and frame:IsVisible() and isOver(bar[1]) then
             return blockOf(bar[1])
         end
     end
@@ -401,7 +406,7 @@ local function overEdge(name)
 end
 
 local function goalOf(name, away)
-    if carrying or overEdge(name) or _G[name]:IsMouseOver() or editing() then
+    if carrying or overEdge(name) or isOver(name) or editing() then
         return 1
     elseif name == "PetActionBar" and ns.db.petBarFade and (ns.inFight() or select(2, IsInInstance()) == "arena") then
         return ns.db.petBarFight
@@ -555,7 +560,7 @@ local events = CreateFrame("Frame")
 for _, event in ipairs({"PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "ACTIONBAR_SLOT_CHANGED",
         "UPDATE_MACROS", "SPELLS_CHANGED", "ACTIVE_PLAYER_SPECIALIZATION_CHANGED", "TRAIT_CONFIG_UPDATED",
         "PLAYER_PVP_TALENT_UPDATE", "ACTIONBAR_SHOWGRID", "ACTIONBAR_HIDEGRID",
-        "ACTIONBAR_PAGE_CHANGED", "UPDATE_BONUS_ACTIONBAR"}) do
+        "ACTIONBAR_PAGE_CHANGED", "UPDATE_BONUS_ACTIONBAR", "UPDATE_OVERRIDE_ACTIONBAR", "UPDATE_VEHICLE_ACTIONBAR"}) do
     events:RegisterEvent(event)
 end
 events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "pet")
@@ -586,6 +591,8 @@ events:SetScript("OnEvent", function(_, event, unit, _, spell)
     elseif event == "PLAYER_ENTERING_WORLD" then
         talents = nil
         fighting = UnitAffectingCombat("player")
+    elseif event:find("ACTIONBAR$") or event == "ACTIONBAR_PAGE_CHANGED" then
+        C_Timer.After(0, tidy) -- as soon as the buttons have their new slots, or a full bar would look empty for a moment
     end
     -- These events come in bursts.
     stale, cursorSpells = true, nil

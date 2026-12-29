@@ -164,6 +164,62 @@ end
 local function lies(a, b)
     return math.min(a[1] + a[3], b[1] + b[3]) - math.max(a[1], b[1]) > 1 and math.min(a[2] + a[4], b[2] + b[4]) - math.max(a[2], b[2]) > 1
 end
+-- At the largest size of the interface (the setup makes it smaller) only what always stands there has to fit.
+local BRIEF = {["Bar of whom you control"] = true, ["Boss frames"] = true, ["Boss energy"] = true, ["Large button"] = true, ["Somebody who talks"] = true,
+    ["Out of the vehicle"] = true, ["Seats"] = true, ["What the boss does next"] = true, ["Raid warning"] = true}
+-- The number of the page of the first bar, placed by itself among real bars and the chat: with a bar on both sides, and with none.
+local function pageThere(name, shape)
+    local keep, made = {}, {}
+    local function box(key, x, y, wide, high)
+        local frame = CreateFrame("Frame", nil, UIParent)
+        frame:SetSize(wide, high)
+        frame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x, y)
+        keep[key], _G[key], made[#made + 1] = _G[key] or false, frame, frame
+    end
+    for i = 1, 12 do
+        local button = _G["ActionButton" .. i]
+        keep[i] = {{button:GetSize()}, {button:GetPoint()}}
+        button:SetSize(35, 35)
+        button:ClearAllPoints()
+        if shape == "mouse" then
+            button:SetPoint("BOTTOMLEFT", UIParent, "BOTTOM", -189.8 + (i - 1) % 4 * 37.8, i > 4 and 122.2 or 160)
+        else
+            button:SetPoint("BOTTOM", UIParent, "BOTTOM", (i - 6.5) * 37.8, 48.6)
+        end
+    end
+    MainActionBar:ClearAllPoints()
+    MainActionBar:SetPoint("TOPLEFT", ActionButton1)
+    MainActionBar:SetSize(shape == "mouse" and 148.4 or 450.8, shape == "mouse" and 72.8 or 35)
+    for key, part in pairs({ChatFrame1 = "Chat", MicroMenuContainer = "Menu", BagsBar = "Bags", DamageMeter = "Damage meter"}) do box(key, placeOf(part)) end
+    local page = MainActionBar.ActionBarPageNumber
+    for _, both in ipairs({false, true}) do
+        if both and shape ~= "mouse" then
+            box("MultiBarLeft", UW / 2 - 384, 48.6, 150, 111)
+            box("MultiBarRight", UW / 2 + 234, 48.6, 150, 111)
+        end
+        if both and shape == "classic" then box("MultiBar7", placeOf("The eighth bar")) end
+        tick(0.6)
+        local what = name .. (both and ", bars on both sides" or "")
+        local seen = visible(page) -- with the largest size there may be no room for it
+        is(what .. ": the page is there", seen and onScreen(page) or not seen and both and US == 1, true)
+        local at = seen and {rect(page)} or {0, 0, 0, 0}
+        for _, one in ipairs(made) do is(what .. ": the page on another part", lies(at, {rect(one)}), false) end
+        for part in pairs(places) do
+            is(what .. ": the page on the game's " .. part, part ~= "Action bars" and not (BRIEF[part] and US == 1) and lies(at, {placeOf(part)}), false)
+        end
+        for i = 1, 12 do is(what .. ": the page on a button", lies(at, {rect(_G["ActionButton" .. i])}), false) end
+    end
+    for _, frame in ipairs(made) do frame:Hide() end
+    for key, was in pairs(keep) do
+        if type(key) == "string" then _G[key] = was or nil else
+            local button = _G["ActionButton" .. key]
+            button:ClearAllPoints()
+            button:SetSize(unpack(was[1]))
+            button:SetPoint(unpack(was[2]))
+        end
+    end
+    tick(0.6)
+end
 local function shownAt(place)
     ns.setEditPlace(place)
     local all, keys = {}, {}
@@ -270,9 +326,6 @@ local function gameParts(name)
 end
 
 -- What of the game may be under something of ours, with the reason. Everything else is a mistake, here and at 2560x1440.
--- At the largest size of the interface (the setup makes it smaller) only what always stands there has to fit.
-local BRIEF = {["Bar of whom you control"] = true, ["Boss frames"] = true, ["Boss energy"] = true, ["Large button"] = true, ["Somebody who talks"] = true,
-    ["Out of the vehicle"] = true, ["Seats"] = true, ["What the boss does next"] = true, ["Raid warning"] = true}
 local MAY = {
     ["combat Somebody who talks"] = true, ["countdown Somebody who talks"] = true, -- both for a moment, and ours in front
     ["needs Somebody who talks"] = true, -- ours goes as long as somebody talks: Needs.lua
@@ -584,8 +637,10 @@ for _, scale in ipairs(not PART and SCALES or {SCALES[PART]}) do
             gameParts(name)
             besideGame(name)
             gameAlone(name)
+            pageThere(name, "three")
             theirTarget(name)
             readPlaces("classic")
+            pageThere(name .. " with bars at the edge", "classic")
             theirTarget(name .. " with bars at the edge")
             if tostring(name):find("^2560x1440 at 0.8") then -- there is room for both: it stays beside your target
                 local x = placeOf("Quests")
@@ -614,6 +669,7 @@ for _, size in ipairs((PART or 5) == 5 and SOME or {}) do
     through(size, function(name)
         readPlaces("mouse")
         for _, check in ipairs({look, besideGame, gameAlone, besideDrawn}) do check(name .. " with a mouse") end
+        pageThere(name .. " with a mouse", "mouse")
     end)
 end
 for _, size in ipairs((PART or 6) == 6 and SOME or {}) do
