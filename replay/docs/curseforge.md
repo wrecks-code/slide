@@ -4,13 +4,14 @@ What to paste there. The rules are the same as for Slide UI, see `ui/docs/cursef
 
 - **Project:** not there yet. Afterwards its number goes into `SlideReplay.toc` (`X-Curse-Project-ID`) and into the variable `CURSEFORGE_HELPER_PROJECT` on GitHub.
 - **Name:** Slide Replay Helper
-- **Summary:** For Slide Replay, the free app that records your arenas and shows your mistakes. Not needed with Slide UI.
+- **Summary:** The addon for Slide Replay, the free app that records your arenas and shows your mistakes. Already built into Slide UI.
 - **Picture:** `docs/curseforge.png` (400 x 400)
 - **Category:** PvP > Arena, also Battleground
 - **Licence:** GPL-3.0
 - **Source:** <https://github.com/wrecks-code/slide/tree/main/replay/addon>
 - **Game:** Retail
 - **File:** by hand, on GitHub under Actions "CurseForge" with the released version and "Slide Replay Helper". It has the same number as the app. What is new comes from `docs/addon-changes.md`, a version without a line there isn't packed.
+- **Link at the top:** CurseForge wants own websites at the bottom of the page, but allows a small badge at the top for what an addon needs, without advertising. So the top has only the badge "Requires Slide Replay", the link in words stands at the end.
 - **Gallery:** the pictures of the website as JPG, none featured, as with Slide UI. Their addresses go into the text below.
 
 ## Description
@@ -18,6 +19,7 @@ What to paste there. The rules are the same as for Slide UI, see `ui/docs/cursef
 Goes into "Source code" of the editor there, all in one line.
 
 ```html
+<p><a href="https://wrecks-code.github.io/slide/replay/"><img src="replay/docs/badge.png" alt="Requires Slide Replay" height="44"></a></p>
 <p><strong>Slide Replay</strong> is a free app for your PC. It records your arenas and battlegrounds by itself and shows you what decided them. This small addon tells it what only the game knows.</p>
 <p><img src="site/img/replay.webp" alt="Slide Replay: on the left the video, on the right the arena from above, below them the rounds" width="800"></p>
 <h2>See why you lost</h2>
@@ -33,7 +35,7 @@ Goes into "Source code" of the editor there, all in one line.
 <ul><li>Switches the combat log on in arenas and battlegrounds</li><li>Saves ratings and the scoreboard after a match</li><li>Tells the app when your queue pops, with a screenshot</li></ul>
 <p>Without the app it is of no use. <strong>/slidereplay</strong> opens its settings.</p>
 <h2>Do you have Slide UI?</h2>
-<p>Then you don't need this addon, Slide UI does the same. If you have both, they share their settings, and you can delete either one.</p>
+<p>Then you have everything already, this addon is built into it. If you have both, they share their settings, and you can delete either one.</p>
 <h2>Good to know</h2>
 <ul><li>The app brings this addon along. From here it stays up to date after every patch</li><li>For Retail, on Linux. Windows is in preparation</li><li>In beta, free and open source</li><li>Your videos stay on your PC</li></ul>
 <p><a href="https://wrecks-code.github.io/slide/replay/">Get Slide Replay and see how it works</a></p>
