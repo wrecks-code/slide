@@ -12,7 +12,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 git -C "$here" show HEAD:./docs/addon-changes.md | awk -v head="## $version" '$0 == head { on = 1; next } /^## / { on = 0 } on' | sed '/./,$!d' > "$out/addon-notes.md"
 [ -s "$out/addon-notes.md" ] || stop "docs/addon-changes.md says nothing about $version."
-git -C "$here" archive HEAD:replay/addon SlideReplay | tar -x -C "$work"
+git -C "$here/addon" archive HEAD SlideReplay | tar -x -C "$work"
 git -C "$here" show HEAD:LICENSE > "$work/SlideReplay/LICENSE"
 rm -f "$out/SlideReplay-$version.zip"
 (cd "$work" && zip -qrX "$out/SlideReplay-$version.zip" -- *)
