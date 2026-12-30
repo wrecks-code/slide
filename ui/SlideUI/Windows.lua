@@ -1219,16 +1219,29 @@ function ns.barShape()
     return values["4:1"] == 2 and "two" or values["4:1"] == 3 and "three" or "own"
 end
 
+-- Whether a bar will wait for the mouse in a shape you don't have yet. much: how much you see, if that is still being chosen.
+function ns.startsHidden(shape, bar, much)
+    local kept = (SlideUIProfiles.barsKept or {})[shape]
+    if shape ~= "mouse" or kept then
+        return shape == "mouse" and (bar == "MultiBarLeft" and kept.last or bar == "MultiBarRight" and kept.fourth) == 0
+    end
+    return bar == "MultiBarLeft" and (much or ns.viewNow()) ~= "all"
+end
+
 -- The next shape. The one before is kept as it was, with everything moved by hand, so trying one out takes nothing away.
 local ORDER = {"blocksWay"} -- which bar is in which block
 for _, name in ipairs({"MainActionBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight", "MultiBarLeft", "MultiBar5", "MultiBar6", "MultiBar7"}) do
     ORDER[#ORDER + 1] = "block" .. name
 end
 ns.BAR_ORDER = ORDER
-function ns.setBarShape(shape)
+function ns.setBarShape(shape, much)
     splitClassic()
     local info, ours = layouts()
     local before, kept = ns.barShape(), SlideUIProfiles.barsKept or {}
+    local last = ns.startsHidden(shape, "MultiBarLeft", much)
+    if shape == before then
+        last = ns.saved.fadeMultiBarLeft == 0
+    end
     SlideUIProfiles.bars, SlideUIProfiles.barsKept = shape ~= "own" and shape or SlideUIProfiles.bars, kept
     local again, edge = kept[shape], SlideUIProfiles.edge
     if again then
@@ -1285,8 +1298,8 @@ function ns.setBarShape(shape)
             end
         end
     end
-    -- All of them can be seen from the start. Whoever wants less on the screen hides them on the page of the bars.
-    ns.saved.fadeMultiBarLeft = again and again.last or 1
+    -- All of them can be seen from the start, only the last of the blocks waits for the mouse. The page of the bars changes it.
+    ns.saved.fadeMultiBarLeft = again and (again.last or 1) or last and 0 or 1
     ns.saved.fadeMultiBarRight = again and (again.fourth or again.edge and 0) or 1
 end
 

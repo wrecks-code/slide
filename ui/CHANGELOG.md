@@ -1,5 +1,9 @@
 # What is new in Slide UI
 
+## 0.8.6
+
+- **12-button layout:** whoever chooses it anew sees only the blocks for the keyboard and the first side buttons. The last one shows when the mouse is on it, and the experience line is only as wide as what you see. With "Show all" nothing hides. If you have the layout already, it stays as it is.
+
 ## 0.8.5
 
 - **WoW Forever in the CurseForge app:** you can install Slide UI there for WoW Forever too now, and it keeps itself up to date.

@@ -370,8 +370,11 @@ end
 
 ns.scenes = {}
 -- A bar you hide until the mouse is on it is faint in the pictures of your order, or it looks as if it was missing.
-local function isHidden(shape, bar, now)
-    return shape == (now or ns.barShape()) and ns.saved["fade" .. bar] == 0
+local function isHidden(shape, bar, now, much)
+    if shape == (now or ns.barShape()) then
+        return ns.saved["fade" .. bar] == 0
+    end
+    return ns.startsHidden(shape, bar, much)
 end
 -- The bars come in one after the other, then a few of their buttons are pressed.
 local PRESSED = {2, 7, 4, 9, 3, 11}
@@ -398,13 +401,13 @@ function ns.scenes.bars(shape)
             end
         end
         local pointer = (shape == "modern" or shape == "sides") and ns.sign(scene, "sorting", 15, "text")
-        local now
+        local now, much
         function scene.play(time)
             time = time and time % 3.4
-            now = time and now or ns.barShape() or "" -- not with every picture, the game copies all layouts for it
+            now, much = time and now or ns.barShape() or "", time and much or ns.viewNow() -- not with every picture, the game copies all layouts for it
             for i, keys in ipairs(groups) do
                 local part = time and way(time, 0.1 + (i - 1) * 0.2, 0.45) or 1
-                keys:SetAlpha(part * (keys.bar and isHidden(shape, keys.bar, now) and ns.FAINT or 1))
+                keys:SetAlpha(part * (keys.bar and isHidden(shape, keys.bar, now, much) and ns.FAINT or 1))
                 if pointer and i == 3 then -- waits for the mouse
                     local near = time and way(time, 1.3, 0.4) or 0
                     keys:SetAlpha(part * (0.25 + 0.75 * near))
@@ -840,8 +843,8 @@ local function newMini(parent)
             frame.goal = (now.calm and FIGHT or REST)[name] and 0 or now.calm and few and (STAYS_ON[name] or 0.3) or 1
         end
         for _, side in ipairs(sides) do -- the rows get theirs back with another answer to how much you see, blocks don't
-            local stays = side[1] == "mouse" or not now.much or now.much == "own" or now.much == ns.viewNow()
-            side[2]:SetAlpha(stays and isHidden(side[1], side[3]) and ns.FAINT or 1)
+            local stays = side[1] == "mouse" and now.much ~= "all" or not now.much or now.much == "own" or now.much == ns.viewNow()
+            side[2]:SetAlpha(stays and isHidden(side[1], side[3], nil, now.much) and ns.FAINT or 1)
         end
         list:SetPoint("TOPRIGHT", mini, shapes[now.bars] and shapes[now.bars].edge and -42 or -8, -82)
         if parts.foes then
@@ -2484,6 +2487,9 @@ function ns.setView(value, before)
             ns.saved[key] = wanted
         end
     end
+    if value == "all" and before ~= "all" and ns.isOn("blocks") then -- nothing hides, the last block neither
+        ns.saved.fadeMultiBarLeft, ns.saved.fadeMultiBarRight = 1, 1
+    end
 end
 
 -- Everything for arenas at once, the old addons make room. Off again: all as before. Counts after a reload.
@@ -2524,7 +2530,7 @@ local function newOption(kind, value, label, words)
 end
 local BAR_SHAPES = {
     newOption("bars", "classic", "Standard", "As in the game itself: three rows, and two at the right edge."),
-    newOption("bars", "mouse", "12-button mouse", "For a mouse with twelve buttons on its side."),
+    newOption("bars", "mouse", "12-button mouse", "Blocks for the side buttons. The last one shows under the mouse."),
 }
 -- Only for whoever has them already.
 local FORMER_BARS = {
@@ -2595,7 +2601,7 @@ local function choices()
     local bars, at, shape = barChoices()
     helpChosen = nil
     local rows = {
-        {key = "bars", title = "Action bars", list = bars, at = placeOf(bars, at), fresh = shape == nil, call = function(i) ns.setBarShape(bars[i].value) end},
+        {key = "bars", title = "Action bars", list = bars, at = placeOf(bars, at), fresh = shape == nil, call = function(i) ns.setBarShape(bars[i].value, SlideUIStage.now().much) end},
     }
     local views, view = {unpack(ns.VIEWS)}, ns.viewNow()
     if view ~= "own" and not ns.saved.ownView then

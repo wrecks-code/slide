@@ -453,6 +453,22 @@ do
     again() click("12-button mouse") go()
     is("blocks for the mouse, all five bars", ns.barShape() .. toggles() .. stand(1) .. " " .. stand(3), "mouse11112x4 4x3")
     is("Shift and Ctrl beside it", stand(4), "3x4")
+    is("only the last block waits for the mouse", ns.saved.fadeMultiBarLeft .. ns.saved.fadeMultiBarRight, "01")
+    ns.saved.fadeMultiBarLeft = 1
+    again() go()
+    is("seen by hand: the setup leaves it", ns.barShape() .. ns.saved.fadeMultiBarLeft, "mouse1")
+    again() click("Standard") go() again() click("12-button mouse") go()
+    is("and it comes back the way it was", ns.barShape() .. ns.saved.fadeMultiBarLeft, "mouse1")
+    new({true, false, false, false, false, true, false})
+    click("12-button mouse") click("Show all") go()
+    is("nothing hides: the last block neither", ns.barShape() .. ns.saved.fadeMultiBarLeft .. ns.viewNow(), "mouse1all")
+    ns.saved.fadeMultiBarLeft = 0
+    again() go()
+    is("hidden by hand: it stays hidden", ns.saved.fadeMultiBarLeft, 0)
+    new({true, false, false, false, false, true, false}) ns.setView("balanced")
+    again() click("12-button mouse") go()
+    is("the last block waits again", ns.barShape() .. ns.saved.fadeMultiBarLeft, "mouse0")
+    ns.saved.fadeMultiBarLeft = 1
     -- A bar you hide is still seen in the pictures of your order, faint, and in full where you would get it back.
     local function faint() -- the parts of the small screen and of the pictures below it that are faint
         local tiles, mini = 0, 0

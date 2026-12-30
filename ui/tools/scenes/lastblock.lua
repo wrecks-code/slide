@@ -1,13 +1,10 @@
--- The order for a mouse with twelve buttons with the last block hidden: gone until the mouse is there, and the experience line only as
+-- The order for a mouse with twelve buttons as it comes: the last block is gone until the mouse is there, and the experience line only as
 -- wide as what is seen. Play mouse before it and mouseback after it.
 -- covers: BarBlocks Experience Bars
--- games: forever
 -- server: character level Slidetest 19
--- server: tele name Slidetest ValleyOfTrials
 Scene(function()
     local ns = SlideNS
-    ns.saved.fadeMultiBarLeft, ns.saved.fadeMultiBarRight = 0, 1
-    ns.apply() wait(2)
+    is("hidden from the start", ns.saved.fadeMultiBarLeft, 0)
     is("the layout", ns.barShape(), "mouse")
     is("the blocks are on", ns.isOn("blocks"), true)
     till("the last block is gone", 5, function() return MultiBarLeft:GetAlpha() < 0.01 end)
@@ -35,5 +32,5 @@ Scene(function()
     wait(0.3) shot() wait(0.3)
     hand("move 900 2")
     till("and gone again", 5, function() return MultiBarLeft:GetAlpha() < 0.01 end)
-    server("levelup " .. 60 - UnitLevel("player")) wait(1)
+    server("levelup " .. (ns.forever and 60 or 90) - UnitLevel("player")) wait(1)
 end)

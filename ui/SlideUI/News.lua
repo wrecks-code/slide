@@ -1,7 +1,7 @@
 -- What's new: the handful of things a player wants to know about the coming version, each a few words and the way to it. Everything
 -- else stands in CHANGELOG.md. Only the newest version, five for each game at most. A test compares the version with the change log.
 local _, ns = ...
-local news = {version = "0.8.5", everything = "https://github.com/wrecks-code/slide/blob/main/ui/CHANGELOG.md"}
+local news = {version = "0.8.6", everything = "https://github.com/wrecks-code/slide/blob/main/ui/CHANGELOG.md"}
 ns.news = news
 
 -- {page, name, a few words, its icon if it isn't that of the page, in which game only}
