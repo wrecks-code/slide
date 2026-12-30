@@ -289,6 +289,7 @@ C_Timer.NewTicker(0.25, function() -- several at once, a line each would be floo
 end)
 local function ready(what) C_Timer.After(0.3, function() tell(what) end) end
 progress = tell
+Walked = tell -- places.lua, the walk of check.sh
 local loads = CreateFrame("Frame")
 loads:RegisterEvent("LOADING_SCREEN_DISABLED")
 loads:SetScript("OnEvent", function() ready("world") end)
