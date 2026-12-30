@@ -8,9 +8,9 @@ from urllib.error import URLError
 
 HERE = Path(__file__).resolve().parent.parent
 SRC, OUT = Path.home() / ".local/share/slide-replay", Path(sys.argv[2]).resolve()
-MATCH, FROM, UNTIL = "2026-12-26_22-13-25", 444.8, 892  # the clip begins at this second of the recording, which is this long
-CAST = {(253, "ally"): "Thornwick", (1468, "ally"): "Calmira", (252, "ally"): "Grimvar", (1468, "enemy"): "Lumenna", (70, "enemy"): "Vexhollow", (71, "enemy"): "Rimeheart"}
-CLIP_ROUND = 3
+MATCH, FROM, UNTIL = "2026-12-27_03-35-44", 274.4, 711  # the match the clip was cut from (its map must be the arena in the clip), the second of its recording where it begins, how long that is
+CAST = {(253, "ally"): "Thornwick", (256, "ally"): "Calmira", (70, "ally"): "Grimvar", (1468, "enemy"): "Lumenna", (266, "enemy"): "Vexhollow", (265, "enemy"): "Rimeheart"}
+CLIP_ROUND = 1
 
 
 def build():
