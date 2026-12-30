@@ -11,7 +11,7 @@ What to paste there. The rules are the same as for Slide UI, see `ui/docs/cursef
 - **Source:** <https://github.com/wrecks-code/slide/tree/main/replay/addon>
 - **Game:** Retail
 - **File:** by hand, on GitHub under Actions "CurseForge" with the released version and "Slide Replay Helper". It has the same number as the app. What is new comes from `docs/addon-changes.md`, a version without a line there isn't packed.
-- **Link at the top:** CurseForge wants own websites at the bottom of the page, but allows a small badge at the top for what an addon needs, without advertising. So the top has only the badge "Requires Slide Replay", the link in words stands at the end.
+- **Link at the top:** CurseForge wants own websites at the bottom of the page, but allows a small badge at the top for what an addon needs, without advertising. So the top has only the badge "Requires Slide Replay", the link in words stands at the end. If they refuse the badge, leave it out: the first sentences say that one needs the app.
 - **Gallery:** the pictures of the website as JPG, none featured, as with Slide UI. Their addresses go into the text below.
 
 ## Description
@@ -20,7 +20,7 @@ Goes into "Source code" of the editor there, all in one line.
 
 ```html
 <p><a href="https://wrecks-code.github.io/slide/replay/"><img src="replay/docs/badge.png" alt="Requires Slide Replay" width="230"></a></p>
-<p><strong>Slide Replay</strong> is a free app for your PC. It records your arenas and battlegrounds by itself and shows you what decided them. This small addon tells it what only the game knows.</p>
+<p><strong>Slide Replay</strong> is a free app for your PC. It records your arenas and battlegrounds by itself and shows you what decided them. This small addon tells it what only the game knows, so <strong>you need the app as well</strong>.</p>
 <p><img src="site/img/replay.webp" alt="Slide Replay: on the left the video, on the right the arena from above, below them the rounds" width="800"></p>
 <h2>See why you lost</h2>
 <p>What each death came from, who still had something up, and your mistakes with their time. One click shows the moment in the video.</p>
