@@ -494,6 +494,26 @@ do
     rowsOnly()
     is("bars you had on stay, beside the rows", toggles() .. stand(4) .. " " .. stand(5), "11113x4 3x4")
     new({true, false, false, false, false, true, false})
+    -- The blocks of twelve belong to their layout: they don't come with a profile, and go in all of them with the layout.
+    do
+        rowsOnly()
+        local function came(blocks)
+            local new = ns.readProfile("SLIDE1:" .. C_EncodingUtil.SerializeCBOR({modules = {blocks = blocks, fps = false}, blockMainActionBar = 4, blocksWay = "rows"}))
+            return tostring(new.modules.blocks) .. tostring(new.modules.fps) .. new.blockMainActionBar .. new.blocksWay
+        end
+        local other = {modules = {blocks = true}, blockMainActionBar = 3}
+        SlideUIProfiles.list.Other = other
+        is("rows stay rows with a profile of somebody with blocks", came(true), "falsefalse1columns")
+        ns.setBarShape("mouse")
+        is("blocks stay blocks with one of somebody with rows", came(nil) .. ns.barShape(), "truefalse1columnsmouse")
+        is("from blocks to blocks their order comes along", came(true), "truefalse4rows")
+        ns.setBarShape("three")
+        is("another profile follows the layout", tostring(other.modules.blocks) .. tostring(ns.isOn("blocks")), "falsefalse")
+        ns.setBarShape("mouse")
+        is("and back, with the order", tostring(other.modules.blocks) .. other.blockMainActionBar, "true1")
+        SlideUIProfiles.list.Other = nil
+    end
+    new({true, false, false, false, false, true, false})
     -- "Classic" was two rows once.
     rowsOnly()
     ns.setBarShape("sides")

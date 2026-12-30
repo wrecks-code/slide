@@ -500,6 +500,7 @@ function ns.oneFont()
     if not ns.saved.ownFont then
         return
     end
+    local changed
     for _, name in ipairs(GetFonts()) do
         local object = _G[name]
         local member = object and object.GetFontObjectForAlphabet and object:GetFontObjectForAlphabet("roman")
@@ -507,8 +508,13 @@ function ns.oneFont()
             local file, size, flags = member:GetFont()
             if file and file ~= ns.FONT and size > 0 then
                 member:SetFont(ns.FONT, size, flags)
+                changed = true
             end
         end
+    end
+    -- What lay under the mouse while loading has its tooltip already, as wide as its text was before.
+    if changed and GameTooltip:IsShown() then
+        GameTooltip:Show()
     end
 end
 

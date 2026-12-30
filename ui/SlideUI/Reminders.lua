@@ -44,7 +44,7 @@ local DEFAULTS = {
     bagsOpen = true, bagsCheapest = true, bagsSort = true, bagsNew = true, bagsBoxes = "new", bagsColumns = 12, bagsScale = 0.95, bagsAlpha = 1, bankColumns = 12, bankScale = 0.95, bankAlpha = 1,
     glass = 0.8, tooltipGlass = 0.85, editPlace = "arena", newsPop = true, mapZone = "hover", mapTools = "hover", fpsClock = true, queueSmall = true, mapCoords = "hover",
     practice = false, buttonGlow = true, petBarFade = true, petBarFight = 0, hideMacroNames = true,
-    barKeys = "always", barPage = true, barCharges = "dashes", blocksGap = 16, blocksWay = "columns", rowsGap = 4, blocksDown = ns.forever or false,
+    barKeys = "always", barPage = true, barCharges = "dashes", blocksGap = 16, blocksWay = "columns", rowsGap = 4, blocksDown = true,
     blockMainActionBar = 1, blockMultiBarBottomLeft = 1, blockMultiBarBottomRight = 2, blockMultiBarRight = 3, blockMultiBarLeft = 4,
     blockMultiBar5 = 0, blockMultiBar6 = 0, blockMultiBar7 = 0, fadeMultiBarLeft = 1, fadeMultiBarRight = 1,
     textSize = 1, fadeWhen = "never", fadeTo = 0.5, fadeBars = true, fadeFrames = true, fadeMap = true, fadeBuffs = true, fadeMeter = true, controlWord = true, controlRoots = false,
@@ -2341,6 +2341,10 @@ events:SetScript("OnEvent", function(self, event, spell)
                 saved.platesKick, saved.enemiesKick, saved.targetKick, saved.focusKick = true, true, true, true
             end
             saved.kickAsked = true
+        end
+        -- Once, 30 December: 1 stands in the upper row in Retail too, no longer in the lower one like in the game itself.
+        if not saved.fromTop then
+            saved.blocksDown, saved.fromTop = true, true
         end
         if type(saved.partyAttackers) == "boolean" then
             saved.partyAttackers = saved.partyAttackers and "numbers" or "none"

@@ -5,6 +5,8 @@
 - **Page of the first bar:** on any page but the first its number stands beside the bar with two arrows. The first bar has several pages, and Shift with a number or the mouse wheel turns them. Without the number a bar on an empty page looked as if your spells were gone. Point at an arrow to see the keys. The switch is under Action bars.
 - **Dungeons:** below FPS and time you see how long you are in there, your XP, what the loot is worth and all bosses, each with a tick and its time once it is dead. In Retail and in WoW Forever.
 - **Mythic+ timer** in the same place: time left with the marks for +3 and +2, enemy forces, deaths and what they cost, and how far over the time you are. The game's block in the quest list goes, your quests stay.
+- **12-button layout:** the bars count from the top left now, in Retail as in WoW Forever: 1 stands in the upper row, no longer in the second. Your keys and spells stay as they are. For the old way choose Action bar layout, Where a bar with several rows begins.
+- **Profiles and your action bars:** a profile of somebody with the 12-button layout no longer pulls your rows apart. Your bars keep the layout you have chosen, in all your profiles.
 - **Scoreboard of a battleground** has a dark back now. The fight shone through its numbers.
 - **Tooltip with open bags:** it stands on top of the bags or beside them, no longer on your gold.
 - **Raid frames:** the game's small tab at the left edge lay on the numbers of the groups. It now comes when you point at it.

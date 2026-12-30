@@ -15,8 +15,7 @@ Scene(function()
         hand("type /target " .. FOE.name) hand("type /startattack")
         till("a fight", 10, InCombatLockdown)
         wait(5) shot()
-        hand("type .die") wait(1) hand("type .npc delete") -- else the next one aims at the body
-        till("it is over", 12, function() return not InCombatLockdown() end)
+        finish(15) hand("type .npc delete") -- else the next one aims at the body
         wait(1)
     end
     SetCVar("damageMeterEnabled", 1) wait(1)

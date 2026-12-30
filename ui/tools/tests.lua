@@ -1193,7 +1193,7 @@ do local px=ns.px(UIParent,1) ns.saved.blocksWay="rows" ns.placeBlocks() local a
 near("rows: bars of one row beside each other",bx-ax-192,4) near("at the same height",ay,by) near("each row centred",ax+bx+192,UW) near("the last row at the bottom",ey,42) near("the first on top",ay-42,3*(192+4*px)) near("the small gap",cy-42,2*(192+4*px))
 local moved=0 local raw=A.SetPointBase A.SetPointBase=function(...) moved=moved+1 return raw(...) end for i=1,20 do ns.placeBlocks() end is("rows stay",moved,0) local _,y=rect(A) near("and don't climb",y,ay)
 ns.saved.fadeMultiBarLeft=0 ns.placeBlocks() local _,y=rect(E) local _,d=rect(D) near("a hidden row goes on top",y-42,2*(192+4*px)+94+4*px) near("the seen ones at the bottom",d,42) ns.saved.fadeMultiBarLeft=nil ns.saved.blocksWay="columns" ns.placeBlocks() near("and back",(rect(A))+(rect(E))+143,UW) end
-is("off by default",ns.isOn("blocks"),false)
+is("off by default",ns.isOn("blocks"),false) is("1 in the upper row",ns.DEFAULTS.blocksDown,true)
 for n,b in pairs(bars) do if type(b)=="table" then b.shown=n:find("Button")~=nil end _G[n]=nil end ActionButton1,ActionButton2,MainActionBar=old1,old2,first W.inst,W.combat=keep[1],keep[2] end
 -- Who has it, and the auction house.
 do local after=C_Timer.After C_Timer.After=function(t,f) f() end local keep={W.bags,W.tabs,W.combat,W.inst,W.gear} W.combat,W.inst=false,nil W.gear={}

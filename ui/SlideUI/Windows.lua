@@ -1194,6 +1194,7 @@ local ORDER = {"blocksWay"} -- which bar is in which block
 for _, name in ipairs({"MainActionBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight", "MultiBarLeft", "MultiBar5", "MultiBar6", "MultiBar7"}) do
     ORDER[#ORDER + 1] = "block" .. name
 end
+ns.BAR_ORDER = ORDER
 function ns.setBarShape(shape)
     splitClassic()
     local info, ours = layouts()
@@ -1244,6 +1245,15 @@ function ns.setBarShape(shape)
     end
     if ns.isOn("blocks") ~= blocks then
         ns.setOn("blocks", blocks)
+    end
+    -- The layout is one for all profiles, so the order that belongs to it is too.
+    for _, other in pairs(SlideUIProfiles.list or {}) do
+        if other ~= ns.saved and type(other.modules) == "table" and (other.modules.blocks or false) ~= blocks then
+            other.modules.blocks = blocks
+            for _, key in ipairs(blocks and ORDER or {}) do
+                other[key] = ns.saved[key]
+            end
+        end
     end
     -- All of them can be seen from the start. Whoever wants less on the screen hides them on the page of the bars.
     ns.saved.fadeMultiBarLeft = again and again.last or 1

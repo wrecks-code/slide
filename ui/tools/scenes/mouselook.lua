@@ -2,6 +2,7 @@
 -- covers: BarBlocks
 -- games: forever
 -- server: tele name Slidetest ValleyOfTrials
+MayDie = true
 Scene(function()
     is("the layout", SlideNS.barShape(), "mouse")
     is("the blocks are on", SlideNS.isOn("blocks"), true)

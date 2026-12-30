@@ -374,7 +374,7 @@ local function page(on)
         {"columns", "Side by side", boxesIn({{-36, 0}, {0, 0}, {36, 0}}, 32, 24)},
         {"rows", "On top of each other", boxesIn({{0, 11}, {0, 0}, {0, -11}}, 104, 9)}})
     kit.pictures(on, "blocksDown", "Where a bar with several rows begins", "The game itself begins at the bottom.", {
-        {false, "At the bottom", numbers(false)}, {true, "At the top", numbers(true)}})
+        {true, "At the top", numbers(true)}, {false, "At the bottom", numbers(false)}})
     kit.slider(on, "blocksGap", "Space between columns", 0, 80, 1, kit.pixels)
     kit.slider(on, "rowsGap", "Space between rows", 0, 40, 1, kit.pixels)
 end

@@ -5,6 +5,7 @@
 -- after: /target Slidetest
 -- after: .die
 -- after: /target Mottled Boar
+MayDie = true
 Scene(function()
     at(1, function() shot() end)
     at(14, function() note("target", UnitName("target"), "dead", UnitIsDeadOrGhost("player")) shot() end)

@@ -1,6 +1,7 @@
 -- What a player sees all the time: rims of empty bars, the number of the page from page 2 on, buttons while dead, gaps in the bags.
 -- covers: ActionBars Bars Bags
 -- server: tele name Slidetest ValleyOfTrials
+MayDie = true
 Scene(function()
     local page = MainActionBar.ActionBarPageNumber
     local function seen() return page:IsVisible() and page:GetAlpha() > 0 end

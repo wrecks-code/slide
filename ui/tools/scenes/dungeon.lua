@@ -19,10 +19,7 @@ Scene(function()
     hand("type /startattack")
     till("they fight", 10, InCombatLockdown)
     wait(1.5) shot() wait(3) shot()
-    for _ = 1, 8 do -- they are strong for a group in WoW Forever
-        if InCombatLockdown() then hand("type /targetenemy") hand("type .die") end
-    end
-    till("the fight is over", 15, function() return not InCombatLockdown() end)
+    finish(40)
     shot()
     -- The mouse on the clock and on the dungeon: nothing unfolds over it in there, only a tooltip beside it.
     local _, _, across, up = UIParent:GetScaledRect()

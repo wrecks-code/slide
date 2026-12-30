@@ -1,6 +1,7 @@
 -- Players against players in the open: enemies of every class around you, their nameplates, casts, debuffs, and dying to them.
 -- covers: Nameplates Units Frames Dots Reminders Middle Calls ClassCalls Versus Windows Nearby
 -- server: tele name Slidetest Crossroads
+MayDie = true
 Scene(function()
     server("bot add 6 alliance")
     wait(8) shot()

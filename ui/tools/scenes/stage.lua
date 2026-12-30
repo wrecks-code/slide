@@ -5,6 +5,8 @@
 --   hand("type /target Mottled Boar")  what only a player may do, done from outside: type ..., click 1016 1040, key f
 --   note(what, ...)       a line for the result
 --   is(what, got, want)   a check: ok or FAIL
+--   MayDie = true         first line of a scene in which you die on purpose, else that is a mistake and you are revived
+--   finish(seconds)       ends a fight: looks whom you have as target, kills them, then the next one, until it is over
 --   shot()                a picture, and a look at what lies on each other or off the screen (LOOK in the result)
 --   apart(what, a, b)     a check: both frames are seen, on the screen, and not on each other
 --   SlideNS               what the files of Slide share: SlideNS.setBarShape("mouse"), SlideNS.setView("few")
@@ -155,7 +157,21 @@ local function look()
         end
     end
 end
-function shot() Screenshot() xpcall(look, function(wrong) once("LOOK broke", wrong) end) end
+-- The bars count with their empty places, which can hardly be seen. Blocks of twelve over plain rows pull them apart like that.
+local BARS = {"MainActionBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight", "MultiBarLeft"}
+local function bars()
+    for _, name in ipairs(BARS) do
+        local at = place(_G[name])
+        for _, other in ipairs(at and {"DamageMeterSessionWindow1", "ObjectiveTrackerFrame", "MinimapCluster", "SlideUIBag"} or {}) do
+            local two = place(_G[other])
+            if two and math.min(at[3], two[3]) - math.max(at[1], two[1]) > 4 and math.min(at[4], two[4]) - math.max(at[2], two[2]) > 4 then
+                once("FAIL a bar lies on something", name, other)
+            end
+        end
+    end
+    if SlideNS.isOn("blocks") and SlideNS.barShape() == "own" then once("FAIL blocks of bars over a layout they don't belong to") end
+end
+function shot() Screenshot() xpcall(bars, function(wrong) once("LOOK broke", wrong) end) xpcall(look, function(wrong) once("LOOK broke", wrong) end) end
 -- Says something to the scripts outside: that the game can be typed into again after a loading screen or a jump, or what they are to do.
 -- In a match of Retail an addon may not write to anybody: there the line stands in the upper left corner as a strip of colours, three
 -- letters to a square of four pixels, and scene.sh reads it from a picture (strip.py).
@@ -223,6 +239,16 @@ local function watch(began)
     local now = GetUnitSpeed("player")
     if not walked and not (issecretvalue and issecretvalue(now)) and now > 0 then walked, speed = ("%.1f s after the reload"):format(GetTime() - began), now end
 end
+-- Your own death in a scene that isn't about it: said, and undone, else the rest goes on with a corpse. MayDie = true where it belongs.
+local deaths = CreateFrame("Frame")
+deaths:RegisterEvent("PLAYER_DEAD")
+deaths:SetScript("OnEvent", function()
+    local _, kind = IsInInstance()
+    if not MayDie and kind ~= "pvp" and kind ~= "arena" then
+        note("FAIL you died in the middle of it", UnitName("target") or "no target")
+        C_Timer.After(1, function() if UnitIsDeadOrGhost("player") then server("revive") end end)
+    end
+end)
 local running
 local function go()
     local fine, wrong = coroutine.resume(running)
@@ -238,6 +264,27 @@ function till(what, seconds, fn)
     local done = not not fn()
     is(what, done, true)
     return done
+end
+local function foe() -- somebody alive to hit, in the target right now
+    return UnitExists("target") and UnitCanAttack("player", "target") and not UnitIsDead("target")
+end
+local function soon(seconds, fn)
+    local stop = GetTime() + seconds
+    while not fn() and GetTime() < stop do wait(0.2) end
+end
+function finish(seconds)
+    local stop = GetTime() + seconds
+    while InCombatLockdown() and GetTime() < stop do
+        if not foe() then
+            hand("type /targetenemy") soon(3, foe)
+        end
+        if foe() then
+            hand("type .die") soon(3, function() return not foe() end)
+        else
+            wait(0.5)
+        end
+    end
+    is("the fight is over", not InCombatLockdown(), true)
 end
 function hand(what) progress(what) wait((muted() and 4 or 1.4) + #what * 0.03) end
 -- A click on a word of the band (Asks.lua) that stands for this window of the game, as a player does it.

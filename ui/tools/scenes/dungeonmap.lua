@@ -1,6 +1,7 @@
 -- The world map inside a dungeon, alive and dead.
 -- covers: Game Map
 -- server: tele name Slidetest Orgrimmar
+MayDie = true
 Scene(function()
     server("tele SlideDungeon")
     till("in a dungeon", 25, function() return select(2, IsInInstance()) == "party" end)

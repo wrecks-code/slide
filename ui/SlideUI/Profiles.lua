@@ -9,7 +9,7 @@ local PRIVATE = {"addonsOff", "replaced", "retired", "seen", "dummy", "testing",
 -- What was changed once and is done. Without them the next login would do it again, over what came with the text.
 local DONE = {}
 for _, key in ipairs({"whole", "trades", "teamed", "raidLines", "calmer", "queueMoved", "castMoved", "platesStay", "oneCall", "faintEdge",
-        "soloQueues", "split", "parted", "queueApart", "guardians", "bothChats", "kickAsked"}) do
+        "soloQueues", "split", "parted", "queueApart", "guardians", "bothChats", "kickAsked", "fromTop"}) do
     DONE[key] = true
 end
 -- What was one setting for several things until 0.8.1.
@@ -282,6 +282,15 @@ function ns.readProfile(text)
                 value = nil
             end
             out[key] = value
+        end
+    end
+    -- The layout of the bars doesn't come along. Blocks of twelve over plain rows, or the other way round, would pull them apart.
+    local ours = ns.isOn("blocks")
+    if ns.barShape() and (out.modules and out.modules.blocks or false) ~= ours then
+        out.modules = out.modules or {}
+        out.modules.blocks = ours
+        for _, key in ipairs(ns.BAR_ORDER) do
+            out[key] = ns.saved[key]
         end
     end
     return out
