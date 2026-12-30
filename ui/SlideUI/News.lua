@@ -1,15 +1,16 @@
 -- What's new: the handful of things a player wants to know about the coming version, each a few words and the way to it. Only real
 -- features, never a fix or another order of something: rather two lines than five. Everything else stands in CHANGELOG.md. Only the
--- newest version. A test compares the version with the change log.
+-- newest version. Written for somebody who only plays with it and knows none of our names: what they see and what they get from it.
+-- A test compares the version with the change log.
 local _, ns = ...
 local news = {version = "0.8.6", everything = "https://github.com/wrecks-code/slide/blob/main/ui/CHANGELOG.md", rest = "Bug fixes and improvements"} -- rest: all that is no feature, in one line; nil if there is nothing
 ns.news = news
 
 -- {page, name, a few words, its icon if it isn't that of the page, in which game only}
 local LIST = {
-    {"calls", "Ability alerts", "Two ways to save your team", nil, "retail"},
-    {"needs", "Reminders", "Say why, one click helps", nil, "forever"},
-    {"raid", "Raid frames", "Whole names, less clutter"},
+    {"calls", "Save your team mates", "More alerts for when to stun or fear", nil, "retail"},
+    {"needs", "Icons above your character", "Click one to fix what is missing", nil, "forever"},
+    {"raid", "Raid frames", "Names are easier to read"},
 }
 
 function news.list()

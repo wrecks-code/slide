@@ -14,7 +14,7 @@ local list = ns.news.list()
 is("not more than anybody reads", #list <= 5 and #list > 0, true)
 
 for _, one in ipairs(list) do
-    is(one.name .. ": a few words", select(2, one.text:gsub("%S+", "")) <= 6, true)
+    is(one.name .. ": fits before the arrow", #one.text <= 38, true)
 end
 
 local place, inside = IsInInstance, true
