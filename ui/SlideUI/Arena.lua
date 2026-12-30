@@ -155,8 +155,24 @@ function ns.tooltipSpot()
     end
     return -EDGE_GAP - ns.edgeTaken(), bottom + HEALTH_BAR
 end
+-- Open bags take that corner: then it stands on top of them, or beside them where they reach too high.
+local TALLEST = 200
+local function besideBags(x, y)
+    local bags = SlideUIBags
+    if not bags or not bags:IsVisible() then
+        return x, y
+    end
+    local left, low, width, height = ns.rectOf(bags)
+    local screen = UIParent:GetWidth()
+    if left + width < screen + x - TALLEST or left > screen + x or low > y + TALLEST or low + height < y then
+        return x, y
+    elseif low + height + TALLEST < UIParent:GetHeight() then
+        return x, low + height + 8
+    end
+    return left - screen - 8, y
+end
 local function seat(tooltip)
-    local x, y = ns.tooltipSpot()
+    local x, y = besideBags(ns.tooltipSpot())
     local scale = tooltip:GetScale()
     tooltip:ClearAllPoints()
     tooltip:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", x / scale, y / scale)

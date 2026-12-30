@@ -3,6 +3,10 @@
 ## 0.8.5
 
 - **Page of the first bar:** on any page but the first its number stands beside the bar with two arrows. The first bar has several pages, and Shift with a number or the mouse wheel turns them. Without the number a bar on an empty page looked as if your spells were gone. Point at an arrow to see the keys. The switch is under Action bars.
+- **Scoreboard of a battleground** has a dark back now. The fight shone through its numbers.
+- **Tooltip with open bags:** it stands on top of the bags or beside them, no longer on your gold.
+- **Raid frames:** the game's small tab at the left edge lay on the numbers of the groups. It now comes when you point at it.
+- **Damage meter:** in a long list your own row lies exactly in the last place, no longer half on the one before.
 - **Quests by number:** when somebody has several quests, the number before each stays. It vanished as soon as anything changed in your quest log.
 - **The arrows at your target** stand right beside what is on its nameplate. With a level on the left, the right one stood too far out.
 - **Action bars** are complete at once after a page, a form or a vehicle, no longer half a second later.

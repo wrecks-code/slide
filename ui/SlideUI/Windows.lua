@@ -227,7 +227,24 @@ local function dressMeter(meter)
     dash:SetPoint("CENTER")
 
     dressList(list)
-    dressRow(list.LocalPlayerEntry)
+    -- Your own row, pinned to the end of a long list: the game puts it a little below the last row there, which shows through it.
+    local mine = list.LocalPlayerEntry
+    dressRow(mine)
+    local solid = mine:CreateTexture(nil, "BACKGROUND", nil, -8)
+    solid:SetColorTexture(unpack(ns.COLORS.panel))
+    solid:SetPoint("TOPLEFT", 0, 1)
+    solid:SetPoint("BOTTOMRIGHT", 0, -1)
+    hooksecurefunc(meter, "ShowLocalPlayerEntry", function(_, first)
+        local bar, gap = DamageMeter:GetBarHeight(), DamageMeter:GetBarSpacing()
+        local high = ns.readable(list.ScrollBox:GetHeight())
+        if not high then
+            return
+        end
+        local side = first and "TOP" or "BOTTOM"
+        local rest = first and 0 or (high + gap) % (bar + gap)
+        mine:SetPoint(side .. "LEFT", list.ScrollBox, side .. "LEFT", 0, rest)
+        mine:SetPoint(side .. "RIGHT", list.ScrollBox, side .. "RIGHT", 0, rest)
+    end)
     local source = list.SourceWindow
     clear(source.Background)
     ns.glassBehind(source, true)

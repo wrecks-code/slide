@@ -24,6 +24,9 @@ UnitIsGhost = function(unit) return ghost[unit] == true end
 UnitHasIncomingResurrection = function(unit) return rez[unit] == true end
 C_IncomingSummon = {HasIncomingSummon = function(unit) return summon[unit] ~= nil end, IncomingSummonStatus = function(unit) return summon[unit] end}
 UnitPhaseReason = function(unit) return phased[unit] end
+local tab = CompactRaidFrameManager or CreateFrame("Frame", nil, UIParent)
+CompactRaidFrameManager = tab
+tab:ClearAllPoints() tab:SetSize(222, 260) tab:SetPoint("TOPLEFT", -200, -140) tab.collapsed = true tab:Show()
 fire("PLAYER_LOGIN") fire("PLAYER_ENTERING_WORLD") fire("GROUP_ROSTER_UPDATE") tick(1)
 
 local blocks, watched = {}, {}
@@ -38,6 +41,10 @@ for _, block in ipairs(ns.frameGroups.raid.blocks) do
     end
 end
 is("everybody has a frame", #blocks, 10)
+is("the game's tab isn't on the numbers of the groups", tab:GetAlpha(), 0)
+do local x, y, w, h = rect(tab) W.mouse = {x + w - 5, y + h / 2} tick(0.2) is("it comes with the mouse", tab:GetAlpha(), 1) end
+W.mouse = {900, 500} tick(0.2) is("and goes with it", tab:GetAlpha(), 0)
+tab.collapsed = false tick(0.2) is("open it stays", tab:GetAlpha(), 1) tab.collapsed = true tick(0.2)
 local function all(event) for _, o in ipairs(allobjs) do if o.scripts.OnEvent and debug.getinfo(o.scripts.OnEvent).source:find("Raid.lua") then for i = 1, 10 do o.scripts.OnEvent(o, event, "raid" .. i) end end end tick(1) end
 local function anew() ns.apply() fire("GROUP_ROSTER_UPDATE") all("UNIT_CONNECTION") all("UNIT_HEALTH") end
 anew()

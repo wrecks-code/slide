@@ -251,4 +251,20 @@ if SHOTS or os.getenv("SHOTS") then
     who.full, who.realm = "Star Savior Selwyn", "Blackhand"
     point(lines()) svg(os.getenv("SHOTS") .. "tip_" .. (FOREVER and "forever" or "retail") .. ".svg", 3)
 end
+do
+    local bags = SlideUIBags or CreateFrame("Frame", "SlideUIBags", UIParent)
+    local function corner() T:ClearAllPoints() GameTooltip_SetDefaultAnchor(T, UIParent) local at = T.pts.BOTTOMRIGHT return at[3], at[4] end
+    bags:Hide()
+    local x, y = corner()
+    bags:ClearAllPoints() bags:SetSize(440, 300) bags:SetPoint("BOTTOMRIGHT", x, y) bags:Show()
+    local _, up = corner()
+    is("on top of the open bags", up >= y + 300, true)
+    bags:SetSize(440, 900)
+    local aside, low = corner()
+    is("beside bags that reach too high", aside <= x - 440 and low == y, true)
+    bags:ClearAllPoints() bags:SetSize(440, 300) bags:SetPoint("TOPLEFT", 0, 0)
+    local a, b = corner()
+    is("where it was with bags elsewhere", a == x and b == y, true)
+    bags:Hide()
+end
 print("tooltip done")

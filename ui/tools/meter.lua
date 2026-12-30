@@ -44,7 +44,18 @@ local bag = MainMenuBarBackpackButton
 bag:ClearAllPoints() bag:SetSize(40, 40) bag:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -19, 4) bag:Show()
 local up = bag.parent
 while up and up ~= UIParent do up:Show() up = up.parent end
+function window:ShowLocalPlayerEntry() local mine = list.LocalPlayerEntry mine:ClearAllPoints() mine:SetPoint("BOTTOMLEFT", list.ScrollBox, 0, -4) mine:Show() end
 fire("PLAYER_LOGIN") fire("PLAYER_ENTERING_WORLD")
+do
+    local box, mine = list.ScrollBox, list.LocalPlayerEntry
+    box.pts, box.w, box.h = {}, nil, nil
+    box:SetSize(280, 6 * BAR + 5 * SPACE + 1) box:SetPoint("TOPLEFT", window, "TOPLEFT", 0, -26)
+    mine.pts = {} mine:SetSize(280, BAR)
+    window:ShowLocalPlayerEntry(false)
+    local _, y = rect(mine) local _, low, _, high = rect(box)
+    is("your own row lies exactly on the sixth", y, low + high - 5 * (BAR + SPACE) - BAR)
+    mine:Hide()
+end
 local function settle()
     for _ = 1, 6 do
         tick(0.2)

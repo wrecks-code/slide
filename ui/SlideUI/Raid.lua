@@ -575,6 +575,15 @@ function ns.aboveChat()
     return math.max(ABOVE_CHAT, ns.chatTabs and CHAT + ns.chatTabs() + 8 or 0)
 end
 
+-- The game's tab for marks and countdowns lies at the edge of the screen, on the numbers of the groups: it comes with the mouse.
+local function fadeTab()
+    local tab = CompactRaidFrameManager
+    local alpha = group.live and tab.collapsed and not tab:IsMouseOver() and 0 or 1
+    if tab:GetAlpha() ~= alpha then
+        tab:SetAlpha(alpha)
+    end
+end
+
 local function start()
     group.wide, group.high = ns.saved.raidLong, ns.saved.raidHigh
     anchor = ns.anchor("raid", "Raid frames", 0, 0, margin() + ROW * (group.wide + GAP) - GAP, 2 * (group.high + GAP) - GAP)
@@ -630,6 +639,9 @@ local function start()
             end)
         end
     end)
+    if CompactRaidFrameManager then
+        ns.every(0.1, fadeTab)
+    end
     ns.every(0.25, function()
         each(function(block)
             drawView(block)

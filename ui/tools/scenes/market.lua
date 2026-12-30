@@ -12,7 +12,10 @@ Scene(function()
     hand("type /target Auctioneer Thathung")
     hand("key f")
     till("the auction house opens", 8, function() return AuctionHouseFrame and AuctionHouseFrame:IsVisible() end)
-    wait(1.5) shot()
+    wait(1.5)
+    GameTooltip_SetDefaultAnchor(GameTooltip, UIParent) GameTooltip:SetText("Over the open bags") GameTooltip:Show()
+    if SlideUIBags and SlideUIBags:IsVisible() then apart("tooltip and open bags", GameTooltip, SlideUIBags) end
+    shot() GameTooltip:Hide()
     local scan
     for _, one in ipairs({AuctionHouseFrame.SearchBar:GetChildren()}) do
         if one.label and one.label:GetText() == "Scan" then scan = one end

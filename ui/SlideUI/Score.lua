@@ -184,6 +184,9 @@ end
 
 local function start()
     xpcall(ns.startVersus, geterrorhandler())
+    if PVPMatchScoreboard then -- during a match the game's own back lets the fight shine through its numbers
+        ns.glassBehind(PVPMatchScoreboard.Content, true)
+    end
     -- Who wins and when, beside the score it belongs to: a cup or a broken heart, the time, and the score then.
     local anchor = ns.anchor("score", "Battleground", 260, 420, 130, 34)
     function anchor.home()
