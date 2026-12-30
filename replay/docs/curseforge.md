@@ -2,7 +2,7 @@
 
 What to paste there. The rules are the same as for Slide UI, see `ui/docs/curseforge.md`. The app brings the same addon along, so nobody has to fetch it here. On CurseForge it gets new patches of WoW without a new version of the app. The app never replaces a newer one with its own.
 
-- **Project:** not there yet. Afterwards its number goes into `SlideReplay.toc` (`X-Curse-Project-ID`) and into the variable `CURSEFORGE_HELPER_PROJECT` on GitHub.
+- **Project:** 1921272, created 2026-12-30. The number stands in `SlideReplay.toc` (`X-Curse-Project-ID`) and in the variable `CURSEFORGE_HELPER_PROJECT` on GitHub.
 - **Name:** Slide Replay Helper
 - **Summary:** The addon for Slide Replay, the free app that records your arenas and shows your mistakes. Already built into Slide UI.
 - **Picture:** `docs/curseforge.png` (400 x 400)
