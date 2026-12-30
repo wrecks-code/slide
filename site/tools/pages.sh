@@ -44,11 +44,11 @@ git -C "$ui" show "$at:./$license" > "$package/SlideUI/LICENSE"
 (cd "$package" && zip -qrX "$work/SlideUI.zip" -- *) # as large as the one of the release
 
 about=$(tr -d '\r' < "$package/SlideUI/SlideUI.toc" | awk -F': *' -v size="$(wc -c < "$work/SlideUI.zip")" '
-    /^## Interface:/ { split($2, games, ","); game = games[1] }
+    /^## Interface:/ { split($2, games, ","); game = games[1]; other = games[2] + 0 }
     /^## Version:/ { version = $2 }
     END {
         if (!game || version == "") exit 1
-        printf "Version %s for patch %d.%d.%d, %.1f MB.", version, int(game / 10000), int(game / 100) % 100, game % 100, size / 1e6
+        printf "Version %s for Retail %d.%d.%d and WoW Forever %d.%d.%d, %.1f MB.", version, int(game / 10000), int(game / 100) % 100, game % 100, int(other / 10000), int(other / 100) % 100, other % 100, size / 1e6
     }') || stop "SlideUI.toc names no version or no patch."
 sed "s|<!-- beta -->|$about|" "$page/index.html" > "$work/index.html"
 grep -qF "$about" "$work/index.html" || stop "index.html has no place for the version, <!-- beta -->."
