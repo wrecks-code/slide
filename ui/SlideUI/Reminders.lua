@@ -24,7 +24,7 @@ local DEFAULTS = {
     opening = false, lastStand = false, stillReady = false,
     tranq = false, cleanse = false, -- the first two are the important ones, the rest is an offer
     auctionTips = true, auctionSell = true, auctionCraft = true, auctionOffer = true, auctionAlone = false, auctionSpace = true, auctionCut = 0, auctionHours = 2,
-    everydayLoot = true, everydayMenu = true, everydaySparkle = true, everydayYes = true, everydayRelease = true, everydayTab = true, everydaySell = true, everydayRepair = true, othersQuests = true, othersDungeons = true, everydayErrors = true, everydayCorners = false, everydayTalk = true, everydayQuests = false, everydayFilms = false, everydayDelete = true, everydayCalm = false,
+    everydayLoot = true, everydayMenu = true, everydaySparkle = true, everydayYes = true, everydaySummon = false, everydayRelease = true, everydayTab = true, everydaySell = true, everydayRepair = true, othersQuests = true, othersDungeons = true, everydayErrors = true, everydayCorners = false, everydayTalk = true, everydayQuests = false, everydayFilms = false, everydayDelete = true, everydayCalm = false,
     runningScale = 1, runningAlpha = 1, guardScale = 1, guardAlpha = 1, petheldScale = 1, petheldAlpha = 1, combatScale = 1, combatAlpha = 1, nearbyScale = 1, nearbyAlpha = 1, nearbySound = "none", nearbyWeak = false, deniedScale = 1, deniedAlpha = 1, scoreScale = 1, scoreAlpha = 1, basesScale = 1, basesAlpha = 1,
     versusScale = 1, versusAlpha = 1, flagScale = 1, flagAlpha = 1, sayScale = 1, sayAlpha = 1, versus = true, flag = true, say = true,
     raidScale = 1, raidAlpha = 1, raidLong = 72, raidHigh = 36, raidNumbers = true, raidFar = 0.45,
@@ -41,7 +41,7 @@ local DEFAULTS = {
     gameMinionsArena = false, gameMinionsWorld = false, gameGuardiansArena = true, gameGuardiansWorld = false, gamePetsArena = false, gamePetsWorld = true,
     gameTotemsArena = true, gameTotemsWorld = true,
     gameRangeArena = 60, gameRangeWorld = 44, gameDamageArena = false, gameDamageWorld = true, gameDotsArena = false, gameDotsWorld = true, gameHealingArena = false, gameHealingWorld = false,
-    bagsOpen = true, bagsCheapest = true, bagsSort = true, bagsNew = true, bagsBoxes = "new", bagsColumns = 12, bagsScale = 0.95, bagsAlpha = 1, bankColumns = 12, bankScale = 0.95, bankAlpha = 1,
+    bagsOpen = true, bagsCheapest = true, bagsSort = true, bagsNew = true, bagsRow = false, bagsBoxes = "new", bagsColumns = 12, bagsScale = 0.95, bagsAlpha = 1, bankColumns = 12, bankScale = 0.95, bankAlpha = 1,
     glass = 0.8, tooltipGlass = 0.85, editPlace = "arena", newsPop = true, mapZone = "hover", mapTools = "hover", fpsClock = true, queueSmall = true, mapCoords = "hover",
     practice = false, buttonGlow = true, petBarFade = true, petBarFight = 0, hideMacroNames = true,
     barKeys = "always", barPage = true, barCharges = "dashes", blocksGap = 16, blocksWay = "columns", rowsGap = 4, blocksDown = true,
@@ -67,7 +67,7 @@ if ns.forever then
     DEFAULTS.petBarFight = 1 -- orders for the pet are clicks there
     for key, value in pairs({
         partyThreat = true, platesThreat = true, threatRole = "auto",
-        needsScale = 1, needsAlpha = 1, needsBuffs = true, needsPet = true, needsAmmo = true, needsReagents = true, needsGear = true, needsBags = true, needsFood = true,
+        needsScale = 1, needsAlpha = 1, needsBuffs = true, needsPet = true, needsAmmo = true, needsReagents = true, needsGear = true, needsBags = true, needsFood = true, needsSearch = true,
         needsWorld = true, needsDungeon = true, needsRaid = true, needsPvp = true,
         needsArrows = 200, needsWear = 25, newRanks = true, trainer = true, profSteps = true, profChances = true,
     }) do

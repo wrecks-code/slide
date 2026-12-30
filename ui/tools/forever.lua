@@ -1505,16 +1505,20 @@ do
     local function read() for _, o in ipairs(allobjs) do if o.scripts.OnUpdate and visible(o) and debug.getinfo(o.scripts.OnUpdate).source:find("/Auction.lua") then o.scripts.OnUpdate(o, 0.02) end end end
     W.browse, SlideUIStock.wholeAt = nil, nil
     scan.scripts.OnClick(scan)
-    is("the whole list is asked for", asked, 1) is("no pages yet", W.browse, nil) is("reading", scan.label.text, "Reading")
+    is("the whole list is asked for", asked, 1) is("no pages yet", W.browse, nil) is("the button stops it", scan.label.text, "Stop") pass(4) SlideUIAuctionScan.scripts.OnUpdate(SlideUIAuctionScan, 0) is("the wait counts", SlideUIAuctionScan.far.text, "5%")
     events.scripts.OnEvent(events, "REPLICATE_ITEM_LIST_UPDATE") read()
     is("the cheapest of each", ns.priceOf(500), 50) is("not what is sold", ns.priceOf(501), nil) is("read at once", ns.priceOf(502), 7)
     is("done", scan.label.text, "Scan")
     scan.scripts.OnClick(scan) is("within the quarter of an hour", asked, 1) is("page by page", W.browse ~= nil, true)
     scan.scripts.OnClick(scan)
     W.browse, SlideUIStock.wholeAt = nil, nil
-    scan.scripts.OnClick(scan) pass(9) is("it doesn't come: pages", W.browse ~= nil, true)
+    scan.scripts.OnClick(scan) pass(7.9) SlideUIAuctionScan.scripts.OnUpdate(SlideUIAuctionScan, 0.02) pass(1) is("it doesn't come: pages", W.browse ~= nil, true)
+    local function far() return tonumber(SlideUIAuctionScan.far.text:match("^(%d+)%%")) end
+    is("pages go on where the wait ended", far(), 9)
     C_AuctionHouse.SendBrowseQuery({}) is("your own search doesn't end it", scan.label.text ~= "Scan", true)
     events.scripts.OnEvent(events, "REPLICATE_ITEM_LIST_UPDATE") read() is("late but whole", scan.label.text, "Scan")
+    is("it says that it is done", SlideUIAuctionScan.text.text:find("All prices are fresh", 1, true) ~= nil, true)
+    pass(7) SlideUIAuctionScan.scripts.OnUpdate(SlideUIAuctionScan, 0) is("and goes", visible(SlideUIAuctionScan), false)
     GetTime, C_Timer.After = clock, later
     house:Hide()
 end

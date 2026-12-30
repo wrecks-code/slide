@@ -571,7 +571,6 @@ local function closed(window)
         bags.search:SetText("")
         bags.search:ClearFocus()
         pointed = nil
-        bags.unfold(false)
         for key in pairs(bags.new) do
             local bag, slot = key:match("^(%-?%d+)_(%d+)$") -- the key ring counts below zero
             C_NewItems.RemoveNewItem(tonumber(bag), tonumber(slot))
@@ -941,16 +940,21 @@ local function newStrip(window)
     function window.unfold(on)
         strip:SetShown(on)
         window.more = on and STRIP or nil
-        ns.lit(window.folds, on)
-        ns.tint(window.folds.sign, ns.COLORS[on and "dark" or "text"])
+        ns.tint(window.folds.sign, ns.COLORS[on and "lightblue" or "text"])
+        window.folds.rim:SetShown(on)
         if window:IsShown() then
             redraw()
         end
     end
-    window.folds = iconButton(window, "bags", "Bags", 1, function() window.unfold(not strip:IsShown()) end)
+    window.folds = iconButton(window, "bags", "Bags", 1, function()
+        ns.db.bagsRow = not strip:IsShown()
+        window.unfold(ns.db.bagsRow)
+    end)
+    window.folds.rim = ns.outline(window.folds, "lightblue", 0)
     window.folds:ClearAllPoints()
     window.folds:SetPoint("TOPLEFT", PAD, -13)
     window.strip = strip
+    window.unfold(ns.db.bagsRow)
 end
 
 -- Full bags: a line above the foot names what you lose the least by selling. At a merchant a button sells it, and the line stays there

@@ -584,18 +584,29 @@ local function fadeTab()
     end
 end
 
+local BOSSES = 451 -- how far from the top the game's boss frames reach, where the layout in Windows.lua puts them
 local function start()
     group.wide, group.high = ns.saved.raidLong, ns.saved.raidHigh
     anchor = ns.anchor("raid", "Raid frames", 0, 0, margin() + ROW * (group.wide + GAP) - GAP, 2 * (group.high + GAP) - GAP)
-    function anchor.home() -- above the chat, and it grows upwards; where the screen is too narrow for both, above your own frame
+    -- As high as your own frame, its middle at the same line, but never on the chat or the boss frames. The bars begin where the
+    -- chat's shade does, the numbers stand further out. Where the screen is too narrow for both it is above your own frame.
+    function anchor.home()
         local left, low, _, high = nil, nil, nil, nil
         if SlideUIPlayer and ns.isOn("units") and not ns.db.places.player then
             left, low, _, high = ns.rectOf(SlideUIPlayer)
         end
         local width, height = anchor:GetSize()
-        local above = ns.metersAbove(ns.aboveChat(), EDGE + width)
-        local over = left and left < EDGE - margin() + width and low < above + 1.5 * height
-        return "BOTTOMLEFT", UIParent, "BOTTOMLEFT", EDGE - margin(), over and low + high + 12 or above
+        local edge = math.max(ns.chatEdge() or EDGE, margin())
+        if left and left < edge - margin() + width then
+            edge = EDGE -- a little further out there is still room beside it
+        end
+        local above = ns.metersAbove(ns.aboveChat(), edge + width)
+        local narrow = left and left < edge - margin() + width
+        local over = narrow and low < above + 1.5 * height
+        if left and not narrow then
+            above = math.max(above, math.floor(math.min(low + high / 2 - height / 2, UIParent:GetHeight() - BOSSES - height) + 0.5))
+        end
+        return "BOTTOMLEFT", UIParent, "BOTTOMLEFT", edge - margin(), over and low + high + 12 or above
     end
     ns.raidAnchor = anchor
     ns.overBags(anchor, function() return group.live end)

@@ -167,7 +167,7 @@ local ANSWERS = {
         end
     end,
     CONFIRM_SUMMON = function()
-        if not InCombatLockdown() then
+        if ns.db.everydaySummon and not InCombatLockdown() then
             sayYes("CONFIRM_SUMMON")
         end
     end,
@@ -179,7 +179,7 @@ local function answer()
         events:RegisterEvent(event)
     end
     events:SetScript("OnEvent", function(_, event, ...)
-        if ns.db.everydayYes then
+        if ns.db.everydayYes or event == "CONFIRM_SUMMON" then
             ANSWERS[event](...)
         end
     end)
@@ -1208,7 +1208,8 @@ ns.module({key = "everyday", name = "Quality of life", text = "Faster loot, auto
             {"everydayQuests", "Auto quests", "Takes and hands in quests. You choose the reward. Hold Shift to read first."},
             {"everydayTalk", "Skip dialogs", "When there is only one answer. Hold Shift to read it first."},
             {"everydayFilms", "Skip cinematics", "All of them, also new ones. Hold Shift as one starts to watch it."},
-            {"everydayYes", "Auto accept", "Role checks, invites from friends, resurrections, summons, bound loot."}},
+            {"everydayYes", "Auto accept", "Role checks, invites from friends and your guild, resurrections, bound loot."},
+            {"everydaySummon", "Accept summons", "Takes you there at once, outside of combat."}},
         {"Windows", "windows", "gear", "teleports"},
         {"In combat", "spellqueue",
             {"everydayErrors", "Hide errors", "The red messages. Important ones stay, such as full bags or not enough gold."},

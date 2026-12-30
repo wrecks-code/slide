@@ -5,6 +5,14 @@
 - **Page of the first bar:** on any page but the first its number stands beside the bar with two arrows. The first bar has several pages, and Shift with a number or the mouse wheel turns them. Without the number a bar on an empty page looked as if your spells were gone. Point at an arrow to see the keys. The switch is under Action bars.
 - **Dungeons:** below FPS and time you see how long you are in there, your XP, what the loot is worth and all bosses, each with a tick and its time once it is dead. In Retail and in WoW Forever.
 - **Mythic+ timer** in the same place: time left with the marks for +3 and +2, enemy forces, deaths and what they cost, and how far over the time you are. The game's block in the quest list goes, your quests stay.
+- **Raid frames** stand higher now, at the height of your own frame, and begin exactly where the background of the chat does. In a raid of 40 they stay clear of the boss frames.
+- **Auction scan:** one bar along the lower edge of the auction house, from 0 to 100, no longer in several runs. It says when all prices are fresh, or why it stopped, for example because you left. The button says "Stop" while it runs.
+- **Summons** wait for your answer. They were accepted for you together with invites and role checks. There is a switch of its own for it under Quality of life, "Accept summons".
+- **Herbs and ore** (WoW Forever): Find Herbs and Find Minerals go out when you die. A reminder says so now, and a click on it starts the search again. It stays quiet while you search for something else.
+- **Bags:** the row of the single bags stays open the next time if you opened it. Its button is dark like the others then, with a light rim.
+- **Reminders above your character** give way to an invitation, any other question and the message of a new level.
+- **Party frames** move over when a second or third damage meter reaches into them.
+- **Start window on another character** says that it gets the same setup as your other characters, no longer as if everything was new.
 - **12-button layout:** the bars count from the top left now, in Retail as in WoW Forever: 1 stands in the upper row, no longer in the second. Your keys and spells stay as they are. For the old way choose Action bar layout, Where a bar with several rows begins.
 - **Profiles and your action bars:** a profile of somebody with the 12-button layout no longer pulls your rows apart. Your bars keep the layout you have chosen, in all your profiles.
 - **Scoreboard of a battleground** has a dark back now. The fight shone through its numbers.

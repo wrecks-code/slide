@@ -317,6 +317,25 @@ local function addReagents(list)
     end
 end
 
+-- The search for herbs or ore goes out when you die, and nobody notices. Quiet while anything is searched for, as that was your choice.
+local SEARCHES = {2383, 2580}
+local function addSearch(list)
+    local lost
+    for _, spell in ipairs(SEARCHES) do
+        lost = lost or knows(spell) and spell
+    end
+    for i = 1, lost and C_Minimap.GetNumTrackingTypes() or 0 do
+        local one = C_Minimap.GetTrackingInfo(i)
+        if one and one.active and one.type == "spell" then
+            return
+        end
+    end
+    if lost then
+        local name = C_Spell.GetSpellName(lost)
+        list[#list + 1] = {icon = C_Spell.GetSpellTexture(lost), word = "Search", tip = name .. " is off", from = "Herbs and ore", act = {type = "spell", spell = name}}
+    end
+end
+
 local function addGear(list)
     local worst, slot = 100, nil
     for one = INVSLOT_FIRST_EQUIPPED, INVSLOT_LAST_EQUIPPED do
@@ -353,8 +372,8 @@ local function wanted()
     if place == "pvp" and ns.readable(C_PvP.GetActiveMatchState()) == Enum.PvPMatchState.Engaged then
         return list -- the bases and the flags are there now
     end
-    if UnitIsDeadOrGhost("player") or UnitOnTaxi("player") or UnitInVehicle("player") or TalkingHeadFrame and TalkingHeadFrame:IsShown() then
-        return list -- somebody who talks stands in the same place
+    if UnitIsDeadOrGhost("player") or UnitOnTaxi("player") or UnitInVehicle("player") or TalkingHeadFrame and TalkingHeadFrame:IsShown() or ns.isAsked() then
+        return list -- somebody who talks stands in the same place, and so does a question
     end
     local saved, town, riding = ns.saved, IsResting(), IsMounted()
     if not town and not riding then
@@ -368,6 +387,9 @@ local function wanted()
         end
         if saved.needsFood then
             addDrink(list)
+        end
+        if saved.needsSearch and place == "none" then
+            addSearch(list)
         end
     end
     if saved.needsFood and town then
@@ -494,7 +516,8 @@ end, page = function(on)
     local list = {{"needsBuffs", "auras", "Buffs", "Also poisons and weapon enchants. Not in cities and inns."},
         {"needsReagents", "vendor", "Reagents", "In cities and inns, where you can buy them."}, {"needsGear", "gear", "Damaged gear"},
         {"needsBags", "bags", "Full bags", "Also shows your least valuable item."},
-        {"needsFood", "needs", "Food and water", "Low mana after a fight. In cities and inns when you carry less than 5."}}
+        {"needsFood", "needs", "Food and water", "Low mana after a fight. In cities and inns when you carry less than 5."},
+        {"needsSearch", "map", "Herbs and ore", "When you know Find Herbs or Find Minerals and search for nothing, as after a death. Not in cities and inns."}}
     if hunter then
         list[#list + 1] = {"needsPet", "pet", "Unhappy pet", "Click the reminder to feed it."}
         list[#list + 1] = {"needsAmmo", "enemies", "Ammunition"}

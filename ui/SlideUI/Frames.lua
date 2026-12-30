@@ -1118,6 +1118,14 @@ end
 
 local function start(key, title, own)
     local anchor = ns.anchor(key, title, own and -450 or 450, 73, 221, 171)
+    local beside
+    if own then
+        function anchor.home()
+            if beside then
+                return "CENTER", UIParent, "CENTER", beside - 450, 73
+            end
+        end
+    end
     anchor.place()
     anchor.fit()
     local group = {key = key, own = own, anchor = anchor, blocks = {}}
@@ -1142,6 +1150,14 @@ local function start(key, title, own)
             fitted = wide .. " " .. rows
             group.holder:SetSize(wide, high)
             anchor.fit(math.floor(wide * PIXEL + 0.5), math.floor(high * PIXEL + 0.5))
+        end
+        if own then
+            local across, up = anchor:GetSize()
+            local now = ns.metersBeside(UIParent:GetWidth() / 2 - 450 - across / 2, UIParent:GetHeight() / 2 + 73 - up / 2, up)
+            if now ~= beside then
+                beside = now
+                anchor.place()
+            end
         end
     end
     group.fit()

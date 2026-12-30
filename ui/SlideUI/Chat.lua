@@ -1547,6 +1547,13 @@ local function writeWindows(all)
     return stale
 end
 
+-- Where the shade behind the chat begins, while it stands in its corner: what stands above it begins there too.
+function ns.chatEdge()
+    local left = ns.isOn("chat") and ns.rectOf(ChatFrame1)
+    left = left and left - SIDE * ChatFrame1:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    return left and left >= 0 and left < 80 and left or nil
+end
+
 -- With the click on "Quick start", so that its reload is the only one.
 function ns.fitChat()
     if ns.isOn("chat") then

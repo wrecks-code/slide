@@ -30,10 +30,10 @@ Scene(function()
     for round = 1, ns.forever and 2 or 1 do -- the whole list at once first, page by page after that
         local began, last, back, says, ran = GetTime(), 0, 0, {}, false
         local looks = C_Timer.NewTicker(0.02, function()
-            local text = scan.label:GetText()
+            local text = SlideUIAuctionScan.gone and "Scan" or SlideUIAuctionScan.far:GetText() or "Scan"
             local part = tonumber(text:match("^(%d+)%%")) or last
             ran = ran or text ~= "Scan"
-            if part < last then back = back + 1 end
+            if text ~= "Scan" and part < last then back = back + 1 end
             if #says < 12 and says[#says] ~= text then says[#says + 1] = text end
             last = part
         end)
@@ -47,6 +47,12 @@ Scene(function()
         wait(1) shot()
     end
     is("there are prices", prices() > 500, true)
+    -- Away in the middle of it: said, nothing breaks, and the next one runs.
+    scan:Click() wait(0.3) shot() C_AuctionHouse.CloseAuctionHouse() wait(1.5) shot()
+    is("closed", AuctionHouseFrame:IsVisible(), false)
+    hand("key f")
+    till("open again", 8, function() return AuctionHouseFrame:IsVisible() end) wait(1)
+    is("the scan can start again", scan.label:GetText(), "Scan")
     note("Linen Cloth costs", ns.priceOf(2589))
     SlideUIAuctionTab:Click() wait(1.5)
     SlideUIAuction.rows[1]:Click() wait(1.5) shot()
@@ -61,6 +67,7 @@ Scene(function()
     events:SetScript("OnEvent", function(_, event, what)
         if event == "AUCTION_HOUSE_AUCTION_CREATED" then created = true else note(event, what) end
     end)
+    till("the server takes questions again", 60, C_AuctionHouse.IsThrottledMessageSystemReady) -- so many a minute, and the scans took them
     note("the auction house is ready", C_AuctionHouse.IsThrottledMessageSystemReady(), "the button says", SlideUIAuction.post.label:GetText(), SlideUIAuction.note:GetText())
     hand("key space") wait(1) shot()
     note("ready", C_AuctionHouse.IsThrottledMessageSystemReady(), SlideUIAuction.post.label:GetText(), SlideUIAuction.note:GetText())

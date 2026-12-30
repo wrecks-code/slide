@@ -9,6 +9,22 @@ local ROW, ROOM, REACH = 24, 13, 44 -- a word, the room to click above and below
 local BESIDE, STEP = 8, 30 -- players in a row
 local bands = {}
 ns.bands = bands
+
+-- Whether something is asked at the top, or the game says there that you reached a level: the reminders stand in the same place.
+function ns.isAsked()
+    for _, band in ipairs(bands) do
+        if band:IsVisible() then
+            return true
+        end
+    end
+    for i = 1, 4 do
+        local dialog = _G["StaticPopup" .. i]
+        if dialog and dialog:IsShown() then
+            return true
+        end
+    end
+    return EventToastManagerFrame ~= nil and EventToastManagerFrame.currentDisplayingToast ~= nil and EventToastManagerFrame:GetAlpha() > 0
+end
 ns.MOST_MARKS = 2 * BESIDE -- more players are only counted
 
 function ns.clock(seconds)

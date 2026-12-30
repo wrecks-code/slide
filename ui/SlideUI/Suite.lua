@@ -2668,8 +2668,12 @@ function ns.setUp(again)
             settled = settled and (all.everywhere[one] or C_AddOns.GetAddOnEnableState(one, me) == 0)
         end
     end
+    local known -- somebody else of yours is set up already
+    for who, one in pairs(not again and all.setUp or {}) do
+        known = known or who ~= me and one.yes
+    end
     askWithRoom({
-        alone = true, title = ns.NAME, line = "Welcome, " .. nameOfPlayer(),
+        alone = true, title = ns.NAME, line = known and nameOfPlayer() .. " gets the same setup as your other characters" or "Welcome, " .. nameOfPlayer(),
         facts = not again and facts(names, settled) or nil,
         list = not settled and names or nil, listName = "Choose which addons stay on",
         option = not settled and {EVERYWHERE, true} or nil,

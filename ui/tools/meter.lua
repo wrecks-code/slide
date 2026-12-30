@@ -158,6 +158,12 @@ is("the setup takes it above the chat", at(two), ("16 %.0f"):format(ns.aboveChat
 is("and the third above that", at(three), ("16 %.0f"):format(ns.aboveChat() + 158))
 is("the game remembers it", two.kept and three.kept, true)
 is("raid frames begin above both", ns.metersAbove(ns.aboveChat(), 300), ns.aboveChat() + 316)
+local half, line = UIParent:GetWidth() / 2 - 450 - 110, UIParent:GetHeight() / 2 + 73
+three:ClearAllPoints() three:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", half - 275, line)
+is("the party makes room for what reaches into it", ns.metersBeside(half, line - 80, 160), 28)
+is("not for what is below", ns.metersBeside(half, line + 200, 160), nil)
+three:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", half - 310, line)
+is("or beside it", ns.metersBeside(half, line - 80, 160), nil)
 two:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 500, 500) three:Hide()
 before = at(two) ns.seatOtherMeters() is("once", at(two), before)
 is("one that is elsewhere is in nobody's way", ns.metersAbove(ns.aboveChat(), 300), ns.aboveChat())

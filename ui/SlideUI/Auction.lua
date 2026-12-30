@@ -14,6 +14,7 @@ local panel
 local entries, current = {}, nil
 local wanted, bought = {}, {} -- of the recipes: [item] = how many the last search was for, [item] = how many are in the mail
 local scanner -- the button that reads all prices
+local strip -- how far that is, along the lower edge of the window
 local offer -- a small window below it that offers that
 local PAGE = {"MoneyFrameInset"} -- for the game a page like Buy or Sell. What it names is always there, but other addons only make room for a page that has something on it
 local offered -- {key =, price =} of the auction the server has not accepted yet
@@ -197,17 +198,29 @@ local function expectAll()
     end
 end
 
--- The part that is read, and the seconds left where that is more than a guess.
+-- The part of the whole scan that is done, and the seconds left where that is more than a guess. It has up to three legs: the wait for
+-- the whole list, page after page if that doesn't come, and the reading of a list that came late. Each goes on where the last one was.
+local WAITED = 0.1 -- the share of the wait
 local function progress()
+    local part, known
     if scan.of then
-        return scan.at / math.max(scan.of, 1)
+        part = scan.at / math.max(scan.of, 1)
     elseif scan.first then
-        return 0
+        part = scan.whole and math.min((GetTime() - scan.since) / WAIT, 1) * WAITED or 0
+    else
+        part = scan.allPages and scan.pages / scan.allPages or scan.count / (scan.allPrices or USUAL)
+        known = part > 0 and (scan.allPages or scan.allPrices)
     end
-    local part = scan.allPages and scan.pages / scan.allPages or scan.count / (scan.allPrices or USUAL)
-    part = math.min(part, 0.99)
-    local known = part > 0 and (scan.allPages or scan.allPrices)
-    return part, known and math.max(1, math.ceil((GetTime() - scan.since) * (1 - part) / part)) or nil
+    local leg = scan.of and "list" or scan.first and "wait" or "pages"
+    if scan.leg ~= leg then
+        scan.leg, scan.from, scan.legSince = leg, scan.part or 0, GetTime()
+    end
+    if leg ~= "wait" then
+        part = scan.from + (1 - scan.from) * math.min(part, 0.99)
+    end
+    scan.part = math.max(scan.part or 0, part)
+    local gone = scan.part - scan.from
+    return scan.part, known and gone > 0 and math.max(1, math.ceil((GetTime() - scan.legSince) * (1 - scan.part) / gone)) or nil
 end
 
 local function left(seconds)
@@ -237,9 +250,18 @@ local function showScan()
     if scan then
         part, seconds = progress()
     end
-    scanner.label:SetText(not scan and "Scan" or scan.first and not scan.of and "Reading" or ("%d%%"):format(part * 100) .. (seconds and ", " .. left(seconds) or ""))
-    scanner.bar:SetShown(scan ~= nil)
-    scanner.bar:SetWidth(math.max(1, (scanner:GetWidth() - 8) * (part or 0)))
+    scanner.label:SetText(scan and "Stop" or "Scan")
+    if scan then
+        strip:Show()
+        strip:SetAlpha(1)
+        strip.gone = nil
+        strip.text:SetText("Reading all prices")
+        strip.far:SetText(("%d%%"):format(part * 100) .. (seconds and ", " .. left(seconds) or ""))
+        strip.bar:SetWidth(math.max(1, strip:GetWidth() * part))
+        strip.bar:Show()
+    elseif strip.gone == nil then
+        strip:Hide()
+    end
 end
 
 -- When all prices were read: here, else on the realm that was scanned last, as materials cost the same on all of them.
@@ -256,7 +278,8 @@ local function ageOfPrices()
     return not at and "No prices yet." or time() - at < 3600 and "Prices are fresh." or ("Prices are %s old."):format((ns.priceAge(at)))
 end
 
-local function endScan(done)
+-- why: what ended it, if it wasn't the end of the list.
+local function endScan(done, why)
     local count, took = scan.count, math.max(1, math.floor(GetTime() - scan.since + 0.5))
     done = done and count > 0 -- nothing came: the old prices stay as old as they are
     if done then
@@ -264,9 +287,17 @@ local function endScan(done)
         ns.tell("Auction scan done", ("%s prices in %s, now in your tooltips"):format(BreakUpLargeNumbers(count), left(took)))
         PlaySound(SOUNDKIT.IG_QUEST_LIST_COMPLETE)
     else
-        ns.tell("Auction scan stopped", count > 0 and ("%s prices read, they stay"):format(BreakUpLargeNumbers(count)) or "No prices came, try it again later")
+        ns.tell("Auction scan stopped", (why and why .. ", " or "") .. (count > 0 and ("%s prices read, they stay"):format(BreakUpLargeNumbers(count))
+            or why and "nothing was read yet" or "No prices came, try it again later"))
     end
     scan = nil
+    if scanner then -- it says how it went before it goes
+        strip.gone = GetTime() + 6
+        strip.bar:SetShown(done)
+        strip.bar:SetWidth(strip:GetWidth())
+        strip.text:SetText(done and ns.signText("check", 13, true) .. " All prices are fresh" or "Stopped, what was read stays")
+        strip.far:SetText(done and BreakUpLargeNumbers(count) or "")
+    end
     showScan()
     ns.updateCraft()
     if done and scanner then
@@ -345,7 +376,7 @@ end
 
 local function startScan()
     if scan then
-        endScan(false)
+        endScan(false, "You stopped it")
     else -- if the auction house is still busy, the first page is asked for as soon as it isn't
         ns.endFinish(scanner)
         local stock = ns.stock()
@@ -355,7 +386,12 @@ local function startScan()
         if scan.whole then
             stock.wholeAt = time()
             C_AuctionHouse.ReplicateItems()
-            C_Timer.After(WAIT, nextPage)
+            local this = scan
+            C_Timer.After(WAIT, function()
+                if scan == this then -- not one that was started since
+                    nextPage()
+                end
+            end)
         end
         nextPage()
         showScan()
@@ -1114,15 +1150,40 @@ local function addScanner()
     scanner:SetPoint("LEFT", bar.SearchBox, "RIGHT", 5, 0)
     scanner:SetFrameLevel(bar:GetFrameLevel() + 3)
     scanner.light = newLight(bar, scanner)
-    scanner.bar = scanner:CreateTexture(nil, "OVERLAY")
-    scanner.bar:SetColorTexture(1, 0.82, 0)
-    scanner.bar:SetHeight(2)
-    scanner.bar:SetPoint("BOTTOMLEFT", 4, 3)
-    scanner.bar:Hide()
+    -- In the empty lower edge of the window, beside your money.
+    strip = CreateFrame("Frame", "SlideUIAuctionScan", AuctionHouseFrame)
+    strip:SetPoint("BOTTOMLEFT", 190, 6)
+    strip:SetPoint("BOTTOMRIGHT", -30, 6)
+    strip:SetHeight(18)
+    strip:SetFrameLevel(AuctionHouseFrame:GetFrameLevel() + 20)
+    strip.bar = strip:CreateTexture(nil, "ARTWORK")
+    strip.bar:SetColorTexture(1, 0.82, 0)
+    strip.bar:SetHeight(2)
+    strip.bar:SetPoint("BOTTOMLEFT")
+    strip.text = ns.text(strip, 12)
+    strip.text:SetPoint("LEFT", 0, 1)
+    strip.far = ns.text(strip, 12)
+    strip.far:SetPoint("RIGHT", 0, 1)
+    strip:Hide()
+    strip:SetScript("OnUpdate", function()
+        if scan and scan.first and not scan.of then
+            showScan()
+        elseif strip.gone and GetTime() > strip.gone then
+            local alpha = 1 - (GetTime() - strip.gone) / 0.4
+            strip:SetAlpha(math.max(alpha, 0))
+            if alpha <= 0 then
+                strip.gone = nil
+                strip:Hide()
+            end
+        end
+    end)
     scanner:SetScript("OnEnter", function()
         GameTooltip:SetOwner(scanner, "ANCHOR_TOP")
         GameTooltip:AddLine(scan and "Click to stop" or "Read all prices")
         GameTooltip:AddLine(scan and "What is read already stays." or ageOfPrices(), 1, 1, 1)
+        if scan and not scan.whole then
+            GameTooltip:AddLine("A search of your own ends it too.", 1, 1, 1)
+        end
         GameTooltip:Show()
     end)
     scanner:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1179,7 +1240,7 @@ local function start()
                         end
                     end)
                 elseif not scan.aside then
-                    endScan(false)
+                    endScan(false, "You searched for something")
                 end
             end
         end)
@@ -1252,7 +1313,7 @@ local function start()
             C_Timer.After(0, opened) -- the game builds its window with the same event
         elseif event == "AUCTION_HOUSE_CLOSED" then
             if scan and not scan.of then
-                endScan(false)
+                endScan(false, "You left")
             end
             current, selling, looking = nil, false, nil
             wipe(looked)

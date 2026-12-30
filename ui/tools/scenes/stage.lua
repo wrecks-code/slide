@@ -171,7 +171,9 @@ local function bars()
     end
     if SlideNS.isOn("blocks") and SlideNS.barShape() == "own" then once("FAIL blocks of bars over a layout they don't belong to") end
 end
-function shot() Screenshot() xpcall(bars, function(wrong) once("LOOK broke", wrong) end) xpcall(look, function(wrong) once("LOOK broke", wrong) end) end
+function shot() Screenshot() xpcall(bars, function(wrong) once("LOOK broke", wrong) end) xpcall(look, function(wrong) once("LOOK broke", wrong) end)
+    if coroutine.running() then wait(0.2) end -- it is taken with one of the next frames, and what comes next must not be on it
+end
 -- Says something to the scripts outside: that the game can be typed into again after a loading screen or a jump, or what they are to do.
 -- In a match of Retail an addon may not write to anybody: there the line stands in the upper left corner as a strip of colours, three
 -- letters to a square of four pixels, and scene.sh reads it from a picture (strip.py).

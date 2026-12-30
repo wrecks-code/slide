@@ -315,6 +315,25 @@ function ns.seatOtherMeters()
     if ns.raidAnchor then
         ns.raidAnchor.place()
     end
+    if ns.frameGroups.party and ns.frameGroups.party.fit then
+        ns.frameGroups.party.fit()
+    end
+end
+
+-- How far the party frames have to move over for those that stand left of them. nil: they are in nobody's way.
+function ns.metersBeside(left, low, high)
+    local most
+    for i = 2, 3 do
+        local window = _G["DamageMeterSessionWindow" .. i]
+        if window and window:IsVisible() then
+            local x, y, wide, tall = ns.rectOf(window)
+            local over = x and x < left and y < low + high and y + tall > low and x + wide + BETWEEN - left
+            if over and over > 0 and over < 120 then
+                most = math.max(most or 0, over)
+            end
+        end
+    end
+    return most
 end
 
 -- How high they reach in the column above the chat, for the raid frames.
