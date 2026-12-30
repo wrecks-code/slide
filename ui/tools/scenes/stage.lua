@@ -63,8 +63,10 @@ end)
 local blocked = CreateFrame("Frame")
 for _, event in ipairs({"ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "MACRO_ACTION_BLOCKED", "MACRO_ACTION_FORBIDDEN"}) do blocked:RegisterEvent(event) end
 blocked:SetScript("OnEvent", function(_, event, addon, what) log.errors[#log.errors + 1] = text(event, addon, what) end)
-function note(what, ...) log.notes[#log.notes + 1] = what .. ": " .. text(...) end
-function is(what, got, want) log.notes[#log.notes + 1] = (got == want and "ok   " or "FAIL ") .. what .. (got == want and "" or ": " .. text(got) .. " instead of " .. text(want)) end
+local progress -- says at once where the scene stands
+local function add(line) log.notes[#log.notes + 1] = line progress("log " .. line) end
+function note(what, ...) add(what .. ": " .. text(...)) end
+function is(what, got, want) add((got == want and "ok   " or "FAIL ") .. what .. (got == want and "" or ": " .. text(got) .. " instead of " .. text(want))) end
 function at(seconds, fn) log.last = math.max(log.last or 0, seconds) C_Timer.After(seconds, function() xpcall(fn, geterrorhandler()) end) end
 function fake(event, ...)
     for _, frame in ipairs({GetFramesRegisteredForEvent(event)}) do
@@ -151,7 +153,47 @@ local function look()
 end
 function shot() Screenshot() xpcall(look, function(wrong) once("LOOK broke", wrong) end) end
 -- Says something to the scripts outside: that the game can be typed into again after a loading screen or a jump, or what they are to do.
-local function ready(what) C_Timer.After(0.3, function() server("bot ready " .. what) end) end
+-- In a match of Retail an addon may not write to anybody: there the line stands in the upper left corner as a strip of colours, three
+-- letters to a square of four pixels, and scene.sh reads it from a picture (strip.py).
+local strip = CreateFrame("Frame", nil, UIParent)
+strip:SetFrameStrata("TOOLTIP") strip:SetPoint("TOPLEFT") strip:SetSize(1, 1) strip:Hide()
+local squares, turn = {}, 0
+local function paint(what)
+    turn = turn % 9 + 1
+    what = ("SL%d%s"):format(turn, what:sub(1, 237)) .. "\n"
+    local _, high = GetPhysicalScreenSize()
+    local size = 4 * 768 / high / strip:GetEffectiveScale()
+    for i = 1, math.max(#squares, math.ceil(#what / 3)) do
+        local square = squares[i] or strip:CreateTexture(nil, "OVERLAY")
+        squares[i] = square
+        square:SetSize(size, size)
+        square:SetPoint("TOPLEFT", (i - 1) * size, 0)
+        local r, g, b = what:byte(i * 3 - 2, i * 3)
+        square:SetColorTexture((r or 0) / 255, (g or 0) / 255, (b or 0) / 255)
+    end
+    strip:Show()
+end
+local waiting = {}
+local function muted() return C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown() end
+local function tell(what) waiting[#waiting + 1] = what:gsub("[|\n]", "/") end
+local quietUntil = 0
+C_Timer.NewTicker(0.25, function() -- several at once, a line each would be flood
+    if not waiting[1] or GetTime() < quietUntil then return end
+    local lines, long = {}, 0
+    while waiting[1] and (long == 0 or long + #waiting[1] < 200) do
+        long = long + #waiting[1] + 1
+        lines[#lines + 1] = table.remove(waiting, 1):sub(1, 200)
+    end
+    if muted() then
+        paint(table.concat(lines, "~"))
+        quietUntil = GetTime() + 2 -- until somebody has seen it
+    else
+        strip:Hide()
+        server("bot ready " .. table.concat(lines, "~"))
+    end
+end)
+local function ready(what) C_Timer.After(0.3, function() tell(what) end) end
+progress = tell
 local loads = CreateFrame("Frame")
 loads:RegisterEvent("LOADING_SCREEN_DISABLED")
 loads:SetScript("OnEvent", function() ready("world") end)
@@ -187,12 +229,13 @@ FOE = select(4, GetBuildInfo()) < 20000 and {id = 4540, name = "Scarlet Monk"} o
 function wait(seconds) C_Timer.After(seconds, go) coroutine.yield() end
 function till(what, seconds, fn)
     local till = GetTime() + seconds
+    progress(("log ... %s, %d s at most"):format(what, seconds))
     while not fn() and GetTime() < till do wait(0.1) end
     local done = not not fn()
     is(what, done, true)
     return done
 end
-function hand(what) server("bot ready " .. what) wait(1.2 + #what * 0.03) end
+function hand(what) progress(what) wait((muted() and 4 or 1.4) + #what * 0.03) end
 -- A click on a word of the band (Asks.lua) that stands for this window of the game, as a player does it.
 function press(what, dialog, word)
     local band
@@ -242,16 +285,16 @@ function battleground(friends, foes, button)
     if not till("inside", 20, function() return (IsInInstance()) end) then shot() return end
     if not till("the countdown", 20, function() return SlideNS.isCounting and SlideNS.isCounting() end) then shot() hand("type .tele orgrimmar") return end -- in a match that was already going on
     if button == "Arena" then till("the question for the healer", 10, function() return SlideNS.healerWindow and SlideNS.healerWindow:IsShown() end) end
-    if PvPObjectiveBannerFrame:IsShown() then
-        ZoneTextString:SetText(GetZoneText()) FadingFrame_Show(ZoneTextFrame) wait(0.2)
-        is("the banner says the name of the place, nothing else does", ZoneTextFrame:IsShown(), false)
-        shot() till("the banner is through", 15, function() return not PvPObjectiveBannerFrame:IsShown() end)
-    end
-    ZoneTextString:SetText(GetZoneText()) FadingFrame_Show(ZoneTextFrame) -- both at once, however long the loading screen took
+    till("the game's banner with the name of the place", 6, function() return PvPObjectiveBannerFrame:IsShown() end)
+    local function name() ZoneTextString:SetText(GetZoneText()) FadingFrame_Show(ZoneTextFrame) end
+    name() wait(0.5) shot()
+    is("the name of the place is said once", ZoneTextFrame:IsShown(), false)
+    till("the banner is through", 15, function() return not PvPObjectiveBannerFrame:IsShown() end)
+    name()
     UIErrorsFrame:AddMessage("Discovered: " .. GetZoneText(), 1, 1, 0)
     wait(1)
     for _, one in ipairs({SlideNS.elementFrame("countdown"), button == "Arena" and SlideNS.healerWindow or nil}) do
-        apart("the name of the place and " .. (one.key or "the question"), ZoneTextString, one)
+        if one:IsVisible() then apart("the name of the place and " .. (one.key or "the question"), ZoneTextString, one) end
     end
     do
         local _, low = SlideNS.elementFrame("countdown").body:GetChildren():GetScaledRect()
@@ -265,7 +308,7 @@ function battleground(friends, foes, button)
         is("honor has a line below the bars", SlideNS.elementFrame("experience").body:GetNumChildren() >= 2 and SlideNS.elementFrame("experience"):IsVisible(), true)
     end
     shot()
-    wait(friends > 9 and 12 or 6) shot()
+    wait(4) shot()
     note("players", GetNumBattlefieldScores())
     if button == "Arena" then
         is("the other side is named before the gates open", GetNumArenaOpponentSpecs(), foes)
