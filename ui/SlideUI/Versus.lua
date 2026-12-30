@@ -220,7 +220,7 @@ local function makeRoom()
         bar:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -RIGHT - WIDTH - 2 * RIGHT - ns.edgeTaken(), -topOf())
     end)
     return function()
-        ns.hideQuests("battle", inBattle())
+        ns.hideQuests("battle", inBattle() or ns.isBattleSample())
         if away then
             away()
         end

@@ -52,6 +52,11 @@
 - **Empty action bars** show their places too, every bar that is switched on. One without a single button was out of sight until the mouse was on it.
 - **While you are dead** all buttons are the same grey. Some were struck through and others not.
 - **Bags:** gaps close and new things go to the top as soon as your mouse is off the bags. While it is on them nothing moves, so you never click the wrong thing.
+- **Start of a match:** the name of the arena stands below "Select enemy healer" and no longer on it. "Discovered: ..." and the game's other messages stand below the countdown.
+- **Honor bar** (Retail): gone while you are in an arena or a battleground.
+- **Bags** open at the lower right now, above the damage meter. Where you pull them they stay.
+- **Need or greed:** when your damage meter is wide, the rolls stand above it and no longer on it. Four of them take less room.
+- **Preview of a battleground:** the enemies no longer lie on your quests.
 
 ## 0.8.4
 

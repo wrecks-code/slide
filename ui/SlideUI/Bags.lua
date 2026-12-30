@@ -1021,6 +1021,14 @@ end
 
 local function newBags()
     local window = newWindow("bags", "SlideUIBags", "Bags", 440, 20)
+    -- At the lower right, above damage meter and tooltip, until you pull it elsewhere. It stays there while it is open.
+    local right, low
+    function window.anchor.home()
+        if not low or not window:IsShown() then
+            right, low = ns.tooltipSpot()
+        end
+        return "BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", right, low
+    end
     window.bagList = ownBags
     newStrip(window)
     newOffer(window)

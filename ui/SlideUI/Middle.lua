@@ -112,6 +112,27 @@ local function startCountdown()
         end
     end
 
+    -- The game's messages, "Discovered: ..." too, stand right there. As long as something counts they stand below it.
+    local counting = false -- how far below
+    local clear = ns.borrow(UIErrorsFrame, function()
+        local x, y = bar:GetCenter()
+        local scale = bar:GetEffectiveScale() / UIParent:GetEffectiveScale()
+        local high = UIParent:GetHeight()
+        return counting ~= false and x ~= nil and math.abs(x * scale - UIParent:GetWidth() / 2) < 300 and y * scale > high - 200
+    end, function()
+        UIErrorsFrame:SetPoint("TOP", bar, "BOTTOM", 0, -counting)
+    end)
+    local function count(on)
+        local under = on and 8
+        for _, one in ipairs(on and anchor.below or {}) do
+            under = one:IsVisible() and 38 or under
+        end
+        if under ~= counting then
+            counting = under
+            clear()
+        end
+    end
+
     local function update()
         local now, ends, total, gates = GetTime(), nil, nil, false
         for kind, timer in pairs(running) do
@@ -127,6 +148,7 @@ local function startCountdown()
             opened, gone = nil, nil
         end
         driver:SetShown(ends ~= nil or gone ~= nil)
+        count(ends ~= nil or gone ~= nil)
         go:SetShown(gone ~= nil)
         number:SetShown(gone == nil)
         if gone then

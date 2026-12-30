@@ -286,10 +286,16 @@ local function calmErrors()
     end)
 end
 
--- Whether this bar of the game shows experience or reputation, which have lines of their own, see Experience.lua.
+-- Whether this bar of the game stays away: experience and reputation have lines of their own, see Experience.lua, and your honor
+-- isn't what you look for in the middle of a match.
 function ns.ownExperience(container)
-    local shown = ns.forever and ns.isOn("experience") and container.shownBarIndex
-    return shown and (shown == StatusTrackingBarInfo.BarsEnum.Experience or shown == StatusTrackingBarInfo.BarsEnum.Reputation) or false
+    local shown, kinds, place = container.shownBarIndex, StatusTrackingBarInfo and StatusTrackingBarInfo.BarsEnum, select(2, IsInInstance())
+    if not shown then
+        return false
+    elseif shown == kinds.Honor then
+        return place == "pvp" or place == "arena"
+    end
+    return ns.forever and ns.isOn("experience") and (shown == kinds.Experience or shown == kinds.Reputation)
 end
 
 -- The game's bag bar lies in front of our frames and takes the mouse from them, unseen too. As long as one of them stands on it,
@@ -450,7 +456,13 @@ end
 
 -- Need or greed and "You receive" come where the action bars of the game would end, which is on top of ours. They grow upwards
 -- beside the bars, small enough that four of them stay below the target. Where the bars reach too far, above meter and tooltip.
-local POPUP, METER = 0.7, 306 -- METER: how much the damage meter takes at the right
+local POPUP, METER, BETWEEN = 0.7, 306, 8 -- METER: how much the damage meter takes at the right, at least
+local function meterTakes()
+    local meter = DamageMeterSessionWindow1
+    local left, low = ns.rectOf(meter and meter:IsVisible() and meter or UIParent)
+    local wide = UIParent:GetWidth()
+    return left and left > wide / 2 and low < 300 and math.max(METER, wide - left + 8) or METER
+end
 -- One made up, for the preview.
 local function newRoll(parent)
     local roll = ns.box(CreateFrame("Frame", nil, parent), "panel")
@@ -472,7 +484,7 @@ local function placeRolls()
     function anchor.home()
         local half = 140 * ns.db.rollsScale
         local x = math.max(392, ns.barsRight() + 8 + half)
-        if x + half > UIParent:GetWidth() / 2 - METER then
+        if x + half > UIParent:GetWidth() / 2 - meterTakes() then
             local right, low = ns.tooltipSpot()
             return "BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", right, low + 98
         end
@@ -514,6 +526,24 @@ local function placeRolls()
             hooksecurefunc(frame, "SetPoint", put) -- the game lines it up again with everything else down there
             put()
         end
+    end
+    -- The game leaves half a roll free between two of them. Who is gone leaves its place empty, or you would click the wrong one.
+    if GroupLootContainer_Update then
+        hooksecurefunc("GroupLootContainer_Update", function(container)
+            local high = 0
+            for i = 1, container.maxIndex or 0 do
+                local roll = container.rollFrames[i]
+                if roll then
+                    roll:ClearAllPoints()
+                    roll:SetPoint("BOTTOM", container, "BOTTOM", 0, high / roll:GetScale())
+                end
+                roll = roll or GroupLootFrame1
+                high = high + roll:GetHeight() * roll:GetScale() + BETWEEN
+            end
+            if high > 0 then
+                container:SetHeight(high)
+            end
+        end)
     end
     if AlertFrame then
         hooksecurefunc(AlertFrame, "AddAlertFrame", function(_, popup) popup:SetScale(POPUP * ns.db.rollsScale) end)

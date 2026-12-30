@@ -57,3 +57,4 @@ W.inst=nil IsInRaid=function() return false end W.roster={}
 for _,o in ipairs(allobjs) do local f=o.scripts.OnEvent if f then local s=debug.getinfo(f).source if s:find("Raid.lua") or s:find("Versus.lua") then f(o,"PLAYER_ENTERING_WORLD") end end end tick(1)
 local left=0 for _,l in ipairs({team,foes,calls}) do for _,o in ipairs(l) do left=left+(visible(o) and 1 or 0) end end is("all gone outside",left,0)
 is("quests are back",ObjectiveTrackerFrame.alpha,1) is("so is the bag bar",bags(),"1 true")
+do local was=ns.db.editPlace ns.db.editPlace="pvp" ns.setPreview(true) for _=1,2 do tick(1) end ns.frameGroups.versus.update() is("quests make room in the preview too",ObjectiveTrackerFrame.alpha,0) ns.setPreview(false) ns.db.editPlace=was ns.frameGroups.versus.update() is("and are back after it",ObjectiveTrackerFrame.alpha,1) end

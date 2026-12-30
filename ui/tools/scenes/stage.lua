@@ -222,6 +222,24 @@ function battleground(friends, foes, button)
     wait(0.5) shot()
     hand("type /click PVPReadyDialogEnterBattleButton")
     if not till("inside", 20, function() return (IsInInstance()) end) then shot() return end
+    till("the countdown", 20, function() return SlideNS.isCounting and SlideNS.isCounting() end)
+    if button == "Arena" then till("the question for the healer", 10, function() return SlideNS.healerWindow and SlideNS.healerWindow:IsShown() end) end
+    ZoneTextString:SetText(GetZoneText()) FadingFrame_Show(ZoneTextFrame) -- both at once, however long the loading screen took
+    UIErrorsFrame:AddMessage("Discovered: " .. GetZoneText(), 1, 1, 0)
+    wait(1)
+    for _, one in ipairs({SlideNS.elementFrame("countdown"), button == "Arena" and SlideNS.healerWindow or nil}) do
+        apart("the name of the place and " .. (one.key or "the question"), ZoneTextString, one)
+    end
+    do
+        local _, low = SlideNS.elementFrame("countdown").body:GetChildren():GetScaledRect()
+        local _, bottom, _, high = UIErrorsFrame:GetScaledRect()
+        is("messages stand below the countdown", bottom + high <= low + 1, true)
+        for _, one in ipairs(SlideNS.elementFrame("countdown").below or {}) do
+            if one:IsVisible() then apart("messages are not on who is ready", UIErrorsFrame, one) end
+        end
+        note("the game's bar for honor", MainStatusTrackingBarContainer.shownBarIndex, "alpha", MainStatusTrackingBarContainer:GetAlpha())
+    end
+    shot()
     wait(friends > 9 and 12 or 6) shot()
     note("players", GetNumBattlefieldScores())
     if button == "Arena" then

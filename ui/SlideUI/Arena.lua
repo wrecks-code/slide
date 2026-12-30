@@ -100,6 +100,20 @@ local function zoneText()
     end
 end
 
+ZoneTextFrame:HookScript("OnShow", zoneText) -- the question for the healer may have come since
+
+-- As you come in the game says the name of the place once more, on a banner that would lie on that question.
+if PvPObjectiveBannerFrame then
+    local banner = PvPObjectiveBannerFrame
+    local seat = ns.borrow(banner, function() return select(2, IsInInstance()) == "arena" and ns.healerPlace ~= nil end, function()
+        banner:SetPoint("CENTER", ns.healerPlace, "BOTTOM", 0, -36 / banner:GetScale())
+    end)
+    banner:HookScript("OnShow", function()
+        banner:SetScale(select(2, IsInInstance()) == "arena" and 0.65 or 1)
+        seat()
+    end)
+end
+
 function ns.updateArena()
     muteDialog()
     zoneText()

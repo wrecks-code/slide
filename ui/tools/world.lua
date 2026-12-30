@@ -161,6 +161,29 @@ for _, one in ipairs({GroupLootContainer, AlertFrame}) do
     is("loot is beside the bars", x > UIParent:GetWidth() / 2 + 246 and math.abs(y - ns.barsBottom()) < 1, true)
     is("and left of the damage meter", x + wide < UIParent:GetWidth() - 270, true)
 end
+do -- your honor stays away in a match, not elsewhere
+    local kinds, inside = StatusTrackingBarInfo, IsInInstance
+    StatusTrackingBarInfo = {BarsEnum = {Reputation = 1, Honor = 2, Experience = 4}}
+    for place, want in pairs({pvp = true, arena = true, none = false, party = false}) do
+        IsInInstance = function() return place ~= "none", place end
+        is("honor is away: " .. place, ns.ownExperience({shownBarIndex = 2}), want)
+        is("a reputation in " .. place, ns.ownExperience({shownBarIndex = 1}) == true, W.forever == true and ns.isOn("experience"))
+        is("no bar at all in " .. place, ns.ownExperience({}), false)
+    end
+    StatusTrackingBarInfo, IsInInstance = kinds, inside
+end
+do -- a wide damage meter at the right: loot goes above it
+    local meter = DamageMeterSessionWindow1
+    local wide = frame() wide:SetSize(560, 150) wide:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -20, 45)
+    DamageMeterSessionWindow1 = wide
+    local alpha = DamageMeter and DamageMeter.GetAlpha
+    DamageMeter = DamageMeter or frame()
+    GroupLootContainer:ClearAllPoints() GroupLootContainer:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 60)
+    local _, low = rect(GroupLootContainer.pts.BOTTOM[1])
+    is("loot is above a wide damage meter", low >= 45 + 150, true)
+    DamageMeterSessionWindow1 = meter
+    GroupLootContainer:ClearAllPoints() GroupLootContainer:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 60)
+end
 do
     local popup = frame() popup:SetSize(276, 96) AlertFrame:AddAlertFrame(popup)
     local _, y = rect(AlertFrame.pts.BOTTOM[1])
