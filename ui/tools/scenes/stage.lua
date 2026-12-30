@@ -214,7 +214,7 @@ end
 local NAMED = {"player", "target", "focus", "pet", "mouseover", "targettarget"}
 for i = 1, 40 do NAMED[#NAMED + 1] = "raid" .. i end
 for i = 1, 4 do NAMED[#NAMED + 1] = "party" .. i end
-local TALKS = {"^ChatFrame", "^GeneralDockManager", "Tooltip", "^StaticPopup", "^DamageMeter", "^UIErrorsFrame", "^MicroMenu"}
+local TALKS = {"^ChatFrame", "^BossBanner", "^EventToast", "^WorldMapFrame", "^PVPMatchResults", "^GeneralDockManager", "Tooltip", "^StaticPopup", "^DamageMeter", "^UIErrorsFrame", "^MicroMenu"}
 local function words(frame, found, depth)
     local fine, there = pcall(frame.IsVisible, frame) -- some say no to IsForbidden and are
     if depth > 12 or not fine or not open_value(there) or not there or frame:IsForbidden() then return end

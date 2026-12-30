@@ -98,7 +98,7 @@ local function newBlock(key)
         ns.dotLine(block.bar, 60, 24):Set(key)
     end
     if key == "player" then -- crossed swords where others have their name, on the icon if you want yours too
-        block.fight = CreateFrame("Frame", nil, block.name:GetParent())
+        block.fight = CreateFrame("Frame", "SlideUIFight", block.name:GetParent())
         block.fight:SetSize(30, 30)
         block.fight:SetPoint("LEFT", 9, 0)
         for _, way in ipairs({{-1, -1}, {-1, 1}, {1, -1}, {1, 1}, {0, -2}}) do

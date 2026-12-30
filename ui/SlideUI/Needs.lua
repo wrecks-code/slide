@@ -357,7 +357,7 @@ local function addGear(list)
     end
     if slot and worst < ns.saved.needsWear then
         local act, says = opens("CharacterMicroButton", "character")
-        list[#list + 1] = {icon = GetInventoryItemTexture("player", slot), word = ("%d%%"):format(worst), tip = "Repair your gear", about = {"Slot", slot}, from = "Damaged gear", act = act, says = says}
+        list[#list + 1] = {icon = GetInventoryItemTexture("player", slot) or 132341, word = ("%d%%"):format(worst), tip = "Repair your gear", about = {"Slot", slot}, from = "Damaged gear", act = act, says = says}
     end
 end
 
@@ -449,7 +449,7 @@ local function update()
         end
     end
     names = pictures.draw(names, placeOf, function(picture, name)
-        picture.icon.art:SetTexture(named[name].icon)
+        picture.icon.art:SetTexture(named[name].icon or 134400) -- never black: the game may not know the item yet, the next look does
         picture.word:SetText(named[name].word)
     end)
     for i, button in ipairs(buttons) do
@@ -506,6 +506,7 @@ local function explain(button)
     end
     GameTooltip:AddLine(button.does or "Click")
     GameTooltip:Show()
+    GameTooltip_HideShoppingTooltips(GameTooltip) -- else what you wear stands beside itself
 end
 
 local function newButton()

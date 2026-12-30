@@ -13,8 +13,16 @@ Scene(function()
     end
     local full = C_Container.CalculateTotalNumberOfFreeBagSlots
     C_Container.CalculateTotalNumberOfFreeBagSlots = function() return 0 end
-    stand("GetInventoryItemDurability", function(slot) if slot == INVSLOT_CHEST then return 1, 100 end end)
+    local worn = INVSLOT_CHEST
+    for slot = 1, 18 do if GetInventoryItemLink("player", slot) and GetInventoryItemDurability(slot) then worn = slot end end
+    note("worn", GetInventoryItemLink("player", worn))
+    stand("GetInventoryItemDurability", function(slot) if slot == worn then return 1, 100 end end)
     till("both reminders are there", 5, function() return on("Full bags") and on("Damaged gear") end)
+    shot()
+    hand((on("Damaged gear"):gsub("click", "move"))) -- why it is there, and below it what the game says
+    till("the reason stands in the tooltip", 3, function() return GameTooltip:IsVisible() and GameTooltipTextLeft1:GetText() == "Repair your gear" end)
+    is("nothing beside it", ShoppingTooltip1:IsShown(), false)
+    is("the game's lines stand below it", GameTooltip:NumLines() > 3, true)
     shot()
     hand(on("Damaged gear"))
     till("the character window opens", 5, function() return CharacterFrame:IsShown() end)

@@ -10,7 +10,7 @@
 - **Raid frames:** a name has the whole line now, the sign for tank or healer stands at the bottom right. The numbers of the groups only show with the mouse on the frames.
 - **The game's panel for groups** at the left edge is only a hint now, and all there with the mouse on it.
 - **Dungeons** (Retail): every boss stood there twice, in our list and in the quest list. The game's part goes, and steps that are no boss stand at the end of our list.
-- **Reminders above your character** (WoW Forever) say why they are there, and show the game's own tooltip of the item or spell below. Ammunition has its picture again, when the quiver is empty too.
+- **Reminders above your character** (WoW Forever) say why they are there, and show the game's own tooltip of the item or spell below. Ammunition has its picture again, when the quiver is empty too. No icon is black any more when the game doesn't know its picture yet.
 - **Reminders** (WoW Forever) know Valor of Azeroth and Heart of the Lion, and rogues see when Ambush works without stealth after Ghostly Strike.
 - **Crossed swords:** none when you die. The large ones and the small ones on your own frame can each be switched off, under "Combat start and end" and "Player and target".
 - **Reminders above your character** (WoW Forever) can all be clicked now: full bags, reagents and food open your bags, damaged gear and ammunition your character window. A missing buff or a hungry pet works as before.

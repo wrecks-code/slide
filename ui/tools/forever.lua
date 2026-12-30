@@ -578,6 +578,11 @@ do
         GetInventoryItemID = function(_, slot) return slot == 0 and 0 or nil end needs()
         for _, o in ipairs(allobjs) do if o.word and o.icon and visible(o) and o.word.text == "0" then arrow = o.icon.art.file end end
         is("an empty quiver: an arrow", arrow, "item:2512")
+        local pictureOf = C_Item.GetItemIconByID -- an item the game hasn't loaded yet has no picture
+        C_Item.GetItemIconByID = function() end needs()
+        for _, o in ipairs(allobjs) do if o.word and o.icon and visible(o) and o.word.text == "0" then arrow = o.icon.art.file end end
+        is("a picture that isn't there yet: a question mark, never black", arrow, 134400)
+        C_Item.GetItemIconByID = pictureOf needs()
         GetInventoryItemID = own
     end
     is("a buff is missing", needs(), (class == "HUNTER" and "0 " or "") .. (buff and "Buff" or "")) -- what was there keeps its place
