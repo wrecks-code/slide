@@ -266,5 +266,17 @@ do
     local a, b = corner()
     is("where it was with bags elsewhere", a == x and b == y, true)
     bags:Hide()
+    -- An enemy under the mouse, the first blow, and the damage meter comes up below it.
+    local spot, kind = ns.tooltipSpot, T.GetAnchorType
+    function T:GetAnchorType() return "ANCHOR_NONE" end
+    T:Show() corner()
+    local meter = 80
+    function ns.tooltipSpot() local right, low = spot() return right, low + meter end
+    local function tick() for _, call in ipairs(timers) do if every[call] == 0.1 then call() end end end
+    tick()
+    is("goes up when the damage meter comes", T.pts.BOTTOMRIGHT[4], y + 80)
+    meter = 0 tick()
+    is("and stays there when it goes", T.pts.BOTTOMRIGHT[4], y + 80)
+    T:Hide() ns.tooltipSpot, T.GetAnchorType = spot, kind
 end
 print("tooltip done")

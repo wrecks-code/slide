@@ -180,6 +180,17 @@ local function seat(tooltip)
     tooltip:ClearAllPoints()
     tooltip:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", x / scale, y / scale)
 end
+-- The damage meter comes with the first blow, often while the tooltip of the enemy already stands there: it goes up on top then.
+local satOn
+ns.every(0.1, function()
+    if satOn and not ns.db.places.tooltip and GameTooltip:IsShown() and GameTooltip:GetAnchorType() == "ANCHOR_NONE" then
+        local _, low = ns.tooltipSpot()
+        if low > satOn + 1 then
+            satOn = low
+            seat(GameTooltip)
+        end
+    end
+end)
 local function ownScale()
     return ns.isOn("tooltip") and ns.db.tooltipScale or 1
 end
@@ -187,13 +198,17 @@ local quiet = false
 hooksecurefunc("GameTooltip_SetDefaultAnchor", function(tooltip)
     if tooltip ~= GameTooltip or not ns.db then
         return
-    elseif ns.db.quietTooltip and select(2, IsInInstance()) == "arena" then
+    end
+    satOn = select(2, ns.tooltipSpot())
+    if ns.db.quietTooltip and select(2, IsInInstance()) == "arena" then
         quiet = true
         tooltip:SetScale(ownScale() * 0.8)
         tooltip:SetAlpha(0.6)
         seat(tooltip)
     elseif ns.isOn("tooltip") then
         seat(tooltip)
+    else
+        satOn = nil
     end
 end)
 -- During a round nothing about players and pets: what counts is on the frames.
@@ -203,6 +218,7 @@ TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(tool
     end
 end)
 GameTooltip:HookScript("OnHide", function(self)
+    satOn = nil
     if quiet then
         quiet = false
         self:SetScale(ownScale())
