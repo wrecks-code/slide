@@ -24,7 +24,7 @@ Goes into "Source code" of the editor there, all in one line.
 <ul><li>Every match on video, with the arena from above beside it</li><li>Why you died, and what was still up</li><li>Your mistakes and good plays, each one click away in the video</li><li>Rating and mistakes from evening to evening</li><li>Your phone rings when the queue pops</li></ul>
 <h2>Watch every match again</h2>
 <p>Your video on the left, everyone from above on the right. Below it the rounds, and when the big cooldowns were used.</p>
-<p><img src="https://media.forgecdn.net/attachments/2557/164/replay-jpg.jpg" alt="Slide Replay: on the left the video, on the right the arena from above, below them the rounds" width="800"></p>
+<p><img src="https://media.forgecdn.net/attachments/2557/727/replay-match-jpg.jpg" alt="Slide Replay: on the left the video, on the right the arena from above, below them the rounds" width="800"></p>
 <h2>See why you lost</h2>
 <p>What each death came from, who still had something up, and your mistakes with their time.</p>
 <p><img src="https://media.forgecdn.net/attachments/2557/173/replay-round-jpg.jpg" alt="A lost round with what you died to, your mistakes and your good plays" width="800"></p>
