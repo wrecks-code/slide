@@ -11,9 +11,9 @@ local _, ns = ...
 local MAGIC, ENRAGE, BOTH = {Magic = true}, {Enrage = true}, {Magic = true, Enrage = true}
 
 ns.callSpells = ({
-    DEATHKNIGHT = {kick = {47528}, lock = {221562}, follow = {47476}, burst = {[51271] = 12, [1233448] = 15, [42650] = 30}, peel = {221562},
+    DEATHKNIGHT = {kick = {47528}, lock = {221562}, follow = {47476}, burst = {[51271] = 12, [1233448] = 15, [42650] = 30}, peel = {221562, 207167},
         defend = {{48707, 0}, {48792, 20}, {55233, 10}, {48743, 30, heal = true}}},
-    DEMONHUNTER = {kick = {183752}, lock = {217832}, peel = {217832}, guard = {{196718}},
+    DEMONHUNTER = {kick = {183752}, lock = {217832}, peel = {217832, 179057, 1234195}, guard = {{196718}},
         defend = {{198589, 0}, {204021, 0}}, purge = {{278326, MAGIC}}},
     DRUID = {kick = {106839, 78675}, lock = {5211, 99}, follow = {33786}, burst = {[102560] = 20, [194223] = 15, [102543] = 20}, peel = {5211, 99}, guard = {{102342}},
         defend = {{22812, 0}, {61336, 25}, {1261867, 15}}, purge = {{2908, ENRAGE}}, cleanse = {88423}},
@@ -21,10 +21,10 @@ ns.callSpells = ({
         defend = {{363916, 0}}, cleanse = {360823}},
     HUNTER = {kick = {147362, 187707}, peel = {213691}, guard = {{53480, pet = true}}, trap = true, follow = {356719}, burst = {[19574] = 15, [288613] = 15, [1250646] = 8},
         defend = {{264735, 0}, {109304, 15, heal = true}, {186265, 40}}, purge = {{19801, BOTH}}},
-    MAGE = {kick = {2139}, follow = {118}, burst = {[190319] = 10, [365350] = 15, [205021] = 6}, peel = {118}, defend = {{342245, 10}, {110959, 10}, {45438, 40}}, purge = {{30449, MAGIC}}},
-    MONK = {kick = {116705}, lock = {115078}, peel = {115078}, guard = {{116849}},
+    MAGE = {kick = {2139}, lock = {31661}, follow = {118}, burst = {[190319] = 10, [365350] = 15, [205021] = 6}, peel = {118}, defend = {{342245, 10}, {110959, 10}, {45438, 40}}, purge = {{30449, MAGIC}}},
+    MONK = {kick = {116705}, lock = {115078}, peel = {115078, 119381}, guard = {{116849}},
         defend = {{122470, 0}, {115203, 20}}, cleanse = {115450}},
-    PALADIN = {kick = {96231}, lock = {853}, peel = {853}, guard = {{6940, own = false}, {1022}, {204018}},
+    PALADIN = {kick = {96231}, lock = {853}, peel = {853, 115750}, guard = {{6940, own = false}, {1022}, {204018}},
         defend = {{498, 0}, {403876, 0}, {31850, 10}, {86659, 20}, {642, 40}, {633, 45, heal = true}}, cleanse = {4987}},
     PRIEST = {kick = {15487}, lock = {88625, 8122}, follow = {15487}, burst = {[228260] = 20}, peel = {88625, 8122},
         guard = {{33206, own = false}, {47788, own = false}}, -- on oneself they are a defensive like any other
@@ -34,8 +34,8 @@ ns.callSpells = ({
     SHAMAN = {kick = {57994}, lock = {51514, 305483}, peel = {305483, 51514}, guard = {{98008}},
         defend = {{108271, 0}, {409293, 35}}, purge = {{378773, MAGIC}, {370, MAGIC}}, cleanse = {77130}},
     WARLOCK = {kick = {19647, 119910, 132409, 89766, 119914}, lock = {6789}, follow = {5782}, burst = {[205180] = 20, [265187] = 15, [1122] = 30, [442726] = 20},
-        peel = {6789}, defend = {{108416, 0}, {104773, 10}, {212295, 25}}},
-    WARRIOR = {kick = {6552}, lock = {107570}, peel = {107570}, guard = {{3411, own = false}},
+        peel = {6789, 5484}, defend = {{108416, 0}, {104773, 10}, {212295, 25}}},
+    WARRIOR = {kick = {6552}, lock = {107570}, peel = {107570, 5246}, guard = {{3411, own = false}},
         defend = {{118038, 0}, {184364, 0}, {871, 0}, {97462, 25}}},
 })[ns.class]
 

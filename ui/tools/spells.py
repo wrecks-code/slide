@@ -4,6 +4,8 @@
   tools/spells.py            compares the live game with tools/spells.tsv and checks Spells.lua and ClassCalls.lua
   tools/spells.py wowxptr    the same against the test realm, to see what the next patch brings
   tools/spells.py --procs    writes PROC_SPELLS in Spells.lua: what the game can light up, by class
+  tools/spells.py --arena    every spec beside what its best 3v3 players have learned (murlok.io): what our alerts and procs ask of it,
+                             places left empty, and strong spells they have that stand in none of our lists
   tools/spells.py --save     writes tools/spells.tsv anew, once the lists are up to date
 
 The marks (important, big, external) are bits of the spell; found by comparing with spells whose mark is known."""
@@ -15,7 +17,7 @@ STATE = os.path.join(HERE, "spells.tsv")
 PRODUCT = next((word for word in sys.argv[1:] if not word.startswith("-")), "wow")
 TABLES = """SpellName SpellMisc SpellEffect ChrSpecialization SpecializationSpells PvpTalent SkillLine SkillLineAbility
     TraitDefinition TraitNodeEntry TraitNodeXTraitNodeEntry TraitNode SkillLineXTraitTree
-    SpellActivationOverlay SpellClassOptions""".split()
+    SpellActivationOverlay SpellClassOptions""".split() + ("SpellCooldowns SpellCategories".split() if "--arena" in sys.argv else [])
 MARKS = {"important": (15, 11), "big": (16, 0), "external": (15, 19)}
 CLASSES = "Warrior Paladin Hunter Rogue Priest,Death Knight,Shaman Mage Warlock Monk Druid,Demon Hunter,Evoker"
 CLASSES = [name for part in CLASSES.split(",") for name in ([part] if part in ("Death Knight", "Demon Hunter") else part.split())]
@@ -150,9 +152,99 @@ if "--save" in sys.argv:
     sys.exit()
 
 
+def best_players():
+    """What the best of each spec have learned, from the app beside this one: it knows how to read the page and keeps it for a day."""
+    import importlib.machinery, importlib.util
+    sys.dont_write_bytecode = True
+    loader = importlib.machinery.SourceFileLoader("replay", os.path.join(HERE, "../../replay/slide-replay"))
+    replay = importlib.util.module_from_spec(importlib.util.spec_from_loader("replay", loader))
+    loader.exec_module(replay)
+    bracket = next(key for key, short in replay.BRACKETS.items() if short == "3v3")
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        specs = replay.talents()["specs"]
+        return {int(one): (*specs[one], best) for one, best in zip(specs, pool.map(lambda one: replay.best_players(int(one), bracket), specs))}
+
+
+CONTROL = {5: "disorients", 7: "fears", 12: "stuns", 27: "silences", 26: "roots", 6: "charms", 60: "polymorphs"}
+MECHANICS = {"1": "charms", "2": "disorients", "3": "disarms", "5": "fears", "7": "roots", "9": "silences", "12": "stuns", "14": "incapacitates", "17": "polymorphs",
+    "18": "banishes", "20": "shackles", "24": "horrifies", "30": "saps"}
+
+
+def arena():
+    waits, holds = {}, collections.defaultdict(set)
+    for row in table("SpellCooldowns"):
+        if row["DifficultyID"] == "0":
+            waits[int(row["SpellID"])] = max(int(row["CategoryRecoveryTime"]), int(row["RecoveryTime"])) // 1000
+    for row in table("SpellCategories"):
+        if row["Mechanic"] in MECHANICS:
+            holds[int(row["SpellID"])].add(MECHANICS[row["Mechanic"]])
+    for row in table("SpellEffect"):
+        if row["DifficultyID"] == "0" and row["Effect"] in ("6", "27", "35", "128") and int(row["EffectAura"]) in CONTROL:
+            holds[int(row["SpellID"])].add(CONTROL[int(row["EffectAura"])])
+    for spell in list(owner): # what the button sets off
+        for other in leads[spell]:
+            holds[spell] |= holds.get(other, set())
+    own = collections.defaultdict(set)
+    for row in table("SpecializationSpells"):
+        own[int(row["SpecID"])].add(int(row["SpellID"]))
+        if int(row["OverridesSpellID"]):
+            own[int(row["SpecID"])].add(int(row["OverridesSpellID"]))
+    book = {int(row["Spell"]) for row in table("SkillLineAbility") if row["SkillLine"] in line and row["AcquireMethod"] == "2"}
+    talents, pvp = set(), {int(row["SpellID"]) for row in table("PvpTalent")}
+    for row in table("TraitDefinition"):
+        if definition[row["ID"]]:
+            talents |= {int(row["SpellID"]), int(row["VisibleSpellID"])}
+    kits = {}
+    with open(os.path.join(HERE, "../SlideUI/ClassCalls.lua")) as source:
+        block = source.read().split("ns.callSpells = ({")[1].split("})[ns.class]")[0]
+    for name, body in re.findall(r"^    ([A-Z]+) = \{(.*?)\},\n(?=    [A-Z]|$)", re.sub("--.*", "", block) + "\n", re.S | re.M):
+        # {spell, below which health} has only its first number for us, [spell] = seconds as well.
+        kits[name] = {key: [int(one) for one in re.findall(r"\{(\d+)", rest[1:]) or re.findall(r"\[(\d+)\] =", rest) or re.findall(r"\d+", rest)] for key, rest in re.findall(r"(\w+) = ((?:\{(?:[^{}]|\{[^{}]*\})*\}))", body)}
+        if "trap = true" in body:
+            kits[name]["lock"] = [187650, 19577]
+    with open(os.path.join(HERE, "../SlideUI/Spells.lua")) as source:
+        text = source.read()
+    procs = {name: numbers(body) for name, body in re.findall(r"^    ([A-Z]+) = \{(.*?)\},", text.split("-- PROCS BEGIN")[1].split("-- PROCS END")[0], re.M)}
+    burst = numbers(text.split('{key = "burst"')[1].split("}}")[0])
+    everywhere = set(numbers(text.split("-- PROCS BEGIN")[0]))
+    for number, (name, called, best) in sorted(best_players().items(), key=lambda one: one[1][:2]):
+        kind = name.replace(" ", "").upper()
+        if not best:
+            print(f"\n== {called} {name}: no players listed")
+            continue
+        learned = collections.Counter()
+        for part in ("class", "spec", "hero", "pvp"):
+            for what, count in best[part].items():
+                learned[what] = max(learned[what], min(100, round(count / max(best["players"], 1) * 100)))
+        def share(spell, listed=False): # percent of them that have it. What we list ourselves and nobody has to learn, the class has.
+            given = spell in book or listed and name in held.get(spell, ()) and spell not in pvp and not any(spell in of for of in own.values())
+            if spell in own[number] or spell not in talents and given:
+                return 100
+            return learned.get(names.get(spell), 0)
+        kit = kits[kind]
+        print(f"\n== {called} {name}, {best['players']} players from {best['rating'][0]} to {best['rating'][1]}")
+        for key in ("kick", "lock", "follow", "burst", "peel", "guard", "defend", "purge", "cleanse"):
+            has = [f"{names.get(spell)} {share(spell, True)}%" for spell in kit.get(key, []) if share(spell, True)]
+            print(f"  {key}: {', '.join(has) or ('-- NOTHING' if key in ('kick', 'lock', 'defend', 'peel') else '--')}")
+        lights = sorted({names[spell] for spell in procs.get(kind, []) if share(spell) >= 20})
+        print(f"  procs: {', '.join(lights) or '-- NOTHING'}")
+        shown = {names.get(spell) for spell in marks if "important" in marks[spell]} | {names.get(spell) for spell in burst}
+        own_big = sorted({names[spell] for spell in held if name in held[spell] and spell not in passive and share(spell) >= 30 and waits.get(spell, 0) >= 45})
+        print(f"  cooldowns that show while they run: {', '.join(one for one in own_big if one in shown) or '-- NOTHING'}")
+        ours = {names.get(spell) for spells in kit.values() for spell in spells}
+        for spell in sorted((one for one in held if name in held[one] and one not in passive and share(one) >= 30), key=lambda one: names.get(one, "")):
+            what = sorted(holds.get(spell, set())) + marks[spell] + sorted(does[spell]) + sorted({word for other in leads[spell] for word in marks[other]} - set(marks[spell]))
+            if names.get(spell) not in ours and (what or waits.get(spell, 0) >= 45):
+                print(f"    not asked for: {spell} {names.get(spell)} {share(spell)}%, {waits.get(spell, 0)} s, {' '.join(what) or 'nothing marked'}{', in a list' if spell in everywhere else ''}")
+
+
 def numbers(text):
     return [int(number) for number in re.findall(r"\b\d{2,7}\b", re.sub("--.*", "", text))]
 
+
+if "--arena" in sys.argv:
+    arena()
+    sys.exit()
 
 lists = {}
 with open(os.path.join(HERE, "../SlideUI/Spells.lua")) as source:

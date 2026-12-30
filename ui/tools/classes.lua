@@ -16,6 +16,8 @@ local ue=UnitExists function UnitExists(u) if u:find("target") then return W.nam
 W.names.player="me" W.names.arena1target="me"
 W.hp=1 run()
 if kit.lock then is("hold the healer",seen(kit.lock[1]),true) W.range.arena2=false run() is("out of range",seen(kit.lock[1]),false) W.range.arena2=nil W.cd[kit.lock[1]]="cd" tick(6) run() if kit.lock[2] then is("the next one",seen(kit.lock[2]),true) end W.cd[kit.lock[1]]=nil end
+-- Whoever is on a mate: the next one stands in for the first while that waits, so the place is never empty.
+if kit.peel[2] then W.hp=.3 W.cd[kit.peel[1]]="cd" tick(6) run() is("the second way to stop an attacker",seen(kit.peel[2]),true) W.cd[kit.peel[1]]=nil W.hp=1 run() end
 is("no defence at full health",seen(id(kit.defend[1])),false)
 W.hp=.05 run() for i,d in ipairs(kit.defend) do if not d.free then -- each one if the others are gone
 for _,o in ipairs(kit.defend) do W.cd[o[1]]=o~=d and "cd" or nil end run() is("defence "..d[1],seen(d[1]),true) end end for _,d in ipairs(kit.defend) do W.cd[d[1]]=nil end

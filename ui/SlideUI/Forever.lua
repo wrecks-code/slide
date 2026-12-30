@@ -23,7 +23,7 @@ local LISTS = {
         118, 12824, 12825, 12826, 28270, 28271, 28272, 122, 865, 6131, 10230, 12494, 12355, 18469, -- mage: Polymorph, Frost Nova, Frostbite, Impact, Counterspell
         710, 18647, 5782, 6213, 6215, 5484, 17928, 6789, 17925, 17926, 6358, 18093, 1098, 11725, 11726, -- warlock: Banish, Fear, Howl of Terror, Death Coil, Seduction, Pyroclasm, Subjugate Demon
         5211, 6798, 8983, 2637, 18657, 18658, 339, 1062, 5195, 5196, 9852, 9853, 9005, 9823, 9827, 16922, -- druid: Bash, Hibernate, Entangling Roots, Pounce, Starfire
-        19975, 19974, 19973, 19972, 19971, 19970, 19675, -- Nature's Grasp, Feral Charge
+        25999, 19975, 19974, 19973, 19972, 19971, 19970, 19675, -- Boar Charge, Nature's Grasp, Feral Charge
         1238289, -- shaman: Earthbound
         20549, -- War Stomp
     }},
@@ -57,7 +57,7 @@ local LISTS = {
     }},
     burst = {text = "Your own big cooldowns, shown while they run.", spells = {
         12328, 1719, 20230, -- warrior: Death Wish, Recklessness, Retaliation
-        407788, -- paladin: Avenging Wrath
+        407788, 20216, -- paladin: Avenging Wrath, Divine Favor
         19574, 3045, -- hunter: Bestial Wrath, Rapid Fire
         13877, 13750, 14177, -- rogue: Blade Flurry, Adrenaline Rush, Cold Blood
         10060, 14751, -- priest: Power Infusion, Inner Focus
@@ -103,7 +103,7 @@ end
 ns.PROC_BUFFS = ({
     PALADIN = {{buff = 437063, press = 635}}, -- Infusion of Light
     HUNTER = {{buff = 415407}}, -- Rapid Killing
-    ROGUE = {{buff = 14143}}, -- Remorseless
+    ROGUE = {{buff = 14143}, {buff = 1329326, press = 8676}}, -- Remorseless, Ambush without stealth after Ghostly Strike
     PRIEST = {{buff = 1284536, press = 15237}}, -- Holy Purpose
     SHAMAN = {{buff = 408505, press = 403, stacks = true}, {buff = 16246}}, -- Maelstrom Weapon, Clearcasting
     MAGE = {{buff = 48108, press = 11366}, {buff = 400625, stacks = true}, {buff = 400589, press = 5143}, {buff = 400670, stacks = true}, {buff = 12536}}, -- Hot Streak, Heating Up, Missile Barrage, Fingers of Frost, Clearcasting

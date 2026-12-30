@@ -120,8 +120,10 @@ end
 
 -- What works around you has no range the game could be asked for: an item that reaches as far stands in for it.
 local AROUND = {
-    [99] = 9606, -- Incapacitating Roar, 10 yards
-    [8122] = 35943, -- Psychic Scream, 8 yards
+    [99] = 9606, [5484] = 9606, [115750] = 9606, -- Incapacitating Roar, Howl of Terror, Blinding Light: 10 yards
+    [31661] = 9606, [207167] = 9606, -- Dragon's Breath, Blinding Sleet: 12 yards ahead
+    [8122] = 35943, [179057] = 35943, -- Psychic Scream, Chaos Nova: 8 yards
+    [119381] = 37727, -- Leg Sweep, 6 yards
 }
 local function inRange(spell, unit)
     local item = AROUND[spell]
