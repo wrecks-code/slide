@@ -56,7 +56,7 @@ local function picture(frame, name)
 end
 character("Player-1-B") character("Player-1-C") character("Player-1-A")
 fire("PLAYER_LOGIN")
-is("asks", (finds("Quick start") or finds("Start")) ~= nil and finds("4 addons") ~= nil, true) -- the plugin counts with its addon, Zygor stays by itself
+is("asks", (finds("Quick start") or finds("Start")) ~= nil and finds("3 addons") ~= nil, true) -- the plugin counts with its addon, Zygor and what nothing of ours replaces stay by themselves
 is("nothing before the answer", on[me].Details and active() == "the game's", true)
 is("the name instead of a title", SlideUIStage.brand.shown and not SlideUIStage.title.shown and not SlideUIStage.stroke.shown, true)
 picture(SlideUIStage, "setup")
@@ -67,12 +67,13 @@ end
 if not os.getenv("SHOTS") then SlideUIStage.show.scripts.OnClick(SlideUIStage.show) end
 is("what we replace says so", finds("Slide UI replaces these. Tick one to keep it, then that part of Slide UI goes off") ~= nil and finds("Damage meter") ~= nil, true)
 click("Details")
-is("it can stay, and says what goes off", finds("instead of Damage meter") ~= nil and finds("3 addons") ~= nil, true)
+is("it can stay, and says what goes off", finds("instead of Damage meter") ~= nil and finds("2 addons") ~= nil, true)
 click("Details")
 click("Zygor")
-is("counts along", finds("5 addons") ~= nil, true)
+is("counts along", finds("4 addons") ~= nil, true)
 click("Zygor")
-is("and back", finds("4 addons") ~= nil, true)
+is("and back", finds("3 addons") ~= nil, true)
+click("ArenaCoach")
 click("For all my characters") -- off
 click(finds("Quick start") and "Quick start" or "Start")
 SlideUIStage:Hide()
@@ -912,7 +913,7 @@ do
     C_CVar.GetCVar, C_CVar.SetCVar = get, set
 end
 
--- What nothing of ours replaces is named at once. DBM stays the way BigWigs does, and only one of the two comes on by itself.
+-- What nothing of ours replaces is named at once and stays. DBM stays the way BigWigs does, and only one of the two comes on by itself.
 do
     local count, nameOf, keep = C_AddOns.GetNumAddOns, C_AddOns.GetAddOnName, SlideUIProfiles.kept
     local function ask(installed, running, kept)
@@ -937,14 +938,35 @@ do
     end
     local all = {"BigWigs", "DBM-Core", "Details", "SlideUI", "TomTom"}
     ask(all, {"DBM-Core", "Details", "TomTom"})
-    is("no replacement: named at once", finds("TomTom") ~= nil and finds("Slide UI doesn't replace these. Tick what you want to keep") ~= nil, true)
-    is("what we replace is only a number", finds("Details") == nil and finds("2 addons will be switched off") ~= nil, true)
+    is("no replacement: named at once", finds("TomTom") ~= nil and finds("Slide UI doesn't replace these, so they stay on") ~= nil, true)
+    is("what we replace is only a number", finds("Details") == nil and finds("1 addon will be switched off") ~= nil, true)
     is("DBM is not among them", finds("DBM-Core"), nil)
-    is("DBM stays without a click, BigWigs stays off", after(), "DBM-Core SlideUI")
+    is("DBM stays without a click, BigWigs stays off", after(), "DBM-Core SlideUI TomTom")
     ask(all, {"DBM-Core", "Details", "TomTom"})
     click("TomTom")
-    is("clicked: still there, and counted", finds("TomTom") ~= nil and finds("1 addon will be switched off") ~= nil, true)
-    is("and it stays", after(), "DBM-Core SlideUI TomTom")
+    is("clicked: still there, and counted", finds("TomTom") ~= nil and finds("2 addons will be switched off") ~= nil, true)
+    is("and it goes off", after(), "DBM-Core SlideUI")
+    do -- sent away on one character, another one has it on: not brought back
+        local first = SlideUIProfiles.setUp
+        ask(all, {"DBM-Core", "TomTom"})
+        SlideUIStage:Hide()
+        SlideUIProfiles.setUp, SlideUIProfiles.kept = {["Player-1-Z"] = {asked = {TomTom = true}, looks = {}, yes = true}}, {}
+        ns.saved.welcomed, ns.saved.modules = true, {units = true, actionbars = true}
+        ns.setUp()
+        is("sent away once: it goes off here too", after(), "DBM-Core SlideUI")
+        SlideUIProfiles.setUp = first
+    end
+    do -- a hundred of them: a few names and how many more
+        local many = {"SlideUI"}
+        for i = 1, 14 do many[#many + 1] = ("Strange%02d"):format(i) end
+        ask(many, many)
+        is("many: a few by name, the rest counted", tostring(finds("Strange05") ~= nil) .. tostring(finds("Strange06") ~= nil) .. tostring(finds("and 9 more") ~= nil), "truefalsetrue")
+        is("many: nothing goes off", finds("switched off"), nil)
+        if os.getenv("SHOTS") then picture(SlideUIStage, "setupmany") else for _, what in ipairs(clashes(SlideUIStage)) do is("many: nothing in the way", what, "") end end
+        click("and 9 more")
+        is("many: one click shows them all", finds("Strange14") ~= nil and finds("and 9 more") == nil, true)
+        is("many: all stay", select(2, after():gsub("Strange", "")), 14)
+    end
     ask(all, {"BigWigs"})
     is("with BigWigs DBM stays off", finds("TomTom") == nil and after(), "BigWigs SlideUI")
     ask(all, {"BigWigs", "DBM-Core"})

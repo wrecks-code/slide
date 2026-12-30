@@ -299,7 +299,7 @@ local FONT_USERS = {"BasicMinimap", "BattlegroundWinConditions", "BetterBlizzFra
 -- of the facts, a row of pictures for each. Called with the action if something else was clicked, or if it is fresh.
 -- flat = true: low rows with an icon and a name. key = what of the small screen it changes.
 -- steps = true: first a small screen that shows how it all will be and two buttons, "Customize" leads through the choices one by one. back = true: comes back after a fight, as those that are alone do.
-local WIDE, SIDE, COLUMNS, ROW, HIGH_ROW, MOST, LONGEST, CHOICE, FLAT = 640, 44, 3, 26, 40, 10, 300, 126, 72
+local WIDE, SIDE, COLUMNS, ROW, HIGH_ROW, MOST, LONGEST, CHOICE, FLAT, NAMED = 640, 44, 3, 26, 40, 10, 300, 126, 72, 6
 local AIR = 24 -- around it, on every screen
 local function nameOfPlayer()
     local name = ns.fullName("player") or UnitName("player")
@@ -1187,6 +1187,8 @@ local function buildStage()
     stage.show.label:SetPoint("RIGHT")
     ns.sign(stage.show, "lists", 18, "soft"):SetPoint("LEFT")
     stage.show:SetPoint("BOTTOMLEFT", 24, 16)
+    stage.more = link(13, function() stage.lay(true) end)
+    stage.more.label:SetPoint("LEFT")
     stage.other = link(13, function()
         local call = stage.asks.other[2]
         stage:Hide()
@@ -1313,6 +1315,7 @@ local function buildStage()
             return
         end
         stage.show:Hide()
+        stage.more:Hide()
         stage.off:Hide()
         for _, list in ipairs({stage.names, stage.headings, stage.choices}) do
             for _, one in ipairs(list) do
@@ -1333,9 +1336,18 @@ local function buildStage()
         stage.open = open
         stage.show:SetShown(#list > 0)
         stage.show.says(open and "Hide the list" or asks.listName or "", 26)
-        local count, long = 0, 0
+        local count, long, strange = 0, 0, {}
         for _, entry in ipairs(list) do
-            if open or entry.missed then
+            strange[#strange + 1] = entry.strange and entry or nil
+        end
+        -- Closed, a few of what we don't replace are named and the rest is counted: some have a hundred addons.
+        local more = not open and #strange > NAMED and #strange - NAMED + 1 or 0
+        local named = {}
+        for i = 1, #strange - more do
+            named[strange[i]] = true
+        end
+        for _, entry in ipairs(list) do
+            if open or named[entry] then
                 count = count + 1
                 stage.ruler:SetText(entry[1])
                 long = math.max(long, stage.ruler:GetStringWidth() + 66) -- box, icon and some air
@@ -1363,12 +1375,11 @@ local function buildStage()
             stage.choices[i]:SetPoint("TOP", 0, -y)
             y = y + stage.choices[i]:GetHeight() + (choice.flat and 16 or 18)
         end
-        -- Closed, only what you would miss is there.
-        local words = {open and "Tick what you want to keep" or "Slide UI doesn't replace these. Tick what you want to keep", "Slide UI replaces these. Tick one to keep it, then that part of Slide UI goes off"}
+        local words = {open and "Tick what you want to keep" or "Slide UI doesn't replace these, so they stay on", "Slide UI replaces these. Tick one to keep it, then that part of Slide UI goes off"}
         for i, heading in ipairs(stage.headings) do
             local group, row = {}, i == 2 and HIGH_ROW or ROW
             for _, entry in ipairs(list) do
-                if (entry.same ~= nil) == (i == 2) and (open or entry.missed) then
+                if (entry.same ~= nil) == (i == 2) and (open or named[entry]) then
                     group[#group + 1] = entry
                 end
             end
@@ -1386,9 +1397,15 @@ local function buildStage()
                     name.draw()
                     name:Show()
                 end
-                y = y + math.ceil(#group / columns) * row + 24
+                local lines = math.ceil((#group + (more > 0 and 1 or 0)) / columns)
+                if more > 0 then -- in the place of the next name
+                    stage.more.says("and " .. more .. " more")
+                    stage.more:SetPoint("TOPLEFT", SIDE + #group % columns * step, -y - math.floor(#group / columns) * row - 1)
+                end
+                y = y + lines * row + 24
             end
         end
+        stage.more:SetShown(more > 0)
         for i = used + 1, #stage.names do
             stage.names[i]:Hide()
         end
@@ -2066,13 +2083,23 @@ end
 -- character on.
 local function stays(name, before)
     local kept = SlideUIProfiles.kept
-    if not kept then
-        return false
-    end
     if before and before.asked[name] then
         return before.yes and C_AddOns.GetAddOnEnableState(name, UnitGUID("player")) > 0
     end
-    return kept[name] == true
+    return kept ~= nil and kept[name] == true
+end
+
+-- What nothing of ours replaces stays on by itself, unless it was sent away once, on whatever character.
+local function wasSentAway(name)
+    if (SlideUIProfiles.everywhere or {})[name] then
+        return true
+    end
+    for _, one in pairs(SlideUIProfiles.setUp or {}) do
+        if one.asked and one.asked[name] and not (SlideUIProfiles.kept or {})[name] then
+            return true
+        end
+    end
+    return false
 end
 
 local function partNames(parts)
@@ -2084,8 +2111,8 @@ local function partNames(parts)
 end
 
 -- As you know them: title and icon, with what is only a part of another one (Capping_Options) under that. What does the same as
--- we do, or can't run without such an addon: same says what that is, parts are the modules that go off if it stays. missed: goes
--- off, and nothing of ours does its work. all: as if every module were on.
+-- we do, or can't run without such an addon: same says what that is, parts are the modules that go off if it stays. strange: on,
+-- and nothing of ours does its work. all: as if every module were on.
 local function shown(list, all, before)
     local me, there, groups, entries = UnitGUID("player"), {}, {}, {}
     for _, name in ipairs(list) do
@@ -2151,7 +2178,10 @@ local function shown(list, all, before)
                 entry.keep = (kept and #kept > 0 or not kept and not before and stays(main)) and true or nil
             end
         end
-        entry.missed = entry.on and not entry.same and not entry.keep and entry.all[1] ~= "SharedMediaAdditionalFonts"
+        entry.strange = entry.on and not entry.same and not (partner(main) and entry.keep) and entry.all[1] ~= "SharedMediaAdditionalFonts"
+        if entry.strange and not partner(main) and not (before and before.asked[main]) and not wasSentAway(main) then
+            entry.keep = true
+        end
     end
     table.sort(entries, function(a, b) return a[1]:lower() < b[1]:lower() end)
     return entries
