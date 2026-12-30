@@ -154,10 +154,14 @@ if not FOREVER then
     local function step(text, done, ago) return {description = text, completed = done == true, elapsed = ago or 0, quantityString = "", totalQuantity = 1} end
     steps = {step("Jergosh the Invoker defeated"), step("Bazzalan defeated"), step("Free the prisoners")}
     where = {"Ragefire Chasm", 389, 1} SlideUIProfiles.dungeons = {} fire("PLAYER_ENTERING_WORLD") wait(30) steps[2] = step("Bazzalan defeated", true, 4) tick(1.1)
-    is("a wing shows only its own bosses", reads(), "Ragefire Chasm|0:30|Jergosh the Invoker|Bazzalan|0:26")
+    is("a wing shows only its own bosses", reads(), "Ragefire Chasm|0:30|Jergosh the Invoker|Bazzalan|0:26|Free the prisoners")
+    steps[3].quantity, steps[3].totalQuantity = 1, 3 steps[4] = step("The Council defeated") steps[4].criteriaType = 165 tick(1.1)
+    is("what else there is to do, and no boss twice", reads():match("0:26|(.*)$"), "Free the prisoners 1/3")
     -- A key.
     local function top(list) local _, y, _, h = rect(list) local _, b, _, c = rect(ObjectiveTrackerFrame) return b + c - y - h end
-    ObjectiveTrackerFrame:Update() is("no key: the game's block is there", ScenarioObjectiveTracker:IsShown(), true)
+    ObjectiveTrackerFrame:Update() is("no key: the game's block is away as well", tostring(ScenarioObjectiveTracker:IsShown()) .. top(QuestObjectiveTracker), "false38")
+    ns.saved.dungeonBosses = false ns.apply() tick(1.1) ObjectiveTrackerFrame:Update() is("without our bosses it is there", ScenarioObjectiveTracker:IsShown(), true)
+    ns.saved.dungeonBosses = true ns.apply() tick(1.1) ObjectiveTrackerFrame:Update() is("and away again", ScenarioObjectiveTracker:IsShown(), false)
     local forces = {description = "Enemy Forces", isWeightedProgress = true, quantityString = "0%", totalQuantity = 460, completed = false}
     steps = {step("Oggleflint defeated"), step("Bazzalan defeated"), step("Something Else defeated"), forces}
     where[3], key, passed = 8, 12, 0 fire("PLAYER_ENTERING_WORLD") fire("CHALLENGE_MODE_START", 5) wait(10) ObjectiveTrackerFrame:Update()
@@ -184,4 +188,5 @@ if not FOREVER then
 end
 where = nil fire("PLAYER_ENTERING_WORLD") tick(1.1)
 is("nothing left outside", reads(), "")
+if not FOREVER then ObjectiveTrackerFrame:Update() is("outside the game's block is back", ScenarioObjectiveTracker:IsShown(), true) end
 print("dungeon done")

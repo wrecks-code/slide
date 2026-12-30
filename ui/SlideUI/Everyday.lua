@@ -1019,7 +1019,7 @@ local ABOVE = 38 -- what the game keeps free for it
 local function oneHeadline()
     local all, only, count = ObjectiveTrackerFrame, nil, 0
     for _, list in ipairs(all.modules or {}) do
-        if list:GetContentsHeight() > 0 and not (list == ScenarioObjectiveTracker and ns.isInKey()) then
+        if list:GetContentsHeight() > 0 and not (list == ScenarioObjectiveTracker and ns.leadsDungeon()) then
             only, count = list, count + 1
         end
     end

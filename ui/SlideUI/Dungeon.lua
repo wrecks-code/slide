@@ -1,5 +1,6 @@
 -- The dungeon you are in, below FPS and time: its name and how long you are in there, XP, what the loot is worth and the bosses.
--- With a Mythic+ key the time that is left takes the place of the name, and the block of the game goes from the list of quests.
+-- With a Mythic+ key the time that is left takes the place of the name. In retail the game says the same in the list of quests, with
+-- a block for every dungeon: that one goes.
 local _, ns = ...
 local readable = ns.readable
 local HEAD, KEY_HEAD, FACTS, LINE = 24, 42, 22, 21
@@ -83,9 +84,10 @@ local function kill(name, at)
 end
 
 -- All bosses in the order of the game, {name, time or false or nil}. The game knows their names from the start. That one is dead it says
--- as it happens, and only sometimes in this list too.
+-- as it happens, and only sometimes in this list too. What else there is to do in a dungeon of retail follows after them.
+local BOSS_STEP = 165 -- a step that is a boss, also where the game has another name for it there
 local function bosses()
-    local list, known = {}, {}
+    local list, known, more = {}, {}, {}
     local early = time() - (run.entered or 0) < 5
     local _, _, count = GetInstanceLockTimeRemaining()
     for i = 1, count or 0 do
@@ -124,6 +126,9 @@ local function bosses()
                         local ago = readable(info.elapsed) or 0
                         kill(ours or text, (ago > 0 or not early) and ago <= passed() and passed() - ago)
                     end
+                elseif #known == 0 or info.criteriaType ~= BOSS_STEP then
+                    local have, all = readable(info.quantity), readable(info.totalQuantity)
+                    more[#more + 1] = {(all or 0) > 1 and ("%s %d/%d"):format(text, have or 0, all) or text, readable(info.completed) and (run.dead[text] or false) or nil}
                 end
             end
         end
@@ -138,14 +143,16 @@ local function bosses()
             list[#list + 1] = {name, run.dead[name]}
         end
     end
+    tAppendAll(list, more)
     return list
 end
 
 local SAMPLE = {{"Oggleflint", 372}, {"Taragaman the Hungerer", 700}, {"Jergosh the Invoker"}, {"Bazzalan"}}
 local SAMPLE_KEY = {name = "Ragefire Chasm", level = 12, limit = 1800, passed = 1261, forces = 78.4, deaths = 3, lost = 45, affixes = {}}
 
-function ns.isInKey()
-    return key ~= nil and ns.db.dungeonKey and ns.isOn("dungeon")
+-- Whether all that the game's block in the list of quests says stands here.
+function ns.leadsDungeon()
+    return run ~= nil and ns.isOn("dungeon") and (key and ns.db.dungeonKey or not key and ns.db.dungeonBosses) or false
 end
 
 local function start()
@@ -374,10 +381,10 @@ local function start()
     panel:SetScript("OnLeave", function() GameTooltip:Hide() end)
     panel:SetMouseClickEnabled(false)
 
-    -- The list of quests without the game's block for the key: what comes after it moves up.
+    -- The list of quests without the game's block for the dungeon: what comes after it moves up.
     local function tidy()
         local all, block, first = ObjectiveTrackerFrame, ScenarioObjectiveTracker, nil
-        if not ns.isInKey() then
+        if not ns.leadsDungeon() then
             if block.away then
                 block.away = nil
                 block:SetShown(block:GetContentsHeight() > 0)
@@ -408,8 +415,8 @@ local function start()
             readKey()
         end
         draw()
-        if listed and had ~= ns.isInKey() then
-            had = ns.isInKey()
+        if listed and had ~= ns.leadsDungeon() then
+            had = ns.leadsDungeon()
             tidy()
         end
     end
@@ -488,7 +495,7 @@ end
 
 ns.module({key = "dungeon", name = "Dungeons", label = "Dungeon info", text = ns.forever and "Your time in a dungeon, the loot and its bosses, below FPS and ping." or "Your time in a dungeon, its bosses and the Mythic+ timer, below FPS and ping.",
     switches = {"dungeon"}, start = start, page = function(on)
-    ns.kit.toggle(on, "dungeonBosses", "Bosses", "All of them, and when each one died.")
+    ns.kit.toggle(on, "dungeonBosses", "Bosses", ns.forever and "All of them, and when each one died." or "All of them, and when each one died. Off: the game's list among your quests.")
     ns.kit.toggle(on, "dungeonXP", "XP", "What you got in this dungeon.")
     ns.kit.toggle(on, "dungeonLoot", "Loot value", "The gold you found, and what a merchant pays for your loot.")
     if not ns.forever then

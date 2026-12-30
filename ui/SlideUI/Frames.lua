@@ -1079,6 +1079,24 @@ local function store(frames, arena)
     end
 end
 
+-- The game's panel for marks and countdowns lies at the edge of the screen, folded away. Beside our frames it is only hinted at, so
+-- one still finds it, and comes with the mouse. The numbers of the groups come out right there.
+local HINT, fading = 0.3, false
+function ns.fadeTab()
+    if fading or not CompactRaidFrameManager then
+        return
+    end
+    fading = true
+    ns.every(0.1, function()
+        local tab, party, raid = CompactRaidFrameManager, groups.party, ns.frameGroups.raid
+        local ours = party and wanted(party) or raid and raid.live
+        local alpha = ours and tab.collapsed and not tab:IsMouseOver() and (raid and raid.margin and raid.margin.there and 0 or HINT) or 1
+        if math.abs(tab:GetAlpha() - alpha) > 0.01 then
+            tab:SetAlpha(alpha)
+        end
+    end)
+end
+
 local function hideOld(group)
     local arena = inArena()
     if not group.own then
@@ -1130,6 +1148,9 @@ local function start(key, title, own)
     anchor.fit()
     local group = {key = key, own = own, anchor = anchor, blocks = {}}
     groups[key] = group
+    if own then
+        ns.fadeTab()
+    end
     group.holder = CreateFrame("Frame", nil, group.anchor.body)
     group.holder:SetPoint("CENTER")
     group.holder:SetScale(PIXEL)

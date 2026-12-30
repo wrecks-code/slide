@@ -41,9 +41,9 @@ for _, block in ipairs(ns.frameGroups.raid.blocks) do
     end
 end
 is("everybody has a frame", #blocks, 10)
-is("the game's tab isn't on the numbers of the groups", tab:GetAlpha(), 0)
+is("the game's tab is only hinted at", tab:GetAlpha(), 0.3)
 do local x, y, w, h = rect(tab) W.mouse = {x + w - 5, y + h / 2} tick(0.2) is("it comes with the mouse", tab:GetAlpha(), 1) end
-W.mouse = {900, 500} tick(0.2) is("and goes with it", tab:GetAlpha(), 0)
+W.mouse = {900, 500} tick(0.2) is("and goes with it", tab:GetAlpha(), 0.3)
 tab.collapsed = false tick(0.2) is("open it stays", tab:GetAlpha(), 1) tab.collapsed = true tick(0.2)
 local function all(event) for _, o in ipairs(allobjs) do if o.scripts.OnEvent and debug.getinfo(o.scripts.OnEvent).source:find("Raid.lua") then for i = 1, 10 do o.scripts.OnEvent(o, event, "raid" .. i) end end end tick(1) end
 local function anew() ns.apply() fire("GROUP_ROSTER_UPDATE") all("UNIT_CONNECTION") all("UNIT_HEALTH") end
@@ -54,8 +54,14 @@ is("a sign for healers and tanks only", (function() local n = 0 for i = 1, 10 do
 is("mana of healers, in WoW Forever of all who could", tostring(blocks[1].mana:IsShown()) .. tostring(blocks[2].mana:IsShown()) .. tostring(blocks[4].mana:IsShown()), "truefalse" .. tostring(W.forever == true))
 is("all three rows of icons", watches(3), "tend free side")
 
--- The name ends before the sign beside it.
-is("a name has less room beside a sign", blocks[1].name.w < blocks[3].name.w, true)
+-- The name has the whole line, the sign stands below it. Only a raid mark is beside it.
+is("a sign takes no room from the name", blocks[1].line.w, blocks[3].line.w)
+is("and the name is never cut with dots", (blocks[1].name.w or 0) == 0, true)
+do
+    local function gap() local x, y = rect(blocks[1].role) local _, top = rect(blocks[1].line) return y + select(4, rect(blocks[1].role)) <= top + 3 end
+    is("the sign is below the name", gap(), true)
+    is("one icon stands beside the sign, not on it", tostring(blocks[1].beside) .. tostring(blocks[3].beside), "truefalse")
+end
 
 local function state(i) return blocks[i].state.text or "" end
 gone.raid3, dead.raid4, dead.raid5, rez.raid5, ghost.raid7 = true, true, true, true, true
@@ -87,10 +93,17 @@ local function order()
     for i, one in ipairs(list) do list[i] = one[1] end
     return table.concat(list, " ")
 end
+is("no numbers without the mouse", ns.frameGroups.raid.margin.there, false)
+do
+    local x, y, w, h = rect(blocks[3].click) W.mouse = {x + w / 2, y + h / 2} tick(0.2)
+    is("the mouse on the frames: numbers, and the game's tab gives way", tostring(ns.frameGroups.raid.margin.there) .. tab:GetAlpha(), "true0")
+    W.mouse = {900, 500} tick(0.2) is("and away again", tostring(ns.frameGroups.raid.margin.there) .. tab:GetAlpha(), "false0.3")
+end
 local function numbers() local n = 0 for _, text in ipairs(ns.frameGroups.raid.numbers) do n = n + (text:IsShown() and 1 or 0) end return n end
 is("by group at first", order() .. "/" .. numbers(), "1 2 3 4 5 6 7 8 9 10/2")
 ns.saved.raidOrder = "role" anew()
-is("by role", order() .. "/" .. numbers(), "2 1 6 3 4 5 7 8 9 10/0")
+is("by role", order(), "2 1 6 3 4 5 7 8 9 10")
+do local x, y, w, h = rect(blocks[3].click) W.mouse = {x + w / 2, y + h / 2} tick(0.2) is("by role: no numbers with the mouse either", ns.frameGroups.raid.margin.there, false) W.mouse = {900, 500} tick(0.2) end
 W.roster[6] = 3 anew()
 is("a third group makes no third row then", select(2, ns.raidAnchor:GetSize()), 2 * (ns.frameGroups.raid.high + 4) - 4)
 W.roster[6] = 2 ns.saved.raidOrder = "group" anew()
@@ -118,7 +131,7 @@ for _, place in ipairs({"raid", "pvp"}) do
                 if block.click and visible(block.click) then
                     looked = looked + 1
                     if (block.state.text or "") ~= "" then add("state", block.state) end
-                    add("role", block.role) add("mark", block.mark)
+                    if not (block.samples and block.samples.side[2] and visible(block.samples.side[2])) then add("role", block.role) end add("mark", block.mark)
                     for i, icon in ipairs(block.samples and block.samples.tend or {}) do add("heal " .. i, icon) end
                     for i, icon in ipairs(block.samples and block.samples.side or {}) do add("side " .. i, icon) end
                     if visible(block.mana) then add("mana", block.mana) end

@@ -86,10 +86,11 @@ function GetRaidRosterInfo(i) if i <= 12 then return "Tessa" .. i, 0, math.ceil(
 ns.db.raidOutside = true
 ns.frameGroups.raid.update()
 settle()
+if ns.frameGroups.raid.margin then local x, y, w, h = rect(ns.frameGroups.raid.margin) W.mouse = {x + w / 2, y + h / 2} settle() end
 local numbers = 0
 for o in pairs(seen()) do numbers = numbers + (o.kind == "text" and not before[o] and tostring(o.text):find("^[123]$") and 1 or 0) end
 print((numbers >= 3 and "ok\t" or "FAIL\t") .. "stuck a raid has its numbers")
-IsInRaid, GetRaidRosterInfo = raid, info
+IsInRaid, GetRaidRosterInfo, W.mouse = raid, info, nil
 ns.frameGroups.raid.update()
 check("a raid")
 print("stuck done")

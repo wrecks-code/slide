@@ -59,7 +59,9 @@ for _, place in ipairs({{"party", "dungeon"}, {nil, "outside"}}) do
     go(place[1], 5)
     is(place[2] .. ": everybody but you, in your order", rows(), "party3 party4 party1 party2")
     is(place[2] .. ": without the game's own", theirs(CompactPartyFrame) or theirs(PartyFrame), false)
-    is(place[2] .. ": marks and countdowns stay", theirs(CompactRaidFrameManager), true)
+    CompactRaidFrameManager.collapsed = true tick(0.2)
+    is(place[2] .. ": marks and countdowns stay, only hinted at", tostring(theirs(CompactRaidFrameManager)) .. CompactRaidFrameManager:GetAlpha(), "true0.3")
+    CompactRaidFrameManager.collapsed = false tick(0.2) is(place[2] .. ": unfolded one sees them", CompactRaidFrameManager:GetAlpha(), 1)
     is(place[2] .. ": no trinket", ns.frameGroups.party.blocks[1].trinket:IsShown(), false)
     is(place[2] .. ": what bosses do", bosses(), "party1 party2 party3 party4")
     local function lows() local list = {} for i, block in ipairs(ns.frameGroups.party.blocks) do if visible(block.click) then list[#list + 1] = math.floor(select(2, rect(block.click)) + 0.5) end end return list end

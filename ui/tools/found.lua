@@ -277,14 +277,12 @@ for _ = 1, 20 do send("GROUP_ROSTER_UPDATE") pass() end
 is("a group is looked at once", walked == once and once > 0, true)
 M.GetChildren = children
 
--- The first window: kept there, so it is asked about after the reload.
+-- The first window: it stays by itself, so it is asked about after the reload.
 new("SomeFrames") pair("SomeFrames")
 SlideUIProfiles.setUp = nil
 ns.openSettings(ns.saved) ns.saved.welcomed = nil
 runs = {SomeFrames = true}
 ns.startModules() pass()
-SlideUIStage.show.scripts.OnClick(SlideUIStage.show)
-for _, o in ipairs(allobjs) do if o.entry and o.entry.all and tContains(o.entry.all, "SomeFrames") and visible(o) then o.scripts.OnClick(o) break end end
 go(finds("Quick start") and "Quick start" or "Start")
 is("kept in the first window", on.SomeFrames, true)
 SlideUIStage:Hide()

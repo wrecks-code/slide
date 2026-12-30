@@ -66,13 +66,17 @@ local function newBlock(index)
     back:SetPoint("BOTTOMLEFT")
     back:SetPoint("TOPRIGHT", 0, 2)
     block.mana:SetMinMaxValues(0, 100)
-    block.name = ns.text(top, 12, "text", "OUTLINE")
-    block.name:SetPoint("TOPLEFT", 5, -3)
+    -- The name has the whole line and simply ends at the edge: dots would take the room of two more letters.
+    block.line = CreateFrame("Frame", nil, top)
+    block.line:SetClipsChildren(true)
+    block.line:SetPoint("TOPLEFT", 3, -1)
+    block.name = ns.text(block.line, 12, "text", "OUTLINE")
+    block.name:SetPoint("TOPLEFT", 2, -2)
     block.name:SetJustifyH("LEFT")
     block.state = ns.text(top, 10, "soft", "OUTLINE")
-    block.state:SetPoint("BOTTOMRIGHT", -5, 5)
-    -- Everything has its own place, so nothing covers anything: your heals below the name, on the right of them the two most important
-    -- others (what comes after those is cut off), and one sign in the corner beside the name.
+    -- Everything has its own place: your heals below the name, on the right of them the two most important others (what comes after
+    -- those is cut off), and a raid mark in the corner beside the name. The sign of a tank or healer stands at the bottom right with
+    -- one icon beside it. Only a second one covers it, there is no room for more.
     for _, part in ipairs({"left", "right", "corner"}) do
         block[part] = CreateFrame("Frame", nil, top)
     end
@@ -88,12 +92,17 @@ local function newBlock(index)
     block.side:SetPoint("BOTTOMRIGHT")
     block.free = ns.auras(top, 1, "RIGHT", {{filter = REMOVABLE, count = 1, around = bar}})
     block.free:SetPoint("CENTER", bar)
-    block.role = CreateFrame("Frame", nil, block.corner)
-    block.role:SetAllPoints()
-    block.role.art = ns.picture(block.role, "healer", CORNER)
+    block.role = CreateFrame("Frame", nil, block.right)
+    block.role:SetSize(SIDE, SIDE)
+    block.role:SetPoint("BOTTOMRIGHT")
+    block.role:SetFrameLevel(block.right:GetFrameLevel())
+    block.side:SetFrameLevel(block.right:GetFrameLevel() + 2)
+    block.role.art = ns.picture(block.role, "healer", SIDE)
     block.role.art:SetAllPoints()
     block.role:Hide()
     block.mark = ns.raidMark(block.corner, block.corner, CORNER)
+    block.mark:ClearAllPoints()
+    block.mark:SetPoint("TOPRIGHT")
     if ns.forever then
         block.aggro = ns.attackedLine(bar, block.shield:GetFrameLevel() + 1)
     end
@@ -116,13 +125,10 @@ local function newBlock(index)
     return block
 end
 
--- The name ends before the signs in the corner.
+-- The name ends before a mark in the corner.
 local function room(block)
-    local signs = block.role:IsShown() and 1 or 0
-    block.mark:ClearAllPoints()
-    block.mark:SetPoint("TOPRIGHT", -signs * (CORNER + 1), 0)
-    signs = signs + (block.mark:IsShown() and 1 or 0)
-    block.name:SetWidth(group.wide - 9 - signs * (CORNER + 1) * block.scale)
+    block.line:SetSize(group.wide - 5 - (block.mark:IsShown() and (CORNER + 1) * block.scale or 0), (block.small and 10 or 12) + 5)
+    block.state:SetPoint("BOTTOMRIGHT", -5 - (block.role:IsShown() and (SIDE + 1) * block.scale or 0), 5)
 end
 
 -- The icons stand above the mana.
@@ -137,11 +143,24 @@ local function seat(block)
     end
 end
 
+-- Beside a sign the first icon starts left of it and the second one goes on to the right.
+local function growFrom(block, sign)
+    if block.beside ~= sign and not InCombatLockdown() then
+        block.beside = sign
+        local side = sign and "LEFT" or "RIGHT"
+        block.side:SetFlowLayoutAnchorPoint("BOTTOM" .. side)
+        block.side:SetFlowLayoutGrowthDirection(AnchorUtil.FlowDirection[sign and "Right" or "Left"], AnchorUtil.FlowDirection.Down)
+        block.side:ClearAllPoints()
+        block.side:SetPoint("BOTTOM" .. side)
+    end
+end
+
 local function drawRole(block, role)
     block.role:SetShown(ns.saved.raidRoles and role ~= nil)
     if role then
         ns.setSign(block.role.art, role)
     end
+    growFrom(block, block.role:IsShown())
     room(block)
 end
 
@@ -267,19 +286,29 @@ local function sorted(list) -- of {index, role, team}
     return list
 end
 
--- Which group stands in which row, yours brighter than the others.
+-- Which group stands in which row, yours brighter than the others. They come with the mouse: read once in a raid, and in the way
+-- for the rest of it. The preview shows them.
+local function drawNumbers()
+    if group.margin then
+        ns.come(group.margin, ns.saved.raidNumbers and not byRole() and (ns.isSample("raid") or group.live and holder:IsMouseOver()) or false)
+    end
+end
+
 local function number(rows, mine)
     for row = 1, MOST / ROW do
         local text = group.numbers[row]
         if not text then
-            text = ns.text(holder, 13, "soft", "OUTLINE")
+            group.margin = group.margin or CreateFrame("Frame", nil, holder)
+            group.margin:SetAllPoints()
+            text = ns.text(group.margin, 13, "soft", "OUTLINE")
             group.numbers[row] = text
         end
         text:SetPoint("CENTER", holder, "TOPLEFT", (NUMBER - GAP) / 2, -(row - 1) * (group.high + GAP) - group.high / 2)
         text:SetText(rows[row] or "")
         text:SetTextColor(unpack(ns.COLORS[rows[row] == mine and "text" or "soft"]))
-        text:SetShown(ns.saved.raidNumbers and not byRole() and rows[row] ~= nil)
+        text:SetShown(rows[row] ~= nil)
     end
+    drawNumbers()
 end
 
 -- Groups without anybody take no room. Numbers nobody has yet get the free places, for whoever comes during a fight.
@@ -416,7 +445,6 @@ local function drawIcons(block, data)
         end
         for i = 1, 2 do
             local icon = ns.flatIcon(block.right, SIDE)
-            icon:SetPoint("BOTTOMRIGHT", (1 - i) * (SIDE + 2), 0)
             icon.edges = {gold = ns.outline(icon, "gold", 0), us = ns.outline(icon, "us", 0)}
             block.samples.side[i] = icon
         end
@@ -437,6 +465,7 @@ local function drawIcons(block, data)
     end
     block.samples.free:SetShown(free)
     for i, icon in ipairs(block.samples.side) do
+        icon:SetPoint("BOTTOMRIGHT", (block.role:IsShown() and i - 2 or 1 - i) * (SIDE + 2), 0)
         icon:SetShown(side[i] ~= nil)
         icon.edges.gold:SetShown(side[i] ~= "free")
         icon.edges.us:SetShown(side[i] == "free")
@@ -575,15 +604,6 @@ function ns.aboveChat()
     return math.max(ABOVE_CHAT, ns.chatTabs and CHAT + ns.chatTabs() + 8 or 0)
 end
 
--- The game's tab for marks and countdowns lies at the edge of the screen, on the numbers of the groups: it comes with the mouse.
-local function fadeTab()
-    local tab = CompactRaidFrameManager
-    local alpha = group.live and tab.collapsed and not tab:IsMouseOver() and 0 or 1
-    if tab:GetAlpha() ~= alpha then
-        tab:SetAlpha(alpha)
-    end
-end
-
 local BOSSES = 451 -- how far from the top the game's boss frames reach, where the layout in Windows.lua puts them
 local function start()
     group.wide, group.high = ns.saved.raidLong, ns.saved.raidHigh
@@ -650,9 +670,8 @@ local function start()
             end)
         end
     end)
-    if CompactRaidFrameManager then
-        ns.every(0.1, fadeTab)
-    end
+    ns.every(0.1, drawNumbers)
+    ns.fadeTab()
     ns.every(0.25, function()
         each(function(block)
             drawView(block)
@@ -692,7 +711,7 @@ ns.module({key = "raid", name = "Raid frames", text = ns.forever and "Compact fr
         shows[4] = {"raidBoss", "dots", "Boss debuffs", "What the boss put on them. Not in battlegrounds."}
     end
     tAppendAll(shows, {{"raidRoles", "tank", "Roles", "A sign for tanks and healers."}, {"raidMana", "resource", "Mana", ns.forever and "Of everybody who can heal." or "Of healers."},
-        {"raidNumbers", "number", "Group numbers", "Before each row, while sorted by group."}})
+        {"raidNumbers", "number", "Group numbers", "Before each row, with the mouse on the frames."}})
     kit.tiles(on, shows)
     kit.elsewhere(on, "Which heals and defensives", "The same ones as on the party frames.", "party")
 end})
