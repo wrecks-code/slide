@@ -703,7 +703,7 @@ local function newFinish(button)
 
     local light = done:CreateTexture(nil, "BACKGROUND")
     light:SetAllPoints()
-    light:SetColorTexture(unpack(ns.COLORS.lightblue))
+    light:SetColorTexture(unpack(ns.COLORS[button.edge and "lightblue" or "gold"])) -- blue on the game's red would be pink
     light:SetBlendMode("ADD")
     light:SetAlpha(0)
     local fade = move(light, "Alpha", 0.9)
@@ -711,7 +711,7 @@ local function newFinish(button)
     fade:SetToAlpha(0)
     fade:SetSmoothing("OUT")
 
-    local line = ns.block(done, "paleblue")
+    local line = ns.block(done, button.edge and "paleblue" or "gold")
     line:SetHeight(2)
     line:SetPoint("BOTTOMLEFT")
     line:SetPoint("BOTTOMRIGHT")

@@ -220,6 +220,7 @@ local function progress()
     end
     scan.part = math.max(scan.part or 0, part)
     local gone = scan.part - scan.from
+    known = known and GetTime() - scan.legSince > 2 -- the first page comes at once and would promise far too much
     return scan.part, known and gone > 0 and math.max(1, math.ceil((GetTime() - scan.legSince) * (1 - scan.part) / gone)) or nil
 end
 

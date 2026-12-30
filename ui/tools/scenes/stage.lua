@@ -171,7 +171,29 @@ local function bars()
     end
     if SlideNS.isOn("blocks") and SlideNS.barShape() == "own" then once("FAIL blocks of bars over a layout they don't belong to") end
 end
-function shot() Screenshot() xpcall(bars, function(wrong) once("LOOK broke", wrong) end) xpcall(look, function(wrong) once("LOOK broke", wrong) end)
+-- Edges that nearly line up have to line up: a few pixels apart is a finding.
+local EDGES = {[1] = {"SlideUIRaid1", "DamageMeterSessionWindow2", "DamageMeterSessionWindow3", "the chat"}, [3] = {"DamageMeterSessionWindow1", "SlideUIBag", "MinimapCluster"}}
+local function edges()
+    for side, names in pairs(EDGES) do
+        local at = {}
+        for _, name in ipairs(names) do
+            local box = _G[name] and _G[name]:IsVisible() and place(_G[name])
+            local x = box and box[side]
+            if name == "the chat" then
+                x = SlideNS.chatEdge()
+                x = x and x * UIParent:GetEffectiveScale()
+            end
+            at[#at + 1] = x and {name, x} or nil
+        end
+        for i, one in ipairs(at) do
+            for j = i + 1, #at do
+                local off = math.abs(one[2] - at[j][2]) / UIParent:GetEffectiveScale()
+                if off > 1 and off < 10 then once("LOOK nearly in line", one[1], at[j][1], ("%.1f apart"):format(off)) end
+            end
+        end
+    end
+end
+function shot() Screenshot() xpcall(edges, function(wrong) once("LOOK broke", wrong) end) xpcall(bars, function(wrong) once("LOOK broke", wrong) end) xpcall(look, function(wrong) once("LOOK broke", wrong) end)
     if coroutine.running() then wait(0.2) end -- it is taken with one of the next frames, and what comes next must not be on it
 end
 -- Says something to the scripts outside: that the game can be typed into again after a loading screen or a jump, or what they are to do.

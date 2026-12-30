@@ -15,6 +15,10 @@ Scene(function()
     wait(1.5)
     GameTooltip_SetDefaultAnchor(GameTooltip, UIParent) GameTooltip:SetText("Over the open bags") GameTooltip:Show()
     if SlideUIBags and SlideUIBags:IsVisible() then apart("tooltip and open bags", GameTooltip, SlideUIBags) end
+    if SlideUIBags and SlideUIBags.folds then -- the row of the single bags, and still there the next time
+        SlideUIBags.folds:Click() wait(0.5) ToggleAllBags() wait(0.5) ToggleAllBags() wait(0.5)
+        is("the row of the bags is still open", SlideUIBags.strip:IsVisible(), true)
+    end
     shot() GameTooltip:Hide()
     local scan
     for _, one in ipairs({AuctionHouseFrame.SearchBar:GetChildren()}) do
@@ -38,7 +42,11 @@ Scene(function()
             last = part
         end)
         scan:Click() wait(0.5) shot()
-        while scan.label:GetText() ~= "Scan" and GetTime() - began < 75 do wait(0.1) end
+        local half = false
+        while scan.label:GetText() ~= "Scan" and GetTime() - began < 75 do
+            if last >= 50 and not half then half = true shot() end
+            wait(0.1)
+        end
         looks:Cancel()
         is("scan " .. round .. " runs", ran, true)
         is("scan " .. round .. " ends by itself", scan.label:GetText(), "Scan")
