@@ -14,7 +14,7 @@ What to paste there. The rules it follows: <https://support.curseforge.com/en/su
 
 ## Summary
 
-A clean, modular all-in-one interface for Retail and WoW Forever, made with arena in mind. Set up in one click.
+A clean, modular all-in-one interface for Retail and Forever, made with arena in mind. Set up in one click.
 
 ## Description
 
@@ -70,6 +70,6 @@ Goes into "Source code" of the editor there, all in one line.
 <p>Every part has its own page. Or open the preview and click what you want to change.</p>
 <p><img src="https://media.forgecdn.net/attachments/2554/98/settings-086-gif.gif" alt="Four pages of the settings" width="800"></p>
 <h2>Good to know</h2>
-<ul><li>For Retail and WoW Forever, and for every class</li><li>Color sets for color blindness, and nothing is told by color alone</li><li>In beta, with updates all the time</li><li>Found a bug or have an idea? Tell me on <a href="https://github.com/wrecks-code/slide/issues">GitHub</a></li></ul>
+<ul><li>For Retail and Forever, and for every class</li><li>Color sets for color blindness, and nothing is told by color alone</li><li>In beta, with updates all the time</li><li>Found a bug or have an idea? Tell me on <a href="https://github.com/wrecks-code/slide/issues">GitHub</a></li></ul>
 <p><a href="https://wrecks-code.github.io/slide/">Website</a> · <a href="https://github.com/wrecks-code/slide">GitHub</a> · Free and open source</p>
 ```
