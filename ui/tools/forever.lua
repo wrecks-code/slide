@@ -182,7 +182,7 @@ is("a free place for who comes in a fight", corner(6), "152 0")
 is("names in the raid", raiders.blocks[4].name.text, "raid4")
 do
     local seen = {}
-    for i, text in ipairs(raiders.numbers) do seen[i] = visible(text) and text.text or "-" end
+    for i, text in ipairs(raiders.numbers) do seen[i] = text:IsShown() and text.text or "-" end
     is("which group is which, the empty one isn't there", table.concat(seen), "13------")
     local x, _, wide = rect(raiders.numbers[1])
     is("the number is clear of the first one", x + wide <= rect(raiders.blocks[1].click), true)
@@ -254,6 +254,10 @@ do
     UnitAffectingCombat = function() return true end
     run(ns.frameGroups.units.update)
     is("crossed swords in a fight", sign.shown, true)
+    ns.saved.playerFight = false
+    run(ns.frameGroups.units.update)
+    is("not if you switched them off", sign.shown, false)
+    ns.saved.playerFight = true
     UnitAffectingCombat = function() return false end
     run(ns.frameGroups.units.update)
     is("and none after it", sign.shown, false)
@@ -568,6 +572,14 @@ do
     is("nothing missing", needs(), class == "HUNTER" and "0" or "")
     W.known = {[6673] = true, [1459] = true, [1243] = true, [687] = true, [1126] = true, [13165] = true, [324] = true}
     local buff = ({MAGE = 1, PRIEST = 1, WARLOCK = 1, DRUID = 1, HUNTER = 1, SHAMAN = 1, WARRIOR = 1})[class]
+    -- Nothing in the quiver is a 0 in the game, and that one has no icon.
+    if class == "HUNTER" then
+        local own, arrow = GetInventoryItemID, nil
+        GetInventoryItemID = function(_, slot) return slot == 0 and 0 or nil end needs()
+        for _, o in ipairs(allobjs) do if o.word and o.icon and visible(o) and o.word.text == "0" then arrow = o.icon.art.file end end
+        is("an empty quiver: an arrow", arrow, "item:2512")
+        GetInventoryItemID = own
+    end
     is("a buff is missing", needs(), (class == "HUNTER" and "0 " or "") .. (buff and "Buff" or "")) -- what was there keeps its place
     local free, cheapest = C_Container.CalculateTotalNumberOfFreeBagSlots, ns.cheapest
     C_Container.CalculateTotalNumberOfFreeBagSlots = function() return 0 end
@@ -584,6 +596,20 @@ do
         end
     end
     is("which the tooltip names", named, true)
+    -- Every reminder says why it is there, and those of an item or a spell what it is.
+    needs()
+    for _, button in ipairs(allobjs) do
+        if button.does and button.from and visible(button) and button.scripts.OnEnter then
+            local add, first = GameTooltip.AddLine, nil
+            GameTooltip.AddLine, GameTooltip.appended = function(_, text) first = first or text end, nil
+            button.scripts.OnEnter(button)
+            GameTooltip.AddLine = add
+            is("a reason: " .. button.from, (button.tip or "") ~= "", true)
+            if button.from == "Which buffs" then
+                is("the buff itself below the reason", tostring(first) .. "|" .. tostring((GameTooltip.appended or ""):match("^%a+")), "This buff is missing|GetSpellByID")
+            end
+        end
+    end
     local owned, add, head, under = GameTooltip.IsOwned, GameTooltip.AddLine, nil, nil
     GameTooltip.IsOwned = function(_, by) return by == under end
     GameTooltip.AddLine = function(_, text) head = head or text end

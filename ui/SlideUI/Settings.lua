@@ -1608,7 +1608,7 @@ local LINE, HEAD, TOP, LOW = 24, 28, 92, 164
 local editBar, reopen
 -- What the panel of an element offers beside size, opacity and texts. The rest is on its page.
 local QUICK = {
-    player = {"playerLong", "playerIcon", "playerName", "playerHealth"}, target = {"targetLong", "targetIcon", "targetName", "targetHealth"}, focus = {"focusLong", "focusIcon", "focusName", "focusHealth"},
+    player = {"playerLong", "playerIcon", "playerName", "playerFight", "playerHealth"}, target = {"targetLong", "targetIcon", "targetName", "targetHealth"}, focus = {"focusLong", "focusIcon", "focusName", "focusHealth"},
     party = {"partyLong", "partyName", "partyHealth"}, enemies = {"enemiesLong", "enemiesName", "enemiesHealth"},
     health = {"energy"}, low = {"lowPercent"}, control = {"controlSound"}, cast = {"castLong", "castHigh", "castName"},
     setup = {"trapSound"}, kick = {"kickSound"}, nearby = {"nearbySound", "nearbyWeak"}, pet = {"petSound"}, queue = {"queueSmall", "queueSound"}, procs = {"ignored"},

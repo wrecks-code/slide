@@ -1222,8 +1222,10 @@ local function startCombat()
     events:RegisterEvent("PLAYER_REGEN_DISABLED")
     events:RegisterEvent("PLAYER_REGEN_ENABLED")
     events:SetScript("OnEvent", function(_, event)
-        say(event == "PLAYER_REGEN_DISABLED")
-        moment:Play()
+        if readable(UnitIsDeadOrGhost("player")) ~= true then -- over because you died is nothing to announce
+            say(event == "PLAYER_REGEN_DISABLED")
+            moment:Play()
+        end
     end)
     local function update()
         local sample = ns.isSample("combat")

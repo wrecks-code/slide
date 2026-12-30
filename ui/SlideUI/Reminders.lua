@@ -51,7 +51,7 @@ local DEFAULTS = {
     chatSize = 14, chatClock = "short", chatFriends = true, chatFades = true, chatTabs = false, chatTips = true, chatWords = true, chatFade = 10, castLong = 200, castHigh = 22, castName = true, castTime = true, castLate = true, castBatch = "all", teamOrder = "me healer tank damage", enemyHealer = 1, askHealer = true, cursorWhen = "fight", cursorShake = false, cursorSize = 52, castIcon = true, platesStar = true, tooltipLevel = true, tooltipRating = true, tooltipReturns = true, chatWhispers = "both", chatParty = "both", chatRaid = "both", chatInstance = "both", chatGuild = "both", chatJoined = "own", chatLeaves = true, chatReminders = true,
     mapNumbers = true, mapFade = false,
     enemiesLong = 270, enemiesHigh = 56, enemiesName = true, partyOutside = true, raidOutside = true, partyLong = 270, partyHigh = 56, partyName = true,
-    playerLong = 270, playerHigh = 56, playerName = false, targetLong = 270, targetHigh = 56, targetName = true, focusLong = 270, focusHigh = 56, focusName = true,
+    playerLong = 270, playerHigh = 56, playerName = false, playerFight = true, targetLong = 270, targetHigh = 56, targetName = true, focusLong = 270, focusHigh = 56, focusName = true,
     playerIcon = true, targetIcon = true, focusIcon = true,
     platesKick = false, enemiesKick = false, targetKick = false, focusKick = false,
     dotsPvP = false,

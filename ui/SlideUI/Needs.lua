@@ -10,12 +10,12 @@ local FEED, FED, POISONS, AMMO, ARROW = 6991, 1539, 2842, 0, 2512
 -- only for whoever has that role. rage: only while there is some for it. WoW Forever has some under other numbers than the game
 -- they come from. Left out is what only some fights want, such as Shadow Protection: whoever wants it adds it to the list.
 local BUFFS = {
-    WARRIOR = {{6673, 403215, again = true, rage = true}},
+    WARRIOR = {{6673, 403215, again = true, rage = true}, {461475}},
     MAGE = {{1459, 23028}, {428741, 6117, 7302, 168, again = true}},
     PRIEST = {{1243, 21562}, {588}, {14752, 27681}, {15473}, {2652, 18137}},
     WARLOCK = {{403619, 706, 687, again = true}, {19028, pet = true}},
     DRUID = {{1126, 21849}, {467}},
-    HUNTER = {{13165, 13163, 5118, 13159, 13161, 20043, 415423, 469145}, {19506}},
+    HUNTER = {{13165, 13163, 5118, 13159, 13161, 20043, 415423, 469145}, {19506}, {409580}},
     SHAMAN = {{324, 408510, 408514, again = true}},
     -- Blessings, then auras.
     PALADIN = {{19740, 19742, 20217, 25782, 25894, 25898, again = true}, {465, 7294, 19746, 20218, 19876, 19888, 19891, again = true},
@@ -108,24 +108,24 @@ local function addBuffs(list)
         end
         if cast and not there and fits(line) and (not line.rage or C_Spell.IsSpellUsable(cast)) then
             local name = C_Spell.GetSpellName(cast)
-            list[#list + 1] = {icon = C_Spell.GetSpellTexture(cast), word = "Buff", tip = name, from = "Which buffs", act = {type = "spell", spell = name, unit = "player"}}
+            list[#list + 1] = {icon = C_Spell.GetSpellTexture(cast), word = "Buff", tip = "This buff is missing", about = {"Spell", cast}, from = "Which buffs", act = {type = "spell", spell = name, unit = "player"}}
         end
     end
 end
 
--- The best of these items you may use: where it lies, as the click wants it, and its icon.
+-- The best of these items you may use: where it lies, as the click wants it, its icon and its number.
 local function carried(ids)
-    local best, at, icon = 0, nil, nil
+    local best, at, icon, id = 0, nil, nil, nil
     for bag = 0, NUM_BAG_SLOTS do
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
             local item = C_Container.GetContainerItemInfo(bag, slot)
             local rank = item and not item.isLocked and tIndexOf(ids, item.itemID) or 0
             if rank > best and C_Item.IsUsableItem(item.itemID) then
-                best, at, icon = rank, bag .. " " .. slot, item.iconFileID
+                best, at, icon, id = rank, bag .. " " .. slot, item.iconFileID, item.itemID
             end
         end
     end
-    return at, icon
+    return at, icon, id
 end
 
 local function addWeapon(list, slot, hand, words)
@@ -133,15 +133,15 @@ local function addWeapon(list, slot, hand, words)
     if not weapon or select(6, C_Item.GetItemInfoInstant(weapon)) ~= Enum.ItemClass.Weapon then
         return
     end
-    local icon, word, act
+    local icon, word, act, about
     local function put(ids)
-        local at, art = carried(ids)
+        local at, art, id = carried(ids)
         if at then
-            icon, act = art, {type = "item", item = at, ["target-slot"] = slot}
+            icon, act, about = art, {type = "item", item = at, ["target-slot"] = slot}, {"Item", id}
         end
     end
     if ns.class == "ROGUE" and knows(POISONS) then
-        icon, word = C_Spell.GetSpellTexture(POISONS), "Poison"
+        icon, word, about = C_Spell.GetSpellTexture(POISONS), "Poison", {"Spell", POISONS}
         put(POISON_ITEMS)
     elseif ns.class == "WARRIOR" then -- only with a stone in the bags
         word = "Weapon"
@@ -149,7 +149,8 @@ local function addWeapon(list, slot, hand, words)
     elseif ns.class == "SHAMAN" and hand == Enum.WeaponSlot.MainHand then
         for _, spell in ipairs(ENCHANTS) do
             if knows(spell) then
-                icon, word, act = C_Spell.GetSpellTexture(spell), "Weapon", {type = "spell", spell = C_Spell.GetSpellName(spell)}
+                icon, word, about = C_Spell.GetSpellTexture(spell), "Weapon", {"Spell", spell}
+                act = {type = "spell", spell = C_Spell.GetSpellName(spell)}
             end
         end
     end
@@ -161,24 +162,24 @@ local function addWeapon(list, slot, hand, words)
             return
         end
     end
-    list[#list + 1] = {icon = icon, word = word, tip = words, from = "Buffs", act = act}
+    list[#list + 1] = {icon = icon, word = word, tip = words, about = about, from = "Buffs", act = act}
 end
 
--- [1] = bag, [2] = slot of the best food your pet eats.
+-- The best food your pet eats: bag, slot, icon and number.
 local function petFood()
-    local best, bag, slot, icon
+    local best, bag, slot, icon, id
     for one = 0, NUM_BAG_SLOTS do
         for place = 1, C_Container.GetContainerNumSlots(one) do
             local item = C_Container.GetContainerItemInfo(one, place)
             if item and not item.isLocked and C_PetInfo.CanPetEatItem(item.itemID) then
                 local level = select(4, C_Item.GetItemInfo(item.itemID)) or 0
                 if not best or level > best then
-                    best, bag, slot, icon = level, one, place, item.iconFileID
+                    best, bag, slot, icon, id = level, one, place, item.iconFileID, item.itemID
                 end
             end
         end
     end
-    return bag, slot, icon
+    return bag, slot, icon, id
 end
 
 local function addPet(list)
@@ -190,8 +191,9 @@ local function addPet(list)
     if not mood or mood > 2 or effect and C_UnitAuras.GetAuraDataBySpellName("pet", effect, "HELPFUL") then
         return
     end
-    local bag, slot, icon = petFood()
+    local bag, slot, icon, id = petFood()
     list[#list + 1] = {icon = icon or C_Spell.GetSpellTexture(FEED), word = bag and "Feed" or "No food", from = "Unhappy pet", tip = mood == 1 and "Your pet is unhappy" or "Your pet is only content",
+        about = id and {"Item", id} or {"Spell", FEED},
         act = bag and {type = "spell", spell = C_Spell.GetSpellName(FEED), ["target-bag"] = bag, ["target-slot"] = slot} or nil}
 end
 
@@ -256,16 +258,17 @@ local function addDrink(list)
     if readable(UnitPower("player", Enum.PowerType.Mana)) and isThirsty(THIRSTY) then
         local item, icon = meal(DRINK)
         if item then
-            list[#list + 1] = {icon = icon, word = "Drink", tip = "Your mana is low", from = "Food and water", act = {type = "macro", macrotext = "/use item:" .. item}}
+            list[#list + 1] = {icon = icon, word = "Drink", tip = "Your mana is low", about = {"Item", item}, from = "Food and water", act = {type = "macro", macrotext = "/use item:" .. item}}
         end
     end
 end
 
 local function addSupplies(list)
-    for _, one in ipairs({{FOOD, true, "Food runs low"}, {DRINK, usesMana() and ns.class ~= "MAGE", "Water runs low"}}) do
-        local _, icon, count = meal(one[1])
+    for _, one in ipairs({{FOOD, true, "Food"}, {DRINK, usesMana() and ns.class ~= "MAGE", "Water"}}) do
+        local item, icon, count = meal(one[1])
         if one[2] and count < FEW then
-            list[#list + 1] = {icon = icon or C_Spell.GetSpellTexture(one[1][1]), word = tostring(count), tip = one[3], from = "Food and water"}
+            list[#list + 1] = {icon = icon or C_Spell.GetSpellTexture(one[1][1]), word = tostring(count), tip = ("%s runs low: %d of %d"):format(one[3], count, FEW),
+                about = item and {"Item", item} or nil, from = "Food and water"}
         end
     end
 end
@@ -302,11 +305,12 @@ local function addAmmo(list)
     if ns.class ~= "HUNTER" or not UnitUsesAmmo("player") then
         return
     end
-    local item = GetInventoryItemID("player", AMMO)
-    local count = item and C_Item.GetItemCount(item) or 0
+    local item = GetInventoryItemID("player", AMMO) or 0 -- 0 as well with nothing there
+    local count = item > 0 and C_Item.GetItemCount(item) or 0
     if count < ns.saved.needsArrows then
         local act, says = opens("CharacterMicroButton", "character")
-        list[#list + 1] = {icon = C_Item.GetItemIconByID(item or ARROW), word = tostring(count), tip = "Ammunition runs low", from = "Ammunition", act = act, says = says}
+        list[#list + 1] = {icon = C_Item.GetItemIconByID(item > 0 and item or ARROW), word = tostring(count), from = "Ammunition", act = act, says = says,
+            tip = ("Ammunition runs low: %d of %d"):format(count, ns.saved.needsArrows), about = item > 0 and {"Item", item} or nil}
     end
 end
 
@@ -318,7 +322,8 @@ local function addReagents(list)
             count = count + C_Item.GetItemCount(item)
         end
         if count < least and knows(spell) then
-            list[#list + 1] = {icon = C_Item.GetItemIconByID(items[1]), word = tostring(count), tip = "For " .. (C_Spell.GetSpellName(spell) or ""), from = "Reagents"}
+            list[#list + 1] = {icon = C_Item.GetItemIconByID(items[1]), word = tostring(count), about = {"Item", items[1]}, from = "Reagents",
+                tip = ("For %s: %d of %d"):format(C_Spell.GetSpellName(spell) or "", count, least)}
         end
     end
 end
@@ -338,7 +343,7 @@ local function addSearch(list)
     end
     if lost then
         local name = C_Spell.GetSpellName(lost)
-        list[#list + 1] = {icon = C_Spell.GetSpellTexture(lost), word = "Search", tip = name .. " is off", from = "Herbs and ore", act = {type = "spell", spell = name}}
+        list[#list + 1] = {icon = C_Spell.GetSpellTexture(lost), word = "Search", tip = "This search is off", about = {"Spell", lost}, from = "Herbs and ore", act = {type = "spell", spell = name}}
     end
 end
 
@@ -352,7 +357,7 @@ local function addGear(list)
     end
     if slot and worst < ns.saved.needsWear then
         local act, says = opens("CharacterMicroButton", "character")
-        list[#list + 1] = {icon = GetInventoryItemTexture("player", slot), word = ("%d%%"):format(worst), tip = "Repair your gear", from = "Damaged gear", act = act, says = says}
+        list[#list + 1] = {icon = GetInventoryItemTexture("player", slot), word = ("%d%%"):format(worst), tip = "Repair your gear", about = {"Slot", slot}, from = "Damaged gear", act = act, says = says}
     end
 end
 
@@ -454,8 +459,9 @@ local function update()
             if not act then
                 act, says = opens("MainMenuBarBackpackButton", "bags")
             end
-            local news = button.tip ~= one.tip
-            button.tip, button.does, button.from = one.tip, says, one.from
+            local id, before = one.about and one.about[2], button.about and button.about[2]
+            local news = button.tip ~= one.tip or id ~= before
+            button.tip, button.does, button.from, button.about = one.tip, says, one.from, one.about
             if news and GameTooltip:IsOwned(button) then
                 button:GetScript("OnEnter")() -- the mouse rests there while another one takes the place
             end
@@ -474,22 +480,39 @@ local function newPicture()
     picture:SetSize(SIZE, SIZE)
     picture.icon = ns.flatIcon(picture, SIZE)
     picture.icon:SetAllPoints()
+    picture.icon.art:SetBlockingLoadsRequested(true) -- there at once instead of black for a moment
     picture.icon.cooldown:Hide()
     picture.word = ns.text(picture, 12, "text", "OUTLINE")
     picture.word:SetPoint("TOP", picture, "BOTTOM", 0, -3)
     return picture
 end
 
+-- Why it is there, and below that what the game says about the item or spell. An item it doesn't know yet comes later: it would
+-- begin its tooltip anew then, without our line.
+local function explain(button)
+    GameTooltip:SetOwner(button, "ANCHOR_TOP", 0, 6)
+    GameTooltip:AddLine(button.tip or "", 1, 0.82, 0)
+    local kind, id = unpack(button.about or {})
+    if kind == "Item" and not C_Item.IsItemDataCachedByID(id) then
+        Item:CreateFromItemID(id):ContinueOnItemLoad(function()
+            if GameTooltip:IsOwned(button) and button.about and button.about[2] == id then
+                explain(button)
+            end
+        end)
+    elseif kind == "Slot" then
+        GameTooltip:AppendInfo("GetInventoryItem", "player", id)
+    elseif kind then
+        GameTooltip:AppendInfo("Get" .. kind .. "ByID", id)
+    end
+    GameTooltip:AddLine(button.does or "Click")
+    GameTooltip:Show()
+end
+
 local function newButton()
     local button = CreateFrame("Button", nil, anchor.body, "SecureActionButtonTemplate")
     button:SetSize(SIZE, SIZE)
     button:RegisterForClicks("LeftButtonDown", "LeftButtonUp")
-    button:SetScript("OnEnter", function()
-        GameTooltip:SetOwner(button, "ANCHOR_TOP", 0, 6)
-        GameTooltip:AddLine(button.tip or "", 1, 1, 1)
-        GameTooltip:AddLine(button.does or "Click")
-        GameTooltip:Show()
-    end)
+    button:SetScript("OnEnter", function() explain(button) end)
     button:SetScript("OnLeave", GameTooltip_Hide)
     button:Hide()
     return button

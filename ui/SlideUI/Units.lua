@@ -114,7 +114,7 @@ local function newBlock(key)
             block.fight:ClearAllPoints()
             block.fight:SetPoint(named and "CENTER" or "LEFT", named and block.icon or block.name:GetParent(), named and "TOPRIGHT" or "LEFT", named and -4 or x, named and -4 or 0)
             block.fight:SetScale(named and 0.8 or 1)
-            block.fight:SetShown(ns.isSample("units") or readable(UnitAffectingCombat("player")) == true)
+            block.fight:SetShown(ns.saved.playerFight and (ns.isSample("units") or readable(UnitAffectingCombat("player")) == true))
         end
         block.fight.draw()
         if ns.forever then -- others may attack you: the crest of your side, where healers in the group have their sign. The game's own pictures
@@ -392,6 +392,7 @@ ns.module({key = "units", name = "Player and target", text = "Your own frame and
     kit.eachSlider(on, "High", "Height", 40, 72, 2, kit.pixels, "Changes after you reload the interface.")
     kit.heading(on, "What it shows")
     kit.eachTiles(on, {{"Icon", "units", "Icon", ns.forever and "Class of a player, face of a creature." or "Spec or class of a player, face of a creature."}, {"Name", "names", "Name"},
-        {"Kick", "castbar", ns.KICK[1], ns.KICK[2], {target = true, focus = true}}})
+        {"Kick", "castbar", ns.KICK[1], ns.KICK[2], {target = true, focus = true}},
+        {"Fight", "all_pvp", "In a fight", "Crossed swords as long as you are in a fight.", {player = true}}})
     kit.eachChoice(on, "Health", unpack(ns.HEALTH))
 end})
