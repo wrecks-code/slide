@@ -393,6 +393,6 @@ ns.module({key = "units", name = "Player and target", text = "Your own frame and
     kit.heading(on, "What it shows")
     kit.eachTiles(on, {{"Icon", "units", "Icon", ns.forever and "Class of a player, face of a creature." or "Spec or class of a player, face of a creature."}, {"Name", "names", "Name"},
         {"Kick", "castbar", ns.KICK[1], ns.KICK[2], {target = true, focus = true}},
-        {"Fight", "all_pvp", "In a fight", "Crossed swords as long as you are in a fight.", {player = true}}})
+        {"Fight", "all_pvp", "In a fight", "A sign as long as you are in a fight.", {player = true}}})
     kit.eachChoice(on, "Health", unpack(ns.HEALTH))
 end})

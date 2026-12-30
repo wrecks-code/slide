@@ -1242,7 +1242,7 @@ local function buildNews(on)
         end):SetPoint("RIGHT")
     end
     on.y = on.y + 14
-    button(row(on, "All changes", "Copies the address of the whole list, to open in your browser."), "Copy", 68, 26, function() ns.copyText(ns.news.everything, 80) end):SetPoint("RIGHT")
+    button(row(on, ns.news.rest or "All changes", "The whole list. Copies its address, to open in your browser."), "Copy", 68, 26, function() ns.copyText(ns.news.everything, 80) end):SetPoint("RIGHT")
     toggle(on, "newsPop", "Show this after an update", "Once, in a small window when you log in.")
     controls[#controls + 1] = function()
         if current == "news" then

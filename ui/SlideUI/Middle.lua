@@ -1426,7 +1426,7 @@ ns.module({key = "cursor", name = "Cursor ring", sign = "middle", text = "A ring
     ns.kit.toggle(on, "cursorShake", "Show it when you shake the mouse", "A big ring closes in on your mouse, so you find it.")
     ns.kit.slider(on, "cursorSize", "Size", 30, 100, 2, ns.kit.pixels)
 end})
-ns.module({key = "combat", name = "Combat start and end", text = "Shows crossed swords for a moment when you enter combat, and struck through when you leave it.", start = startCombat})
+ns.module({key = "combat", name = "Combat start and end", text = "Tells you for a moment that a fight begins, and when it is over.", start = startCombat})
 ns.module({key = "castbar", name = "Cast bar", text = "Shows your own casts, and above them your breath and Feign Death. Replaces the game's bars.", default = false, start = startCast, page = function(on)
     ns.kit.slider(on, "castLong", "Width", 100, 400, 5, ns.kit.pixels)
     ns.kit.slider(on, "castHigh", "Height", 12, 40, 1, ns.kit.pixels)

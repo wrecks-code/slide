@@ -1,17 +1,15 @@
--- What's new: the handful of things a player wants to know about the coming version, each a few words and the way to it. Everything
--- else stands in CHANGELOG.md. Only the newest version, five for each game at most. A test compares the version with the change log.
+-- What's new: the handful of things a player wants to know about the coming version, each a few words and the way to it. Only real
+-- features, never a fix or another order of something: rather two lines than five. Everything else stands in CHANGELOG.md. Only the
+-- newest version. A test compares the version with the change log.
 local _, ns = ...
-local news = {version = "0.8.6", everything = "https://github.com/wrecks-code/slide/blob/main/ui/CHANGELOG.md"}
+local news = {version = "0.8.6", everything = "https://github.com/wrecks-code/slide/blob/main/ui/CHANGELOG.md", rest = "Bug fixes and improvements"} -- rest: all that is no feature, in one line; nil if there is nothing
 ns.news = news
 
 -- {page, name, a few words, its icon if it isn't that of the page, in which game only}
 local LIST = {
-    {"calls", "Ability alerts", "Checked for every spec", nil, "retail"},
+    {"calls", "Ability alerts", "Two ways to save your team", nil, "retail"},
     {"needs", "Reminders", "Say why, one click helps", nil, "forever"},
-    {"raid", "Raid frames", "Whole names, role below"},
-    {"dungeon", "Dungeons", "Every boss only once", nil, "retail"},
-    {"combat", "Crossed swords", "Each can be switched off"},
-    {"chat", "Chat tabs", "Whispers behind all channels"},
+    {"raid", "Raid frames", "Whole names, numbers under the mouse"},
 }
 
 function news.list()
@@ -73,6 +71,12 @@ local function newCard()
             news.go(one)
         end)
         y = y + LINE
+    end
+    if news.rest then
+        local rest = ns.text(card, 12, "soft")
+        rest:SetPoint("TOPLEFT", 57, -y - 6)
+        rest:SetText(news.rest)
+        y = y + 24
     end
     card:SetSize(WIDE, y + 10)
     ns.appear(card)
