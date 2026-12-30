@@ -28,6 +28,7 @@ local DEFAULTS = {
     runningScale = 1, runningAlpha = 1, guardScale = 1, guardAlpha = 1, petheldScale = 1, petheldAlpha = 1, combatScale = 1, combatAlpha = 1, nearbyScale = 1, nearbyAlpha = 1, nearbySound = "none", nearbyWeak = false, deniedScale = 1, deniedAlpha = 1, scoreScale = 1, scoreAlpha = 1, basesScale = 1, basesAlpha = 1,
     versusScale = 1, versusAlpha = 1, flagScale = 1, flagAlpha = 1, sayScale = 1, sayAlpha = 1, versus = true, flag = true, say = true,
     raidScale = 1, raidAlpha = 1, raidLong = 72, raidHigh = 36, raidNumbers = true, raidFar = 0.45,
+    dungeon = true, dungeonScale = 1, dungeonAlpha = 1, dungeonBosses = true, dungeonXP = true, dungeonLoot = true, dungeonKey = true,
     raidOrder = "group", raidRoles = true, raidMana = true, raidTend = true, raidFree = true, raidSaves = true, raidBoss = true,
     healerScale = 1, healerAlpha = 1,
     fpsScale = 1, fpsAlpha = 1, experienceScale = 1, experienceAlpha = 1, buffsScale = 1, buffsAlpha = 1,
@@ -110,10 +111,10 @@ local PLACE_OF = {
     units = OWN, player = OWN, target = OWN, focus = OWN, nearby = "world",
     enemies = "arena", party = "arena dungeon", setup = "arena", kick = "arena", peel = "arena", running = "arena",
     shuffle = "arena", healer = "arena", health = "arena", low = "arena",
-    score = "pvp", bases = "pvp", versus = "pvp", flag = "pvp", raid = "raid pvp", say = "pvp",
+    score = "pvp", bases = "pvp", versus = "pvp", flag = "pvp", raid = "raid pvp", say = "pvp", dungeon = "dungeon",
 }
 if ns.forever then
-    PLACE_OF = {score = "pvp", bases = "pvp", versus = "pvp", flag = "pvp", raid = "raid pvp", say = "pvp", party = "dungeon", nearby = "world", needs = "world"}
+    PLACE_OF = {score = "pvp", bases = "pvp", versus = "pvp", flag = "pvp", raid = "raid pvp", say = "pvp", party = "dungeon", dungeon = "dungeon", nearby = "world", needs = "world"}
 end
 -- The places to choose from: {place, name, width of its button}.
 ns.PLACES = {{"world", "World", 58}, {"dungeon", "Dungeon", 74}, {"arena", "Arena", 58}, {"raid", "Raid", 48}, {"pvp", "Battleground", 100}}
@@ -677,6 +678,9 @@ end
 
 -- To the place where an element, or anything of a page, shows. Whoever is at one of them already stays there.
 function ns.goTo(key)
+    if anchors[key] and not PLACE_OF[key] then
+        return
+    end
     local keys, all = {key}, true
     for other in pairs(PLACE_OF[key] and {} or PLACE_OF) do
         local home = ns.moduleOf[other] or other
@@ -1172,24 +1176,6 @@ local AWAY, NEXT = 12, 10 -- from the clock, and from the queue to the buttons
 local function atClock()
     return db.queueSmall and not db.places.queue
 end
-function queueFrame.home()
-    if not db.queueSmall then
-        return nil
-    end
-    local _, _, _, _, onRight, onFoot = ns.clockPlace()
-    local side = onRight and "RIGHT" or "LEFT"
-    if anchors.fps and onFoot then
-        return "BOTTOM" .. side, anchors.fps, "TOP" .. side, 0, AWAY
-    elseif anchors.fps then
-        return "TOP" .. side, anchors.fps, "BOTTOM" .. side, 0, -AWAY
-    end
-    return "TOPLEFT", UIParent, "TOPLEFT", 20, -20
-end
-function ns.isOnQueue(exactly) -- else with the phone beside it, and the way from the clock and to the buttons
-    local over = atClock() and queueFrame.waits and queueFrame:IsVisible() and (exactly and queueFrame.queued and queueFrame:IsMouseOver(0, ns.flying() and LINE_HEIGHT or 0, 0, 0)
-        or not exactly and queueFrame:IsMouseOver(16, -16, -6, 36))
-    return readable(over) == true
-end
 -- What the game may show below the clock: its frames for bosses and the seats of a vehicle. Returns the sides of one in this place.
 local BELOW = {"Boss1TargetFrame", "Boss2TargetFrame", "Boss3TargetFrame", "Boss4TargetFrame", "Boss5TargetFrame", "VehicleSeatIndicator"}
 local function inTheWay(x, y, w, h)
@@ -1203,11 +1189,58 @@ local function inTheWay(x, y, w, h)
         end
     end
 end
+ns.inTheWay = inTheWay
+local function belowIt()
+    local dungeon = anchors.dungeon
+    if (unlocked or preview) and not isAt("dungeon", ns.editPlace()) then
+        return nil
+    end
+    return dungeon and dungeon.waits and dungeon:IsVisible() and not db.places.dungeon and dungeon or nil
+end
+function queueFrame.home()
+    if not db.queueSmall then
+        return nil
+    end
+    local dungeon = belowIt()
+    if dungeon then
+        local _, _, _, _, onRight, onFoot = ns.clockPlace()
+        local side = onRight and "RIGHT" or "LEFT"
+        local left, low = rectOf(dungeon)
+        if left and not onRight and not onFoot then
+            local _, to = inTheWay(left, low - AWAY - queueFrame:GetHeight(), queueFrame:GetWidth(), queueFrame:GetHeight())
+            if to then
+                return "TOPLEFT", UIParent, "BOTTOMLEFT", to + AWAY, low - AWAY
+            end
+        end
+        return (onFoot and "BOTTOM" or "TOP") .. side, dungeon, (onFoot and "TOP" or "BOTTOM") .. side, 0, onFoot and AWAY or -AWAY
+    end
+    return ns.clockHome()
+end
+-- The place right at the clock: for the dungeon, else for the queue.
+function ns.clockHome()
+    local _, _, _, _, onRight, onFoot = ns.clockPlace()
+    local side = onRight and "RIGHT" or "LEFT"
+    if anchors.fps and onFoot then
+        return "BOTTOM" .. side, anchors.fps, "TOP" .. side, 0, AWAY
+    elseif anchors.fps then
+        return "TOP" .. side, anchors.fps, "BOTTOM" .. side, 0, -AWAY
+    end
+    return "TOPLEFT", UIParent, "TOPLEFT", 20, -20
+end
+function ns.queueRoom()
+    return atClock() and queueFrame.waits and queueFrame:IsVisible() and AWAY + queueFrame:GetHeight() or 0
+end
+function ns.isOnQueue(exactly) -- else with the phone beside it, and the way from the clock and to the buttons
+    local over = atClock() and queueFrame.waits and queueFrame:IsVisible() and (exactly and queueFrame.queued and queueFrame:IsMouseOver(0, ns.flying() and LINE_HEIGHT or 0, 0, 0)
+        or not exactly and queueFrame:IsMouseOver(16, -16, -6, 36))
+    return readable(over) == true
+end
 -- The place for the buttons (Join.lua): which corner of theirs, where on the screen, and how many lines of the queue are before them.
 function ns.belowClock(wide, high)
     local left, low, width, height, onRight, onFoot = ns.clockPlace()
     local queue = atClock() and queueFrame.waits and queueFrame:GetHeight() or 0
-    local used = queue > 0 and AWAY + queue + NEXT or AWAY
+    local dungeon = belowIt()
+    local used = (queue > 0 and AWAY + queue + NEXT or AWAY) + (dungeon and dungeon:GetHeight() + AWAY or 0)
     local x, y = onRight and left + width or left, onFoot and low + height + used or low - used
     for _ = 1, #BELOW do
         local from, to = inTheWay(onRight and x - wide or x, onFoot and y or y - high, wide, high)
@@ -1810,7 +1843,7 @@ local function updateQueue()
     if flying and not small then
         list[queued + 1] = flying
     end
-    local spot = small and (select(3, queueFrame.home())) or ""
+    local spot = small and (select(3, queueFrame.home())) .. (belowIt() and " dungeon" or "") or ""
     for i, queue in ipairs(list) do
         (small and drawLine or drawRow)(i, queue)
     end
@@ -1835,6 +1868,12 @@ local function updateQueue()
     if spot ~= queueFrame.spot then
         queueFrame.spot = spot
         queueFrame.place()
+    end
+    if ns.queueRoom() ~= queueFrame.room then -- the bosses above it leave room
+        queueFrame.room = ns.queueRoom()
+        if belowIt() then
+            ns.frameGroups.dungeon.update()
+        end
     end
     if db.queue ~= eyeHidden then
         eyeHidden = db.queue

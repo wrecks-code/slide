@@ -32,7 +32,7 @@ end
 local FIRST = "overview" -- what the window opens on, above the groups
 local LAST = {"everyday", "macros", "profiles", "about"} -- below the groups, in none of them
 -- What belongs to another page stands there, with a switch of its own if it is a module.
-local GUESTS = {tooltip = {"owned"}, fps = {"queue", "flights", "join"}, everyday = {"windows", "gear", "teleports", "spellqueue"}, app = {"recording", "phone"}, profiles = {"share"}, plates = {"dots"}}
+local GUESTS = {tooltip = {"owned"}, fps = {"dungeon", "queue", "flights", "join"}, everyday = {"windows", "gear", "teleports", "spellqueue"}, app = {"recording", "phone"}, profiles = {"share"}, plates = {"dots"}}
 local HOST = {}
 ns.hostOf = HOST
 for host, guests in pairs(GUESTS) do
@@ -42,7 +42,7 @@ for host, guests in pairs(GUESTS) do
 end
 -- The movable things of each module. All get the same settings.
 local PARTS = {
-    queue = {{"queue", "Queues"}}, pet = {{"pet", "Missing"}, {"petheld", "Stunned"}}, combat = {{"combat"}}, nearby = {{"nearby"}}, denied = {{"denied"}}, procs = {{"procs"}}, fps = {{"fps", "FPS and time"}}, experience = {{"experience"}}, minimap = {{"minimap"}}, tooltip = {{"tooltip"}}, everyday = {{"rolls", "Need or greed"}}, enemies = {{"enemies"}},
+    queue = {{"queue", "Queues"}}, pet = {{"pet", "Missing"}, {"petheld", "Stunned"}}, combat = {{"combat"}}, nearby = {{"nearby"}}, denied = {{"denied"}}, procs = {{"procs"}}, fps = {{"fps", "FPS and time"}}, dungeon = {{"dungeon"}}, experience = {{"experience"}}, minimap = {{"minimap"}}, tooltip = {{"tooltip"}}, everyday = {{"rolls", "Need or greed"}}, enemies = {{"enemies"}},
     party = {{"party"}}, raid = {{"raid"}}, needs = {{"needs"}}, sorting = {{"healer", "Healer selection"}}, health = {{"health", "Health bar"}, {"low", "Warning"}},
     units = {{"player", "Player"}, {"target", "Target"}, {"focus", "Focus"}}, score = {{"score", "Score"}, {"bases", "Bases"}, {"flag", "Flag carriers"}, {"say", "Calls"}}, foes = {{"versus"}}, bags = {{"bags", "Bags"}, {"bank", "Bank"}},
     calls = {}, resource = {{"resource"}},
@@ -1602,7 +1602,7 @@ local GROUPS = {
     {"Alerts", {{"setup", "What to press now, one icon at a time."}, {"kick", "Casts you can interrupt."}, {"peel", "Your healer needs help."}}},
     {"Match", {{"countdown", "Time until the gates open, and who is ready."},
         {"shuffle", "Rounds won and lost, dampening, and when the eyes come."}, {"healer", "Select the enemy healer, if the game doesn't tell."}, {"score", "Who wins the battleground, and when."}}},
-    {"Screen", {{"minimap", "Minimap with its buttons."}, {"tooltip", "What the mouse is on."}, {"rolls", "Need or greed, and what you got."}, {"queue", "Time in the queue."}, {"fps", "Frames per second and ping."}, {"experience", ns.forever and "How far to the next level." or "How far to the next level, your honor in a match."}, {"bags", "Your bags."}, {"bank", "Your bank."}}},
+    {"Screen", {{"minimap", "Minimap with its buttons."}, {"tooltip", "What the mouse is on."}, {"rolls", "Need or greed, and what you got."}, {"queue", "Time in the queue."}, {"dungeon", ns.forever and "Your time in a dungeon, the loot and its bosses." or "Your time in a dungeon, its bosses, and the Mythic+ timer."}, {"fps", "Frames per second and ping."}, {"experience", ns.forever and "How far to the next level." or "How far to the next level, your honor in a match."}, {"bags", "Your bags."}, {"bank", "Your bank."}}},
 }
 local LINE, HEAD, TOP, LOW = 24, 28, 92, 164
 local editBar, reopen
@@ -1612,7 +1612,7 @@ local QUICK = {
     party = {"partyLong", "partyName", "partyHealth"}, enemies = {"enemiesLong", "enemiesName", "enemiesHealth"},
     health = {"energy"}, low = {"lowPercent"}, control = {"controlSound"}, cast = {"castLong", "castHigh", "castName"},
     setup = {"trapSound"}, kick = {"kickSound"}, nearby = {"nearbySound", "nearbyWeak"}, pet = {"petSound"}, queue = {"queueSmall", "queueSound"}, procs = {"ignored"},
-    fps = {"fpsClock"}, minimap = {"mapTools", "mapZone", "mapCoords"}, bags = {"bagsColumns", "bagsNew", "bagsBoxes", "bagsSort", "bagsOpen"}, bank = {"bankColumns"},
+    fps = {"fpsClock"}, dungeon = {"dungeonBosses", "dungeonXP", "dungeonLoot", not ns.forever and "dungeonKey" or nil}, minimap = {"mapTools", "mapZone", "mapCoords"}, bags = {"bagsColumns", "bagsNew", "bagsBoxes", "bagsSort", "bagsOpen"}, bank = {"bankColumns"},
 }
 
 -- Everything edit mode can change as it was when it opened.
@@ -2222,7 +2222,7 @@ end
 
 -- What pages were called before, or what else people look for, so the search still finds them.
 local ONCE = {overview = "help how start guide tutorial home", calm = "preset minimal everything hide show mouseover fade", clicks = "clique clickcasting heal healing mouseover hovercast bind mouse button wheel key", cursor = "mouse pointer find lost circle", about = "restart setup welcome first login reset uninstall remove disable turn off", calls = "calls weakauras hints notifications rotation press fewer more", blocks = "blocks", control = "cc and cooldowns middle of the screen stunned crowd control on me healer", guard = "middle of the screen", running = "cc and cooldowns middle of the screen your cooldowns", match = "match info middle of the screen", score = "battleground predict", foes = "battleground enemy list", enemies = "enemy frames", party = "player vs. player", raid = "battleground team", errors = "bugs lua", macros = "fading and macros", owned = "who has it alts", calm = "dimming resting city fade out of combat", bars = "fade fading bars", denied = "not ready yet cooldown", everyday = "buffs and loot auto accept",
-    sorting = "frame order tab framesort healer tank first middle last", arena = "arena hide", queue = "queue", flights = "flight taxi flight master gryphon wyvern", fps = "time clock ping queue buttons join shuffle blitz arena battleground dungeon raid group finder lfg", gear = "gear check", others = ns.forever and "zygor bigwigs guide arrow boss timers" or "zygor guide arrow", windows = "move scale resize game windows drag", spellqueue = "latency lag window key press early", look = "colour color blind colorblind deuteranopia protanopia tritanopia", app = "recording phone"}
+    sorting = "frame order tab framesort healer tank first middle last", arena = "arena hide", queue = "queue", dungeon = "mythic plus m+ key keystone timer instance boss xp gold warpdeplete", flights = "flight taxi flight master gryphon wyvern", fps = "time clock ping queue buttons join shuffle blitz arena battleground dungeon raid group finder lfg", gear = "gear check", others = ns.forever and "zygor bigwigs guide arrow boss timers" or "zygor guide arrow", windows = "move scale resize game windows drag", spellqueue = "latency lag window key press early", look = "colour color blind colorblind deuteranopia protanopia tritanopia", app = "recording phone"}
 
 local before -- what the last reset of a page took away
 local results, search, nav

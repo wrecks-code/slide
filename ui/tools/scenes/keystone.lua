@@ -1,6 +1,6 @@
--- A Mythic+ key: the game's timer in the quest list with a boss dead and with both marks gone, three deaths, and over the time.
--- The test server knows no keys, so what the game would answer is made up here; the block that shows it is the game's own.
--- covers: Everyday Minimap Windows
+-- A Mythic+ key: the time below the clock with a boss dead and with both marks gone, three deaths, and over the time. The game's own
+-- block in the quest list is away, and back when the timer is switched off. The test server knows no keys, so the answers are made up.
+-- covers: Dungeon Everyday Minimap Windows
 -- games: retail
 -- server: tele name Slidetest Orgrimmar
 Scene(function()
@@ -40,7 +40,8 @@ Scene(function()
         ScenarioObjectiveTracker:MarkDirty()
         fake("CHALLENGE_MODE_START", map) fake("CHALLENGE_MODE_DEATH_COUNT_UPDATED")
         wait(1.2)
-        is(what .. ": the key is there", block:IsVisible(), true)
+        is(what .. ": the timer is there", SlideNS.elementFrame("dungeon"):IsVisible() and SlideNS.isInKey(), true)
+        is(what .. ": the game's is not", block:IsVisible(), false)
         note(what, block.TimeLeft:GetText(), "of", limit)
         shot() wait(0.5)
     end
@@ -49,5 +50,8 @@ Scene(function()
     look("one boss dead", limit * 0.3, 1, 31, 0)
     look("too late for +3", limit * 0.7, 3, 78, 3)
     look("too late for the key", limit + 95, 4, 96, 11)
+    SlideNS.saved.dungeonKey = false SlideNS.apply() ScenarioObjectiveTracker:MarkDirty() wait(1.5) shot()
+    is("switched off: the game's own is back", block:IsVisible(), true)
+    SlideNS.saved.dungeonKey = true SlideNS.apply()
     server("tele Orgrimmar") wait(3)
 end)

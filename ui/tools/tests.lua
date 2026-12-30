@@ -148,7 +148,7 @@ local l={} for _,o in ipairs(allobjs) do if o.fit and o.title and visible(o) the
 is("preview shows only what is on",table.concat(l,","),"Spell not ready,Combat start and end,FPS, ping and time,Experience,Pet stunned"); for _,k in ipairs(ks) do db[k]=true end; ns.setPreview(false); W.inst=keep; ns.apply() end
 -- every switch, also while something else is broken
 do local keep=W.inst; W.inst=nil; SlideUI_Open(); local apply=ns.apply; local count=0
-local pagesOf={"Look","Visibility","Profiles"} local BARE={dots=1,bars=1,recording=1,phone=1,owned=1,join=1,flights=1,gear=1,teleports=1,windows=1,spellqueue=1,queue=1,auras=1,builds=1} for _,m in ipairs(ns.modules()) do if not BARE[m.key] then pagesOf[#pagesOf+1]=m.name end end
+local pagesOf={"Look","Visibility","Profiles"} local BARE={dots=1,dungeon=1,bars=1,recording=1,phone=1,owned=1,join=1,flights=1,gear=1,teleports=1,windows=1,spellqueue=1,queue=1,auras=1,builds=1} for _,m in ipairs(ns.modules()) do if not BARE[m.key] then pagesOf[#pagesOf+1]=m.name end end
 for _,broken in ipairs{false,true} do for _,p in ipairs(pagesOf) do ns.apply=apply card(p) for _,o in ipairs(allobjs) do if o.scripts.OnClick and visible(o) and o.label and (o.label.text=="ON" or o.label.text=="OFF" or o.label.text=="Turn on") then
 if broken then ns.apply=function() error("broken") end end
 local a=o.label.text; pcall(o.scripts.OnClick,o); local b=o.label.text; pcall(o.scripts.OnClick,o); count=count+1

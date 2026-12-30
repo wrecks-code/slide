@@ -8,7 +8,7 @@ ns.news = news
 local LIST = {
     {"overview", "Settings open?", "Click anything on your screen", "eye"},
     {"needs", "Reminders", "Choose where they show", nil, "forever"},
-    {"actionbars", "Page of the first bar", "Number and arrows beside it"},
+    {"dungeon", "Dungeons", ns.forever and "Your time, loot and bosses" or "Bosses and Mythic+ timer"},
     {"auction", "Price scan", "All prices at once", nil, "forever"},
     {"bags", "Full bags", "What to sell first"},
     {"join", "Queue buttons", "Point at FPS and time", nil, "retail"},

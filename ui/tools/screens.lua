@@ -329,9 +329,14 @@ end
 local MAY = {
     ["combat Somebody who talks"] = true, ["countdown Somebody who talks"] = true, -- both for a moment, and ours in front
     ["needs Somebody who talks"] = true, -- ours goes as long as somebody talks: Needs.lua
+    -- As long as those of the game show, the list of bosses goes and the queue below it steps aside: tools/dungeon.lua.
+    ["dungeon Boss frames"] = true, ["dungeon Seats"] = true, ["queue Boss frames"] = "dungeon", ["queue Seats"] = "dungeon",
     -- Those two measure what is really there, not how large it could be (below: "loot").
     ["rolls Action bars"] = true, ["rolls The eighth bar"] = true, ["tooltip Damage meter"] = true, ["tooltip The eighth bar"] = true, ["rolls Damage meter"] = true, ["rolls Quests"] = true,
 }
+local function may(pair, place)
+    return MAY[pair] == true or MAY[pair] == place
+end
 -- The parts of the game among themselves, wherever they are at the same time.
 local function gameAlone(name)
     local list = {}
@@ -431,7 +436,7 @@ local function besideDrawn(name)
         for i, key in ipairs(keys) do
             for part, about in pairs(places) do
                 local box = {placeOf(part)}
-                for _, one in ipairs(key ~= "chat" and key ~= "strip" and (not about[5] or about[5][place]) and key ~= "joinlow" and not MAY[key .. " " .. part] and parts[key] or {}) do
+                for _, one in ipairs(key ~= "chat" and key ~= "strip" and (not about[5] or about[5][place]) and key ~= "joinlow" and not may(key .. " " .. part, place) and parts[key] or {}) do
                     if lies(one, box) then
                         is(name .. ", preview " .. place .. ": " .. key .. " (" .. said(one) .. ") on the game's " .. part, "on each other", "apart")
                         break

@@ -63,6 +63,10 @@ end)
 local blocked = CreateFrame("Frame")
 for _, event in ipairs({"ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "MACRO_ACTION_BLOCKED", "MACRO_ACTION_FORBIDDEN"}) do blocked:RegisterEvent(event) end
 blocked:SetScript("OnEvent", function(_, event, addon, what) log.errors[#log.errors + 1] = text(event, addon, what) end)
+-- "Interface action failed because of an AddOn": the game doesn't always say in an event whose it was, but where it happened shows.
+hooksecurefunc("DisplayInterfaceActionBlockedMessage", function()
+    log.errors[#log.errors + 1] = "blocked  <  " .. (debugstack(2) or ""):gsub("\n", " < "):sub(1, 400)
+end)
 local progress -- says at once where the scene stands
 local function add(line) log.notes[#log.notes + 1] = line progress("log " .. line) end
 function note(what, ...) add(what .. ": " .. text(...)) end

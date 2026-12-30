@@ -249,6 +249,9 @@ local function isOneOf(text, names)
     end
     return false
 end
+function ns.isOwnLoot(text)
+    return isOneOf(text, MINE)
+end
 
 local said, swept = {}, 0 -- [who and what] = {line, time}
 local function isRepeat(text, who, line)

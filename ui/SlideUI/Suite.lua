@@ -262,6 +262,7 @@ local CLASHES = {
     FrameSort = {"sorting"}, MacroToolkit = {"macros"}, MacroToolkitIcons = {"macros"}, MiniAuras = {"calls", "plates"}, SweepyBoop = {"plates"},
     Leatrix_Plus = {"everyday"}, ["!WilduTools"] = {"everyday"}, AdvancedInterfaceOptions = {"game"}, Hyperframe = {"game"}, DialogKey = {"everyday"}, DialogKey_Numy = {"everyday"},
     BugSack = {"errors"}, ["!BugGrabber"] = {"errors"}, SharedMediaAdditionalFonts = {}, InFlight = {"flights"},
+    WarpDeplete = {"dungeon"}, MythicPlusTimer = {"dungeon"}, AngryKeystones = {"dungeon"},
 }
 if ns.forever then
     CLASHES.DoesItDie, CLASHES.PintsDisenchant = {"dots"}, {"professions"}

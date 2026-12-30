@@ -1019,7 +1019,7 @@ local ABOVE = 38 -- what the game keeps free for it
 local function oneHeadline()
     local all, only, count = ObjectiveTrackerFrame, nil, 0
     for _, list in ipairs(all.modules or {}) do
-        if list:GetContentsHeight() > 0 then
+        if list:GetContentsHeight() > 0 and not (list == ScenarioObjectiveTracker and ns.isInKey()) then
             only, count = list, count + 1
         end
     end
@@ -1032,6 +1032,7 @@ local function oneHeadline()
 end
 
 local function dressQuests()
+    ns.oneHeadline = oneHeadline
     dressList(ObjectiveTrackerFrame)
     if ObjectiveTrackerFrame.UpdateHeaderPosition then -- the last thing it does whenever something changes
         hooksecurefunc(ObjectiveTrackerFrame, "UpdateHeaderPosition", oneHeadline)
