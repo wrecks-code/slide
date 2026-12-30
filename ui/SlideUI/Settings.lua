@@ -1120,10 +1120,6 @@ local function colorsOf(name)
             word:SetText(one[2])
             if one[1] == "fixed" then
                 word:SetTextColor(1, 1, 1)
-                local lock = frame:CreateTexture(nil, "OVERLAY")
-                lock:SetTexture("Interface\\PetBattles\\PetBattle-LockIcon")
-                lock:SetSize(12, 12)
-                lock:SetPoint("RIGHT", back, -3, 0)
             end
         end
     end

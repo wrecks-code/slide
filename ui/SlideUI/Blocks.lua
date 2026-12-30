@@ -342,8 +342,8 @@ function ns.castOf(unit)
     end
 end
 
--- A cast bar that follows a unit by itself. Casts that can't be kicked have another colour, dark stripes over the whole bar, a
--- line around it and a lock over the icon. The bar of an enemy is faint while your own kick isn't ready, and bright again the
+-- A cast bar that follows a unit by itself. Casts that can't be kicked have another colour, dark stripes over the whole bar and a
+-- line around it; the icon stays free, it says which cast it is. The bar of an enemy is faint while your own kick isn't ready, and bright again the
 -- moment it is; one that can't be kicked never is. For those who want it (<key>Kick), the kick stands behind the bar with the gold
 -- edge of a spell to press, once it is ready and reaches that far. Your own is always plain: whether an enemy could kick it is nothing to act on.
 local WAITS = 0.4
@@ -369,9 +369,6 @@ function ns.castBar(parent, width, height, key)
     local rest = frame.fixed:CreateTexture(nil, "BORDER") -- the part still to come, so it is clear from the first moment
     rest:SetAllPoints()
     rest:SetAlpha(0.45)
-    local shade = frame.fixed:CreateTexture(nil, "ARTWORK")
-    shade:SetAllPoints(frame.icon)
-    shade:SetColorTexture(0, 0, 0, 0.6)
     -- Sizes are secret on a plate, so the stripes go by what they are told.
     local stripes = {}
     local function hatch(wide, high)
@@ -395,10 +392,6 @@ function ns.castBar(parent, width, height, key)
         rest:SetColorTexture(unpack(ns.COLORS.fixed))
         bar.fill:SetStatusBarColor(unpack(frame.color or ns.COLORS.cast))
     end)
-    local lock = frame.fixed:CreateTexture(nil, "OVERLAY")
-    lock:SetTexture("Interface\\PetBattles\\PetBattle-LockIcon")
-    lock:SetSize(height, height)
-    lock:SetPoint("CENTER", frame.icon)
     local top = CreateFrame("Frame", nil, frame.fixed)
     top:SetIgnoreParentAlpha(true)
     top:SetAllPoints(bar.fill)
@@ -437,10 +430,6 @@ function ns.castBar(parent, width, height, key)
         frame.icon:SetShown(not frame.bare)
         bar:SetSize(frame.bare and width or width - newHeight - ns.px(frame, 3), newHeight)
         hatch(frame.bare and width or width - newHeight - ns.px(frame, 3), newHeight)
-        shade:SetShown(not frame.bare)
-        lock:SetSize(newHeight, newHeight)
-        lock:ClearAllPoints()
-        lock:SetPoint(frame.bare and "RIGHT" or "CENTER", frame.bare and frame.fixed or frame.icon)
         high = newHeight
         frame:FitName()
     end
