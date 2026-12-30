@@ -203,6 +203,23 @@ for _, mark in ipairs(band.players) do if mark.shown ~= false then signs = signs
 is("who has answered", signs .. words(band), "xxhn-") draw("ask7")
 count = 25 band = step(popup)
 is("a raid is counted", band.more.text, "2 of 25 are in")
+-- The time stands on the dark ground, and only once.
+do
+    local function onDark(what, band)
+        local x, y, w, h = ns.rectOf(band) local a, b, c, d = ns.rectOf(band.number)
+        is(what .. ": the number is on the dark part", a >= x + 114 and a + c <= x + w - 114 + 1 and b >= y and b + d <= y + h, true)
+    end
+    ask(1, "DEATH", "5 Minutes", {"Release Spirit", nil, nil, "Recap"}, {timeleft = 355}) onDark("death", step(StaticPopup1))
+    ask(1, "AREA_SPIRIT_HEAL", "23 seconds", {nil, "Cancel"}, {timeleft = 23})
+    local band = step(StaticPopup1)
+    is("the respawn says when", band.title.text, "Back to life in 23")
+    is("and only once", visible(band.number), false) is("with its line", visible(band.left), true)
+    ask(1, "RECOVER_CORPSE", "56 Seconds until resurrection", {"Accept"}, {timeleft = 0, startDelay = 56})
+    is("at your body", step(StaticPopup1).title.text, "Resurrect here in 56") StaticPopup1.startDelay = nil
+    ask(1, "RECOVER_CORPSE", "Resurrect now?", {"Accept"})
+    is("then it asks", step(StaticPopup1).title.text, "Resurrect now?")
+end
+
 -- What killed you opens below the question, stays where you pull it, and makes room for a second question.
 do
     ask(1, "DEATH", "You have died. Release to the nearest graveyard?", {"Release Spirit", nil, nil, "Recap"}, {timeleft = 300})
@@ -210,7 +227,7 @@ do
     DeathRecapFrame:ClearAllPoints() DeathRecapFrame:SetPoint("CENTER", 0, 100) DeathRecapFrame:Show()
     ns.placeRecap()
     local function gap(one) local _, low = ns.rectOf(one) local _, y, _, h = ns.rectOf(DeathRecapFrame) return low - y - h end
-    is("the recap is below the time", gap(band) >= 39, true)
+    is("the recap is below the question", gap(band) >= 11, true)
     DeathRecapFrame:ClearAllPoints() DeathRecapFrame:SetPoint("BOTTOMLEFT", 20, 20)
     ns.placeRecap()
     is("pulled away it stays", (ns.rectOf(DeathRecapFrame)), 20)

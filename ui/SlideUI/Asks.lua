@@ -2,11 +2,12 @@ local _, ns = ...
 local readable = ns.readable
 
 -- Whatever asks you something looks the same: a dark band that fades out to both sides, a thin blue line on top, what it is about, the
--- answers as words, and the time that is left as the lower edge. The game's own window stays where it is, unseen, and so do its
+-- answers as words, and below them a line for the time that is left, with its number on the dark ground too. The game's own window stays where it is, unseen, and so do its
 -- buttons: only they may answer. The place where they can be clicked is moved below our words.
-local INNER, FADE, TOP, BOTTOM, GAP, TIME = 290, 134, 16, 18, 38, 330
-local ROW, ROOM, REACH = 24, 13, 44 -- a word, the room to click above and below it, and beside the outer ones
-local BESIDE, STEP = 8, 30 -- players in a row
+local INNER, FADE, TOP, BOTTOM, GAP = 250, 114, 13, 16, 32
+local TIME, NUMBER, FOOT = 250, 44, 13 -- line and number together, the number alone, and the height they need
+local ROW, ROOM, REACH = 20, 11, 38 -- a word, the room to click above and below it, and beside the outer ones
+local BESIDE, STEP = 8, 27 -- players in a row
 local bands = {}
 ns.bands = bands
 
@@ -43,7 +44,7 @@ local function fading(band, color, alpha, layer)
 end
 
 local function newAnswer(band)
-    local answer = {word = ns.text(band, 20, "soft"), under = ns.block(band, "blue"), spot = CreateFrame("Frame", nil, band), over = 0}
+    local answer = {word = ns.text(band, 17, "soft"), under = ns.block(band, "blue"), spot = CreateFrame("Frame", nil, band), over = 0}
     answer.under:SetHeight(3)
     answer.under:SetPoint("TOP", answer.word, "BOTTOM", 0, -4)
     return answer
@@ -81,20 +82,19 @@ function ns.askBand(owner)
     band.owner, band.answers, band.players, band.row = owner, {}, {}, 0
     band.ground = fading(band, {0.035, 0.04, 0.055}, 0.92, "BACKGROUND")
     band.edge = fading(band, ns.COLORS.blue, 1, "BORDER")
-    band.title = ns.text(band, 24)
-    band.more = ns.text(band, 15, "soft")
+    band.title = ns.text(band, 20)
+    band.more = ns.text(band, 13, "soft")
     band.more:SetWordWrap(true)
-    band.kind = ns.picture(band, "all_pvp", 26)
+    band.kind = ns.picture(band, "all_pvp", 22)
     band.art = band:CreateTexture(nil, "ARTWORK")
-    band.art:SetSize(26, 26)
+    band.art:SetSize(22, 22)
     band.track = ns.block(band, "track", "ARTWORK")
-    band.track:SetSize(TIME, 3)
-    band.track:SetPoint("BOTTOM")
+    band.track:SetHeight(3)
     band.left = ns.block(band, "text", "OVERLAY")
     band.left:SetHeight(3)
     band.left:SetPoint("LEFT", band.track)
-    band.number = ns.text(band, 17, "text", "OUTLINE")
-    band.number:SetPoint("TOP", band, "BOTTOM", 0, -6)
+    band.number = ns.text(band, 15, "text", "OUTLINE")
+    band.number:SetPoint("LEFT", band.track, "RIGHT", 9, 0)
     band.x = ns.sign(band, "close", 14, "soft")
     band.xSpot = CreateFrame("Frame", nil, band)
     band.xSpot:SetSize(30, 30)
@@ -102,8 +102,10 @@ function ns.askBand(owner)
     bands[#bands + 1] = band
     ns.appear(band)
 
-    local said
-    local function shape(inner, high)
+    local said, inner, bare
+    local function shape(wide, tall)
+        inner, bare = wide or inner, tall or bare
+        local high = bare + (band.track:IsShown() and FOOT or 0)
         band:SetSize(inner + 2 * FADE, high)
         for _, parts in ipairs({band.ground, band.edge}) do
             for i, part in ipairs(parts) do
@@ -174,19 +176,19 @@ function ns.askBand(owner)
             shape(what.around, what.high)
             return
         end
-        band.title:SetFont(ns.FONT, 24, "")
+        band.title:SetFont(ns.FONT, 20, "")
         band.title:SetWordWrap(false)
         band.title:SetWidth(0)
         local wide = band.title:GetStringWidth()
         local long = wide > 400 or what.title:find("\n")
         if long then
-            band.title:SetFont(ns.FONT, 17, "")
+            band.title:SetFont(ns.FONT, 15, "")
             band.title:SetWordWrap(true)
             band.title:SetWidth(400)
             wide = math.min(math.ceil(band.title:GetStringWidth()) + 2, 400)
         end
         band.title:SetSpacing(long and 3 or 0)
-        local sign = (what.sign or what.art) and not long and 34 or 0
+        local sign = (what.sign or what.art) and not long and 29 or 0
         band.title:ClearAllPoints()
         band.title:SetPoint("TOP", sign / 2, -TOP)
         for _, picture in ipairs({band.kind, band.art}) do
@@ -194,7 +196,7 @@ function ns.askBand(owner)
             picture:SetPoint("RIGHT", band.title, "LEFT", -8, 0)
             picture:SetShown(picture:IsShown() and not long)
         end
-        local high = TOP + math.max(band.title:GetStringHeight(), 24)
+        local high = TOP + math.max(band.title:GetStringHeight(), 20)
         band.more:SetWidth(400)
         band.more:ClearAllPoints()
         if what.more then
@@ -202,23 +204,31 @@ function ns.askBand(owner)
             high = high + 6 + band.more:GetStringHeight()
         end
         local list = what.answers or {}
-        local answers = layAnswers(list, -high - 15)
+        local answers = layAnswers(list, -high - 12)
         if list[1] or what.players then
-            high = high + 15 + ROW
+            high = high + 12 + ROW
         end
         band.row = high - ROW / 2
         high = high + (math.ceil((what.players or 1) / BESIDE) - 1) * STEP
         shape(math.max(INNER, wide + sign, answers, what.more and math.min(band.more:GetStringWidth(), 400) or 0), high + BOTTOM + 3)
     end
 
-    function band.time(seconds, full)
+    -- told: the title says it already, so there is only the line.
+    function band.time(seconds, full, told)
         local on = seconds ~= nil and seconds > 0
-        band.track:SetShown(on)
+        local long = told and TIME or TIME - NUMBER
+        if on ~= band.track:IsShown() or band.long ~= long then
+            band.long = long
+            band.track:SetShown(on)
+            band.track:SetWidth(long)
+            band.track:SetPoint("BOTTOMLEFT", band, "BOTTOM", -TIME / 2, 9)
+            shape()
+        end
         band.left:SetShown(on)
-        band.number:SetShown(on)
+        band.number:SetShown(on and not told)
         band.hurry = on and seconds < 10
         if on then
-            band.left:SetWidth(math.max(TIME * math.min(seconds / math.max(full, 0.1), 1), 0.1))
+            band.left:SetWidth(math.max(long * math.min(seconds / math.max(full, 0.1), 1), 0.1))
             band.number:SetText(ns.clock(seconds))
         end
     end
@@ -253,7 +263,7 @@ function ns.askBand(owner)
         for _, other in ipairs(bands) do
             local above = other ~= band and other:IsVisible() and other.owner:GetTop()
             if above and above > top + 1 then
-                low = math.min(low, (other:GetBottom() or top) - (other.number:IsShown() and 40 or 12))
+                low = math.min(low, (other:GetBottom() or top) - 12)
             end
         end
         if band.push ~= low - top then
@@ -330,6 +340,10 @@ local function rest(text)
     return text and text:match("\n%s*\n%s*(.+)$")
 end
 
+local function leftOf(dialog)
+    return math.max(dialog.timeleft or 0, dialog.startDelay or 0)
+end
+
 local OURS = {
     PARTY_INVITE = function(_, text)
         local class = inviter.guid and readable((select(2, GetPlayerInfoByGUID(inviter.guid))))
@@ -358,8 +372,13 @@ local OURS = {
     QUIT = function()
         return {title = "Leaving the game", words = {"Leave now", "Stay"}}
     end,
-    AREA_SPIRIT_HEAL = function()
-        return {sign = "healer", title = "Back to life soon", words = {}}
+    AREA_SPIRIT_HEAL = function(dialog)
+        local left = leftOf(dialog)
+        return {sign = "healer", title = left > 0 and "Back to life in " .. ns.clock(left) or "Back to life soon", told = true, words = {}}
+    end,
+    RECOVER_CORPSE = function(dialog)
+        local left = leftOf(dialog)
+        return left > 0 and {title = "Resurrect here in " .. ns.clock(left), told = true, words = {}} or {words = {}}
     end,
 }
 function OURS.RESURRECT_NO_SICKNESS(...)
@@ -405,14 +424,11 @@ local function dressPopup(dialog)
         else
             band.say({title = ours.title or strtrim(text), more = ours.title and ours.more or more, sign = ours.sign, art = ours.art, answers = answers})
         end
-        local left = dialog.timeleft or 0
-        if dialog.startDelay then
-            left = math.max(left, dialog.startDelay)
-        end
+        local left = leftOf(dialog)
         if dialog.which ~= shown or left > full then
             full, shown = left, dialog.which
         end
-        band.time(left, full)
+        band.time(left, full, ours.told)
     end
     band:SetScript("OnHide", function() shown, full = nil, 0 end)
     band:HookScript("OnShow", refresh)
@@ -540,15 +556,14 @@ function ns.placeRecap()
     for _, band in ipairs(bands) do
         local x, y, w, h = ns.rectOf(band)
         if x and band:IsVisible() then
-            local below = band.number:IsShown() and 40 or 12
-            if x < left + wide and left < x + w and y - below < low + high - 1 and low < y + h and (not under or y < room) then
+            if x < left + wide and left < x + w and y - 12 < low + high - 1 and low < y + h and (not under or y < room) then
                 under, room = band, y
             end
         end
     end
     if under then
         recap:ClearAllPoints()
-        recap:SetPoint("TOP", under, "BOTTOM", 0, under.number:IsShown() and -40 or -12)
+        recap:SetPoint("TOP", under, "BOTTOM", 0, -12)
     end
 end
 

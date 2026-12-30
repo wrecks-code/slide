@@ -2,6 +2,7 @@
 
 ## 0.8.5
 
+- **Questions at the top** (death, invitation, queue, ready check and all others) are a little smaller, and the time stands on the dark ground beside its line, no longer below it. In a battleground it says "Back to life in 23".
 - **What killed you:** "Recap" after your death opens below the question now, no longer on top of its time.
 - **Large battlegrounds:** with more than 15 enemies the list shows who is near you, healers first and ten at most, and how many there are. Under Battleground enemies you can choose only healers and whoever attacks you, or only the number. Who comes near during a fight can be clicked after it.
 - **Settings:** when you open them, everything on your screen that you can click to change it lights up once, with its name.

@@ -7,7 +7,7 @@ Scene(function()
     if not UnitIsPVP("player") then hand("type /pvp") end
     server("bot fight")
     till("they fight", 15, function() return InCombatLockdown() or UnitIsDead("player") end)
-    server("modify hp 1")
+    for _ = 1, 6 do if not UnitIsDead("player") then server("modify hp 1") wait(2) end end -- healing comes in between
     if not till("dead", 25, function() return UnitIsDead("player") end) then return end
     local dialog
     till("the game asks", 5, function() dialog = StaticPopup_FindVisible("DEATH") return dialog ~= nil end) wait(0.5) shot()
@@ -31,5 +31,8 @@ Scene(function()
         note("escape closes it", not DeathRecapFrame:IsVisible())
         DeathRecapFrame:Hide()
     end
-    server("bot stop") server("bot gone") server("revive") wait(1)
+    server("bot stop") StaticPopup_Hide("DEATH")
+    local soon = StaticPopup_Show("AREA_SPIRIT_HEAL") -- as in a battleground
+    if soon then soon.timeleft = 23 wait(0.6) shot() StaticPopup_Hide("AREA_SPIRIT_HEAL") end
+    server("bot gone") server("revive") wait(1)
 end)
