@@ -14,13 +14,13 @@ What to paste there. The rules are the same as for Slide UI, see `ui/docs/cursef
 
 ## The text
 
-**Slide Replay Helper** is the small addon for Slide Replay, a free app for your PC that records your arenas and battlegrounds. Without the app it does nothing you would notice.
+**Slide Replay Helper** is the small addon for Slide Replay, a free app for your PC that records your arenas and battlegrounds. It is only useful with the app: without it, it just writes files that nobody reads.
 
 What it does for the app:
 
-- **Combat log:** on in arenas and battlegrounds, off again afterwards
+- **Combat log:** switched on when you enter an arena or battleground
 - **Ratings and scoreboard:** written down when a match ends
-- **Queue pops:** passed on, so your phone can ring
+- **Queue pops:** passed on with a screenshot, so your phone can ring
 
 `/slidereplay` opens its two switches, Recording and Phone alert.
 

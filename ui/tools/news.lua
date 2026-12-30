@@ -83,7 +83,7 @@ checkPicture("the first page")
 press(#list - 5 .. " more")
 is("then the others", #page() .. page()[1], #list - 5 .. list[6].name)
 is("and back", shows("Back") and not shows(#list - 5 .. " more"), true)
-is("no taller than it has to be", SlideUINews:GetHeight() < tall, true)
+is("no taller than it has to be", SlideUINews:GetHeight() < tall, #list < 10)
 if os.getenv("PIC") then svg(os.getenv("PIC") .. (FOREVER and "newstwo_forever" or "newstwo") .. ".svg", 2) end
 checkPicture("the second page")
 press("Back")
@@ -142,20 +142,21 @@ local function after(read, version)
     for _, one in ipairs(ns.news.list()) do names[#names + 1] = one.name end
     return table.concat(names, ", ")
 end
-local newest = FOREVER and "Icons above your character, Raid frames" or "Save your team mates, Raid frames"
-is("from the version before", after("0.8.5", "0.8.6"), newest)
-is("two versions skipped", after("0.8.3", "0.8.6"), newest .. ", Dungeons, Settings open?" .. (FOREVER and ", Reminders" or ""))
-is("far behind or never read: all of it", after("0.8.2", "0.8.6") == after(nil, "0.8.6") and #ns.news.list(), #list)
+local newest = "Casts you can't kick, " .. (FOREVER and "Icons above your character, Raid frames" or "Save your team mates, Raid frames")
+is("from the version before", after("0.8.6"), "Casts you can't kick")
+is("one version skipped", after("0.8.5"), newest)
+is("two versions skipped", after("0.8.3"), newest .. ", Dungeons, Settings open?" .. (FOREVER and ", Reminders" or ""))
+is("far behind or never read: all of it", after("0.8.2") == after(nil) and #ns.news.list(), #list)
 ns.news.read()
 is("it stays full after reading", #ns.news.list(), #list)
-after("0.8.5", "0.8.6")
+after("0.8.5")
 ns.news.show()
-is("few: nothing to turn", #page() == 2 and not shows("Back"), true)
+is("few: nothing to turn", #page() == 3 and not shows("Back"), true)
 if os.getenv("PIC") then svg(os.getenv("PIC") .. (FOREVER and "newsfew_forever" or "newsfew") .. ".svg", 2) end
 SlideUINews:Hide()
 is("0.8.10 is newer than 0.8.9", after("0.8.10", "0.8.11"), "")
-SlideUIProfiles.newsTold, SlideUIProfiles.newsRead, SlideUIProfiles.newsFor = "0.8.6", "0.8.6", "0.8.6"
-ns.news.version, ns.saved.welcomed, ns.saved.newsPop = "0.8.7", true, true
+SlideUIProfiles.newsTold, SlideUIProfiles.newsRead, SlideUIProfiles.newsFor = "0.8.7", "0.8.7", "0.8.7"
+ns.news.version, ns.saved.welcomed, ns.saved.newsPop = "0.8.8", true, true
 SlideUINews:Hide()
 ns.news.pop()
 is("no window for nothing but fixes", SlideUINews.shown or ns.news.unread(), false)
