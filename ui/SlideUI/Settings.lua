@@ -1002,7 +1002,11 @@ local function tiles(on, list)
             ns.db[now()] = not get()
             changed()
         end)
-        tile:SetPoint("TOPLEFT", (i - 1) % inRow * wide, -on.y - 8 - math.floor((i - 1) / inRow) * (HIGH + 8))
+        local top = -on.y - 8
+        local function put(at)
+            tile:SetPoint("TOPLEFT", (at - 1) % inRow * wide, top - math.floor((at - 1) / inRow) * (HIGH + 8))
+        end
+        put(i)
         tile.label:ClearAllPoints()
         tile.label:SetPoint("BOTTOM", 0, 10)
         local picture = ns.picture(tile, one[2], 30)
@@ -1024,6 +1028,11 @@ local function tiles(on, list)
             if not here then
                 return
             end
+            local at = i
+            for before = 1, i - 1 do -- closes up over those that aren't for this one
+                at = at - (shown[before][5] and not shown[before][5]() and 1 or 0)
+            end
+            put(at)
             local lit = get()
             picture:SetDesaturated(not lit)
             picture:SetAlpha(lit and 1 or 0.4)
