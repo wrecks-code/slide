@@ -79,6 +79,20 @@ local function turnRows()
     end
 end
 
+-- The order for a mouse with twelve buttons has bars with several rows as well when this module is off.
+local mouse
+function ns.turnBars()
+    if mouse and not ns.isOn("blocks") and not InCombatLockdown() and not (EditModeManagerFrame and EditModeManagerFrame:IsShown()) then
+        turnRows()
+    end
+end
+local layout = CreateFrame("Frame")
+layout:RegisterEvent("PLAYER_ENTERING_WORLD")
+layout:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
+layout:SetScript("OnEvent", function()
+    mouse = ns.barShape() == "mouse"
+end)
+
 local function move(bar, left, low, unit)
     local nowLeft, nowLow = ns.rectOf(bar)
     if math.abs(nowLeft - left) > unit / 2 or math.abs(nowLow - low) > unit / 2 then

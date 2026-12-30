@@ -26,7 +26,7 @@ local DEFAULTS = {
     auctionTips = true, auctionSell = true, auctionCraft = true, auctionOffer = true, auctionAlone = false, auctionSpace = true, auctionCut = 0, auctionHours = 2,
     everydayLoot = true, everydayMenu = true, everydaySparkle = true, everydayYes = true, everydaySummon = false, everydayRelease = true, everydayTab = true, everydaySell = true, everydayRepair = true, othersQuests = true, othersDungeons = true, everydayErrors = true, everydayCorners = false, everydayTalk = true, everydayQuests = false, everydayFilms = false, everydayDelete = true, everydayCalm = false,
     runningScale = 1, runningAlpha = 1, guardScale = 1, guardAlpha = 1, petheldScale = 1, petheldAlpha = 1, combatScale = 1, combatAlpha = 1, nearbyScale = 1, nearbyAlpha = 1, nearbySound = "none", nearbyWeak = false, deniedScale = 1, deniedAlpha = 1, scoreScale = 1, scoreAlpha = 1, basesScale = 1, basesAlpha = 1,
-    versusScale = 1, versusAlpha = 1, flagScale = 1, flagAlpha = 1, sayScale = 1, sayAlpha = 1, versus = true, flag = true, say = true,
+    versusScale = 1, versusAlpha = 1, flagScale = 1, flagAlpha = 1, sayScale = 1, sayAlpha = 1, versus = true, versusMany = "near", flag = true, say = true,
     raidScale = 1, raidAlpha = 1, raidLong = 72, raidHigh = 36, raidNumbers = true, raidFar = 0.45,
     dungeon = true, dungeonScale = 1, dungeonAlpha = 1, dungeonBosses = true, dungeonXP = true, dungeonLoot = true, dungeonKey = true,
     raidOrder = "group", raidRoles = true, raidMana = true, raidTend = true, raidFree = true, raidSaves = true, raidBoss = true,
@@ -2015,6 +2015,17 @@ function ns.elementAt(on)
         end
     end
     return best
+end
+
+-- All of those that can be seen right now.
+function ns.seenElements()
+    local list = {}
+    for key, frame in pairs(anchors) do
+        if frame:IsVisible() and not isSwitchedOff(key) and not zoned(key) and seen(frame.body) then
+            list[#list + 1] = frame
+        end
+    end
+    return list
 end
 
 function ns.hoverElement(key)

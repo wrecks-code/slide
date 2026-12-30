@@ -1,10 +1,13 @@
--- The enemies of a battleground as a list: a click targets one, the bar shows the health of those that are near.
+-- The enemies of a battleground as a list: a click targets one, the bar shows the health of those that are near. Where forty come,
+-- the list is about those near you, and how much of them it shows is a choice.
 -- Names come from the scoreboard. Whatever the game keeps secret there or about a unit leaves its row plain.
 local _, ns = ...
 local readable = ns.readable
-local WIDTH, HEIGHT, GAP, MOST = 190, 21, 4, 40
-local FEW = 15 -- more than that stand in a grid of small ones
-local SMALL, LOW, ACROSS = 64, 28, 5
+local WIDTH, HEIGHT, GAP = 190, 21, 4
+local FEW = 15 -- with more than that only those near you count
+-- How they stand: wide, high, beside each other, how many at most, and what is left free above them for the number.
+local SHAPE = {few = {WIDTH, HEIGHT, 1, FEW, 0}, near = {120, 24, 2, 10, 22}, healers = {150, 24, 1, 6, 0}, number = {150, 24, 1, 0, 30}}
+local SEATS = 14 -- in a fight a button can't change hands, so there are a few places more
 local RIGHT = 20
 local function topOf() -- below the minimap, or as high as the bars at the edge
     return ns.edgeTop() or 206
@@ -41,6 +44,10 @@ end
 
 local SAMPLE = {{name = "Grodan", class = "PALADIN", spec = "Holy", healer = true}, {name = "Selwyn", class = "PRIEST", spec = "Discipline", healer = true},
     {name = "Tarkas", class = "ROGUE", spec = "Subtlety"}, {name = "Wildorn", class = "DRUID", spec = "Balance"}}
+
+local CROWD = {{name = "Grodan", class = "PALADIN", healer = true}, {name = "Selwyn", class = "PRIEST", healer = true}, {name = "Moonwhis", class = "DRUID", healer = true},
+    {name = "Tarkas", class = "ROGUE", hits = true}, {name = "Wildorn", class = "HUNTER"}, {name = "Kaelith", class = "MAGE"}, {name = "Zulgor", class = "WARLOCK"},
+    {name = "Oduin", class = "DEATHKNIGHT"}, {name = "Bram", class = "WARRIOR"}, {name = "Annfried", class = "SHAMAN"}}
 
 -- Who carries a flag: the game gives them the names arena1 to arena4 in battlegrounds. Health, name and side may be secret,
 -- so they are only drawn. The rows come and go by themselves, in fights too.
@@ -241,49 +248,68 @@ function ns.startFoes()
     end
     anchor.place()
     anchor.fit()
-    local rows, byName, near = {}, {}, {}
-    for i = 1, MOST do
+    -- A row is a button, which only changes out of combat, and what you see of it, which always does.
+    local rows, near, known, hits = {}, {}, {}, {}
+    for i = 1, FEW do
         local row = CreateFrame("Button", nil, anchor.body, "SecureActionButtonTemplate")
         row:SetFrameStrata("MEDIUM") -- above the faded quests
         row:RegisterForClicks("AnyDown", "AnyUp")
         row:SetAttribute("type", "macro")
-        row.bar = ns.bar(row, WIDTH, HEIGHT)
+        row.view = CreateFrame("Frame", nil, anchor.body)
+        row.view:SetFrameStrata("MEDIUM")
+        row.view:SetAllPoints(row)
+        row.view.button = row
+        row.bar = ns.bar(row.view, WIDTH, HEIGHT)
         row.bar:SetAllPoints()
         ns.hover(row, row.bar)
         row.name = ns.text(row.bar.fill, 12, "text", "OUTLINE")
         row.name:SetJustifyH("LEFT")
         row.name:SetWordWrap(false)
+        row.name:SetPoint("LEFT", 6, 0)
         row.spec = ns.text(row.bar.fill, 10, "text", "OUTLINE")
         row.spec:SetPoint("RIGHT", -6, 0)
         row.healer = ns.healerSign(row.bar.fill, 17)
-        row.line = ns.outline(row)
+        row.healer:SetPoint("RIGHT", -5, 0)
+        row.hits = ns.picture(row.view, "all_pvp", 20)
+        row.hits:SetPoint("RIGHT", row.view, "LEFT", -4, 0)
+        row.line = ns.outline(row.view)
         row:Hide()
+        row.view:Hide()
         rows[i] = row
     end
+    local count = CreateFrame("Frame", nil, anchor.body)
+    count:SetFrameStrata("MEDIUM")
+    count:SetSize(150, 26)
+    count.back = ns.block(count, "dark", "BACKGROUND")
+    count.back:SetAllPoints()
+    count.back:SetAlpha(0.6)
+    count.text = ns.text(count, 13, "text", "OUTLINE")
+    count.healer = ns.healerSign(count, 17)
+    count.healers = ns.text(count, 13, "text", "OUTLINE")
+    count.healer:SetPoint("LEFT", count.text, "RIGHT", 10, 0)
+    count.healers:SetPoint("LEFT", count.healer, "RIGHT", 4, 0)
+    count:Hide()
 
-    local small
-    local function arrange(count)
-        if small == (count > FEW) then
+    local shape
+    local function arrange(kind)
+        if shape == kind then
             return
         end
-        small = count > FEW
-        local wide, high = small and SMALL or WIDTH, small and LOW or HEIGHT
+        shape = kind
+        local wide, high, across, most, above = unpack(SHAPE[kind])
         for i, row in ipairs(rows) do
             row:SetSize(wide, high)
             row:ClearAllPoints()
-            local across = small and ACROSS or 1
-            row:SetPoint("TOPLEFT", (i - 1) % across * (wide + GAP), -math.floor((i - 1) / across) * (high + GAP))
-            ns.fitName(row.name, row.healer, small)
-            row.name:ClearAllPoints()
-            row.name:SetPoint(small and "TOPLEFT" or "LEFT", small and 4 or 6, small and -4 or 0)
-            row.healer:ClearAllPoints()
-            row.healer:SetPoint(small and "TOPRIGHT" or "RIGHT", small and -4 or -6, small and -4 or 0)
+            row:SetPoint("TOPLEFT", (i - 1) % across * (wide + GAP), -above - math.floor((i - 1) / across) * (high + GAP))
+            row.name:SetWidth(kind == "few" and wide - 96 or wide - 34)
         end
-        if small then
-            anchor.fit(ACROSS * (SMALL + GAP) - GAP, MOST / ACROSS * (LOW + GAP) - GAP)
-        else
-            anchor.fit(WIDTH, FEW * (HEIGHT + GAP) - GAP)
-        end
+        count.back:SetShown(kind == "number")
+        count:ClearAllPoints()
+        count:SetPoint("TOPRIGHT")
+        count.text:ClearAllPoints()
+        count.text:SetPoint("LEFT", kind == "number" and 10 or 6, 0)
+        count:SetWidth(kind == "number" and wide or across * (wide + GAP) - GAP)
+        anchor.fit(across * (wide + GAP) - GAP, math.max(26, above + math.ceil(most / across) * (high + GAP) - GAP))
         anchor.place()
     end
 
@@ -302,42 +328,181 @@ function ns.startFoes()
         row.line:SetShown(target ~= nil and target == row.key)
     end
 
+    local function draw(row, foe)
+        local key = foe and ns.nameKey(foe.name)
+        row.foe, row.key, row.gone = foe, key, nil
+        row.view:SetShown(foe ~= nil)
+        if not foe then
+            return
+        end
+        row.name:SetText(ns.forever and key or foe.name:match("^[^-]+"))
+        row.healer:SetShown(foe.healer == true)
+        row.spec:SetShown(shape == "few" and not foe.healer and type(foe.spec) ~= "nil")
+        if type(foe.spec) ~= "nil" then
+            row.spec:SetText(foe.spec)
+        end
+        row.hits:SetShown(shape == "healers" and (foe.hits or hits[key] ~= nil))
+        if foe.class then
+            row.bar.fill:SetStatusBarColor(ns.classShade(foe.class))
+        end
+        drawHealth(row)
+    end
+    local function arm(row) -- out of combat
+        row:SetShown(row.foe ~= nil)
+        if row.foe then
+            row:SetAttribute("macrotext", "/targetexact " .. row.foe.name)
+        end
+    end
+
+    -- Where forty come: who of those near you is in the list, healers first. In a fight everybody keeps his place, somebody new
+    -- takes one no button belongs to, and can be clicked after the fight. A click never hits another than the one you see.
+    local HELD = 3 -- seconds somebody stays who no longer looks at you, or is out of sight
+    local function gather()
+        local list, healers, all, now = {}, 0, 0, GetTime()
+        for key, unit in pairs(near) do
+            local foe = known[key]
+            if foe and readable(UnitIsDeadOrGhost(unit)) ~= true then
+                all = all + 1
+                healers = healers + (foe.healer and 1 or 0)
+                if readable(UnitIsUnit(unit .. "target", "player")) == true then
+                    hits[key] = now
+                elseif hits[key] and now - hits[key] > HELD then
+                    hits[key] = nil
+                end
+                if shape == "near" or shape == "healers" and (foe.healer or hits[key]) then
+                    list[#list + 1] = foe
+                end
+            end
+        end
+        table.sort(list, function(a, b)
+            if a.healer ~= b.healer then
+                return a.healer == true
+            elseif a.class ~= b.class then
+                return (a.class or "") < (b.class or "")
+            end
+            return a.name < b.name
+        end)
+        return list, all, healers
+    end
+    local function settle()
+        local sample = ns.isBattleSample()
+        local list, all, healers, now, fight = {}, 0, 0, GetTime(), InCombatLockdown()
+        if sample then
+            for _, foe in ipairs(CROWD) do
+                healers = healers + (foe.healer and 1 or 0)
+                list[#list + 1] = (shape == "near" or shape == "healers" and (foe.healer or foe.hits)) and foe or nil
+            end
+            all = 12
+        else
+            list, all, healers = gather()
+        end
+        local most, there, shown = SHAPE[shape][4], {}, 0
+        if fight or anchor.body:IsMouseOver() then -- nothing moves away from under the mouse
+            for _, foe in ipairs(list) do
+                there[foe.name] = foe
+            end
+            for _, row in ipairs(rows) do
+                local foe = row.foe
+                if foe and there[foe.name] then
+                    there[foe.name], row.gone = nil, nil
+                elseif foe then
+                    row.gone = row.gone or now
+                    if now - row.gone > HELD then
+                        draw(row)
+                    end
+                end
+                shown = shown + (row.foe and 1 or 0)
+            end
+            for _, foe in ipairs(list) do
+                local free
+                for i = 1, there[foe.name] and shown < most and SEATS or 0 do
+                    local row = rows[i]
+                    local own = row:IsShown() and row.armed and row.armed.name == foe.name
+                    if not row.foe and (own or not free and not (fight and row:IsShown())) then
+                        free = row
+                        if own then
+                            break
+                        end
+                    end
+                end
+                if free then
+                    draw(free, foe)
+                    shown = shown + 1
+                end
+            end
+        else
+            for i, row in ipairs(rows) do
+                local foe = i <= most and list[i] or nil
+                if row.foe ~= foe then
+                    draw(row, foe)
+                end
+            end
+        end
+        for _, row in ipairs(rows) do
+            if row.foe then
+                row.hits:SetShown(shape == "healers" and (row.foe.hits or hits[row.key] ~= nil))
+                drawHealth(row)
+            end
+            if not fight and (row.armed ~= row.foe or row:IsShown() ~= (row.foe ~= nil)) then
+                arm(row)
+                row.armed = row.foe
+            end
+        end
+        count:SetShown(shape ~= "healers" and all > 0)
+        count.text:SetText(all .. " near")
+        count.healers:SetText(healers)
+        count.healer:SetShown(shape == "number" and healers > 0)
+        count.healers:SetShown(shape == "number" and healers > 0)
+    end
+
     -- Rows take clicks, so they only change out of combat.
     local function fill()
         if InCombatLockdown() then
             return
         end
         room()
-        local list = not ns.db.versus and {} or ns.isBattleSample() and SAMPLE or foes()
-        arrange(#list)
-        wipe(byName)
-        for i, row in ipairs(rows) do
-            local foe = list[i]
-            row.key = foe and ns.nameKey(foe.name)
-            row:SetShown(foe ~= nil)
-            if foe then
-                byName[row.key] = row
-                row:SetAttribute("macrotext", "/targetexact " .. foe.name)
-                row.name:SetText(ns.forever and row.key or foe.name:match("^[^-]+"))
-                row.name:SetWidth(small and SMALL - (foe.healer and 27 or 12) or WIDTH - 96)
-                row.healer:SetShown(foe.healer == true)
-                row.spec:SetShown(not small and not foe.healer and type(foe.spec) ~= "nil")
-                if type(foe.spec) ~= "nil" then
-                    row.spec:SetText(foe.spec)
+        local sample = ns.isBattleSample()
+        local list = not ns.db.versus and {} or sample and (ns.page == "foes" and CROWD or SAMPLE) or foes()
+        wipe(known)
+        for _, foe in ipairs(list) do
+            known[ns.nameKey(foe.name)] = foe
+        end
+        if #list > FEW or list == CROWD then
+            arrange(ns.db.versusMany)
+            for _, row in ipairs(rows) do -- the scoreboard knows them anew
+                if row.foe and known[row.key] then
+                    row.foe = known[row.key]
+                elseif row.foe then
+                    draw(row)
                 end
-                if foe.class then
-                    row.bar.fill:SetStatusBarColor(ns.classShade(foe.class))
-                end
-                drawHealth(row)
             end
+            settle()
+            return
+        end
+        arrange("few")
+        count:Hide()
+        for i, row in ipairs(rows) do
+            draw(row, list[i])
+            arm(row)
+            row.armed = row.foe
         end
     end
 
     local function meet(unit)
-        local name = readable(UnitExists(unit)) and ns.nameKey(ns.fullName(unit))
-        if name and byName[name] then
+        local name = inBattle() and readable(UnitExists(unit)) and ns.nameKey(ns.fullName(unit))
+        if name then
             near[name] = unit
-            drawHealth(byName[name])
+        end
+    end
+    local function drawAll()
+        if shape ~= nil and shape ~= "few" then
+            settle()
+            return
+        end
+        for _, row in ipairs(rows) do
+            if row.foe then
+                drawHealth(row)
+            end
         end
     end
 
@@ -349,32 +514,28 @@ function ns.startFoes()
     events:SetScript("OnEvent", function(_, event, unit)
         if event == "NAME_PLATE_UNIT_ADDED" then
             meet(unit)
+            drawAll()
         elseif event == "NAME_PLATE_UNIT_REMOVED" then
-            for name, known in pairs(near) do
-                if known == unit then
+            for name, plate in pairs(near) do
+                if plate == unit then
                     near[name] = nil
-                    if byName[name] then
-                        drawHealth(byName[name])
-                    end
                 end
             end
+            drawAll()
         elseif event == "PLAYER_TARGET_CHANGED" then
-            for _, row in pairs(byName) do
-                drawHealth(row)
-            end
+            drawAll()
         else
             if event == "PLAYER_ENTERING_WORLD" then
                 wipe(near)
                 wipe(heals)
+                wipe(hits)
             end
             fill()
         end
     end)
     ns.every(0.25, function()
-        for name in pairs(near) do
-            if byName[name] then
-                drawHealth(byName[name])
-            end
+        if next(near) or shape ~= "few" then
+            drawAll()
         end
     end)
     ns.every(5, function()
@@ -384,4 +545,43 @@ function ns.startFoes()
     end)
     ns.frameGroups.versus = {update = fill}
     fill()
+end
+
+-- The page of it: the same few enemies as each of the three shows them.
+function ns.foesPage(on)
+    local function drawn(way)
+        return function(frame)
+            local function bar(x, y, wide, class, part, healer)
+                local one = ns.bar(frame, wide, 12)
+                one:SetSize(wide, 12)
+                one:SetPoint("CENTER", x, y)
+                one.fill:SetStatusBarColor(ns.classShade(class))
+                one.fill:SetMinMaxValues(0, 1)
+                one.fill:SetValue(part)
+                if healer then
+                    ns.healerSign(one.fill, 11):SetPoint("RIGHT", -2, 0)
+                end
+            end
+            if way == "near" then
+                for i, foe in ipairs({CROWD[1], CROWD[2], CROWD[4], CROWD[5], CROWD[6], CROWD[7]}) do
+                    bar(i % 2 == 1 and -26 or 26, 16 - math.floor((i - 1) / 2) * 16, 48, foe.class, 1 - i % 4 * 0.2, foe.healer)
+                end
+            elseif way == "healers" then
+                for i, foe in ipairs({CROWD[1], CROWD[2], CROWD[4]}) do
+                    bar(6, 16 - (i - 1) * 16, 72, foe.class, 1 - i * 0.2, foe.healer)
+                end
+                ns.picture(frame, "all_pvp", 14):SetPoint("CENTER", -40, -16)
+            else
+                local number, sign, healers = ns.text(frame, 13), ns.healerSign(frame, 16), ns.text(frame, 13)
+                number:SetPoint("CENTER", -20, 0)
+                number:SetText("12 near")
+                sign:SetPoint("LEFT", number, "RIGHT", 8, 0)
+                healers:SetPoint("LEFT", sign, "RIGHT", 3, 0)
+                healers:SetText("3")
+            end
+        end
+    end
+    ns.kit.pictures(on, "versusMany", "With more than 15 enemies", "Only those near you count then. Who comes near during a fight can be clicked after it.", {
+        {"near", "Everybody near", drawn("near"), "Healers first, 10 at most"}, {"healers", "Healers and attackers", drawn("healers"), "Swords: they attack you"},
+        {"number", "Only how many", drawn("number"), "And how many of them heal"}})
 end

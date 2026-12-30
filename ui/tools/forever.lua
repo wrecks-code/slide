@@ -1369,6 +1369,13 @@ do
     ns.saved.blocksDown = false
     run(ns.placeBlocks) run(ns.placeBlocks)
     is("as the game has it", low(5) - low(1), 50)
+    local on, shape = ns.isOn, ns.barShape
+    ns.saved.blocksDown = true
+    ns.isOn, ns.barShape = function(key) return key ~= "blocks" and on(key) end, function() return "mouse" end
+    for _, o in ipairs(allobjs) do local f = o.scripts.OnEvent if f and debug.getinfo(f).source:find("BarBlocks") then f(o, "PLAYER_ENTERING_WORLD") end end
+    run(ns.turnBars)
+    is("without the layout part too", low(1) - low(5), 50)
+    ns.isOn, ns.barShape = on, shape
     MainActionBar, ns.saved.blocksDown = keep, before
 end
 

@@ -2867,6 +2867,7 @@ function build()
         ns.settingsUsed = true
         refresh()
         ns.placeStrip(true)
+        ns.glowParts()
     end)
     window:SetScript("OnHide", function()
         search:SetText("")

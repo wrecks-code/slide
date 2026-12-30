@@ -10,6 +10,8 @@ Scene(function()
         at(i * 1.5, function()
             is("the figure is there", DurabilityFrame:IsVisible(), true)
             note("at", DurabilityFrame:GetRect())
+            local info = DurabilityFrame.systemInfo.anchorInfo
+            note("hangs", info.point, info.relativeTo, info.relativePoint, info.offsetX, info.offsetY)
             shot()
         end)
     end

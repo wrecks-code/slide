@@ -382,6 +382,48 @@ local function findPlace(from, to, low, high)
     end
 end
 
+local ARMOR = 8
+-- The figure for broken armor hangs on the first bar in our layout. With another bar on that side it stands left of that one.
+local function armorPlace()
+    local info = DurabilityFrame and DurabilityFrame.systemInfo
+    if not info or info.anchorInfo.relativeTo ~= "MainActionBar" or EditModeManagerFrame and EditModeManagerFrame:IsShown() then
+        return
+    end
+    local from, low = ns.rectOf(MainActionBar)
+    local _, _, wide, high = ns.rectOf(DurabilityFrame)
+    if not from or not wide then
+        return
+    end
+    local bars = {}
+    for i = 2, #PASS do
+        bars[#bars + 1] = PASS[i]
+    end
+    local x = from - ARMOR - wide
+    local left = inTheWay(bars, x, wide, low, low + high)
+    while left do
+        x = left - ARMOR - wide
+        left = inTheWay(bars, x, wide, low, low + high)
+    end
+    return x < from - ARMOR - wide - 0.5 and x >= 0 and not inTheWay(STOP, x, wide, low, low + high) and x or nil, low
+end
+local seated = false
+local function seatArmor()
+    local x, low = armorPlace()
+    if not x and not seated then
+        return
+    end
+    local frame, scale = DurabilityFrame, DurabilityFrame:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    ;(frame.ClearAllPointsBase or frame.ClearAllPoints)(frame)
+    local put = frame.SetPointBase or frame.SetPoint
+    if x then
+        put(frame, "BOTTOMLEFT", UIParent, "BOTTOMLEFT", x / scale, low / scale)
+    else
+        local at = frame.systemInfo.anchorInfo
+        put(frame, at.point, _G[at.relativeTo], at.relativePoint, at.offsetX / scale, at.offsetY / scale)
+    end
+    seated = x ~= nil
+end
+
 local function placePage()
     local left, low, _, high = ns.rectOf(ActionButton1)
     local from, _, across = ns.rectOf(MainActionBar)
@@ -468,6 +510,8 @@ local function startPage()
     placePage()
     drawPage()
     ns.every(0.5, function()
+        seatArmor()
+        ns.turnBars()
         placePage()
         drawPage()
     end)

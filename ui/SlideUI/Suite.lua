@@ -1603,8 +1603,85 @@ end
 -- With the settings open and no preview, one such pane goes with the mouse, over whatever really shows there. A click opens its page
 -- and does nothing else: no buff is cast, nobody becomes your target. What lies behind another window is left alone.
 local spot
+-- Nobody would find that by himself: when the settings open, everything a click works on lights up once, with its name.
+local COMES, STAYS, LEAVES, TOUCH = 0.25, 2, 0.5, 12
+local glow
+local function drop()
+    if glow then
+        glow:Hide()
+    end
+end
+function ns.glowParts()
+    if InCombatLockdown() or ns.isUnlocked() or ns.isShowing() then
+        return
+    end
+    if not glow then
+        glow = CreateFrame("Frame", nil, UIParent)
+        glow.panes, glow.began = {}, 0
+        glow:SetScript("OnUpdate", function()
+            local time = GetTime() - glow.began
+            local left = COMES + STAYS + LEAVES - time
+            glow:SetAlpha(Clamp(math.min(time / COMES, left / LEAVES), 0, 1))
+            if left <= 0 then
+                glow:Hide()
+            end
+        end)
+    end
+    local spots, kinds = {}, {BuffFrame = "Buffs and debuffs", DebuffFrame = "Buffs and debuffs"}
+    for _, bar in ipairs(ns.FADING) do
+        kinds[bar[1]] = "Action bars"
+    end
+    for _, frame in ipairs(ns.seenElements()) do
+        spots[#spots + 1] = {frame.title, 0, ns.rectOf(frame)}
+    end
+    for _, one in ipairs(theirParts()) do
+        local part = type(one[1]) == "string" and _G[one[1]] -- the page number is a part of the bars
+        if part and showsThere(part) and not absent[one[2]] and not given[one[2]] then
+            local new = {one[3], one[4] or 0, ns.rectOf(part)}
+            new.kind = new[3] and kinds[one[1]]
+            for i = new.kind and #spots or 0, 1, -1 do -- those of a kind side by side are one thing, else their names would lie on each other
+                local old = spots[i]
+                if old.kind == new.kind and new[3] < old[3] + old[5] + TOUCH and old[3] < new[3] + new[5] + TOUCH
+                        and new[4] < old[4] + old[6] + TOUCH and old[4] < new[4] + new[6] + TOUCH then
+                    local right, top = math.max(old[3] + old[5], new[3] + new[5]), math.max(old[4] + old[6], new[4] + new[6])
+                    local left, low = math.min(old[3], new[3]), math.min(old[4], new[4])
+                    new = {new.kind, 0, left, low, right - left, top - low, kind = new.kind}
+                    table.remove(spots, i)
+                end
+            end
+            spots[#spots + 1] = new
+        end
+    end
+    for i = 1, math.max(#spots, #glow.panes) do
+        local at, pane = spots[i], glow.panes[i]
+        if at and at[3] then
+            if not pane then
+                pane = newPane(690)
+                pane:SetParent(glow)
+                pane:SetFrameStrata("HIGH")
+                pane:SetFrameLevel(690)
+                pane:EnableMouse(false)
+                glow.panes[i] = pane
+            end
+            pane:ClearAllPoints()
+            pane:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", at[3], at[4])
+            pane:SetSize(at[5], at[6] + at[2])
+            pane.say(at[1])
+            pane:Show()
+        elseif pane then
+            pane:Hide()
+        end
+    end
+    glow.began = GetTime()
+    glow:SetAlpha(0)
+    glow:Show()
+end
+
 function ns.browse(open)
     local on = open and not InCombatLockdown() and not ns.isUnlocked() and not ns.isShowing() and not GetCursorInfo()
+    if not on then
+        drop()
+    end
     if spot and spot:IsShown() then
         if on and spot.of:IsVisible() and spot:IsMouseOver() then
             return

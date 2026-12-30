@@ -169,6 +169,11 @@ local function bars()
             end
         end
     end
+    for _, name in ipairs(SlideNS.saved.blocksDown and SlideNS.barShape() == "mouse" and BARS or {}) do -- 1 stands in the upper row
+        local boxes = _G[name] and _G[name]:IsVisible() and _G[name].shownButtonContainers or {}
+        local one, last = place(boxes[1]), place(boxes[#boxes])
+        if one and last and last[2] - one[2] > 4 then once("FAIL a bar begins at the bottom", name) end
+    end
     if SlideNS.isOn("blocks") and SlideNS.barShape() == "own" then once("FAIL blocks of bars over a layout they don't belong to") end
 end
 -- Edges that nearly line up have to line up: a few pixels apart is a finding.

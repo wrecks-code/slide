@@ -529,7 +529,34 @@ function ns.dressProposal(popup)
     end)
 end
 
+-- The game opens it in the middle of the screen, where it covers our question and its time. Where you pull it, it stays.
+function ns.placeRecap()
+    local recap = DeathRecapFrame
+    if not recap:IsVisible() or IsMouseButtonDown("LeftButton") then
+        return
+    end
+    local left, low, wide, high = ns.rectOf(recap)
+    local under, room
+    for _, band in ipairs(bands) do
+        local x, y, w, h = ns.rectOf(band)
+        if x and band:IsVisible() then
+            local below = band.number:IsShown() and 40 or 12
+            if x < left + wide and left < x + w and y - below < low + high - 1 and low < y + h and (not under or y < room) then
+                under, room = band, y
+            end
+        end
+    end
+    if under then
+        recap:ClearAllPoints()
+        recap:SetPoint("TOP", under, "BOTTOM", 0, under.number:IsShown() and -40 or -12)
+    end
+end
+
 function ns.dressAsks()
+    EventUtil.ContinueOnAddOnLoaded("Blizzard_DeathRecap", function()
+        DeathRecapFrame:HookScript("OnShow", ns.placeRecap)
+        DeathRecapFrame:HookScript("OnUpdate", ns.placeRecap)
+    end)
     local events = CreateFrame("Frame")
     events:RegisterEvent("PARTY_INVITE_REQUEST")
     events:SetScript("OnEvent", function(_, _, name, _, _, _, _, _, _, guid)

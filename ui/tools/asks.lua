@@ -203,4 +203,17 @@ for _, mark in ipairs(band.players) do if mark.shown ~= false then signs = signs
 is("who has answered", signs .. words(band), "xxhn-") draw("ask7")
 count = 25 band = step(popup)
 is("a raid is counted", band.more.text, "2 of 25 are in")
+-- What killed you opens below the question, stays where you pull it, and makes room for a second question.
+do
+    ask(1, "DEATH", "You have died. Release to the nearest graveyard?", {"Release Spirit", nil, nil, "Recap"}, {timeleft = 300})
+    local band = step(StaticPopup1)
+    DeathRecapFrame:ClearAllPoints() DeathRecapFrame:SetPoint("CENTER", 0, 100) DeathRecapFrame:Show()
+    ns.placeRecap()
+    local function gap(one) local _, low = ns.rectOf(one) local _, y, _, h = ns.rectOf(DeathRecapFrame) return low - y - h end
+    is("the recap is below the time", gap(band) >= 39, true)
+    DeathRecapFrame:ClearAllPoints() DeathRecapFrame:SetPoint("BOTTOMLEFT", 20, 20)
+    ns.placeRecap()
+    is("pulled away it stays", (ns.rectOf(DeathRecapFrame)), 20)
+    DeathRecapFrame:Hide()
+end
 if bad > 0 then os.exit(1) end

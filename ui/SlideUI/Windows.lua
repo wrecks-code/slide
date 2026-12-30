@@ -328,7 +328,7 @@ function ns.metersBeside(left, low, high)
         if window and window:IsVisible() then
             local x, y, wide, tall = ns.rectOf(window)
             local over = x and x < left and y < low + high and y + tall > low and x + wide + BETWEEN - left
-            if over and over > 0 and over < 120 then
+            if over and over > 0 and over < 160 then
                 most = math.max(most or 0, over)
             end
         end
@@ -788,7 +788,7 @@ local SYSTEMS = {
     {14, 0, {"BOTTOMRIGHT", "UIParent", "BOTTOMRIGHT", -19, 4}, "0=0 1=0 2=5"},
     {15, 1, {"TOP", "UIParent", "TOP", 0, -2}, "3=10"},
     {15, 2, {"TOP", "UIParent", "TOP", 0, ns.forever and -2 or -21}, "3=10"}, -- below the first: a reputation beside experience or honor
-    {16, 0, {"TOPRIGHT", "MainActionBar", "TOPLEFT", -4, 0}, "0=5"},
+    {16, 0, {"BOTTOMRIGHT", "MainActionBar", "BOTTOMLEFT", -8, 0}, "0=5"}, -- the figure for broken armor, on one line with the first bar
     {17, 0, false, "0=0"},
     {18, 0, {"TOPLEFT", "UIParent", "TOPLEFT", 200, -140}, "0=10"},
     {19, 0, {"TOP", "UIParent", "BOTTOM", -288, 258}, "0=0"},
@@ -1176,6 +1176,17 @@ function ns.nameLayout()
             end
         end
         SlideUIProfiles.secondLine = true
+    end
+    if ours and not SlideUIProfiles.armorLevel then
+        for _, system in ipairs(info.layouts[ours].systems) do
+            local at = system.anchorInfo
+            if system.system == 16 and at.relativeTo == "MainActionBar" and at.point == "TOPRIGHT" and at.relativePoint == "TOPLEFT" then -- else you have moved it
+                putOurs(info.layouts[ours], {[16] = true}, nil, true)
+                C_EditMode.SaveLayouts(info)
+                break
+            end
+        end
+        SlideUIProfiles.armorLevel = true
     end
     if ours and SlideUIProfiles.edge and not SlideUIProfiles.questsLevel then
         moveQuests(info.layouts[ours])

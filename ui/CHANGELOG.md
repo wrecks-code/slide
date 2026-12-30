@@ -2,6 +2,10 @@
 
 ## 0.8.5
 
+- **What killed you:** "Recap" after your death opens below the question now, no longer on top of its time.
+- **Large battlegrounds:** with more than 15 enemies the list shows who is near you, healers first and ten at most, and how many there are. Under Battleground enemies you can choose only healers and whoever attacks you, or only the number. Who comes near during a fight can be clicked after it.
+- **Settings:** when you open them, everything on your screen that you can click to change it lights up once, with its name.
+- **Broken armour:** the figure stands beside the action bars at the bottom left now and lies on nothing.
 - **Page of the first bar:** on any page but the first its number stands beside the bar with two arrows. The first bar has several pages, and Shift with a number or the mouse wheel turns them. Without the number a bar on an empty page looked as if your spells were gone. Point at an arrow to see the keys. The switch is under Action bars.
 - **Dungeons:** below FPS and time you see how long you are in there, your XP, what the loot is worth and all bosses, each with a tick and its time once it is dead. In Retail and in WoW Forever.
 - **Mythic+ timer** in the same place: time left with the marks for +3 and +2, enemy forces, deaths and what they cost, and how far over the time you are. The game's block in the quest list goes, your quests stay.

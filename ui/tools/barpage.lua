@@ -137,6 +137,18 @@ local bags = box("BagsBar", left + 460, 8, 156, 80)
 is("no room at all: out of sight", visible(page), false)
 bags:Hide() BagsBar = keep talk:Hide() side:Hide() tick(0.6)
 is("back as they go", round(apart(page, ActionButton1)), 5)
+do -- the figure for broken armor, on one line with the first bar
+    local armor2, main = DurabilityFrame, {rect(MainActionBar)}
+    local figure = CreateFrame("Frame", nil, UIParent) figure:SetSize(60, 75) figure:SetPoint("BOTTOMRIGHT", MainActionBar, "BOTTOMLEFT", -8, 0)
+    figure.systemInfo = {anchorInfo = {point = "BOTTOMRIGHT", relativeTo = "MainActionBar", relativePoint = "BOTTOMLEFT", offsetX = -8, offsetY = 0}}
+    DurabilityFrame = figure tick(0.6)
+    is("beside the first bar", round(main[1] - rect(figure)), 68)
+    local other = box("MultiBar6", main[1] - 159, 48.6, 151, 113)
+    is("another bar there: left of that one", round(apart(figure, other)), 8)
+    other:Hide() tick(0.6)
+    is("back as it goes", round(main[1] - rect(figure)), 68)
+    figure:Hide() DurabilityFrame = armor2
+end
 local above = box("MultiBar6", left - 159, 90, 151, 113)
 is("what stands higher doesn't count", round(apart(page, ActionButton1)), 5)
 above:Hide() MultiBar6, DurabilityFrame, ChatFrame1 = bar6, armor, chat

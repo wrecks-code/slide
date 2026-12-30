@@ -19,7 +19,21 @@ MainActionBar = MainActionBar or CreateFrame("Frame", "MainActionBar", UIParent)
 MainActionBar:ClearAllPoints() MainActionBar:SetSize(200, 60) MainActionBar:SetPoint("BOTTOM", 0, 40) MainActionBar:Show() MainActionBar.IsVisible = nil
 do local art = MainActionBar:CreateTexture() art:SetTexture("art") art:SetAllPoints() end
 
+local second = MultiBarBottomLeft MultiBarBottomLeft = CreateFrame("Frame", nil, UIParent) MultiBarBottomLeft:SetSize(200, 30) MultiBarBottomLeft:SetPoint("BOTTOM", 0, 104) MultiBarBottomLeft.IsVisible = nil
 SlideUI_Open()
+local function lit(name) for _, o in ipairs(allobjs) do if o.kind == "text" and o.text == name and visible(o) and o.parent.parent.parent and o.parent.parent.parent.say then return o.parent.parent.parent end end end
+do
+    local glow = lit("Action bars") and lit("Action bars").parent
+    is("opening lights up what can be clicked", lit("Player") ~= nil, true)
+    is("bars above each other are one", glow ~= nil and lit("Bar 1") == nil and lit("Bar 2") == nil, true)
+    is("as large as both", glow and select(4, ns.rectOf(lit("Action bars"))), 94)
+    is("it takes no clicks", lit("Player"):IsMouseEnabled(), false)
+    local real, clock = GetTime, GetTime() + 1 GetTime = function() return clock end glow.scripts.OnUpdate(glow, 1) is("there", glow.alpha, 1)
+    clock = clock + 2 glow.scripts.OnUpdate(glow, 2) GetTime = real is("then gone", glow.shown, false)
+    ns.glowParts() is("again with the next opening", glow.shown, true)
+    W.combat = true ns.browse(true) is("not in a fight", glow.shown, false) W.combat = false
+    MultiBarBottomLeft:Hide() MultiBarBottomLeft = second
+end
 ns.openPage("about")
 SlideUIWindow:ClearAllPoints() SlideUIWindow:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 5000, 0) -- out of the way
 local function move() for _, o in ipairs(allobjs) do if o.parent == SlideUIWindow and o.scripts.OnUpdate then o.scripts.OnUpdate(o, 0.02) end end end
