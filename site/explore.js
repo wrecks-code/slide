@@ -2,16 +2,7 @@
 const screen = document.querySelector(".screen");
 const explore = document.querySelector(".explore");
 const video = document.querySelector(".screen__video");
-const moving = root.classList.contains("moving");
 let seen = false, looking = false, still = false, dwell;
-// The still stands there until the whole clip has arrived: played while it loads, it stops again and again on a slow line. What this browser can't play is passed over.
-let clip;
-const load = () => clip ??= [...video.querySelectorAll("source")].filter((one) => matchMedia(one.media || "all").matches && video.canPlayType(one.type)).reduce((before, one) => before.catch(async () => {
-  const file = await fetch(one.src);
-  if (!file.ok) throw file.status;
-  video.src = URL.createObjectURL(await file.blob());
-  await new Promise((good, bad) => { video.oncanplay = good; video.onerror = bad; });
-}), Promise.reject());
 const look = (on) => {
   clearTimeout(dwell);
   looking = on || still || !moving;
@@ -20,7 +11,7 @@ const look = (on) => {
   video.classList.toggle("over", looking && wide);
   if (!looking) open(null);
   const runs = () => moving && seen && !(looking && innerWidth >= 1100);
-  if (runs()) load().then(() => { if (runs()) return video.play(); }).catch(() => {});
+  if (runs()) load(video).then(() => { if (runs()) return video.play(); }).catch(() => {});
   else video.pause();
 };
 new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; look(looking); }, { threshold: 0.15 }).observe(video);
@@ -32,11 +23,7 @@ screen.addEventListener("pointermove", (event) => {
 });
 screen.addEventListener("pointerleave", () => { clearTimeout(dwell); dwell = setTimeout(look, 400, false); });
 screen.addEventListener("pointerenter", () => clearTimeout(dwell));
-screen.addEventListener("click", (event) => {
-  const early = !looking; // a quick click still hits the clip
-  look(true);
-  if (early) document.elementFromPoint(event.clientX, event.clientY)?.closest(".scene__tab")?.click();
-});
+screen.addEventListener("click", () => look(true));
 screen.addEventListener("focusin", () => look(true));
 screen.addEventListener("focusout", (event) => { if (!screen.contains(event.relatedTarget)) look(false); });
 

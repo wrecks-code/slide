@@ -9,7 +9,7 @@ The one place that decides how Slide looks and what it is called. The folders be
 | The interface for World of Warcraft | **Slide UI**, in WoW Forever too | addon folder `SlideUI`, in `ui/` |
 | The app on the PC that records arenas and battlegrounds and shows what to improve | **Slide Replay** | command, service, desktop file and data folder `slide-replay`, in `replay/` |
 | The small addon the app needs from people without Slide UI | **Slide Replay Helper** | addon folder `SlideReplay`, in `replay/addon/` |
-| The app on the phone that rings when a queue is ready | **Slide Companion** | in `replay/phone/`; under the icon only "Slide" |
+| The page on the phone that rings when a queue is ready, part of Slide Replay | **Slide Companion** | in `replay/phone/`; under the icon only "Slide" |
 | All of it | **Slide** | |
 
 "Slide" alone only where it is clear what is meant. Never "SlideUI" or "Slide-UI" in a text.
@@ -83,11 +83,13 @@ Flat, dark, calm, much space; and then one thing painted by hand. That contrast 
 
 ### The website
 
-Three pages: the first one is Slide UI, `replay/` is Slide Replay, `phone/` is Slide Companion with everything it takes to add a phone (`companion/` is the app itself). They open with the thing itself, on the first two running, with parts that can be pointed at, and stay short: what it is, how to get it, done. No lists of everything it can do.
+Two pages for two products: the first one is Slide UI, `replay/` is Slide Replay. Slide Companion is a part of Slide Replay and a section on its page; `phone/` is the guide for adding a phone (`companion/` is what runs on it). They open with the thing itself, running; on the first one its parts can be pointed at. They stay short: what it is, how to get it, done. No lists of everything it can do.
 
 The page is dark or light as the system has it, and the button in the bar turns it over. Neither is pure black or white, so the dark game never stands out of the page like a hole: dark is `#1c1d21` with text `#e4e6eb`, light is `#dadde2` with text `#1c1d21`. All colours stand once at the top of `site/style.css`.
 
-- The bar at the top says every word once: the sign with "Slide", and beside it "UI", "Replay" and "Companion" as they are painted in the names, all on one line. The page you are on is blue with a quiet field behind it, no stroke below. A link to GitHub always has GitHub's own sign and the plain font, never the painted one.
+- Our own names in a text look as they do in the logo: `<span class="name">Slide <i>Replay</i></span>`.
+- Clips stay below 2 MB and start once they are complete: GitHub delivers slowly at times.
+- The bar at the top says every word once: the sign with "Slide", and beside it "UI" and "Replay" as they are painted in the names, all on one line. The page you are on is blue with a quiet field behind it, no stroke below. A link to GitHub always has GitHub's own sign and the plain font, never the painted one.
 - What it is and where to get it stands on the left, the running game beside it as a window with nothing on it. No empty strip beside a picture, no text on the game.
 - Pictures of windows have a fine rim, small corners and one soft shadow.
 - It shows the real thing: the running game, the running app with matches of nobody (`replay/tools/made_up.py`), cut-outs of them, the window as it comes up. No made-up controls to play with, no drawings of features.

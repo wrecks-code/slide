@@ -1,8 +1,7 @@
-"""Writes the pages: index.html out of page.html, replay/index.html out of replay.html, phone/index.html out of phone.html. Run after changing one of them, SCENES or APP.
+"""Writes the pages: index.html out of page.html, replay/index.html out of replay.html, phone/index.html out of phone.html. Run after changing one of them or SCENES.
 The version and size of the download are written in by pages.sh.
 A new scene of the game is a 2560x1440 picture tools/<key>.png and an entry in SCENES, its parts are cut out here; the buttons to switch
-come with the second one. The scenes of the app and their parts are made by app.py, which also measures where each part stands (app.json)."""
-import json
+come with the second one. The pictures of Slide Replay are made by app.py."""
 import re
 from html import escape
 from pathlib import Path
@@ -51,34 +50,6 @@ WORLD = {
 SCENES = {
     "arena": ("Arena", "A Solo Shuffle round with Slide UI: team on the left, enemies on the right, action bars in the middle", ARENA),
     "world": ("Open world", "Fighting a hawkstrider in the open world with Slide UI, while a Solo Shuffle queue runs in the corner", WORLD),
-}
-
-# The same for the app: key: (growth, (middle once grown), side of the text, name, text)
-APP = {
-    "match": ("Matches", "Slide Replay with a Solo Shuffle: the video and the arena from above, below them every player with their cooldowns, and beside it what to work on", {
-        "video": (2.3, (980, 640), "right", "The video", "Recording starts when the queue pops and is cut to the gates. In a Solo Shuffle every round has its own button."),
-        "map": (2.6, (1000, 700), "right", "The match from above", "Where everybody stood, how much health they had, and every button they pressed."),
-        "line": (1.9, (1280, 560), "below", "Rounds and moments", "The marks are trinkets, big cooldowns and deaths. Click one, and the video jumps there."),
-        "players": (1.9, (1280, 560), "below", "Everybody at this moment", "Health, crowd control, diminishing returns, and which cooldowns were ready. The grey ones show the seconds left."),
-        "review": (1.5, (1700, 740), "left", "What to work on", "Mistakes and good plays of the whole match, with the rounds they happened in. A click shows each one in the video."),
-        "list": (2.4, (800, 640), "right", "Your matches", "One section for each evening and each character, with the rating and MMR of every match."),
-    }),
-    "last": ("Last match", "The last match in Slide Replay: what to work on, what to keep doing, and every round with its deaths", {
-        "work": (2.2, (1000, 640), "right", "Work on", "What cost you most, sorted by how much it weighs, and the rounds it happened in."),
-        "keep": (2.2, (1000, 640), "right", "Keep doing", "What went well counts too: good kicks, traded cooldowns, a mate you saved."),
-        "among": (2.2, (1560, 640), "left", "Among the DPS", "Your damage and crowd control next to the other three, and a score for the whole match."),
-        "round": (1.7, (820, 720), "right", "Every round on its own", "What each death came from and who still had something up. Below it your mistakes and good plays in the order they happened."),
-    }),
-    "progress": ("Progress", "Progress in Slide Replay: rating and MMR over time, mistakes by session, and every session", {
-        "rating": (1, (1280, 438), "below", "Rating and MMR", "The line is your rating, the dashes are the MMR the game gives you."),
-        "mistakes": (1.4, (920, 720), "right", "Mistakes by session", "Which ones get rarer and which don't. One row is one kind of mistake, one bar is one evening."),
-        "sessions": (1.4, (1660, 760), "left", "Sessions", "Wins, losses and the change in rating of every evening."),
-    }),
-    "gear": ("Character", "The character in Slide Replay: gear with gems and enchants, stats and talents next to those of the best players", {
-        "stats": (2.1, (960, 640), "right", "Stats", "The white marks are the average of the best players of your spec. If yours are off, it says which stats to craft."),
-        "slots": (1.7, (820, 720), "right", "Gear", "Every item, gem and enchant is compared with what the best players of your spec wear. What they would change is named."),
-        "talents": (2, (900, 640), "right", "Talents", "The builds the best players use most, and what to change in yours to get there. One click copies a build for WoW."),
-    }),
 }
 
 
@@ -138,13 +109,10 @@ def card(picture, sign, size, lines, file):
         Image.open(folder / "card.png").convert("RGB").save(ROOT / f"img/{file}.jpg", quality=88)
 
 
-def companion(up):
-    """The phone alone, out of img/companion.webp, which ../replay/tools/phones.py draws with the rings around it."""
-    phone = Image.open(ROOT / "img/companion.webp").crop((133, 0, 756, 1220))
-    phone.save(ROOT / "img/phone.webp", quality=90, method=6)
-    for key, left in {"pair": 6, "ready": 559}.items(): # the other two, out of the picture for GitHub
+def phones():
+    """The two for the guide, out of the picture for GitHub that ../replay/tools/phones.py draws."""
+    for key, left in {"pair": 6, "ready": 559}.items():
         Image.open(ROOT / "../replay/docs/phone.webp").crop((left, 7, left + 496, 987)).save(ROOT / f"img/phone-{key}.webp", quality=90, method=6)
-    return f'<img class="companion__phone" src="{up}img/phone.webp" width="{phone.width}" height="{phone.height}" loading="lazy" alt="Slide Companion on a phone: Solo Shuffle popped, with the seconds left to accept">'
 
 
 def name(file):
@@ -168,19 +136,18 @@ def word(file):
 
 
 def write(page, to, scenes, up=""):
-    """scenes: key: (name on the button, what the picture shows, its parts with their boxes, tabs of the window that lead to another scene)"""
+    """scenes: key: (name on the button, what the picture shows, its parts)"""
     lists, buttons = [], []
-    for number, (scene, (label, alt, parts, tabs)) in enumerate(scenes.items()):
+    for number, (scene, (label, alt, parts)) in enumerate(scenes.items()):
         items = [part(up, scene, key, *values) for key, values in parts.items()]
         if number:
             items.insert(0, f"""          <li class="scene__picture"><img src="{up}img/{scene}.webp" width="{WIDTH}" height="{HEIGHT}" loading="lazy" alt="{escape(alt)}"></li>""")
-        items += [f"""          <li class="scene__tab" style="{place(box)}" data-scene="scene-{other}" aria-hidden="true"></li>""" for other, box in tabs.items() if other != scene]
         lists.append(f"""        <ul class="scene" id="scene-{scene}"{" hidden" if number else ""}>\n""" + "\n".join(items) + "\n        </ul>")
         buttons.append(f'<button type="button" aria-pressed="{"false" if number else "true"}" data-scene="scene-{scene}">{escape(label)}</button>')
     text = (ROOT / "tools" / page).read_text()
     for mark, value in {"scenes": "\n".join(lists), "switch": f'<div class="scenes" role="group" aria-label="Scene">{"".join(buttons)}</div>',
-                        "alt": escape(next(iter(scenes.values()))[1]) if scenes else "", "companion": companion(up), "name": name("name"),
-                        **{f"word-{key}": word(f"name-{key}") for key in ("ui", "replay", "companion")}}.items():
+                        "alt": escape(next(iter(scenes.values()))[1]) if scenes else "", "name": name("name"),
+                        **{f"word-{key}": word(f"name-{key}") for key in ("ui", "replay")}}.items():
         text = text.replace(f"<!-- {mark} -->", value)
     (ROOT / to).parent.mkdir(exist_ok=True)
     (ROOT / to).write_text(text)
@@ -194,10 +161,9 @@ for scene, (label, alt, parts) in SCENES.items():
     if scene == "arena":
         picture.resize((1600, 900), Image.LANCZOS).save(ROOT / "img/arena-small.webp", quality=82, method=6)
         card(picture, "name-ui", (279, 78), ("Your whole WoW interface", "in one addon"), "card")
-card(Image.open(ROOT / "img/match.webp").convert("RGB"), "name-replay", (392, 78), ("Records every arena and", "shows what decided it"), "card-replay")
+card(Image.open(ROOT / "../replay/docs/match.webp").convert("RGB"), "name-replay", (392, 78), ("Records your arenas and", "shows your mistakes"), "card-replay")
 
-write("page.html", "index.html", {scene: (*values, {}) for scene, values in SCENES.items()})
-boxes = json.loads((ROOT / "tools/app.json").read_text())
-write("replay.html", "replay/index.html", {scene: (label, alt, {key: (boxes[scene][key], *values) for key, values in parts.items()}, {key[4:]: box for key, box in boxes[scene].items() if key.startswith("tab ")})
-    for scene, (label, alt, parts) in APP.items()}, "../")
+phones()
+write("page.html", "index.html", SCENES)
+write("replay.html", "replay/index.html", {}, "../")
 write("phone.html", "phone/index.html", {}, "../")

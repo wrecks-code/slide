@@ -15,3 +15,19 @@ theme.addEventListener("click", () => {
 });
 night.addEventListener("change", say);
 say();
+
+// The still stands there until the whole clip has arrived: played while it loads, it stops again and again on a slow line. What this browser can't play is passed over.
+const moving = root.classList.contains("moving");
+const load = (video) => video.ready ??= [...video.querySelectorAll("source")].filter((one) => matchMedia(one.media || "all").matches && video.canPlayType(one.type)).reduce((before, one) => before.catch(async () => {
+  const file = await fetch(one.src);
+  if (!file.ok) throw file.status;
+  video.src = URL.createObjectURL(await file.blob());
+  await new Promise((good, bad) => { video.oncanplay = good; video.onerror = bad; });
+}), Promise.reject());
+
+// A clip with nothing to point at runs while it is in sight.
+if (moving) all(".clip video").forEach((video) => new IntersectionObserver(([entry]) => {
+  video.seen = entry.isIntersecting;
+  if (!video.seen) return video.pause();
+  load(video).then(() => { if (video.seen) return video.play(); }).then(() => video.classList.add("runs")).catch(() => {});
+}, { threshold: 0.15 }).observe(video));

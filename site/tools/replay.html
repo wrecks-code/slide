@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="Slide">
 <meta property="og:url" content="https://wrecks-code.github.io/slide/replay/">
 <meta property="og:title" content="Slide Replay for World of Warcraft">
-<meta property="og:description" content="Records every arena by itself and shows what decided it. Free and open source, for Linux.">
+<meta property="og:description" content="Records your arenas and shows your mistakes. Free and open source, for Linux.">
 <meta property="og:image" content="https://wrecks-code.github.io/slide/img/card-replay.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -26,7 +26,6 @@
 <script>if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.className = "moving"; try { document.documentElement.dataset.theme = localStorage.theme || "" } catch {}</script>
 <link rel="stylesheet" href="../style.css">
 <script src="../script.js" defer></script>
-<script src="../explore.js" defer></script>
 </head>
 <body>
 <header class="bar" id="top">
@@ -34,7 +33,6 @@
   <nav aria-label="Pages">
     <a href="../" aria-label="Slide UI"><!-- word-ui --></a>
     <a href="#top" aria-current="page" aria-label="Slide Replay"><!-- word-replay --></a>
-    <a href="../phone/" aria-label="Slide Companion"><!-- word-companion --></a>
   </nav>
   <a class="bar__github" href="https://www.paypal.com/donate/?business=mail%40mariusladner.dev&amp;item_name=Slide&amp;currency_code=EUR&amp;no_shipping=1"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54z"/></svg>Donate</a>
   <a class="bar__github" href="https://github.com/wrecks-code/slide/tree/main/replay"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .7z"/></svg>GitHub</a>
@@ -42,57 +40,51 @@
 </header>
 
 <main>
-  <section class="show show--app" id="explore" aria-label="Slide Replay">
-    <div class="head">
-      <h1>Records every arena and shows what decided&nbsp;it</h1>
-      <div>
-        <p>Slide Replay starts by itself when the queue pops. Afterwards it finds the trinket that came too late and the defensive you died with, and jumps to that moment in the video.</p>
-        <div class="ways"><a class="button" href="https://github.com/wrecks-code/slide/releases/latest/download/Slide-Replay-x86_64.AppImage"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .7z"/></svg><span><small>Download from</small>GitHub</span><span class="badge">Beta</span></a></div>
-        <p class="head__file">Free and open source. For Retail, on Linux. <a href="#start">How&nbsp;it&nbsp;starts</a></p>
-      </div>
+  <section class="show show--app" aria-label="Slide Replay">
+    <div class="label">
+      <p class="label__name"><span class="name">Slide <i>Replay</i></span></p>
+      <h1>Records your arenas and shows your mistakes</h1>
+      <p>It starts when the queue pops. After the match you see what went wrong.</p>
+      <div class="ways"><a class="button" href="https://github.com/wrecks-code/slide/releases/latest/download/Slide-Replay-x86_64.AppImage"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .7z"/></svg><span><small>Download from</small>GitHub</span><span class="badge">Beta</span></a></div>
+      <p class="label__file">For Retail, on Linux. Free and open source.</p>
     </div>
-    <div class="screen">
-      <img class="screen__picture" src="../img/match.webp" width="2560" height="1440" alt="<!-- alt -->">
-      <video class="screen__video" muted loop playsinline preload="none" poster="../img/match-first.webp" width="1920" height="1080" aria-hidden="true"><source src="../img/match-phone.webm" type='video/webm; codecs="av01.0.09M.08"' media="(max-width: 1099.98px)"><source src="../img/match-phone.mp4" type="video/mp4" media="(max-width: 1099.98px)"><source src="../img/match.webm" type='video/webm; codecs="av01.0.09M.08"'><source src="../img/match.mp4" type="video/mp4"></video>
-      <div class="explore">
-        <div class="scene__dim"></div>
-<!-- scenes -->
-      </div>
-    </div>
-    <div class="show__foot only-script">
-      <p>Point at a part of the window to see what it does.</p>
-      <!-- switch -->
+    <div class="clip">
+      <picture><source media="(max-width: 760px)" srcset="../img/replay-map.webp" width="955" height="800"><img src="../img/replay.webp" width="2400" height="1035" alt="A Solo Shuffle in Slide Replay: on the left the video, on the right the arena from above with everybody in it, below them the six rounds"></picture>
+      <video muted loop playsinline preload="none" aria-hidden="true"><source src="../img/replay-map.webm" type='video/webm; codecs="av01.0.08M.10"' media="(max-width: 760px)"><source src="../img/replay-map.mp4" type="video/mp4" media="(max-width: 760px)"><source src="../img/replay.webm" type='video/webm; codecs="av01.0.09M.10"' media="(min-width: 760.02px)"><source src="../img/replay.mp4" type="video/mp4" media="(min-width: 760.02px)"></video>
     </div>
   </section>
 
-  <section class="wrap start" id="start">
+  <section class="wrap views">
     <div>
-      <h2>How it starts</h2>
-      <ol class="steps">
-        <li><b>Open it.</b> Download <a href="https://github.com/wrecks-code/slide/releases/latest/download/Slide-Replay-x86_64.AppImage">one file</a>, make it executable and open it. It sets itself up and starts with your desktop from then on.</li>
-        <li><b>Restart WoW once.</b> Slide Replay has put its addon <b>Slide Replay Helper</b> into the game, and WoW finds it after that. With <a href="../">Slide UI</a> you don't need that one.</li>
-        <li><b>Play.</b> When the match is over, it is on your second screen.</li>
-      </ol>
-      <p>It needs a 64-bit Linux with systemd and PipeWire. <a href="https://github.com/wrecks-code/slide/tree/main/replay#install"><svg class="logo logo--text" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .7z"/></svg>Every step on GitHub</a>.</p>
+      <h2>Every round</h2>
+      <p>What each death came from, and who still had something up.</p>
+      <img src="../img/replay-round.webp" width="1500" height="1270" loading="lazy" alt="A lost round: what you died to, what was still up, and below it your mistakes and good plays with their time">
     </div>
     <div>
-      <h2>Good to know</h2>
-      <ul>
-        <li>2v2, 3v3, Solo Shuffle and Skirmish. Every round of a Shuffle is judged like a match of its own.</li>
-        <li>A mistake only counts if the combat log proves it. <a href="https://github.com/wrecks-code/slide/tree/main/replay#what-counts-as-a-mistake">All of them, and when they count</a>.</li>
-        <li>Practise, under Progress, stops your own videos where you were under pressure and asks: press a defensive, or hold it?</li>
-        <li>Videos, matches and notes stay on your computer. <a href="https://github.com/wrecks-code/slide/tree/main/replay#privacy">What it asks other sites for</a>.</li>
-      </ul>
+      <h2>Every evening</h2>
+      <p>Which mistakes get rarer, and which don't.</p>
+      <img src="../img/replay-mistakes.webp" width="1500" height="602" loading="lazy" alt="Your mistakes by kind, with a bar for each evening">
+      <img src="../img/replay-rating.webp" width="1500" height="573" loading="lazy" alt="Your rating and MMR over time">
     </div>
   </section>
 
-  <section class="wrap companion" id="companion">
-    <!-- companion -->
+  <section class="wrap ring" id="companion">
     <div>
-      <h2>Slide Companion</h2>
-      <p>Your phone rings when a queue pops and counts the seconds you have left to accept. It works on Android and iPhone, together with Slide Replay.</p>
-      <p><a href="../phone/">How to add your phone</a></p>
+      <h2>Your phone rings when the queue pops</h2>
+      <p><span class="name">Slide <i>Companion</i></span> is a page on your phone, with nothing to install. It comes with <span class="name">Slide <i>Replay</i></span> and works on Android and iPhone.</p>
+      <p><a href="../phone/">Add your phone</a></p>
     </div>
+    <img class="ring__phone" src="../img/companion.webp" width="880" height="1220" loading="lazy" alt="A phone that rings: Solo Shuffle popped, with 34 seconds left to accept">
+  </section>
+
+  <section class="wrap begin" id="start">
+    <h2>How it starts</h2>
+    <ol class="steps">
+      <li><b>Download <a href="https://github.com/wrecks-code/slide/releases/latest/download/Slide-Replay-x86_64.AppImage">one file</a> and open it.</b> It sets itself up. If it doesn't open, make it executable first.</li>
+      <li><b>Restart WoW once.</b> Then the game knows <span class="name">Slide <i>Replay</i></span>, too.</li>
+      <li><b>Play.</b> When the match is over, it is on your second screen.</li>
+    </ol>
+    <p>It needs a 64-bit Linux with systemd and PipeWire. <a href="https://github.com/wrecks-code/slide/tree/main/replay#install"><svg class="logo logo--text" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .7z"/></svg>Every step on GitHub</a>.</p>
   </section>
 </main>
 
