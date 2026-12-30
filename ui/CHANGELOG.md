@@ -3,6 +3,7 @@
 ## 0.8.6
 
 - **12-button layout:** whoever chooses it anew sees only the blocks for the keyboard and the first side buttons. The last one shows when the mouse is on it, and the experience line is only as wide as what you see. With "Show all" nothing hides. If you have the layout already, it stays as it is.
+- **Chat tabs:** whispers stand behind all channels now: General, Log, Party, Guild, then the people who wrote to you.
 
 ## 0.8.5
 

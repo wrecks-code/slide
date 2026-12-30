@@ -62,6 +62,11 @@ is("no [5] in front, the tab says it", frame.visibleLines[1].text:find("Spike", 
 ChatFrame1:Say("|Hchannel:channel:4|h[4. LFG]|h |Hplayer:Old-Spike:5:CHANNEL:4|h[Old Spike]|h: LF1M", "CHAT_MSG_CHANNEL") ChatFrame1:Draw()
 is("in General it stays", ChatFrame1.visibleLines[1].text:find("LFG", 1, true) ~= nil or ChatFrame1.visibleLines[1].text:find("4", 1, true) ~= nil, true)
 if shots then ns.saved.chatFades = false for _, line in ipairs({{"Ela-Salmon", "layer 3 pls"}, {"Hakke-Atshi", "omw"}}) do frame:Say("|Hchannel:channel:5|h[5. World]|h |Hplayer:" .. line[1] .. ":5:CHANNEL:5|h[" .. line[1]:gsub("-", " ") .. "]|h: " .. line[2], "CHAT_MSG_CHANNEL") end run() svg(shots .. "channel.svg", 2) end
+local person = CHAT(9) or _G.ChatFrame9
+_G.ChatFrame9Tab.Text.text, person.isTemporary, person.isDocked, person.chatType = "Tessa", true, true, "WHISPER"
+table.insert(GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES, person) FCF_OpenTemporaryWindow() run()
+is("a whisper stands behind the channels, though the game had it first", (rect(_G.ChatFrame9Tab)) >= (rect(tab)) + tab.w - 1, true)
+table.remove(GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES) person.isDocked = nil run()
 tab.scripts.OnMouseUp(tab, "RightButton") run() is("right click closes it", away(), true)
 say("Bob", "hello?") is("and it stays closed, whoever writes", away(), true)
 

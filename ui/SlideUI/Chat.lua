@@ -990,10 +990,10 @@ function placeTabs(dock)
         newMore()
     end
     placeChannels()
-    local all = {}
+    local all, people = {}, {} -- whispers stand behind all channels
     for _, frame in ipairs(dock.DOCKED_CHAT_FRAMES) do
         if windows[frame] then
-            all[#all + 1] = {frame = frame}
+            table.insert(frame.isTemporary and people or all, {frame = frame})
         end
     end
     for _, channel in ipairs(eachChannel()) do
@@ -1003,6 +1003,7 @@ function placeTabs(dock)
             end
         end
     end
+    tAppendAll(all, people)
     local text = readable((dock.primary or ChatFrame1):GetWidth()) or 0 -- the row itself is wider, by the game's scroll bar
     local taken = friends and ns.db.chatFriends and friends:GetWidth() + TAB_GAP / 2 or 0
     local function size(one, gap, short, most)
