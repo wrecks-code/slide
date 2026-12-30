@@ -5,6 +5,14 @@
 - **12-button layout:** whoever chooses it anew sees only the blocks for the keyboard and the first side buttons. The last one shows when the mouse is on it, and the experience line is only as wide as what you see. With "Show all" nothing hides. If you have the layout already, it stays as it is.
 - **Chat tabs:** whispers stand behind all channels now: General, Log, Party, Guild, then the people who wrote to you.
 - **Bags full** (WoW Forever): the reminder shows a bag now. It showed the item worth the least, which looked like a mistake. Its name still stands in the tooltip.
+- **First start:** addons Slide UI doesn't replace stay on, WeakAuras too. Only those that do the same as a part of Slide UI are offered to be switched off.
+- **Ability alerts, checked for every spec** against what the best 3v3 players use. Death knights, demon hunters, monks, paladins, warlocks and warriors have a second way to stop whoever attacks your team mate, for when the first one isn't ready: Blinding Sleet, Chaos Nova or Void Nova, Leg Sweep, Blinding Light, Howl of Terror, Intimidating Shout. Mages are told when Dragon's Breath reaches the enemy healer.
+- **Raid frames:** a name has the whole line now, the sign for tank or healer stands at the bottom right. The numbers of the groups only show with the mouse on the frames.
+- **The game's panel for groups** at the left edge is only a hint now, and all there with the mouse on it.
+- **Dungeons** (Retail): every boss stood there twice, in our list and in the quest list. The game's part goes, and steps that are no boss stand at the end of our list.
+- **Reminders above your character** (WoW Forever) say why they are there, and show the game's own tooltip of the item or spell below. Ammunition has its picture again, when the quiver is empty too.
+- **Reminders** (WoW Forever) know Valor of Azeroth and Heart of the Lion, and rogues see when Ambush works without stealth after Ghostly Strike.
+- **Crossed swords:** none when you die. The large ones and the small ones on your own frame can each be switched off, under "Combat start and end" and "Player and target".
 - **Reminders above your character** (WoW Forever) can all be clicked now: full bags, reagents and food open your bags, damaged gear and ammunition your character window. A missing buff or a hungry pet works as before.
 
 ## 0.8.5

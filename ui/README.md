@@ -138,9 +138,11 @@ Profiles can be kept per character or per specialization and shared as text, und
 | `tools/released.sh`, `tools/curseforge.sh` | Take the addon of a release and give it to CurseForge. The workflow "CurseForge" does both, only when started by hand |
 | `tools/docs.sh` | Draws the picture for CurseForge anew. The one of the first login comes from `site/tools/setup.py` |
 | `tools/spells.py` | After a patch: which class spells are new, gone or changed. `wowxptr` behind it asks the test realm. |
+| `tools/spells.py --arena` | Every spec beside what its best 3v3 players have learned: what the alerts and procs ask of it, and what they don't know |
+| `tools/pictures.py` | Whether every spell and item named here still exists and has a picture, in both games |
 | `tools/mapdata.py` | After a patch with new zones: writes the map data anew: portals for Retail, dungeon entrances and stops of ships for WoW Forever |
 
-After a patch, bring [Spells.lua](SlideUI/Spells.lua) and [ClassCalls.lua](SlideUI/ClassCalls.lua) up to date, then run `tools/spells.py --save`.
+After a patch, bring [Spells.lua](SlideUI/Spells.lua) and [ClassCalls.lua](SlideUI/ClassCalls.lua) up to date, `tools/spells.py --procs` writes what can light up, then run `tools/spells.py --save`.
 
 ## Licence
 

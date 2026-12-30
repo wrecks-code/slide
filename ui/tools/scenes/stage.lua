@@ -198,7 +198,53 @@ local function edges()
         end
     end
 end
-function shot() Screenshot() xpcall(edges, function(wrong) once("LOOK broke", wrong) end) xpcall(bars, function(wrong) once("LOOK broke", wrong) end) xpcall(look, function(wrong) once("LOOK broke", wrong) end)
+-- What Slide takes the place of has to be gone while that part is on.
+local GONE = {units = {"PlayerFrame", "TargetFrame", "FocusFrame", "PetFrame"}, party = {"PartyFrame", "CompactPartyFrame"}, raid = {"CompactRaidFrameContainer"},
+    castbar = {"PlayerCastingBarFrame"}, bags = {"ContainerFrameCombinedBags", "ContainerFrame1"}, resource = {"RuneFrame", "MageArcaneChargesFrame"}}
+local function leftovers()
+    for key, names in pairs(GONE) do
+        for _, name in ipairs(SlideNS.isOn(key) and names or {}) do
+            local frame, box = _G[name], {}
+            if frame and not frame:IsForbidden() and open_value(frame:IsVisible()) and frame:IsVisible() then ink(frame, box, 0) end
+            if box[1] and box[3] - box[1] > 8 and box[4] - box[2] > 8 then once("FAIL still there beside ours", name) end
+        end
+    end
+end
+-- The same words from us and from the game at once. Names of players stand in many places, and what somebody said stands in the chat.
+local NAMED = {"player", "target", "focus", "pet", "mouseover", "targettarget"}
+for i = 1, 40 do NAMED[#NAMED + 1] = "raid" .. i end
+for i = 1, 4 do NAMED[#NAMED + 1] = "party" .. i end
+local TALKS = {"^ChatFrame", "^GeneralDockManager", "Tooltip", "^StaticPopup", "^DamageMeter", "^UIErrorsFrame", "^MicroMenu"}
+local function words(frame, found, depth)
+    local fine, there = pcall(frame.IsVisible, frame) -- some say no to IsForbidden and are
+    if depth > 12 or not fine or not open_value(there) or not there or frame:IsForbidden() then return end
+    local name = frame:GetName()
+    for _, talk in ipairs(name and TALKS or {}) do if name:find(talk) then return end end
+    for _, region in ipairs({frame:GetRegions()}) do
+        if not region:IsForbidden() and region:IsObjectType("FontString") and open_value(region:IsVisible(), region:GetText(), region:GetAlpha(), frame:GetEffectiveAlpha()) and region:IsVisible()
+            and region:GetAlpha() * frame:GetEffectiveAlpha() > 0.15 then
+            local said = strtrim(((region:GetText() or ""):gsub("|T.-|t", ""):gsub("|A.-|a", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
+            local from = region.GetSourceLocation and region:GetSourceLocation() or frame.GetSourceLocation and frame:GetSourceLocation() or ""
+            if #said > 4 and not tonumber(said) then
+                found[tostring(from):find("SlideUI") and "ours" or "game"][said] = frame:GetDebugName()
+            end
+        end
+    end
+    for _, child in ipairs({frame:GetChildren()}) do words(child, found, depth + 1) end
+end
+local function twice()
+    local found, known = {ours = {}, game = {}}, {}
+    for _, unit in ipairs(NAMED) do
+        local name = UnitName(unit)
+        if open_value(name) and name then known[name] = true end
+    end
+    words(UIParent, found, 0)
+    for said, where in pairs(found.ours) do
+        if found.game[said] and not known[said] then once("LOOK said twice", said, where, found.game[said]) end
+    end
+end
+local looks = {leftovers, twice}
+function shot() Screenshot() for _, one in ipairs(looks) do xpcall(one, function(wrong) once("LOOK broke", wrong) end) end xpcall(edges, function(wrong) once("LOOK broke", wrong) end) xpcall(bars, function(wrong) once("LOOK broke", wrong) end) xpcall(look, function(wrong) once("LOOK broke", wrong) end)
     if coroutine.running() then wait(0.2) end -- it is taken with one of the next frames, and what comes next must not be on it
 end
 -- Says something to the scripts outside: that the game can be typed into again after a loading screen or a jump, or what they are to do.
