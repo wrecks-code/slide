@@ -142,9 +142,15 @@ def drawn(key):
         color.paste(dark, mask=whole)
         color.paste((*rgb(WHITE), 255), mask=lines)
         mask.paste(lines)
-    elif key == "replay": # the sign of the brand, as it is
-        colored = brand.picture("sign", CELL, CELL)
-        return colored.getchannel("A"), colored
+    elif key == "replay": # the sign of the brand, in colour with a dark rim: it stands in the chat too, on any ground
+        shape = brand.picture("sign", CELL, CELL).getchannel("A")
+        small = brand.picture("sign", CELL - 6, CELL - 6)
+        colored = Image.new("RGBA", (CELL, CELL), (255, 255, 255, 0))
+        colored.paste(small, (3, 3))
+        rim = colored.getchannel("A").filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(0.8))
+        ground = Image.new("RGBA", (CELL, CELL), dark)
+        ground.putalpha(rim)
+        return shape, Image.alpha_composite(ground, colored)
     else: # crossed swords, struck through
         swords, _ = draw("all_pvp", solid)
         swords = swords.resize((big, big), Image.LANCZOS)

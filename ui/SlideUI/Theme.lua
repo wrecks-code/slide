@@ -687,7 +687,7 @@ function ns.tell(title, detail)
         local r, g, b = unpack(color)
         return ("|cff%02x%02x%02x%s|r"):format(r * 255 + 0.5, g * 255 + 0.5, b * 255 + 0.5, text)
     end
-    print(("|T%s:18:18:0:-1|t %s%s"):format(ns.ICON, paint(title, ns.COLORS.text), detail and "  " .. paint(detail, ns.COLORS.soft) or ""))
+    print(("%s %s%s"):format(ns.signText("replay", 18), paint(title, ns.COLORS.text), detail and "  " .. paint(detail, ns.COLORS.soft) or ""))
 end
 
 -- What stands inside the game's own windows is made of the game's own parts.

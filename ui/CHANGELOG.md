@@ -9,6 +9,7 @@
 - **Combat indicators:** the sign in the middle of the screen when a fight begins or ends, and the one on your own frame while it lasts, can each be switched off now, under "Combat start and end" and "Player and target". Neither shows when you die.
 - **First start:** addons Slide UI doesn't replace stay on, WeakAuras too. Only those that do the same as a part of Slide UI are offered to be switched off.
 - **12-button layout:** whoever chooses it anew sees only the blocks for the keyboard and the first side buttons. The last one shows when the mouse is on it, and the experience line is only as wide as what you see. With "Show all" nothing hides. If you have the layout already, it stays as it is.
+- **Macro builder:** the text of a macro for enemy 1, 2 or 3 or a team mate shows which part of it Slide UI fills in for you in every match.
 - **The game's own group panel** at the left edge is faint until the mouse is on it.
 
 Fixed:
@@ -16,7 +17,7 @@ Fixed:
 - **Windows of Slide UI** no longer lie on each other: "What's new" waits until the settings, the preview or the setup are closed, and goes when you open one of them.
 - **Dungeons** (Retail): every boss was listed twice, in our list and in the quest list. The game's part goes, and steps that are no boss stand at the end of our list.
 - **Icons of reminders** (WoW Forever) are never black any more. Full bags show a bag instead of some item, and ammunition has its picture when the quiver is empty too.
-- **Chat tabs:** whispers stand behind all channels.
+- **Chat:** whispers have their tabs behind all channels, and the sign before our own messages stands there without its black box.
 
 ## 0.8.5
 

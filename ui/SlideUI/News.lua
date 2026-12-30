@@ -9,7 +9,7 @@ ns.news = news
 local LIST = {
     {"calls", "Ability alerts", "Two ways to save your team", nil, "retail"},
     {"needs", "Reminders", "Say why, one click helps", nil, "forever"},
-    {"raid", "Raid frames", "Whole names, numbers under the mouse"},
+    {"raid", "Raid frames", "Whole names, less clutter"},
 }
 
 function news.list()
@@ -74,9 +74,10 @@ local function newCard()
     end
     if news.rest then
         local rest = ns.text(card, 12, "soft")
-        rest:SetPoint("TOPLEFT", 57, -y - 6)
+        rest:SetPoint("LEFT", card, "TOPLEFT", 57, -y - 17)
         rest:SetText(news.rest)
-        y = y + 24
+        ns.picture(card, "errors", 24):SetPoint("CENTER", card, "TOPLEFT", 31, -y - 17)
+        y = y + 34
     end
     card:SetSize(WIDE, y + 10)
     ns.appear(card)
