@@ -62,7 +62,7 @@ Nothing is told by colour alone. What matters also has a shape or a sign.
 
 | | |
 |:--|:--|
-| ![A stun with its seconds on the icon of an enemy](docs/sign-control.webp)<br>**Can't act:** the crowd control and its seconds on the icon | ![Stripes over a cast, a lock on its icon](docs/sign-locked.webp)<br>**Can't be kicked:** stripes over the cast and a lock |
+| ![A stun with its seconds on the icon of an enemy](docs/sign-control.webp)<br>**Can't act:** the crowd control and its seconds on the icon | ![Stripes over a cast](docs/sign-kick.webp)<br>**Can't be kicked:** stripes over the cast |
 | ![A crossed out shield on the icon](docs/sign-immune.webp)<br>**Immune:** your spell with a crossed out shield | ![A white line around icon and bar](docs/sign-target.webp)<br>**Your target:** a white line, your focus has four corners |
 
 ## WoW Forever
