@@ -83,9 +83,11 @@ USUAL, TOLD = system.VIDEOS if WINDOWS else Path.home() / "Videos/WoW Arena", os
 DATA = Path(os.environ.get("SLIDE_REPLAY_DATA", system.DATA if WINDOWS else Path.home() / ".local/share/slide-replay"))
 MATCHES, ICONS = DATA / "matches", DATA / "icons"
 DRIVES = ["~", "/mnt/*", "/media/*/*", "/run/media/*/*"]
-PREFIXES = ["~/.wine", "~/Games/*", "~/.local/share/Steam/steamapps/compatdata/*/pfx", "~/.local/share/bottles/bottles/*",
+BESIDE = ["*", "Games/*", "SteamLibrary/steamapps/compatdata/*/pfx"]  # prefixes on a drive that isn't the home
+PREFIXES = ["~/.wine", "~/Games/*", "~/Games/umu/*", "~/.local/share/Steam/steamapps/compatdata/*/pfx", "~/.local/share/bottles/bottles/*",
             "~/.var/app/com.usebottles.bottles/data/bottles/bottles/*", "~/Games/Heroic/Prefixes/*", "~/Games/Heroic/Prefixes/default/*", "~/Faugus/*",
-            "~/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/compatdata/*/pfx"]
+            "~/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/compatdata/*/pfx",
+            *(f"{drive}/{place}" for drive in DRIVES[1:] for place in BESIDE)]
 
 # The file is called Wow.exe, but Battle.net starts it as WoW.exe.
 PROGRAM = r"[Ww]o[Ww]\.exe"
@@ -693,13 +695,12 @@ def marked(file):
     return None
 
 
-def watch_queue(recorder):
+def watch_queue(recorder, known):
     """An addon can't reach the network and WoW holds its logs back, but a screenshot is written at once.
     So the addon takes a marked one when a queue pops, when a match changed your rating and when a battleground is over. It is read and
     deleted here; other screenshots stay.
-    Number 0 is a pop while the phone alert is switched off in the addon."""
+    Number 0 is a pop while the phone alert is switched off in the addon. known are the ones from before the start."""
     folder = LOGS.parent / "Screenshots"
-    known = set(folder.glob("*"))
     while True:
         time.sleep(0.5)
         for file in set(folder.glob("*")) - known:
@@ -4472,10 +4473,15 @@ def begin_again():
     os.execv(sys.executable, [sys.executable, *sys.argv])
 
 
-def look_for_wow():
-    while not LOGS.parent.is_dir():
-        time.sleep(5)
-        if (folder := running_wow()) and (found := use_wow(str(folder))):
+def look_for_wow(recorder):
+    """The game that runs is the right one, also where another one was found before."""
+    while True:
+        there = LOGS.parent.is_dir()
+        time.sleep(30 if there else 5)
+        folder = running_wow()
+        if not folder or recorder.match or recorder.early or recorder.saving or there and folder.resolve() == LOGS.parent.resolve():
+            continue
+        if found := use_wow(str(folder)):
             alert(found if isinstance(found, str) else "Restart WoW once, so it finds the addon that starts the recordings.", "Slide Replay found WoW")
             begin_again()
 
@@ -4548,6 +4554,7 @@ def main():
         system.begin(DATA)
     begin_settings()
     recorder = Browser.recorder = Recorder(Capture)
+    known = set((LOGS.parent / "Screenshots").glob("*"))
     try:
         server = Server(("127.0.0.1", PORT), Browser)
     except OSError:
@@ -4558,10 +4565,10 @@ def main():
         threading.Thread(target=system.encoder, daemon=True).start()
     threading.Thread(target=server.serve_forever, daemon=True).start()
     threading.Thread(target=tray, args=(recorder,), daemon=True).start()
-    threading.Thread(target=watch_queue, args=(recorder,), daemon=True).start()
+    threading.Thread(target=watch_queue, args=(recorder, known), daemon=True).start()
     threading.Thread(target=keep_tidy, args=(recorder,), daemon=True).start()
     if "SLIDE_REPLAY_LOGS" not in os.environ:
-        threading.Thread(target=look_for_wow, daemon=True).start()
+        threading.Thread(target=look_for_wow, args=(recorder,), daemon=True).start()
     place, missed = resume()
     recorder.behind = True
     if "SLIDE_REPLAY_DATA" not in os.environ:

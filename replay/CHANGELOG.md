@@ -1,5 +1,10 @@
 # What is new in Slide Replay
 
+## 0.8.7
+
+- **WoW is found in more places,** such as Proton and Battle.net prefixes on a second drive. If another WoW runs than the one that was found, Slide Replay changes over to it by itself and says so.
+- **A queue pop in the moment the app starts** is no longer missed.
+
 ## 0.8.1
 
 - **New: a first page** that shows where videos are saved, whether WoW was found, and the picture quality. Everything is filled in already. Whoever has used Slide Replay before never sees it.

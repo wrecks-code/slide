@@ -1146,7 +1146,7 @@ local function buildLook(on)
     swatch(on, "target", "Your target", "Colour of the line around your target.")
     swatch(on, "low", "Low health", "Colour when you or a team mate is low on health.")
     swatch(on, "cast", "Enemy casts")
-    swatch(on, "fixed", "Casts you can't interrupt", "These also show a lock.")
+    swatch(on, "fixed", "Casts you can't interrupt", "These also have stripes.")
 end
 
 function elsewhere(on, name, hint, key, setting) -- setting: down to that one

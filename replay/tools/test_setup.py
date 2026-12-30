@@ -34,7 +34,7 @@ def app():
     loader = importlib.machinery.SourceFileLoader("app", str(REPO / "slide-replay"))
     module = importlib.util.module_from_spec(importlib.util.spec_from_loader("app", loader))
     loader.exec_module(module)
-    module.DRIVES = ["~"]
+    module.DRIVES, module.PREFIXES = ["~"], [place for place in module.PREFIXES if place.startswith("~")]
     return module
 
 
@@ -243,9 +243,52 @@ def packed(root):
     server.shutdown()
 
 
+def searches(root):
+    """WoW on other drives, and the game that runs goes before what was found."""
+    here, drive = app(), root / "drive"
+    here.DATA, here.DRIVES = root / "nothing noted", [str(drive)]
+    here.PREFIXES = [f"{drive}/{place}" for place in here.BESIDE]
+    for place in ("Games", "battlenet/drive_c/Program Files (x86)", "Games/battlenet/drive_c/Program Files (x86)", "SteamLibrary/steamapps/compatdata/1/pfx/drive_c/Program Files (x86)"):
+        wow = drive / place / "World of Warcraft/_retail_"
+        wow.mkdir(parents=True)
+        check(f"WoW on another drive: {place.partition('/drive_c')[0]}", here.find_wow(), wow)
+        shutil.rmtree(drive)
+    first, other = drive / "Games/World of Warcraft/_retail_", drive / "elsewhere/World of Warcraft/_retail_"
+    for folder in (first, other):
+        folder.mkdir(parents=True)
+
+    class Over(Exception):
+        pass
+
+    def looks(running, busy=False):
+        """Three looks at what runs: which folder the app used, if any."""
+        used, looked = [], []
+
+        def rest(_):
+            looked.append(1)
+            if len(looked) > 3:
+                raise Over
+        here.time = type("Clock", (), {"sleep": staticmethod(rest)})
+        here.LOGS, here.running_wow, here.alert = first / "Logs", lambda: running, lambda *_: None
+        here.use_wow = lambda path: used.append(path) or True
+
+        def anew():
+            raise Over
+        here.begin_again = anew
+        try:
+            here.look_for_wow(type("Recorder", (), {"match": busy, "early": None, "saving": None}))
+        except Over:
+            return used
+    check("the game that runs is where it was found: nothing happens", looks(first), [])
+    check("no game runs: nothing happens", looks(None), [])
+    check("another one runs: that is the one", looks(other), [str(other)])
+    check("another one runs during a match: not now", looks(other, busy=True), [])
+
+
 def main(root):
     move(root)
     packed(root)
+    searches(root)
 
     home = Home(root, "bare", tools=[])
     home.wow("Games")
