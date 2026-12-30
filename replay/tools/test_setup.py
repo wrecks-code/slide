@@ -328,11 +328,11 @@ def main(root):
     check("a second time works without WOW", home.run()[0], 0)
     toc = wow / "Interface/AddOns/SlideReplay/SlideReplay.toc"
     kept = []
-    for version in ("99.0.1", "2.2.0"):
+    for version in ("99.0.1", "2.2.0", "0.8.1"):
         toc.write_text(f"## Version: {version}\n")
         home.run()
         kept.append(version in toc.read_text())
-    check("a newer addon from CurseForge stays, an older one is replaced", kept, [True, False])
+    check("a newer addon from CurseForge stays, an older one is replaced", kept, [True, False, False])
 
     home = Home(root, "hyprland")
     home.wow("Games")

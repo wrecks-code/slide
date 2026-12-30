@@ -4,26 +4,37 @@ What to paste there. The rules are the same as for Slide UI, see `ui/docs/cursef
 
 - **Project:** not there yet. Afterwards its number goes into `SlideReplay.toc` (`X-Curse-Project-ID`) and into the variable `CURSEFORGE_HELPER_PROJECT` on GitHub.
 - **Name:** Slide Replay Helper
-- **Summary:** For the free app Slide Replay on your PC: combat log in arenas and battlegrounds, ratings and queue pops. Not needed with Slide UI.
+- **Summary:** For Slide Replay, the free app that records your arenas and shows your mistakes. Not needed with Slide UI.
 - **Picture:** `docs/curseforge.png` (400 x 400)
 - **Category:** PvP > Arena, also Battleground
 - **Licence:** GPL-3.0
 - **Source:** <https://github.com/wrecks-code/slide/tree/main/replay/addon>
 - **Game:** Retail
-- **File:** by hand, on GitHub under Actions "CurseForge" with the released version and "Slide Replay Helper". What is new comes from `docs/addon-changes.md`. Only when the number in `SlideReplay.toc` is a new one.
+- **File:** by hand, on GitHub under Actions "CurseForge" with the released version and "Slide Replay Helper". It has the same number as the app. What is new comes from `docs/addon-changes.md`, a version without a line there isn't packed.
+- **Gallery:** the pictures of the website as JPG, none featured, as with Slide UI. Their addresses go into the text below.
 
-## The text
+## Description
 
-**Slide Replay Helper** is the small addon for Slide Replay, a free app for your PC that records your arenas and battlegrounds. It is only useful with the app: without it, it just writes files that nobody reads.
+Goes into "Source code" of the editor there, all in one line.
 
-What it does for the app:
-
-- **Combat log:** switched on when you enter an arena or battleground
-- **Ratings and scoreboard:** written down when a match ends
-- **Queue pops:** passed on with a screenshot, so your phone can ring
-
-`/slidereplay` opens its two switches, Recording and Phone alert.
-
-**Do you use Slide UI?** Then you don't need this addon, Slide UI does the same. If you have both, they share their settings, and you can delete either one at any time.
-
-Slide Replay runs on Linux and records Retail. What it can do is shown on <https://wrecks-code.github.io/slide/replay/>.
+```html
+<p><strong>Slide Replay</strong> is a free app for your PC. It records your arenas and battlegrounds by itself and shows you what decided them. This small addon tells it what only the game knows.</p>
+<p><img src="site/img/replay.webp" alt="Slide Replay: on the left the video, on the right the arena from above, below them the rounds" width="800"></p>
+<h2>See why you lost</h2>
+<p>What each death came from, who still had something up, and your mistakes with their time. One click shows the moment in the video.</p>
+<p><img src="site/img/replay-round.webp" alt="A lost round with what you died to, your mistakes and your good plays" width="800"></p>
+<h2>Get better every evening</h2>
+<p>Which mistakes get rarer, and which don't.</p>
+<p><img src="site/img/replay-mistakes.webp" alt="Your mistakes by kind, with a bar for each evening" width="800"></p>
+<h2>Your phone rings when the queue pops</h2>
+<p>With the seconds left to accept. Nothing to install on the phone.</p>
+<p><img src="site/img/companion.webp" alt="A phone that rings: Solo Shuffle popped" width="320"></p>
+<h2>What this addon does</h2>
+<ul><li>Switches the combat log on in arenas and battlegrounds</li><li>Saves ratings and the scoreboard after a match</li><li>Tells the app when your queue pops, with a screenshot</li></ul>
+<p>Without the app it is of no use. <strong>/slidereplay</strong> opens its settings.</p>
+<h2>Do you have Slide UI?</h2>
+<p>Then you don't need this addon, Slide UI does the same. If you have both, they share their settings, and you can delete either one.</p>
+<h2>Good to know</h2>
+<ul><li>The app brings this addon along. From here it stays up to date after every patch</li><li>For Retail, on Linux. Windows is in preparation</li><li>In beta, free and open source</li><li>Your videos stay on your PC</li></ul>
+<p><a href="https://wrecks-code.github.io/slide/replay/">Get Slide Replay and see how it works</a></p>
+```

@@ -93,11 +93,11 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=os.name == "nt") as folde
 
     toc = app.LOGS.parent / "Interface/AddOns/SlideReplay/SlideReplay.toc"
     kept = []
-    for version in ("99.0.1", "2.2.0", ""):  # from CurseForge, older, none
+    for version in ("99.0.1", "2.2.0", "0.8.1", ""):  # from CurseForge, older, none
         toc.write_text(f"## Version: {version}\n")
         app.use_wow(str(app.LOGS.parent))
         kept.append(app.addon_version(toc.parent) == [99, 0, 1])
-    same("a newer addon stays, an older one is replaced", kept, [True, False, False])
+    same("a newer addon stays, an older one is replaced", kept, [True, False, False, False])
 
     match, = read(app, "skirmish")
     players = match["players"]

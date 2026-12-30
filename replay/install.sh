@@ -129,7 +129,8 @@ before=$(cat "$data/wow" 2> /dev/null || true)
 if [ "$wow" ]; then
     mkdir -p "$addons"
     echo "$wow" > "$data/wow"
-    number() { sed -n 's/^## Version: *\([0-9.]*\).*/\1/p' "$1/SlideReplay/SlideReplay.toc" 2> /dev/null || true; }
+    # 2.0 to 2.3 were numbers of its own, before it got the same as the app.
+    number() { sed -n '/^## Version: *2\.[0-3]\./d; s/^## Version: *\([0-9.]*\).*/\1/p' "$1/SlideReplay/SlideReplay.toc" 2> /dev/null || true; }
     ours=$(number "$here/addon") theirs=$(number "$addons")
     # A newer one came from CurseForge and stays.
     if [ "$ours" = "$theirs" ] || [ "$(printf '%s\n%s\n' "$ours" "$theirs" | sort -V | tail -n 1)" = "$ours" ]; then

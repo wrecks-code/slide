@@ -121,10 +121,11 @@ def running_wow():
 
 
 def addon_version(folder):
-    """Of the small addon in this folder, as numbers to compare."""
+    """Of the small addon in this folder, as numbers to compare. 2.0 to 2.3 were its own, before it got the same as the app: older than any."""
     with suppress(OSError):
         if found := re.search(r"^## Version: ([\d.]+)", (folder / "SlideReplay.toc").read_text(errors="replace"), re.M):
-            return [int(part) for part in found[1].split(".") if part]
+            number = [int(part) for part in found[1].split(".") if part]
+            return [] if number[:1] == [2] and number[1:2] < [4] else number
     return []
 
 
