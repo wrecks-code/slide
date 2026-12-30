@@ -8,8 +8,10 @@ What to paste there. The rules it follows: <https://support.curseforge.com/en/su
 - **Category:** PvP > Arena, also Unit Frames and Action Bars
 - **Licence:** GPL-3.0
 - **Source:** <https://github.com/wrecks-code/slide/tree/main/ui>
+- **Links beside the text:** the website, his GitHub profile (the project has the button "Source") and PayPal, so none of them stands in the text again. Donation method: PayPal, that button is at the very bottom.
 - **Issues:** <https://github.com/wrecks-code/slide/issues>
 - **File:** a tag such as `v0.7.1` packs it on GitHub, which makes the release. CurseForge gets it only by hand: on GitHub under Actions start "CurseForge" with the version, such as `0.8.0`. It takes the zip and what is new from that release, for the patches of both games in `SlideUI.toc`. WoW Forever is in again since 0.8.5.
+- **Links in the text:** none to files outside of CurseForge. Our own website only at the bottom.
 - **Gallery:** 15 pictures of at most 2 MB each, the arena first, **none of them featured (no star)**: as soon as one is, CurseForge puts it above the text and a second headline "Description" below it. They lie on CurseForge, their addresses stand in the description below. The summary always stands above the description and says what Slide UI is, so the description starts with the picture, without another sentence.
 
 ## Summary
@@ -24,7 +26,7 @@ Goes into "Source code" of the editor there, all in one line.
 <p><img src="https://media.forgecdn.net/attachments/2530/979/1-poster-jpg.jpg" alt="Slide UI: your whole UI in one addon" width="800"></p>
 <h2>Unit frames</h2>
 <p>Spec, trinket, casts and diminishing returns, right where you look.</p>
-<p><img src="https://media.forgecdn.net/attachments/2555/467/unit-frames-087-jpg.jpg" alt="The frames of three enemies in an arena" width="800"></p>
+<p><img src="https://media.forgecdn.net/attachments/2555/992/unit-frames-087b-jpg.jpg" alt="The frames of three enemies in an arena" width="800"></p>
 <h2>Nameplates</h2>
 <p>Crowd control, defensives and your debuffs, right on the enemy. Arena numbers, spec icons, target marker and size are up to you.</p>
 <p><img src="https://media.forgecdn.net/attachments/2531/164/nameplates-jpg.jpg" alt="Three nameplates in an arena" width="800"></p>
@@ -70,6 +72,8 @@ Goes into "Source code" of the editor there, all in one line.
 <p>Every part has its own page. Or open the preview and click what you want to change.</p>
 <p><img src="https://media.forgecdn.net/attachments/2554/98/settings-086-gif.gif" alt="Four pages of the settings" width="800"></p>
 <h2>Good to know</h2>
-<ul><li>For Retail and Forever, and for every class</li><li>Color sets for color blindness, and nothing is told by color alone</li><li>In beta, with updates all the time</li><li>Found a bug or have an idea? Tell me on <a href="https://github.com/wrecks-code/slide/issues">GitHub</a></li></ul>
-<p><a href="https://wrecks-code.github.io/slide/">Website</a> · <a href="https://github.com/wrecks-code/slide">GitHub</a> · Free and open source</p>
+<ul><li>For Retail and Forever, and for every class</li><li>Color sets for color blindness, and nothing is told by color alone</li><li>In beta, with updates all the time</li><li>Found a bug or have an idea? Tell me on <a href="https://github.com/wrecks-code/slide/issues">GitHub</a></li><li>Free and open source</li></ul>
+<h2>Slide Replay, for your PC</h2>
+<p>Why did you lose that arena? <strong>Slide Replay</strong> is a free app that records your arenas by itself and shows what decided them. It belongs to Slide UI, but works without it. For Retail, on Linux. Windows is in preparation.</p>
+<p><a href="https://wrecks-code.github.io/slide/replay/">See how it works</a></p>
 ```
