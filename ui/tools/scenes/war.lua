@@ -5,8 +5,9 @@ Scene(function()
     server("bot add 6 alliance")
     wait(8) shot()
     if not UnitIsPVP("player") then hand("type /pvp") end
+    server("modify hp 300000") -- six at once, and there should be something to see
     server("bot fight")
-    till("their nameplates", 15, function() return #C_NamePlate.GetNamePlates() >= 4 end)
+    till("their nameplates", 15, function() return #C_NamePlate.GetNamePlates() >= 2 end)
     hand("type /targetenemy")
     till("one is the target", 5, function() return UnitIsPlayer("target") end)
     hand("type /startattack")

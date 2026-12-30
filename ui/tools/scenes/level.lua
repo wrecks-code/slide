@@ -9,5 +9,7 @@ Scene(function()
     at(2.5, function() server("levelup 1") end)
     at(4, function() is("a new level", UnitLevel("player") >= 20, true) shot() end)
     at(6, shot)
-    at(7, function() server("levelup " .. (GetMaxPlayerLevel and math.max(1, 60 - UnitLevel("player")) or 40)) end)
+    local most = select(4, GetBuildInfo()) < 20000 and 60 or 90 -- whoever stays low falls at once in the next fight
+    at(7, function() server("levelup " .. most - UnitLevel("player")) end)
+    at(9, function() is("back at the top", UnitLevel("player"), most) end)
 end)

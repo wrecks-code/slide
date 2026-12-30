@@ -3,6 +3,7 @@
 ## 0.8.5
 
 - **Page of the first bar:** on any page but the first its number stands beside the bar with two arrows. The first bar has several pages, and Shift with a number or the mouse wheel turns them. Without the number a bar on an empty page looked as if your spells were gone. Point at an arrow to see the keys. The switch is under Action bars.
+- **Quests by number:** when somebody has several quests, the number before each stays. It vanished as soon as anything changed in your quest log.
 - **The arrows at your target** stand right beside what is on its nameplate. With a level on the left, the right one stood too far out.
 - **Action bars** are complete at once after a page, a form or a vehicle, no longer half a second later.
 - **Disenchanting and picking locks one by one** is gone: the button in the bags, its window and its key. What disenchanting brings still stands in the tooltip.

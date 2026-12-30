@@ -217,10 +217,12 @@ function ns.startTalk()
             label(button, data.index)
         end
     end, keys, true)
-    QuestFrameGreetingPanel:HookScript("OnShow", function()
+    local function number()
         for i, button in ipairs(quests()) do
             label(button, i)
         end
-    end)
+    end
+    QuestFrameGreetingPanel:HookScript("OnShow", number)
+    hooksecurefunc("QuestFrameGreetingPanel_OnShow", number) -- with every change in the quest log the game writes them anew
     look()
 end

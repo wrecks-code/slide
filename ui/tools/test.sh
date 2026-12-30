@@ -125,6 +125,8 @@ done
 { luajit "$here/sim.lua" "$addon" "$here/channels.lua" 2>&1 || echo "FAIL channels broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/channels" &
 { luajit "$here/sim.lua" "$addon" "$here/recipes.lua" 2>&1 || echo "FAIL recipes broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/recipes" &
 { FOREVER=1 CLASS=MAGE luajit "$here/sim.lua" "$addon" "$here/recipes.lua" 2>&1 || echo "FAIL Forever recipes broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/recipes-forever" &
+{ luajit "$here/sim.lua" "$addon" "$here/touch.lua" 2>&1 || echo "FAIL the mouse over everything broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/touch" &
+{ FOREVER=1 CLASS=HUNTER luajit "$here/sim.lua" "$addon" "$here/touch.lua" 2>&1 || echo "FAIL Forever the mouse over everything broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/touch-forever" &
 { luajit "$here/sim.lua" "$addon" "$here/language.lua" 2>&1 || echo "FAIL language broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/language" &
 for place in arena pvp party none; do
     for forever in "" 1; do

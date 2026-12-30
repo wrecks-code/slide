@@ -31,6 +31,18 @@ local said, list, pool, pressed = nil, {}, {}, nil
 GOSSIP_BUTTON_TYPE_OPTION, GOSSIP_BUTTON_TYPE_ACTIVE_QUEST, GOSSIP_BUTTON_TYPE_AVAILABLE_QUEST = 3, 4, 5
 gossip.GreetingPanel = {ScrollBox = {GetDataProvider = function() return {FindElementDataByPredicate = function(_, test) for _, one in ipairs(list) do if test(one) then return one end end end} end}}
 ScrollUtil = {AddInitializedFrameCallback = function() end}
+local titles = {"Rocket Car Parts", "Wharfmaster Dizzywig"}
+function QuestFrameGreetingPanel_OnShow() -- the game empties its pool and writes them all anew
+    for one in pairs(pool) do pool[one] = nil end
+    for i, title in ipairs(titles) do
+        local one = CreateFrame("Button", nil, greet)
+        one.GetTop = function() return 100 - 20 * i end
+        one.GetText, one.SetText = function(o) return o.word end, function(o, word) o.word = word end
+        one:SetText(title) one.Click = function() pressed = title end one.IsEnabled = function() return true end
+        pool[one] = true
+    end
+end
+greet:SetScript("OnShow", QuestFrameGreetingPanel_OnShow)
 greet.titleButtonPool = {EnumerateActive = function() return pairs(pool) end}
 C_GossipInfo = {SelectOptionByIndex = function(i) said = "option " .. i end, SelectAvailableQuest = function(i) said = "take " .. i end, SelectActiveQuest = function(i) said = "give " .. i end}
 IsModifierKeyDown = function() return W.modified == true end
@@ -222,6 +234,12 @@ gossip:Hide() is("closed", keys.shown, false)
 quest:Show() detail.shown = true is("accept", key("SPACE"), "accept") detail.shown = false
 QuestFrameCompleteButton.parent.shown = true is("go on", key("1"), "go on") QuestFrameCompleteButton.off = true is("not yet", key("1"), nil) QuestFrameCompleteButton.parent.shown = false
 reward.shown = true is("complete", key("1"), "complete") choices = 2 is("choose", key("2"), "second") is("then space", key("SPACE"), "complete") reward.shown = false
+local function named() local all = {} for one in pairs(pool) do all[#all + 1] = one:GetText() end table.sort(all) return table.concat(all, ", ") end
+quest:Show() greet:Show() greet.scripts.OnShow(greet)
+is("a number before each quest", named(), "1.  Rocket Car Parts, 2.  Wharfmaster Dizzywig")
+QuestFrameGreetingPanel_OnShow() is("still there after a change in the log", named(), "1.  Rocket Car Parts, 2.  Wharfmaster Dizzywig")
+is("the second quest", key("2"), "Wharfmaster Dizzywig")
+greet:Hide() quest:Hide()
 -- What goes by itself: the only answer, quests, films and the word before something is deleted.
 do
     local kept = {after = C_Timer.After, clock = GetTime, inst = IsInInstance, info = C_Item.GetItemInfoInstant}
