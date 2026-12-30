@@ -1,15 +1,14 @@
-<!-- Draft of an installation page for later. Not linked from anywhere: the installer isn't offered yet. -->
 # Slide Replay on Windows
 
 Records your arenas and battlegrounds by itself and shows what decided them. Free, and everything stays on your computer.
 
 **You need** 64-bit Windows 11, or Windows 10 from version 2004 on, and World of Warcraft (Retail).
 
-**In preparation, there is no download yet.** Once there is one, this is how it goes. If something doesn't work then, [tell us](https://github.com/wrecks-code/slide/issues).
+**This is an alpha.** Every version is installed and tried on Windows by a script, but nobody has used it on a real PC with a graphics card and WoW so far. Please [tell me](https://github.com/wrecks-code/slide/issues) what works and what doesn't.
 
 ## Install
 
-1. **Download** `Slide-Replay-Setup.exe`.
+1. **Download** [Slide-Replay-Setup.exe](https://github.com/wrecks-code/slide/releases/latest/download/Slide-Replay-Setup.exe).
 2. **Windows warns you**, because it doesn't know the publisher. If you want to go on:
    - Edge: open the list of downloads, point at the file, click the three dots and **Keep**. Then click the small arrow beside Delete and **Keep anyway**.
    - Other browsers: open the file, click **More info**, then **Run anyway**.

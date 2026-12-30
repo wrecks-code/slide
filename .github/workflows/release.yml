@@ -1,6 +1,6 @@
 # A tag v0.7.0 becomes a release with each part as a download of its own: the addon as a zip and Slide Replay as an AppImage. Started by
-# hand or by a pull request it only builds and tests. The installer for Windows is built and tried too, but not offered yet: it never ran
-# on a real PC with a graphics card and WoW. CurseForge gets the addon by hand, see curseforge.yml.
+# hand or by a pull request it only builds and tests. The installer for Windows is an alpha: it is
+# built and tried here, but never ran on a real PC with a graphics card and WoW. CurseForge gets the addon by hand, see curseforge.yml.
 name: Release
 
 on:
@@ -175,7 +175,7 @@ jobs:
   release:
     name: Release
     if: github.ref_type == 'tag'
-    needs: [ui, checks, try, install]
+    needs: [ui, checks, try, install, windows-install]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -185,6 +185,8 @@ jobs:
         with: {name: ui, path: packed}
       - uses: actions/download-artifact@v8
         with: {name: replay, path: packed}
+      - uses: actions/download-artifact@v8
+        with: {name: windows, path: packed}
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -192,4 +194,4 @@ jobs:
           version=${GITHUB_REF_NAME#v}
           cp "packed/SlideUI-$version.zip" SlideUI.zip
           { cat .github/release.md; echo; cat packed/notes.md; awk -v head="## $version" '$0 == head { on = 1; print "\n## What is new in Slide Replay"; next } /^## / { on = 0 } on' replay/CHANGELOG.md; } > notes.md
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Slide UI and Slide Replay $version (beta)" --notes-file notes.md SlideUI.zip packed/Slide-Replay-x86_64.AppImage
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Slide UI and Slide Replay $version (beta)" --notes-file notes.md SlideUI.zip packed/Slide-Replay-x86_64.AppImage packed/Slide-Replay-Setup.exe

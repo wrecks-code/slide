@@ -41,6 +41,6 @@ Goes into "Source code" of the editor there, all in one line.
 <h2>Do you have Slide UI?</h2>
 <p>Then this addon is already built in, you only need the app. If you have both, they share their settings, and you can delete either one.</p>
 <h2>Good to know</h2>
-<ul><li>The app brings this addon along. From here it stays up to date after every patch</li><li>For Retail, on Linux. Windows is in preparation</li><li>In beta, free and open source</li><li>Your videos stay on your PC</li></ul>
+<ul><li>The app brings this addon along. From here it stays up to date after every patch</li><li>For Retail. The app is a beta on Linux and an early alpha on Windows, not yet tried on a real PC there</li><li>Free and open source</li><li>Your videos stay on your PC</li></ul>
 <p><a href="https://wrecks-code.github.io/slide/replay/">Get Slide Replay and see how it works</a></p>
 ```

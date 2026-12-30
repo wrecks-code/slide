@@ -74,6 +74,6 @@ Goes into "Source code" of the editor there, all in one line.
 <h2>Good to know</h2>
 <ul><li>For Retail and Forever, and for every class</li><li>Color sets for color blindness, and nothing is told by color alone</li><li>In beta, with updates all the time</li><li>Found a bug or have an idea? Tell me on <a href="https://github.com/wrecks-code/slide/issues">GitHub</a></li><li>Free and open source</li></ul>
 <h2>Slide Replay, for your PC</h2>
-<p>Why did you lose that arena? <strong>Slide Replay</strong> is a free app that records your arenas by itself and shows what decided them. It belongs to Slide UI, but works without it. For Retail, on Linux. Windows is in preparation.</p>
+<p>Why did you lose that arena? <strong>Slide Replay</strong> is a free app that records your arenas by itself and shows what decided them. It belongs to Slide UI, but works without it. For Retail, on Linux. There is an early alpha for Windows.</p>
 <p><a href="https://wrecks-code.github.io/slide/replay/">See how it works</a></p>
 ```

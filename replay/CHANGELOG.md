@@ -2,6 +2,7 @@
 
 ## 0.8.7
 
+- **Slide Replay for Windows, as an alpha.** Scripts have tried it, nobody has used it on a real PC with WoW yet. Tell me how it goes.
 - **WoW is found in more places,** such as Proton and Battle.net prefixes on a second drive. If another WoW runs than the one that was found, Slide Replay changes over to it by itself and says so.
 - **The small addon is called Slide Replay Helper in the game,** so nobody takes it for the app. The first page now shows whether it is installed.
 - **Slide UI and the small addon get along.** Both share their settings, and you can delete either one: the other goes on recording as before. A newer addon from CurseForge is never replaced with an older one.

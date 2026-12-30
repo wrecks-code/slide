@@ -2,7 +2,7 @@
 
 <picture><source media="(prefers-color-scheme: light)" srcset="../brand/name-replay-on-light.svg"><img src="../brand/name-replay.svg" width="420" alt="Slide Replay"></picture>
 
-**Records every World of Warcraft arena match and battleground by itself and shows what decided it. For Linux; Windows is in preparation.**
+**Records every World of Warcraft arena match and battleground by itself and shows what decided it. A beta for Linux, an alpha for Windows.**
 
 </div>
 
@@ -81,7 +81,7 @@ To update, run `git pull` and `./install.sh` again.
 
 ### Windows
 
-In preparation, there is no download yet. The installer is built and tested with every version, but it has not run on a real PC with a graphics card and WoW so far.
+**[Download Slide Replay for Windows](https://github.com/wrecks-code/slide/releases/latest/download/Slide-Replay-Setup.exe)**, an alpha. Every version is installed and tried on Windows by a script, but nobody has used it on a real PC with a graphics card and WoW so far. [How to install it](docs/windows.md), and [tell me](https://github.com/wrecks-code/slide/issues) how it goes.
 
 <details>
 <summary><b>Record only the WoW window</b></summary>
