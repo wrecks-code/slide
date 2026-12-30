@@ -19,7 +19,7 @@ What to paste there. The rules are the same as for Slide UI, see `ui/docs/cursef
 Goes into "Source code" of the editor there, all in one line.
 
 ```html
-<p><a href="https://wrecks-code.github.io/slide/replay/"><img src="replay/docs/badge.png" alt="Requires Slide Replay" height="44"></a></p>
+<p><a href="https://wrecks-code.github.io/slide/replay/"><img src="replay/docs/badge.png" alt="Requires Slide Replay" width="230"></a></p>
 <p><strong>Slide Replay</strong> is a free app for your PC. It records your arenas and battlegrounds by itself and shows you what decided them. This small addon tells it what only the game knows.</p>
 <p><img src="site/img/replay.webp" alt="Slide Replay: on the left the video, on the right the arena from above, below them the rounds" width="800"></p>
 <h2>See why you lost</h2>
