@@ -26,6 +26,7 @@ Slide UI replaces the standard World of Warcraft interface with one clean design
 | **Alerts and cooldowns** | Procs, your running cooldowns and defensives, a spell that isn't ready yet, class resource, health, cast bar, crowd control on you and your healer. |
 | **Bags** | Everything in one window, sorted, with item levels. The bank too. |
 | **Minimap and world map** | A clean square minimap. The world map shows unexplored areas and your coordinates. The flight map says how long a flight takes, and the time runs below the clock until you land. |
+| **Dungeons** | Below the clock: your time, what the loot is worth and every boss, with a tick once it is dead. In a Mythic+ key the timer, enemy forces and deaths. |
 | **Chat** | Short lines, whispers and groups in tabs of their own. |
 | **Tooltips** | Spec, item level, PvP ratings, auction prices and item counts for all your characters. Each can be switched off. |
 | **More windows** | Auction house, gear check, teleports, and the game's damage meter in the same look. |
@@ -50,7 +51,7 @@ During a round the minimap, chat, tooltips and your own buffs step back. Each ha
 - **Merchants** (with Quality of life switched on): grey items are sold and everything is repaired with your own money.
 - **Creatures:** red attacks you, yellow leaves you alone until you attack it, grey belongs to somebody else.
 - **Your pet:** a sign over it, as over friends.
-- **Bars with several rows** start at the top, so 1 is above 5. The game does it the other way round; Retail keeps that unless you switch it on.
+- **Bars with several rows** start at the top in the layout for 12 buttons, so 1 is above 5. The game does it the other way round, and you can choose that under Action bar layout.
 - **Zygor**, and in WoW Forever **BigWigs**, get places that leave the rest free, in a profile of their own named Slide UI. Zygor's list replaces the game's, and it is away in battlegrounds and arenas.
 
 </details>
