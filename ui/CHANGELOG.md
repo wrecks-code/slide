@@ -49,6 +49,7 @@
 - **Arenas:** no raid frames beside the party frames any more.
 - **A group that becomes a raid in the middle of a fight:** the party frames no longer lie over the raid frames until the fight is over.
 - **WoW Forever, hunters:** the reminder of missing ammunition shows an arrow, no longer a question mark.
+- **Experience, honor and reputation** (Retail): with a reputation tracked, its bar stands below the other one. Both lay on the same spot. It also fades and hides with the first one now.
 
 ## 0.8.4
 

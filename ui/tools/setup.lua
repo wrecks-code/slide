@@ -609,6 +609,17 @@ do
             each(function(one, name) if name == "13:0" then one.anchorInfo = {point = "TOP", relativeTo = "UIParent", relativePoint = "BOTTOM", offsetX = 0, offsetY = 38} end end)
             ns.nameLayout()
             is("update: the menu only once", told()["13:0"], "TOP BOTTOM 0.0 38.0")
+        else -- the second bar for experience, honor and reputation lay on the first one
+            local function second(x, y)
+                update(function(one, name)
+                    if name == "15:2" then one.anchorInfo = {point = "TOP", relativeTo = "UIParent", relativePoint = "TOP", offsetX = x, offsetY = y} end
+                end)
+                SlideUIProfiles.secondLine = nil
+                ns.nameLayout()
+                return told()["15:2"]
+            end
+            is("update: the second bar goes below the first", second(0, -2), "TOP TOP 0.0 -21.0")
+            is("update: one you have moved stays there", second(-200, -2), "TOP TOP -200.0 -2.0")
         end
         SlideUIProfiles.bagsLeft, EditModePresetLayoutManager.GetCopyOfPresetLayouts = keep, presets
         W.layouts = {activeLayout = 1, layouts = {}}

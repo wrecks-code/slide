@@ -723,7 +723,7 @@ local SYSTEMS = {
     -- Above the chat are the raid and the calls for your team, so the bags go into the corner, the first one outermost.
     {14, 0, {"BOTTOMRIGHT", "UIParent", "BOTTOMRIGHT", -19, 4}, "0=0 1=0 2=5"},
     {15, 1, {"TOP", "UIParent", "TOP", 0, -2}, "3=10"},
-    {15, 2, {"TOP", "UIParent", "TOP", 0, -2}, "3=10"},
+    {15, 2, {"TOP", "UIParent", "TOP", 0, ns.forever and -2 or -21}, "3=10"}, -- below the first: a reputation beside experience or honor
     {16, 0, {"TOPRIGHT", "MainActionBar", "TOPLEFT", -4, 0}, "0=5"},
     {17, 0, false, "0=0"},
     {18, 0, {"TOPLEFT", "UIParent", "TOPLEFT", 200, -140}, "0=10"},
@@ -1102,6 +1102,17 @@ function ns.nameLayout()
         end
         SlideUIProfiles.stancesMiddle = true
     end
+    if not ns.forever and ours and not SlideUIProfiles.secondLine then
+        for _, system in ipairs(info.layouts[ours].systems) do
+            local x, y = spot(system)
+            if system.system == 15 and system.systemIndex == 2 and math.abs(x - UIParent:GetWidth() / 2) < 1 and math.abs(y - UIParent:GetHeight() + 2) < 1 then -- else you have moved it
+                putOurs(info.layouts[ours], {["15:2"] = true}, nil, true)
+                C_EditMode.SaveLayouts(info)
+                break
+            end
+        end
+        SlideUIProfiles.secondLine = true
+    end
     if ours and SlideUIProfiles.edge and not SlideUIProfiles.questsLevel then
         moveQuests(info.layouts[ours])
         C_EditMode.SaveLayouts(info)
@@ -1243,7 +1254,7 @@ function ns.takeLook()
     elseif place then
         table.insert(info.layouts, place.at, newLayout(place.kind))
         fitLetters()
-        SlideUIProfiles.noGryphons, SlideUIProfiles.bagsLeft, SlideUIProfiles.freePlaces, SlideUIProfiles.stancesMiddle, SlideUIProfiles.questsLevel, SlideUIProfiles.menuLower = true, true, true, true, true, true
+        SlideUIProfiles.noGryphons, SlideUIProfiles.bagsLeft, SlideUIProfiles.freePlaces, SlideUIProfiles.stancesMiddle, SlideUIProfiles.questsLevel, SlideUIProfiles.menuLower, SlideUIProfiles.secondLine = true, true, true, true, true, true, true
         C_EditMode.SaveLayouts(info)
         C_EditMode.OnLayoutAdded(place.at, true, false)
     else

@@ -397,7 +397,7 @@ local LINGER, MENU = 0.1, 0.4
 local function fadeCorners()
     local corners = {}
     fading = true
-    for _, name in ipairs({"MicroMenuContainer", "BagsBar", "MainStatusTrackingBarContainer", ns.forever and "SecondaryStatusTrackingBarContainer" or nil}) do
+    for _, name in ipairs({"MicroMenuContainer", "BagsBar", "MainStatusTrackingBarContainer", "SecondaryStatusTrackingBarContainer"}) do
         if _G[name] then
             local low = name == "MicroMenuContainer" and MENU or 0
             corners[#corners + 1] = {frame = _G[name], alpha = low, low = low, left = 0}
