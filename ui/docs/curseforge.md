@@ -14,7 +14,7 @@ What to paste there. The rules it follows: <https://support.curseforge.com/en/su
 
 ## Summary
 
-A clean, modular all-in-one interface for Retail and Forever, made with arena in mind. Set up in one click.
+A clean, modular all-in-one interface for Retail and Forever, made with PvP in mind. Set up in one click.
 
 ## Description
 
