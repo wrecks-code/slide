@@ -220,7 +220,9 @@ function battleground(friends, foes, button)
         server("bot add " .. friends) server("bot add " .. foes .. " alliance")
     end
     server("bot war")
-    till("no queue is left over", 100, function() return GetBattlefieldStatus(1) == "none" and GetBattlefieldStatus(2) == "none" end)
+    if IsInInstance() then hand("type .tele orgrimmar") end -- an earlier scene has ended badly
+    if not till("out of the last match", 20, function() return not IsInInstance() end)
+        or not till("no queue is left over", 30, function() return GetBattlefieldStatus(1) == "none" and GetBattlefieldStatus(2) == "none" end) then shot() return end
     PVEFrame_ShowFrame("PVPUIFrame") wait(1.2)
     shot()
     if button == "Arena" then -- rated, as the server knows no skirmish
@@ -238,7 +240,7 @@ function battleground(friends, foes, button)
     wait(0.5) shot()
     press("the queue", PVPReadyDialog, "Enter")
     if not till("inside", 20, function() return (IsInInstance()) end) then shot() return end
-    till("the countdown", 20, function() return SlideNS.isCounting and SlideNS.isCounting() end)
+    if not till("the countdown", 20, function() return SlideNS.isCounting and SlideNS.isCounting() end) then shot() hand("type .tele orgrimmar") return end -- in a match that was already going on
     if button == "Arena" then till("the question for the healer", 10, function() return SlideNS.healerWindow and SlideNS.healerWindow:IsShown() end) end
     if PvPObjectiveBannerFrame:IsShown() then
         ZoneTextString:SetText(GetZoneText()) FadingFrame_Show(ZoneTextFrame) wait(0.2)
