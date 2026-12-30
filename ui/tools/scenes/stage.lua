@@ -8,6 +8,7 @@
 --   shot()                a picture, and a look at what lies on each other or off the screen (LOOK in the result)
 --   apart(what, a, b)     a check: both frames are seen, on the screen, and not on each other
 --   SlideNS               what the files of Slide share: SlideNS.setBarShape("mouse"), SlideNS.setView("few")
+--   keep()                what this scene has set in Slide stays for the next one, else it is put back
 --   server(command)       a command for the test server, as a game master: server("additem 2589 20")
 --   fake(event, ...)      an event of the game as if it had happened, for everybody who listens: chat, loot, invitations
 --   stand(name, value)    another answer of a function of the game for this scene: stand("IsResting", function() return true end)
@@ -75,6 +76,7 @@ function stand(name, value)
     for part in name:gmatch("([^.]+)%.") do at = at[part] end
     at[name:match("[^.]+$")] = value
 end
+function keep() wipe(kept) end
 function server(command) C_ChatInfo.SendChatMessage("." .. command, "WHISPER", nil, UnitName("player")) end
 local function place(frame)
     if not frame or not frame:IsVisible() then return end
@@ -115,7 +117,7 @@ local function ink(frame, box, depth) -- what can be seen of it, not the size of
     end
 end
 -- Over everything on purpose, or part of what it lies on.
-local FREE = {MicroMenuContainer = true, BagsBar = true, MainActionBar = true, GameTooltip = true, SlideUICursor = true, SlideUIStrip = true, UIErrorsFrame = true, ActionStatus = true, RaidWarningFrame = true, RaidBossEmoteFrame = true}
+local FREE = {StatusTrackingBarManager = true, MicroMenuContainer = true, BagsBar = true, MainActionBar = true, GameTooltip = true, SlideUICursor = true, SlideUIStrip = true, UIErrorsFrame = true, ActionStatus = true, RaidWarningFrame = true, RaidBossEmoteFrame = true}
 local WINDOWS = {HIGH = true, DIALOG = true, FULLSCREEN = true, FULLSCREEN_DIALOG = true}
 local said = {}
 local function once(...)
