@@ -6,6 +6,8 @@
 - **The small addon is called Slide Replay Helper in the game,** so nobody takes it for the app. The first page now shows whether it is installed.
 - **A queue pop in the moment the app starts** is no longer missed.
 - **The map runs smoothly.** Players glide from place to place instead of jerking, also when they stand close together.
+- **A spell shows once on the map.** A defensive you press pops up above you, where it stays while it works, and no longer beside you as well.
+- **The map is free in fullscreen.** The controls stand below the video, and cover neither the map nor your action bars.
 
 ## 0.8.1
 

@@ -278,7 +278,8 @@ body.first > main:not(#first), body.first header > :not(picture) { display: none
 .globals { position: absolute; left: calc(100% + 11px); top: 50%; display: flex; align-items: center; gap: 4px; transform: translateY(-50%); pointer-events: none; } .globals.left { left: auto; right: calc(100% + 11px); flex-direction: row-reverse; }
 .globals .spell { display: block; width: 20px; height: 20px; max-width: none; margin: 0; border-radius: 5px; opacity: 0.55; box-shadow: 0 2px 6px var(--shade); } .globals > :first-child .spell { width: 30px; height: 30px; opacity: 1; animation: pressed 0.18s ease-out; }
 @keyframes pressed { from { transform: scale(1.5); opacity: 0.2; } }
-@media (prefers-reduced-motion: reduce) { .globals > :first-child .spell { animation: none; } }
+.auras .new .spell { animation: pressed 0.18s ease-out; }
+@media (prefers-reduced-motion: reduce) { .globals > :first-child .spell, .auras .new .spell { animation: none; } }
 .auras b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.8rem; text-shadow: 0 0 3px var(--black), 0 0 3px var(--black), 0 0 3px var(--black); }
 .vial { flex: none; width: 24px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--soft) var(--part), var(--line) 0); }
 .damp { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; } .damp .spell { width: 22px; height: 22px; border-radius: 5px; }
@@ -317,6 +318,10 @@ body.first > main:not(#first), body.first header > :not(picture) { display: none
 .stage.full .deck { padding: 10px 20px 8px; background: var(--bg); }
 .stage.bare.full { grid-template-rows: minmax(0, 1fr); }
 .stage.bare.full .deck { position: absolute; inset: auto 0 0; padding: 60px 24px 14px; background: linear-gradient(transparent, var(--veil)); pointer-events: none; transition: opacity var(--quick); }
+/* Beside the map the controls belong to the video alone and stand below it, where there is room anyway. */
+.stage.bare.full .screen:has(.film + .field:not([hidden])) + .deck { right: calc(40% + 6px); padding-top: 0; background: none; }
+.stage.bare.full .screen:has(.film + .field:not([hidden])) + .deck .controls { flex-wrap: nowrap; } .controls .clock { white-space: nowrap; } .stage.bare.full .screen:has(.film + .field:not([hidden])) + .deck .volume { flex: 0 1 92px; min-width: 30px; }
+.stage.bare.full .film:has(+ .field:not([hidden])) { height: calc(100% - 152px); }
 .stage.bare.full .deck > * { pointer-events: auto; }
 .stage.bare.full .lanes { display: none; }
 .stage.bare.idle.full { cursor: none; }
@@ -1716,8 +1721,10 @@ function arena(m, box, got) {
       const s = now[i];
       u.el.hidden = !s;
       if (!s) return;
-      /* What was just pressed pops up on the outer side of the player and moves on with the next button. */
-      const last = after(u.casts, t), pressed = s.dead ? [] : u.casts.slice(Math.max(0, last - 3), last).filter(c => t - c[0] < 2.2).reverse(), keys = pressed.map(c => `${c[0]}-${c[1]}`);
+      const running = s.dead ? [] : u.auras.filter(({e, end}) => e.t <= t && end > t).sort((a, b) => rank[a.e.type] - rank[b.e.type]).slice(0, 3);
+      /* What was just pressed pops up on the outer side of the player and moves on with the next button. What works on the player stands above already, so it pops up there instead. */
+      const above = c => u.auras.some(a => Math.abs(a.e.t - c[0]) < 1 && (String(a.e.id) === String(c[1]) || a.e.name === m.spells?.[c[1]]) && (running.includes(a) || a.e.t > t || a.end <= t));
+      const last = after(u.casts, t), pressed = s.dead ? [] : u.casts.slice(Math.max(0, last - 3), last).filter(c => t - c[0] < 2.2 && !above(c)).reverse(), keys = pressed.map(c => `${c[0]}-${c[1]}`);
       u.globals.classList.toggle("left", spots[i][0] < middle);
       for (const old of [...u.globals.children]) if (!keys.includes(old.dataset.key)) old.remove();
       for (const [n, c] of [...pressed.entries()].reverse()) if (![...u.globals.children].some(x => x.dataset.key === keys[n])) u.globals.insertAdjacentHTML("afterbegin", `<span data-key="${keys[n]}">${pic(c[1], m.spells?.[c[1]] || "")}</span>`);
@@ -1727,10 +1734,10 @@ function arena(m, box, got) {
       const side = sides[i] === "enemy" ? "t-them" : sides[i] || i === me ? "t-us" : "t-none"; if (!u.el.classList.contains(side)) { u.el.classList.remove("t-us", "t-them", "t-none"); u.el.classList.add(side); }
       u.el.classList.toggle("blocked", !!sees && i !== me && !s.unseen && cutOff(got.walls, you, s));
       u.bar.style.setProperty("--hp", u.levels[after(u.levels, t) - 1]?.[1] ?? 100);
-      const running = s.dead ? [] : u.auras.filter(({e, end}) => e.t <= t && end > t).sort((a, b) => rank[a.e.type] - rank[b.e.type]).slice(0, 3), key = running.map(({e, end}) => `${e.id}${e.type === "cc" ? Math.ceil(end - t) : ""}`).join();
+      const key = running.map(({e, end}) => `${e.id}${e.type === "cc" ? Math.ceil(end - t) : ""}`).join();
       if (key === u.shown) return;
       u.shown = key;
-      u.row.innerHTML = running.map(({e, end}) => `<span class="${tone(m.players[e.by] || u.p)}">${pic(e.id, e.name)}${e.type === "cc" ? `<b>${Math.ceil(end - t)}</b>` : ""}</span>`).join("");
+      u.row.innerHTML = running.map(({e, end}) => `<span class="${tone(m.players[e.by] || u.p)} ${e.by === i && t - e.t < 0.15 ? "new" : ""}">${pic(e.id, e.name)}${e.type === "cc" ? `<b>${Math.ceil(end - t)}</b>` : ""}</span>`).join("");
     });
   };
 }

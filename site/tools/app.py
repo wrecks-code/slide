@@ -10,10 +10,10 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).parent.parent
 APP, MATCH = "http://127.0.0.1:47850/slide-replay", "2026-12-26_22-13-25"
 WIDE, HIGH = 1760, 990
-FILM = (1600, 690)  # flat, so the video beside the map has hardly any black above it
+FILM = (1600, 690)  # just as high as the video beside the map and the controls below it
 START, FRAMES, RATE, STILL = 444.8, 356, 60, 447.8  # seconds of the recording that has the clip
 FADE = 24  # frames in which the end turns into the start
-MAP = (764, 640, 1156, 0)  # width, height, left, top out of 1920 x 828: all a phone shows
+MAP = (764, 764, 1156, 0)  # width, height, left, top out of 1920 x 828: all a phone shows
 SEEK = """async t => { const v = document.querySelector('.film video'); v.muted = true; const there = new Promise(done => v.addEventListener('seeked', done, {once: true})); v.currentTime = t; await there;
     document.querySelector('.big').hidden = true; document.querySelector('[data-do="play"]').innerHTML = svg(ICONS.pause, 24);
     await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); }"""

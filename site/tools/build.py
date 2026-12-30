@@ -115,24 +115,13 @@ def phones():
         Image.open(ROOT / "../replay/docs/phone.webp").crop((left, 7, left + 496, 987)).save(ROOT / f"img/phone-{key}.webp", quality=90, method=6)
 
 
-def name(file):
-    """The sign with the name for the bar at the top. What is painted blue is a part of its own, so it can be pulled again."""
-    drawn = (ROOT / f"../brand/{file}.svg").read_text()
-    box = re.search(r'viewBox="([^"]+)"', drawn)[1]
-    paths = re.findall(r'<path d="([^"]+)" fill="(#[^"]+)"', drawn)
+def sign():
+    """The sign for the bar at the top. The slide is a part of its own, so it can be pulled again over the triangle."""
+    drawn = (ROOT / "../brand/sign.svg").read_text()
     under = re.search(r'<path d="([^"]+)"', (ROOT / "../brand/sign-under.svg").read_text())[1]
-    parts = [f'<path{" class=\'lane\'" if fill == "#2f6bff" else ""} d="{line}"/>' for line, fill in paths]
-    parts.insert(1, f'<path class="under" d="{under}"/>') # the triangle, the slide on it
-    return f'<svg viewBox="{box}" aria-hidden="true">' + "".join(parts) + "</svg>"
-
-
-def word(file):
-    """The second word of a name alone, as an entry of the bar: beside "Slide" it reads as the whole name."""
-    drawn = (ROOT / f"../brand/{file}.svg").read_text()
-    wide = float(re.search(r'viewBox="0 0 (\S+)', drawn)[1])
-    line = re.findall(r'<path d="([^"]+)" fill="#2f6bff"', drawn)[-1]
-    left = min(float(x) for x in re.findall(r"[ML]([-\d.]+) ", line))
-    return f'<svg viewBox="{left:g} 0 {wide - left:g} 68" aria-hidden="true"><path d="{line}"/></svg>'
+    parts = [f'<path{" class=\'lane\'" if fill == "#2f6bff" else ""} d="{line}"/>' for line, fill in re.findall(r'<path d="([^"]+)" fill="(#[^"]+)"', drawn)]
+    parts.insert(1, f'<path class="under" d="{under}"/>')
+    return '<svg viewBox="0 0 64 64" aria-hidden="true">' + "".join(parts) + "</svg>"
 
 
 def write(page, to, scenes, up=""):
@@ -146,8 +135,7 @@ def write(page, to, scenes, up=""):
         buttons.append(f'<button type="button" aria-pressed="{"false" if number else "true"}" data-scene="scene-{scene}">{escape(label)}</button>')
     text = (ROOT / "tools" / page).read_text()
     for mark, value in {"scenes": "\n".join(lists), "switch": f'<div class="scenes" role="group" aria-label="Scene">{"".join(buttons)}</div>',
-                        "alt": escape(next(iter(scenes.values()))[1]) if scenes else "", "name": name("name"),
-                        **{f"word-{key}": word(f"name-{key}") for key in ("ui", "replay")}}.items():
+                        "alt": escape(next(iter(scenes.values()))[1]) if scenes else "", "sign": sign()}.items():
         text = text.replace(f"<!-- {mark} -->", value)
     (ROOT / to).parent.mkdir(exist_ok=True)
     (ROOT / to).write_text(text)

@@ -87,9 +87,9 @@ Two pages for two products: the first one is Slide UI, `replay/` is Slide Replay
 
 The page is dark or light as the system has it, and the button in the bar turns it over. Neither is pure black or white, so the dark game never stands out of the page like a hole: dark is `#1c1d21` with text `#e4e6eb`, light is `#dadde2` with text `#1c1d21`. All colours stand once at the top of `site/style.css`.
 
-- Our own names in a text look as they do in the logo: `<span class="name">Slide <i>Replay</i></span>`.
+- Our own names look the same everywhere on the page, in the bar, as a heading, in a text and on a button: `<span class="name">Slide <i>Replay</i></span>`.
 - Clips stay below 2 MB and start once they are complete: GitHub delivers slowly at times.
-- The bar at the top says every word once: the sign with "Slide", and beside it "UI" and "Replay" as they are painted in the names, all on one line. The page you are on is blue with a quiet field behind it, no stroke below. A link to GitHub always has GitHub's own sign and the plain font, never the painted one.
+- The bar at the top: the sign, then every product as a button of its own with its whole name, "Slide UI" and "Slide Replay", never one "Slide" for both. The one you are on lies on a quiet field, the other one steps back. A link to GitHub always has GitHub's own sign and the plain font, never the painted one.
 - What it is and where to get it stands on the left, the running game beside it as a window with nothing on it. No empty strip beside a picture, no text on the game.
 - Pictures of windows have a fine rim, small corners and one soft shadow.
 - It shows the real thing: the running game, the running app with matches of nobody (`replay/tools/made_up.py`), cut-outs of them, the window as it comes up. No made-up controls to play with, no drawings of features.
