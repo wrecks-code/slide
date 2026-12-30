@@ -22,8 +22,18 @@ IsInInstance = function() return inside, inside and "party" or "none" end
 ns.news.pop()
 is("not in a dungeon", SlideUINews, nil)
 inside = false
+ns.openPage("raid")
 ns.news.pop()
+is("waits while the settings are open", SlideUINews and SlideUINews.shown or false, false)
+SlideUIWindow:Hide()
+for _ = 1, 8 do tick(1) end
+if not (SlideUINews and SlideUINews.shown) then ns.news.pop() end
 is("a small window", visible(SlideUINews), true)
+ns.openPage("raid")
+is("goes when the settings open", SlideUINews.shown, false)
+is("and is still unread then", ns.news.unread(), true)
+SlideUIWindow:Hide()
+SlideUINews:Show()
 checkPicture("the small window")
 if os.getenv("PIC") then
     local hidden = {}
@@ -41,8 +51,8 @@ ns.news.pop()
 is("and only once", SlideUINews.shown, false)
 IsInInstance = place
 SlideUINews:Show()
-for _, o in ipairs(allobjs) do if o.parent == SlideUINews and o.name and o.name.text == "Full bags" then o.scripts.OnClick(o) break end end
-is("a line leads to its page", visible(SlideUIWindow) and ns.page, "bags")
+for _, o in ipairs(allobjs) do if o.parent == SlideUINews and o.name and o.name.text == "Raid frames" then o.scripts.OnClick(o) break end end
+is("a line leads to its page", visible(SlideUIWindow) and ns.page, "raid")
 is("and closes it", SlideUINews.shown, false)
 SlideUIProfiles.newsRead = nil
 SlashCmdList.SLIDEUI("new")

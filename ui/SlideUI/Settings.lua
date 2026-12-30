@@ -2618,6 +2618,7 @@ function build()
     ns.glide(window, 1)
     CreateFrame("Frame", nil, window):SetScript("OnUpdate", fitSight)
     window:HookScript("OnShow", function() fresh = true end)
+    window:HookScript("OnShow", ns.freeMiddle)
     window:Hide()
     table.insert(UISpecialFrames, "SlideUIWindow")
 

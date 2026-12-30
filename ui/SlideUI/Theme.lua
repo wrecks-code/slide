@@ -200,6 +200,25 @@ function ns.appear(window)
     end)
 end
 
+-- Our windows in the middle of the screen, never two at once: what only tells something waits for the others, and goes when one opens.
+function ns.isMiddleFree()
+    for _, name in ipairs({"SlideUICard", "SlideUIWindow", "SlideUIStrip", "SlideUIStage"}) do
+        if _G[name] and _G[name]:IsShown() then
+            return false
+        end
+    end
+    return true
+end
+function ns.freeMiddle()
+    for _, name in ipairs({"SlideUINews", "SlideUICard"}) do
+        if _G[name] and _G[name]:IsShown() then
+            _G[name].pushed = true
+            _G[name]:Hide()
+            _G[name].pushed = nil
+        end
+    end
+end
+
 -- Everything comes and goes at one pace.
 ns.FADE = 0.2
 ns.FAINT = 0.4 -- what is only there under the mouse, in the preview

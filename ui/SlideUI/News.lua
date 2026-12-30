@@ -6,13 +6,12 @@ ns.news = news
 
 -- {page, name, a few words, its icon if it isn't that of the page, in which game only}
 local LIST = {
-    {"overview", "Settings open?", "Click anything on your screen", "eye"},
-    {"needs", "Reminders", "Choose where they show", nil, "forever"},
-    {"dungeon", "Dungeons", ns.forever and "Your time, loot and bosses" or "Bosses and Mythic+ timer"},
-    {"auction", "Price scan", "All prices at once", nil, "forever"},
-    {"bags", "Full bags", "What to sell first"},
-    {"join", "Queue buttons", "Point at FPS and time", nil, "retail"},
-    {"party", "Party and raid frames", "Now everywhere", nil, "retail"},
+    {"calls", "Ability alerts", "Checked for every spec", nil, "retail"},
+    {"needs", "Reminders", "Say why, one click helps", nil, "forever"},
+    {"raid", "Raid frames", "Whole names, role below"},
+    {"dungeon", "Dungeons", "Every boss only once", nil, "retail"},
+    {"combat", "Crossed swords", "Each can be switched off"},
+    {"chat", "Chat tabs", "Whispers behind all channels"},
 }
 
 function news.list()
@@ -79,13 +78,20 @@ local function newCard()
     ns.appear(card)
     card:RegisterEvent("PLAYER_REGEN_DISABLED")
     card:SetScript("OnEvent", function() card:Hide() end)
-    card:HookScript("OnHide", news.read)
+    card:HookScript("OnHide", function()
+        if not card.pushed then -- else nobody has read it, and the settings still say so
+            news.read()
+        end
+    end)
 end
 
 -- Once after an update, on the first character and only where nothing is going on. Whoever is new knows nothing older, so for them
 -- there is no news.
 function news.pop()
     if SlideUIProfiles.newsTold == news.version or InCombatLockdown() or IsInInstance() then
+        return
+    elseif not ns.isMiddleFree() then
+        C_Timer.After(5, news.pop)
         return
     end
     SlideUIProfiles.newsTold = news.version

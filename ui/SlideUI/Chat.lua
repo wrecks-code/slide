@@ -466,6 +466,7 @@ local function newCopyBox()
     box:SetFrameStrata("FULLSCREEN_DIALOG") -- over the settings, which open it too
     box:EnableMouse(true)
     table.insert(UISpecialFrames, "SlideUICopy")
+    box:SetScript("OnShow", ns.freeMiddle)
     local keys = CreateFrame("Frame", nil, box)
     keys:SetSize(300, 24)
     keys:SetPoint("TOPLEFT", 14, -8)

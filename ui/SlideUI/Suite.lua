@@ -1501,6 +1501,7 @@ function ns.ask(asks)
     stage.turn(0)
     ns.glide(stage, 0)
     stage:SetAlpha(0)
+    ns.freeMiddle()
     stage:Show()
     local before = stage.alone
     stage.alone = asks.alone or false -- nothing else is seen meanwhile
@@ -1868,6 +1869,7 @@ function ns.showPreview()
             ns.refreshSettings()
         end)
     end
+    ns.freeMiddle()
     strip:Show()
     ns.setPreview(true)
     ns.refreshSettings()

@@ -13,6 +13,7 @@
 - **Reminders above your character** (WoW Forever) say why they are there, and show the game's own tooltip of the item or spell below. Ammunition has its picture again, when the quiver is empty too. No icon is black any more when the game doesn't know its picture yet.
 - **Reminders** (WoW Forever) know Valor of Azeroth and Heart of the Lion, and rogues see when Ambush works without stealth after Ghostly Strike.
 - **Crossed swords:** none when you die. The large ones and the small ones on your own frame can each be switched off, under "Combat start and end" and "Player and target".
+- **Windows of Slide UI** no longer lie on each other: "What's new" waits until the settings, the preview or the setup are closed, and goes when you open one of them.
 - **Reminders above your character** (WoW Forever) can all be clicked now: full bags, reagents and food open your bags, damaged gear and ammunition your character window. A missing buff or a hungry pet works as before.
 
 ## 0.8.5
