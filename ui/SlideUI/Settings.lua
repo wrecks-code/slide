@@ -1223,30 +1223,6 @@ local function buildCalm(on)
 end
 
 local CARDS
-local function buildNews(on)
-    for _, one in ipairs(ns.news.list()) do
-        local line = row(on, one.name, one.text, 130)
-        index[#index] = nil -- the search leads to the page of the thing itself
-        ns.picture(line, one.sign, 26):SetPoint("LEFT", 2, 0)
-        line.label:SetPoint("TOPLEFT", 44, -8)
-        line.note:SetPoint("TOPLEFT", 44, -28)
-        button(line, one.page == "preview" and "Start" or "Show", 68, 26, function()
-            if one.page == "preview" then
-                window:Hide()
-            end
-            ns.news.go(one)
-        end):SetPoint("RIGHT")
-    end
-    on.y = on.y + 14
-    button(row(on, ns.news.rest or "All changes", "The whole list. Copies its address, to open in your browser."), "Copy", 68, 26, function() ns.copyText(ns.news.everything, 80) end):SetPoint("RIGHT")
-    toggle(on, "newsPop", "Show this after an update", "Once, in a small window when you log in.")
-    controls[#controls + 1] = function()
-        if current == "news" then
-            ns.news.read()
-        end
-    end
-end
-
 -- Big buttons with a picture that grows under the mouse. list: {sign, name, a few words, click, when it can't be used}.
 local function doors(on, list, inRow, HIGH)
     local wide, big = (on.content:GetWidth() + 8) / inRow, HIGH > 110
@@ -1358,7 +1334,7 @@ local function buildAbout(on)
         return function() ns.copyText(url, 80) end
     end
     doors(on, {
-        {"everyday", "What's new", "In short", function() ns.openPage("news") end},
+        {"everyday", "What's new", "In short", ns.news.show},
         {"all_screen", "Website", "Copy address", address("https://wrecks-code.github.io/slide/")},
         {"github", "GitHub", "Copy address", address(PROJECT)},
         {"chat", "Mistake or wish", "Copy address", address(PROJECT .. "/issues/new/choose")},
@@ -1371,6 +1347,11 @@ local function buildAbout(on)
         frame.note:SetPoint("TOPLEFT", 44, -28)
         button(frame, label, width, 26, click):SetPoint("RIGHT")
     end
+    local after = toggle(on, "newsPop", "Show what's new after an update", "Once, in a small window when you log in.")
+    ns.picture(after, "everyday", 26):SetPoint("LEFT", 2, 0)
+    after.label:SetPoint("TOPLEFT", 44, -8)
+    after.note:SetPoint("TOPLEFT", 44, -28)
+    line("lists", "All changes", "Every version, every fix. Copies the address, to open in your browser.", "Copy", 78, address(ns.news.everything))
     line("calls", "Run the setup again", "The questions from your first login. Nothing changes until you agree.", "Start", 78, beginSetup)
     line("denied", "Turn off Slide UI", "Brings back everything as it was. Do this before you delete it.", "Turn off", 78, function()
         if IsInInstance() or InCombatLockdown() then
@@ -2126,7 +2107,6 @@ CARDS = {
     profiles = {name = "Profiles", text = "Save, switch, share and import versions of your settings.", page = buildProfiles},
     app = {name = "Slide Replay app", sign = "replay", text = "What the addon does for the app Slide Replay on your PC."},
     share = {name = "Export and import", text = "Copy your settings as text to share them, or paste someone else's.", page = buildShare},
-    news = {name = "What's new", sign = "everyday", text = "Version " .. ns.news.version .. " in short.", page = buildNews},
     macrohelp = {name = "Macro syntax", sign = "lists", text = "For macros you write yourself: what the words mean, and examples to copy.", page = function(on) ns.macroHelp(on) end},
 }
 function ns.signOf(key)
@@ -2134,7 +2114,7 @@ function ns.signOf(key)
 end
 -- The page such a one opens from. It has no line in the list.
 local function above(key)
-    return key == "macrohelp" and "macros" or key == "news" and "about" or nil
+    return key == "macrohelp" and "macros" or nil
 end
 
 local function guests(key)
@@ -2634,11 +2614,8 @@ function build()
     news:SetPoint("LEFT", version, "RIGHT", 12, 0)
     news:SetScript("OnEnter", function() news.name:SetTextColor(unpack(ns.COLORS.text)) end)
     news:SetScript("OnLeave", function() news.name:SetTextColor(unpack(ns.COLORS.lightblue)) end)
-    news:SetScript("OnClick", function()
-        search:SetText("")
-        open("news")
-    end)
-    controls[#controls + 1] = function() news.dot:SetShown(ns.news.unread() and current ~= "news") end
+    news:SetScript("OnClick", ns.news.show)
+    controls[#controls + 1] = function() news.dot:SetShown(ns.news.unread()) end
     local line = ns.block(window, "edge")
     line:SetWidth(1)
     line:SetPoint("TOPLEFT", SIDE, -1)
@@ -2787,9 +2764,6 @@ function build()
     for _, key in ipairs(LAST) do
         add(key, "")
     end
-    local news = page("news")
-    news.key, news.about, news.group = "news", CARDS.news, ""
-    index[#index + 1] = {name = news.about.name, hint = news.about.text, scroll = news, words = "news update version changes changelog"}
     if modules.macros then
         local help = page("macrohelp")
         help.key, help.about, help.group = "macrohelp", CARDS.macrohelp, pages.macros.group
@@ -3022,7 +2996,7 @@ function ns.registerSettings()
         elseif word == "preview" then
             ns.showPreview()
         elseif word == "new" then
-            ns.openPage("news")
+            ns.news.show()
         elseif word == "setup" then
             ns.setUp(true)
         elseif word == "errors" then

@@ -75,7 +75,7 @@ ns.openPage("about") copied = nil
 for _, o in ipairs(allobjs) do if o.kind == "text" and o.text == "Made by wrecks-code" and visible(o) then o.parent.scripts.OnClick(o.parent) end end
 is("who made it", copied, "https://github.com/wrecks-code")
 ns.copyText = copy
-ns.openPage("about") click("What's new") is("what's new", SlideUIWindow.title.text, "What's new")
+ns.openPage("about") click("What's new") is("what's new", SlideUINews.shown, true) SlideUINews:Hide()
 -- Blizzard's rules for addons: none may ask for money in the game.
 local asks
 for _, o in ipairs(allobjs) do
