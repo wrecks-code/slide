@@ -9,8 +9,11 @@ Scene(function()
     StaticPopupDialogs.SLIDE_TYPE = {text = "Type the word", button1 = YES, button2 = NO, hasEditBox = 1, timeout = 0}
     alone()
     server("bot add 1") wait(5)
-    server("bot invite")
-    if till("the invitation is there", 8, function() return StaticPopup_Visible("PARTY_INVITE") ~= nil end) then
+    local asked = 0
+    if till("the invitation is there", 15, function()
+        if GetTime() - asked > 4 then asked = GetTime() server("bot invite") end
+        return StaticPopup_Visible("PARTY_INVITE") ~= nil
+    end) then
         wait(0.6) shot() wait(0.6)
         press("invitation", select(2, StaticPopup_Visible("PARTY_INVITE")), "Decline")
     end

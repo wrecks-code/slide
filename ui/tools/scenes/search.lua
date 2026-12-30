@@ -22,6 +22,7 @@ Scene(function()
         end
         return table.concat(list, ", ")
     end
+    StaticPopup_Hide("CONFIRM_SUMMON") -- left over from before: while something is asked no reminder shows
     hand("type /target " .. UnitName("player")) wait(0.5)
     server("learn 2383") wait(1.5)
     note("known, not on", kinds())
@@ -33,8 +34,12 @@ Scene(function()
     server("revive") till("alive", 6, function() return not UnitIsDeadOrGhost("player") end) wait(1.5)
     note("after the death", kinds())
     till("it reminds again", 4, reminder) shot()
-    server("bot add 1") wait(4) server("bot summon")
-    if till("somebody summons you", 8, function() return StaticPopup_Visible("CONFIRM_SUMMON") ~= nil end) then
+    server("bot add 1") wait(4)
+    local asked = 0
+    if till("somebody summons you", 20, function()
+        if GetTime() - asked > 5 then asked = GetTime() server("bot group") server("bot summon") end
+        return StaticPopup_Visible("CONFIRM_SUMMON") ~= nil
+    end) then
         wait(2) shot() wait(0.6) -- the picture is only taken with the next frame
         is("it waits for you", StaticPopup_Visible("CONFIRM_SUMMON") ~= nil, true)
         StaticPopup_Hide("CONFIRM_SUMMON")

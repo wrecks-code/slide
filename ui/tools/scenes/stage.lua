@@ -348,6 +348,16 @@ local function soon(seconds, fn)
     local stop = GetTime() + seconds
     while not fn() and GetTime() < stop do wait(0.2) end
 end
+-- Into a fight with somebody who stays on their feet. What is typed can go astray while the group still loads, so it is done again.
+function attack()
+    for _ = 1, 3 do
+        server("npc add temp " .. FOE.id)
+        hand("type /target " .. FOE.name) soon(3, foe)
+        hand("type /startattack") soon(5, InCombatLockdown)
+        if InCombatLockdown() then break end
+    end
+    return is("they fight", InCombatLockdown(), true)
+end
 function finish(seconds)
     local stop = GetTime() + seconds
     while InCombatLockdown() and GetTime() < stop do
