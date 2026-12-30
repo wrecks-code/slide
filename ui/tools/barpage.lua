@@ -44,7 +44,10 @@ local function apart(a, b) -- how far a ends left of b
     return rect(b) - x - w
 end
 local function round(number) return math.floor(number + 0.5) end
-is("there, though the layout hides it", visible(page), true)
+local function seen() return visible(page) and page.alpha ~= 0 end
+is("nothing on page 1", seen(), false)
+TURNPAGE(2)
+is("there on page 2, though the layout hides it", seen(), true)
 is("left of the first button", round(apart(page, ActionButton1)), 5)
 do
     local _, low, _, high = rect(page)
@@ -58,6 +61,8 @@ end
 is("the game's arrows are gone", page.UpButton:GetNormalTexture():GetAlpha() + page.DownButton:GetHighlightTexture():GetAlpha(), 0)
 MainActionBar:UpdateSystemSettingHideBarScrolling()
 is("still there after the layout came again", visible(page), true)
+TURNPAGE(1)
+is("gone again", seen(), false)
 
 -- Another page: said by the number, and by more than its colour.
 local function empty(i) return _G["ActionButton" .. i].alpha == 0 end
@@ -82,7 +87,7 @@ GameTooltip.AddDoubleLine = double
 if os.getenv("SHOTS") then svg(os.getenv("SHOTS") .. (FOREVER and "barpage2_forever.svg" or "barpage2.svg"), 1.5) end
 TURNPAGE(1)
 is("back on page 1 every button is there at once", empty(1) or empty(12), false)
-is("and the number is white", page.Text.c[1] == ns.COLORS.text[1] and page.Text.c[3] == ns.COLORS.text[3], true)
+is("and the number is gone", seen(), false)
 if os.getenv("SHOTS") then svg(os.getenv("SHOTS") .. (FOREVER and "barpage1_forever.svg" or "barpage1.svg"), 1.5) end
 for _, event in ipairs({"UPDATE_BONUS_ACTIONBAR", "UPDATE_OVERRIDE_ACTIONBAR", "UPDATE_VEHICLE_ACTIONBAR"}) do -- another bar in its place, and back
     for i = 1, 12 do _G["ActionButton" .. i].action = 120 + i end
@@ -93,6 +98,7 @@ for _, event in ipairs({"UPDATE_BONUS_ACTIONBAR", "UPDATE_OVERRIDE_ACTIONBAR", "
     is(event .. ": nothing stays empty", tostring(gone) .. " " .. tostring(empty(1)), "true false")
 end
 C_Timer.After = after
+TURNPAGE(2)
 
 -- Whatever stands beside the bar already.
 local function box(name, x, y, w, h)

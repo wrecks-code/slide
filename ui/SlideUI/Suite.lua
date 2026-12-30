@@ -1541,7 +1541,7 @@ local function theirParts()
     if not theirs then
         theirs = {{"ChatFrame1", "chat", "Chat", 34}, {"Minimap", "minimap", "Minimap"}, {"BuffFrame", "minimap", "Buffs"}, {"DebuffFrame", "minimap", "Debuffs"},
             {"MicroMenu", "actionbars", "Menu"}, {"BagsBar", "actionbars", "Bag bar"}, {"MainStatusTrackingBarContainer", "experience", "Experience"}, {"DamageMeter", "meter", "Damage meter"}}
-        theirs[#theirs + 1] = {function() return ns.barPage end, "actionbars", "Page of the first bar"} -- a part of the bar, so before it
+        theirs[#theirs + 1] = {ns.seenPage, "actionbars", "Page of the first bar"} -- a part of the bar, so before it
         for _, bar in ipairs(ns.FADING) do
             theirs[#theirs + 1] = {bar[1], "actionbars", bar[2]}
         end

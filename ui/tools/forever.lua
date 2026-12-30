@@ -945,11 +945,6 @@ do -- "Standard": three rows in the middle and two bars at the right edge, which
     local x, y, w, h = rect(view)
     is("the experience is as wide as the rows", math.floor(x - wide / 2 + 0.5) .. " " .. math.floor(w + 0.5), "-227 452")
     is("and has air to the bars and to the menu", ns.barsBottom() - y - h >= 3 and y >= 34.5 + 3, true)
-    C_ActionBar.HasAction, ns.saved.blockMultiBarRight = function() return false end, 0
-    MultiBarRightButton1.action, MultiBarLeftButton1.action = MultiBarRightButton1.action or 25, MultiBarLeftButton1.action or 37
-    is("bars at the edge show their places also when empty", tostring(ns.barEmpty("MultiBarRight")) .. tostring(ns.barEmpty("MultiBarLeft")), "falsefalse")
-    SlideUIProfiles.edge = nil
-    is("elsewhere an empty bar is out of sight", ns.barEmpty("MultiBarRight"), true)
     C_ActionBar.HasAction, SlideUIProfiles.edge, ns.saved.blockMultiBarRight = has, keep, block
     for button, was in pairs(before) do button.pts, button.shown, button.w, button.h = unpack(was) end
     for _, name in ipairs(made) do _G[name]:Hide() _G[name] = nil end

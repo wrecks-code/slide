@@ -2,7 +2,7 @@
 
 ## 0.8.5
 
-- **Page of the first bar:** its number stands beside the bar with two arrows, as in the game itself. The first bar has several pages, and Shift with a number or the mouse wheel turns them. Without the number a bar on an empty page looked as if your spells were gone. Point at an arrow to see the keys. With another bar right beside it the number is slim and stands in between. The switch is under Action bars.
+- **Page of the first bar:** on any page but the first its number stands beside the bar with two arrows. The first bar has several pages, and Shift with a number or the mouse wheel turns them. Without the number a bar on an empty page looked as if your spells were gone. Point at an arrow to see the keys. The switch is under Action bars.
 - **The arrows at your target** stand right beside what is on its nameplate. With a level on the left, the right one stood too far out.
 - **Action bars** are complete at once after a page, a form or a vehicle, no longer half a second later.
 - **Disenchanting and picking locks one by one** is gone: the button in the bags, its window and its key. What disenchanting brings still stands in the tooltip.
@@ -23,7 +23,6 @@
 - **Cursor ring:** the big ring when you shake the mouse is off now unless you switch it on, under Cursor ring.
 - **Old auction prices:** the button "Scan" in the auction house glows when your prices are over a day old or missing, and a small window offers a scan, once a day at most. Tick "Always" and it scans by itself, or choose "Don't show again".
 - **Damage meter:** when you are alone again it starts anew with your first fight, so nobody from an earlier group stays in the list. Can be switched off. Its title says "Overall" or "Current", no longer just "O" or "C".
-- **Bags:** a section with nothing left in it, "New" for instance, goes as soon as your mouse leaves the bags.
 - **Flight time:** when you take a flight, the time until you land stands below FPS and ping, in one list with your queues. On the flight map it stands in the tooltip of each point. A "~" means it is worked out from the length of the way. Once you have flown it, your own time counts. The switch is under FPS, time and queues.
 - **Raid frames** can be sorted by role: tanks, healers, then everybody else. Under Raid frames, "Order".
 - **Your target's outline:** a gap always stays between icon and health bar, on every screen and in every size. On smaller screens the two lines ran into each other, on nameplates as well.
@@ -50,6 +49,9 @@
 - **A group that becomes a raid in the middle of a fight:** the party frames no longer lie over the raid frames until the fight is over.
 - **WoW Forever, hunters:** the reminder of missing ammunition shows an arrow, no longer a question mark.
 - **Experience, honor and reputation** (Retail): with a reputation tracked, its bar stands below the other one. Both lay on the same spot. It also fades and hides with the first one now.
+- **Empty action bars** show their places too, every bar that is switched on. One without a single button was out of sight until the mouse was on it.
+- **While you are dead** all buttons are the same grey. Some were struck through and others not.
+- **Bags:** gaps close and new things go to the top as soon as your mouse is off the bags. While it is on them nothing moves, so you never click the wrong thing.
 
 ## 0.8.4
 

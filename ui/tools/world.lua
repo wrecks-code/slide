@@ -262,18 +262,4 @@ do
     C_Timer.After, GetTime, IsInInstance, C_Item.GetItemInfoInstant = kept.after, kept.clock, kept.inst, kept.info
 end
 keys.scripts.OnEvent(keys, "PLAYER_REGEN_DISABLED") is("a fight begins", keys.shown, false) is("and all keys are free", passed, true)
-local fakes = {}
-for b, name in ipairs({"MainActionBar", "MultiBarBottomLeft", "MultiBarRight"}) do
-    fakes[name] = _G[name] or false _G[name] = frame()
-    for i = 1, 12 do
-        local key = (b == 1 and "ActionButton" or name .. "Button") .. i
-        fakes[key] = _G[key] or false _G[key] = {action = b * 100 + i}
-    end
-end
-local has, filled = C_ActionBar.HasAction, {[101] = true}
-C_ActionBar.HasAction = function(slot) return filled[slot] == true end
-ns.setOn("blocks", true)
-is("a bar with a spell", ns.barEmpty("MainActionBar"), false) is("the empty one below shows too", ns.barEmpty("MultiBarBottomLeft"), false) is("and so does an empty block", ns.barEmpty("MultiBarRight"), false)
-ns.setOn("blocks", false) is("without blocks each by itself", ns.barEmpty("MultiBarBottomLeft"), true)
-C_ActionBar.HasAction = has for key, was in pairs(fakes) do _G[key] = was or nil end
 print(bad == 0 and "ok world" or bad .. " wrong")

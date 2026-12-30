@@ -38,7 +38,7 @@ local function read()
                         block[#block + 1] = {bar = bar, width = width, height = height, below = block.height + gap}
                         block.width, block.height = math.max(block.width, width), block.height + gap + height
                     end
-                    if ns.saved["fade" .. name] ~= 0 and not ns.barEmpty(name) then
+                    if ns.saved["fade" .. name] ~= 0 then
                         block.hidden = false
                     end
                     lowest = math.min(lowest or low, low)

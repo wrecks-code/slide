@@ -122,28 +122,37 @@ local function fit(button)
 end
 
 -- Not usable: grey and dark. Not enough focus: only dark. The game tells them apart by a blue tint.
+-- Dead: all of them the same grey.
+local dead = false
+local tints = {} -- [button] = draws it again
 local function drawUsable(button)
     local icon, own = button.icon, false
-    local function draw(_, red, _, blue)
+    local last = {icon:GetVertexColor()}
+    local function draw(_, red, green, blue)
         if own or not readable(red) then
             return
         end
         own = true
-        local poor = red < 1 and blue == 1
-        if poor then
+        last[1], last[2], last[3] = red, green, blue
+        local poor = red < 1 and blue == 1 and not dead
+        if dead then
+            icon:SetVertexColor(0.4, 0.4, 0.4)
+            red = 0.4
+        elseif poor then
             icon:SetVertexColor(0.45, 0.45, 0.45)
         end
         icon:SetDesaturated(red < 1 and not poor)
         own = false
     end
-    draw(icon, icon:GetVertexColor())
+    draw(icon, unpack(last))
     hooksecurefunc(icon, "SetVertexColor", draw)
+    tints[button] = function() icon:SetVertexColor(unpack(last)) end
 end
 
 local function drawRange(button, checks, inside)
     local mark = marks[button]
     if mark then
-        local far = readable(checks) == true and readable(inside) == false
+        local far = not dead and readable(checks) == true and readable(inside) == false
         mark.veil:SetShown(far)
         mark.line:SetShown(far)
         if button.HotKey:GetText() == RANGE_INDICATOR then
@@ -159,6 +168,19 @@ local function readRange(button)
         inside = readable(C_ActionBar.IsActionInRange(button.action))
     end
     drawRange(button, inside ~= nil, inside)
+end
+
+local function readDead()
+    local now = readable(UnitIsDeadOrGhost("player")) == true
+    if now ~= dead then
+        dead = now
+        for button, tint in pairs(tints) do
+            tint()
+            if button.action then
+                readRange(button)
+            end
+        end
+    end
 end
 
 -- A white frame: this one is running. A line at the bottom would look like a charge, and anything behind the icon shines
@@ -306,7 +328,7 @@ local function skin(button)
     end
 end
 
--- The page of the first bar, with an arrow to the next one and to the one before, where the game has them too. Our layout leaves them
+-- The page of the first bar while it isn't the first, with an arrow to the next one and to the one before. Our layout leaves them
 -- out, and then a key that turns the page by accident (Shift with a number or the wheel) looks as if every spell were gone. Number
 -- and buttons are the game's own, so they work in fights. Only look and place are ours. All in units of UIParent.
 local PAGE, SLIM, PAGE_GAP = 22, 8, 5 -- slim: as wide as the gap between two of our bars
@@ -316,8 +338,14 @@ local STOP = {"ChatFrame1", "MicroMenuContainer", "BagsBar", "DamageMeter"}
 local page, pagePlace
 local arrows = {} -- [button] = its parts
 local function drawPage()
+    local turned = C_ActionBar.GetActionBarPage() > 1
+    local seen = turned or ns.isShowing()
     page:SetShown(ns.db.barPage and pagePlace ~= nil)
-    page.Text:SetTextColor(unpack(ns.COLORS[C_ActionBar.GetActionBarPage() > 1 and "gold" or "text"]))
+    -- Never hidden for the first page: what the game's buttons do then would run as ours, and jumping with a gamepad fails in a fight.
+    page:SetAlpha(seen and 1 or 0)
+    page.UpButton:EnableMouse(seen)
+    page.DownButton:EnableMouse(seen)
+    page.Text:SetTextColor(unpack(ns.COLORS[turned and "gold" or "text"]))
 end
 
 -- What stands there already: its left and right end.
@@ -425,17 +453,24 @@ local function skinArrow(button, up)
     end)
 end
 
+-- nil while there is nothing to see of it.
+function ns.seenPage()
+    return page and page:IsVisible() and page:GetAlpha() > 0 and page or nil
+end
+
 local function startPage()
     for _, bar in ipairs(ns.FADING) do
         PASS[#PASS + 1] = bar[1] ~= "MainActionBar" and bar[1] or nil
     end
     page = MainActionBar.ActionBarPageNumber
-    ns.barPage = page
     skinArrow(page.UpButton, true)
     skinArrow(page.DownButton, false)
     placePage()
     drawPage()
-    ns.every(0.5, placePage)
+    ns.every(0.5, function()
+        placePage()
+        drawPage()
+    end)
     hooksecurefunc(MainActionBar, "UpdateSystemSettingHideBarScrolling", drawPage) -- the layout hides it again
     local events = CreateFrame("Frame")
     events:RegisterEvent("ACTIONBAR_PAGE_CHANGED")
@@ -460,6 +495,12 @@ local function start()
     if MainActionBar then
         startPage()
     end
+    local life = CreateFrame("Frame")
+    for _, event in ipairs({"PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "PLAYER_ENTERING_WORLD"}) do
+        life:RegisterEvent(event)
+    end
+    life:SetScript("OnEvent", readDead)
+    readDead()
     ns.updateBars()
     -- What ends is often cleared by the game itself, without a call that could be hooked.
     local runs = 0
@@ -528,7 +569,7 @@ local function page(on)
     ns.kit.switch(row, function() return ns.saved.fadeMultiBarRight == 0 and ns.saved.fadeMultiBarLeft == 0 end, function(value)
         ns.saved.fadeMultiBarRight, ns.saved.fadeMultiBarLeft = value and 0 or 1, value and 0 or 1
     end)
-    ns.kit.toggle(on, "barPage", "Page of the first bar", "The number with two arrows beside it. Some keys turn the page.")
+    ns.kit.toggle(on, "barPage", "Page of the first bar", "The number with two arrows, on every page but the first. Some keys turn the page.")
     if ns.isOn("everyday") then
         ns.kit.toggle(on, "everydayCorners", "Hide bag bar and experience", "They show when the mouse is on them. The menu beside them only turns faint.")
         ns.kit.toggle(on, "everydayMenu", "Slide UI look for the rest", "Menu, bags, quest list and special buttons. Off needs a reload.")

@@ -318,30 +318,20 @@ local function rank(title)
     return title == "New" and 0 or RANK[title] or 1
 end
 
--- While the window is open nothing moves: what is sold leaves a gap and what comes in goes to the end, so a click never
--- meets the wrong item. Everything closes up when it opens again and with Sort. A section with nothing left in it goes as soon as
--- the mouse is off the window.
+-- While the mouse is on the window nothing moves: what is sold leaves a gap and what comes in goes to the end, so a click never
+-- meets the wrong item. As soon as it is off, the gaps close and everything stands in its order, new things at the top.
 local function arrange(window, items)
-    if window.fresh or GetTime() < window.sorting then
+    if window.fresh or GetTime() < window.sorting or not window:IsMouseOver() then
         window.sections = {}
     end
-    local over = window:IsMouseOver()
-    window.hollow = false
-    for i = #window.sections, 1, -1 do
-        local section, empty = window.sections[i], true
-        for _, key in ipairs(section.keys) do
-            empty = empty and not (items[key] and items[key].section == section.title)
-        end
-        if empty and not over then
-            table.remove(window.sections, i)
-        end
-        window.hollow = window.hollow or empty and over
-    end
+    local held = #window.sections > 0
+    window.untidy = false
     local known, placed = {}, {}
     for _, section in ipairs(window.sections) do
         known[section.title] = section
         for _, key in ipairs(section.keys) do
             placed[section.title .. key] = true
+            window.untidy = window.untidy or not (items[key] and items[key].section == section.title)
         end
     end
     local added, sections = {}, {}
@@ -350,6 +340,7 @@ local function arrange(window, items)
             added[#added + 1] = item
         end
     end
+    window.untidy = window.untidy or held and #added > 0
     table.sort(added, before)
     for _, item in ipairs(added) do
         local section = known[item.section]
@@ -1361,7 +1352,7 @@ local function start()
     events:SetScript("OnEvent", onEvent)
     ns.every(0.2, function()
         for _, window in ipairs({bags, bank}) do
-            if window.hollow and window:IsShown() and not window:IsMouseOver() then
+            if window.untidy and window:IsShown() and not window:IsMouseOver() then
                 redraw()
             end
         end

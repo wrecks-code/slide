@@ -192,7 +192,6 @@ local function drawAim(button, aim)
 end
 
 local carrying = false -- something hangs on the cursor that fits into a slot
-local pointed = {} -- [name of a bar] = true while the mouse is on its block
 
 -- Bars of one block belong together, any other bar is by itself.
 local PREFIX = {MainActionBar = "ActionButton"}
@@ -225,21 +224,14 @@ ns.barBare = hasNone
 -- Both bars at the right edge come together.
 local EDGE = {MultiBarRight = "MultiBarLeft", MultiBarLeft = "MultiBarRight"}
 
--- A bar without a single button on it is out of sight. In the layout of blocks all of them stay, so every character looks the same,
--- and so do those at the right edge: what stands beside them has made room.
-function ns.barEmpty(name)
-    return blockOf(name) == name and not (SlideUIProfiles.edge and EDGE[name]) and hasNone(name)
-end
-
 local function tidy()
-    for number, bar in ipairs(BARS) do
-        local used = pointed[bar] or not ns.barEmpty(NAMED[number]) -- else out of sight until the mouse is there
+    for _, bar in ipairs(BARS) do
         for i = 1, 12 do
             local button = _G[bar .. i]
             if button and button.action then
                 local empty = not C_ActionBar.HasAction(button.action) and not carrying
                 button:SetAlpha(empty and 0 or 1)
-                ns.drawSlot(button, empty and used)
+                ns.drawSlot(button, empty)
                 -- Numbers stay: they tell which enemy a macro is for.
                 local name = readable(button.Name:GetText())
                 button.Name:SetAlpha(ns.db.hideMacroNames and not (name and name:find("^%d+$")) and 0 or 1)
@@ -388,7 +380,7 @@ end
 
 -- The arrows for its pages belong to the first bar.
 local function isOver(name)
-    return _G[name]:IsMouseOver() or name == "MainActionBar" and ns.barPage ~= nil and ns.barPage:IsVisible() and ns.barPage:IsMouseOver()
+    return _G[name]:IsMouseOver() or name == "MainActionBar" and ns.seenPage() ~= nil and ns.seenPage():IsMouseOver()
 end
 
 local function overBlock()
@@ -474,21 +466,13 @@ end
 local function aim()
     local calm = isCalm()
     local over, all = overBlock(), carrying or KeybindFrames_InQuickKeybindMode()
-    local changed = false
     ns.dimAnchors(calm)
     for _, bar in ipairs(FADING) do
         if _G[bar[1]] then
             local here = over == blockOf(bar[1])
             ns.pointBar(bar[1], here or all)
-            local prefix = PREFIX[bar[1]] or bar[1] .. "Button"
-            if here ~= (pointed[prefix] or false) then
-                pointed[prefix], changed = here, true
-            end
             send(bar[1], goalOf(bar[1], not here and calm))
         end
-    end
-    if changed then
-        tidy()
     end
     send("DamageMeter", meterGoal(calm))
     local buffs = buffGoal(calm)

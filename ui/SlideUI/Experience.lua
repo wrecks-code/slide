@@ -14,7 +14,7 @@ local anchor, view, bar, rested, fame, standing
 local function span()
     local left, right
     for _, name in ipairs({"MainActionBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight", "MultiBarLeft"}) do
-        local seen = ns.saved["fade" .. name] ~= 0 and not ns.barEmpty(name)
+        local seen = ns.saved["fade" .. name] ~= 0
         for number = 1, seen and 12 or 0 do
             local button = _G[(name == "MainActionBar" and "ActionButton" or name .. "Button") .. number]
             if button and button:IsVisible() then
