@@ -79,13 +79,13 @@ The same folder runs in both games and notices which one it is in. In WoW Foreve
 | **Selling** | The tooltip of an item says what vendor, auction and disenchanting bring, with a tick on the best. |
 | **Your class** | Combo points of the target, a reminder for a missing pet, keys in the bags, the experience bar always visible. |
 
-Slide UI is an alpha for WoW Forever and a beta for Retail, played in many arenas.
+Slide UI is a beta in both games.
 
 ## Install
 
 <img src="docs/setup.webp" width="420" align="right" alt="The window of the first login: a small picture of the new interface, one large button, Quick start, and a smaller one, Customize">
 
-1. Search for [Slide UI](https://www.curseforge.com/wow/addons/slide-ui) in the CurseForge app and press Install. Without the app, or for WoW Forever: unzip [SlideUI.zip](https://github.com/wrecks-code/slide/releases/latest/download/SlideUI.zip) and move the folder `SlideUI` into `World of Warcraft/_retail_/Interface/AddOns`. For WoW Forever it is `_forever_` in place of `_retail_`.
+1. Search for [Slide UI](https://www.curseforge.com/wow/addons/slide-ui) in the CurseForge app, in Retail or in WoW Forever, and press Install. Without the app: unzip [SlideUI.zip](https://github.com/wrecks-code/slide/releases/latest/download/SlideUI.zip) and move the folder `SlideUI` into `World of Warcraft/_retail_/Interface/AddOns`. For WoW Forever it is `_forever_` in place of `_retail_`.
 2. Start WoW and log in. Press "Quick start": one click sets everything up and switches your other addons off. "Customize" asks you first, one thing at a time.
 
 In the same window you can choose which addons stay on. `/slide setup` brings it back. If nothing happens, tick Slide UI in the addon list of the character screen.

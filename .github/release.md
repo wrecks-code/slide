@@ -1,6 +1,6 @@
 | Download | What it is | How to start |
 |---|---|---|
-| **SlideUI.zip** | [Slide UI](https://github.com/wrecks-code/slide/tree/main/ui), the addon. A beta for Retail, played in many arenas, and an alpha for WoW Forever | Unzip it into `World of Warcraft/_retail_/Interface/AddOns` (`_forever_` for WoW Forever) |
+| **SlideUI.zip** | [Slide UI](https://github.com/wrecks-code/slide/tree/main/ui), the addon. A beta for Retail and WoW Forever | Unzip it into `World of Warcraft/_retail_/Interface/AddOns` (`_forever_` for WoW Forever) |
 | **Slide-Replay-x86_64.AppImage** | [Slide Replay](https://github.com/wrecks-code/slide/tree/main/replay), records your arenas and battlegrounds on Linux | Make it executable and open it. To update, open the newer one |
 
 Slide Replay for Windows is in preparation.

@@ -90,7 +90,7 @@ local layout = CreateFrame("Frame")
 layout:RegisterEvent("PLAYER_ENTERING_WORLD")
 layout:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
 layout:SetScript("OnEvent", function()
-    mouse = ns.barShape() == "mouse"
+    mouse = ns.saved ~= nil and ns.barShape() == "mouse" -- the layouts come before our settings
 end)
 
 local function move(bar, left, low, unit)

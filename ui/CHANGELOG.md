@@ -2,8 +2,8 @@
 
 ## 0.8.5
 
-- **Questions at the top** (death, invitation, queue, ready check and all others) are a little smaller, and the time stands on the dark ground beside its line, no longer below it. In a battleground it says "Back to life in 23".
-- **What killed you:** "Recap" after your death opens below the question now, no longer on top of its time.
+- **WoW Forever in the CurseForge app:** you can install Slide UI there for WoW Forever too now, and it keeps itself up to date.
+- **What killed you:** "Recap" after your death opens below the question now and covers nothing.
 - **Large battlegrounds:** with more than 15 enemies the list shows who is near you, healers first and ten at most, and how many there are. Under Battleground enemies you can choose only healers and whoever attacks you, or only the number. Who comes near during a fight can be clicked after it.
 - **Settings:** when you open them, everything on your screen that you can click to change it lights up once, with its name.
 - **Broken armour:** the figure stands beside the action bars at the bottom left now and lies on nothing.
@@ -79,7 +79,7 @@
 - **Bags** open at the lower right now, above the damage meter. Where you pull them they stay.
 - **Need or greed:** when your damage meter is wide, the rolls stand above it and no longer on it. Four of them take less room.
 - **Preview of a battleground:** the enemies no longer lie on your quests.
-- **Everything that asks you something** has one new look: a dark band that fades out to both sides, with the answers as plain words and the time that is left as its lower edge. Queue and dungeon queue, group invitation, ready check, summon, death, and every small question of the game.
+- **Everything that asks you something** has one new look: a dark band that fades out to both sides, with the answers as plain words and a line for the time that is left. In a battleground it says "Back to life in 23". Queue and dungeon queue, group invitation, ready check, summon, death, and every small question of the game.
 - **WoW Forever, enemies far above you:** a red "??" stands on their picture where the level is, the skull only at the nameplate. When the game tells the level, you see it, in red.
 
 ## 0.8.4

@@ -9,6 +9,10 @@ BARPARTS() GAMEWINDOW()
 SlideUISettings = {modules = {}}
 for _, m in ipairs(ns.modules()) do SlideUISettings.modules[m.key] = m.key ~= "map" end
 W.inst, W.state = os.getenv("PLACE"), 3
+-- The game tells its layouts before our settings are there.
+for _, o in ipairs(allobjs) do
+    if o.scripts.OnEvent and debug.getinfo(o.scripts.OnEvent).source:find("BarBlocks.lua", 1, true) then xpcall(o.scripts.OnEvent, geterrorhandler(), o, "EDIT_MODE_LAYOUTS_UPDATED") end
+end
 xpcall(fire, geterrorhandler(), "PLAYER_LOGIN") W.combat = true print("-- login done")
 xpcall(fire, geterrorhandler(), "PLAYER_ENTERING_WORLD") print("-- world done")
 xpcall(tick, geterrorhandler(), 1) print("-- tick done")

@@ -9,12 +9,12 @@ What to paste there. The rules it follows: <https://support.curseforge.com/en/su
 - **Licence:** GPL-3.0
 - **Source:** <https://github.com/wrecks-code/slide/tree/main/ui>
 - **Issues:** <https://github.com/wrecks-code/slide/issues>
-- **File:** a tag such as `v0.7.1` packs it on GitHub, which makes the release. CurseForge gets it only by hand: on GitHub under Actions start "CurseForge" with the version, such as `0.8.0`. It takes the zip and what is new from that release, for the Retail patches in `SlideUI.toc`. WoW Forever was taken off 0.8.2 on 2026-12-28 and stays off until it is tested, see `tools/curseforge.sh`.
+- **File:** a tag such as `v0.7.1` packs it on GitHub, which makes the release. CurseForge gets it only by hand: on GitHub under Actions start "CurseForge" with the version, such as `0.8.0`. It takes the zip and what is new from that release, for the patches of both games in `SlideUI.toc`. WoW Forever is in again since 0.8.5.
 - **Gallery:** 14 pictures of at most 2 MB each, the arena first, **none of them featured (no star)**: as soon as one is, CurseForge puts it above the text and a second headline "Description" below it. They lie on CurseForge, their addresses stand in the description below. The summary always stands above the description and says what Slide UI is, so the description starts with the picture, without another sentence.
 
 ## Summary
 
-A clean, modular all-in-one interface, made with arena in mind. Set up in one click.
+A clean, modular all-in-one interface for Retail and WoW Forever, made with arena in mind. Set up in one click.
 
 ## Description
 
@@ -67,6 +67,6 @@ Goes into "Source code" of the editor there, all in one line.
 <p>Every part has its own page. Or open the preview and click what you want to change.</p>
 <p><img src="https://media.forgecdn.net/attachments/2531/244/settings-gif.gif" alt="Four pages of the settings" width="800"></p>
 <h2>Good to know</h2>
-<ul><li>For every class</li><li>Color sets for color blindness, and nothing is told by color alone</li><li>In beta, with updates all the time</li><li>Found a bug or have an idea? Tell me on <a href="https://github.com/wrecks-code/slide/issues">GitHub</a></li></ul>
+<ul><li>For Retail and WoW Forever, and for every class</li><li>Color sets for color blindness, and nothing is told by color alone</li><li>In beta, with updates all the time</li><li>Found a bug or have an idea? Tell me on <a href="https://github.com/wrecks-code/slide/issues">GitHub</a></li></ul>
 <p><a href="https://wrecks-code.github.io/slide/">Website</a> · <a href="https://github.com/wrecks-code/slide">GitHub</a> · Free and open source</p>
 ```
