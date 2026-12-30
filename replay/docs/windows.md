@@ -38,7 +38,7 @@ Now queue. The match shows up by itself a moment after it is over.
 | What you see | What helps |
 |---|---|
 | "World of Warcraft not found" | Start WoW once, or type in its folder |
-| "Turn on the WoW addon Slide Replay" | Restart WoW and tick Slide Replay in the list of addons |
+| "Turn on the WoW addon Slide Replay Helper" | Restart WoW and tick Slide Replay Helper in the list of addons |
 | "Smart App Control blocked" the file | Slide Replay can't run on this computer. Windows lets only signed programs through there |
 | "a part of Slide Replay is gone" | A virus scanner took it away. Open the installer again and allow it there |
 | Something else | The end of `%LOCALAPPDATA%\slide-replay\log.txt` says more. There may be names of players in it, so look through it before you post it |

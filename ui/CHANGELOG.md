@@ -1,5 +1,15 @@
 # What is new in Slide UI
 
+## 0.8.7
+
+- **Casts you can't interrupt** show their spell icon again. The colour and stripes from edge to edge say the rest, without a lock and without a frame.
+- **What's new** shows everything since the version you read about last, five at a time.
+
+Fixed:
+
+- **Raid frames:** long names are read to the end with 40 players too.
+- **The tooltip** no longer covers the damage meter.
+
 ## 0.8.6
 
 - **Ability alerts, checked for every spec** against what the best 3v3 players use. Death knights, demon hunters, monks, paladins, warlocks and warriors have a second way to stop whoever attacks your team mate, for when the first one isn't ready: Blinding Sleet, Chaos Nova or Void Nova, Leg Sweep, Blinding Light, Howl of Terror, Intimidating Shout. Mages are told when Dragon's Breath reaches the enemy healer.

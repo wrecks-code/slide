@@ -8,7 +8,7 @@ The one place that decides how Slide looks and what it is called. The folders be
 |---|---|---|
 | The interface for World of Warcraft | **Slide UI**, in WoW Forever too | addon folder `SlideUI`, in `ui/` |
 | The app on the PC that records arenas and battlegrounds and shows what to improve | **Slide Replay** | command, service, desktop file and data folder `slide-replay`, in `replay/` |
-| The small addon the app needs from people without Slide UI | **Slide Replay** | addon folder `SlideReplay`, in `replay/addon/` |
+| The small addon the app needs from people without Slide UI | **Slide Replay Helper** | addon folder `SlideReplay`, in `replay/addon/` |
 | The app on the phone that rings when a queue is ready | **Slide Companion** | in `replay/phone/`; under the icon only "Slide" |
 | All of it | **Slide** | |
 

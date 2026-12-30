@@ -118,6 +118,11 @@ def running_wow():
     return None
 
 
+def by_hand(retail):
+    """What to do if the folder of WoW takes no files from us."""
+    return f"Slide Replay may not save its addon in the folder of WoW. Copy the folder {APP.parent / 'addon/SlideReplay'} to {retail / 'Interface/AddOns'} yourself, then restart WoW."
+
+
 def use_wow(path):
     """Remembers where WoW is and copies the addon there. The folder of the game is fine too. False if WoW isn't there,
     and what is left to do by hand if its folder takes no files from us."""
@@ -133,7 +138,7 @@ def use_wow(path):
         shutil.copytree(APP.parent / "addon/SlideReplay", addon, dirs_exist_ok=True)
     except OSError as error:
         print(f"addon: {error}", file=sys.stderr, flush=True)
-        return f"Slide Replay may not save its addon in the folder of WoW. Copy the folder {APP.parent / 'addon/SlideReplay'} to {addon.parent} yourself, then restart WoW."
+        return by_hand(folder)
     return True
 
 
@@ -457,6 +462,12 @@ def addon_ready():
         return (LOGS.parent / f"Interface/AddOns/{name}/{name}.toc").exists() and f"{name}: disabled" not in listed
     return any(map(enabled, SMALL_ADDONS)) or any(enabled(name) and any(
         re.search(name + r'Options = \{[^}]*\["recording"\] = true', file.read_text(errors="replace")) for file in saved_by_addon()) for name in INTERFACES)
+
+
+def helper():
+    """Which addon in WoW does the work for the app, by its name in the game, "" without one."""
+    there = [name for name in ("SlideUI", "SlideReplay") if (LOGS.parent / f"Interface/AddOns/{name}/{name}.toc").exists()]
+    return {"SlideUI": "Slide UI", "SlideReplay": "Slide Replay Helper"}[there[0]] if "SlideReplay" in there or there and addon_ready() else ""
 
 
 def saved_by_addon():
@@ -4152,6 +4163,7 @@ class Browser(BaseHTTPRequestHandler):
                 **chosen, "microphones": microphones(), "chats": voice_chats(), "areas": CHOICES["area"], "videos": len(videos), "bytes": sum(videos.values()),
                 "sizes": {**moved, **videos}, "free": free_space(), "moved": list(moved),
                 "folder": shown(folders[0]), "fixed": bool(TOLD), "lacks": folder_problem(), "wow": shown(LOGS.parent) if LOGS.parent.is_dir() else "",
+                "helper": helper(), "todo": by_hand(LOGS.parent) if LOGS.parent.is_dir() and not helper() else "",
                 "gone": [shown(folder) for folder in dict.fromkeys(map(Path, chosen["folders"] + chosen["shelves"])) if folder != USUAL and not os.path.isdir(folder)],
                 "shelf": str(shelf or ""), "shelfFree": shutil.disk_usage(shelf).free if shelf and shelf.is_dir() else None}).encode())
         elif path == "/api/phones":
@@ -4335,7 +4347,7 @@ TRAY = """<node><interface name="org.kde.StatusNotifierItem">
 def doing(recorder):
     """What the recorder is doing, and whether that is recording a match."""
     match = recorder.match if recorder.capture else None
-    return f"Recording {PLACES.get(match.zone, 'arena')}" if match else recorder.problem() or ("Ready to record" if addon_ready() else "Turn on the WoW addon Slide Replay, or Recording in Slide UI"), bool(match)
+    return f"Recording {PLACES.get(match.zone, 'arena')}" if match else recorder.problem() or ("Ready to record" if addon_ready() else "Turn on the WoW addon Slide Replay Helper, or Recording in Slide UI"), bool(match)
 
 
 # What Quit is called, by whether a match is recorded.
@@ -4612,7 +4624,7 @@ def main():
                         recorder.loading_screen()
                         if warn and not addon_ready():
                             warn = False
-                            alert("Neither the WoW addon Slide Replay nor Recording in Slide UI is on, so matches may not be recorded.")
+                            alert("Neither the WoW addon Slide Replay Helper nor Recording in Slide UI is on, so matches may not be recorded.")
                         if room and disk_full():
                             room = False
                             alert("Less than 20 GB are free. A Solo Shuffle takes up to 3 GB while its video is made.", "Disk almost full")

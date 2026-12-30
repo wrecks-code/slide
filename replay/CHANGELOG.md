@@ -3,6 +3,7 @@
 ## 0.8.7
 
 - **WoW is found in more places,** such as Proton and Battle.net prefixes on a second drive. If another WoW runs than the one that was found, Slide Replay changes over to it by itself and says so.
+- **The small addon is called Slide Replay Helper in the game,** so nobody takes it for the app. The first page now shows whether it is installed.
 - **A queue pop in the moment the app starts** is no longer missed.
 
 ## 0.8.1

@@ -364,25 +364,29 @@ function ns.castBar(parent, width, height, key)
     local grey = frame.fixed:CreateTexture(nil, "ARTWORK")
     grey:SetAllPoints(bar.fill:GetStatusBarTexture())
     grey:SetTexture(ns.BAR)
-    local line = ns.outline(frame.fixed, "fixed", 5)
-    line:Show()
     local rest = frame.fixed:CreateTexture(nil, "BORDER") -- the part still to come, so it is clear from the first moment
     rest:SetAllPoints()
     rest:SetAlpha(0.45)
-    -- Sizes are secret on a plate, so the stripes go by what they are told.
-    local stripes = {}
+    -- Sizes are secret on a plate, so the stripes go by what they are told. They run past the bar on all sides and are cut off at its
+    -- edge, or their ends would show.
+    local stripes, window = {}, CreateFrame("Frame", nil, frame.fixed)
+    window:SetAllPoints()
+    window:SetFrameLevel(frame.fixed:GetFrameLevel() + 1) -- on the same one the colour lies over them
+    window:SetClipsChildren(true)
+    frame.stripes = window
     local function hatch(wide, high)
         local edge = ns.px(frame, EDGE)
         wide, high = wide - 2 * edge, high - 2 * edge
-        local step = high * 0.8
-        local count = math.max(0, math.floor((wide - high) / step) + 1)
+        local step, past = high * 0.8, high * 0.5
+        local count = math.max(0, math.ceil((wide + high) / step) + 1)
         for i = 1, math.max(count, #stripes) do
-            local stripe = stripes[i] or frame.fixed:CreateLine(nil, "ARTWORK", nil, 2)
+            local stripe = stripes[i] or window:CreateLine(nil, "ARTWORK", nil, 2)
             stripes[i] = stripe
             stripe:SetColorTexture(0, 0, 0, 0.5)
             stripe:SetThickness(high * 0.26)
-            stripe:SetStartPoint("BOTTOMLEFT", bar.fill, (i - 1) * step, 0)
-            stripe:SetEndPoint("BOTTOMLEFT", bar.fill, (i - 1) * step + high, high)
+            local from = (i - 1) * step - high
+            stripe:SetStartPoint("BOTTOMLEFT", bar.fill, from - past, -past)
+            stripe:SetEndPoint("BOTTOMLEFT", bar.fill, from + high + past, high + past)
             stripe:SetShown(i <= count)
         end
     end
@@ -395,6 +399,7 @@ function ns.castBar(parent, width, height, key)
     local top = CreateFrame("Frame", nil, frame.fixed)
     top:SetIgnoreParentAlpha(true)
     top:SetAllPoints(bar.fill)
+    top:SetFrameLevel(window:GetFrameLevel() + 1)
     frame.name = ns.text(top, math.max(height * 0.6, 8), "text", "OUTLINE")
     frame.name:SetPoint("CENTER")
     frame.name:SetWidth(width - height - 12) -- long names end in dots

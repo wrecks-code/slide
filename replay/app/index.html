@@ -145,6 +145,7 @@ body.first > main:not(#first), body.first header > :not(picture) { display: none
 #first b, .saves b { min-width: 0; overflow-wrap: anywhere; font-weight: 600; user-select: text; -webkit-user-select: text; }
 #first .pill { flex: none; height: 36px; background: var(--raised); } #first .pill:hover { background: var(--hover); } #first form .pill { height: 40px; } #first > .pill.main { width: 200px; height: 44px; margin-top: 14px; background: var(--blue); font-size: var(--t-m); } #first > .pill.main:hover { background: var(--blue-hover); }
 #first select { min-width: 170px; }
+#first .done { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; } #first .done[hidden] { display: none; }
 .saves > div { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 46px; }
 .menu .saves { margin: 6px 0; } .saves .problem { margin-top: 6px; } .saves form { margin-bottom: 8px; } .menu .saves .pill { flex: none; background: var(--panel); }
 .problem { padding-left: 11px; border-left: 3px solid var(--gold); color: var(--text); }
@@ -922,6 +923,7 @@ li:has(> .again-at) > .wrong { flex: 0 1 auto; width: auto; }
   <h1>Before your first match</h1>
   <section class="saves"><h2>Videos are saved in</h2><div><b></b><button type="button" class="pill" data-place>Another folder</button></div><p class="small" role="status"></p></section>
   <section id="game"><h2>World of Warcraft</h2><div><b></b></div><p class="soft small" role="status"></p></section>
+  <section id="helper"><h2>Addon in WoW</h2><div><b></b><span class="done"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Installed</span></div><p class="soft small"></p></section>
   <section><h2><label for="look">Picture quality</label></h2><div><select name="quality" id="look"><option value="6000">Small files</option><option value="10000">Normal</option><option value="15000">High</option><option value="25000">Very high</option></select><span class="soft small" id="rate"></span></div></section>
   <button type="button" class="pill main" id="ready">Done</button>
 </main>
@@ -1018,7 +1020,7 @@ const named = (id, name) => `<span class="with" ${id ? `data-game="spell/${id}"`
 const ruled = m => !m.battle && partsOf(m).some(r => r.enemies.length);
 const badge = r => `<span class="result ${r === "Win" ? "win" : r === "Loss" ? "loss" : ""}">${esc(r || "Left")}</span>`;
 /* How a battleground ended is only known from the addon. */
-const outcome = m => m.battle && !m.result ? '<span class="result" data-tip="Who won is not known. It comes from the addon Slide Replay, or from Recording in Slide UI">?</span>' : badge(m.result);
+const outcome = m => m.battle && !m.result ? '<span class="result" data-tip="Who won is not known. It comes from the addon Slide Replay Helper, or from Recording in Slide UI">?</span>' : badge(m.result);
 /* Six rounds make a Solo Shuffle. With fewer somebody left, and the result alone would look like a whole one. */
 const ended = m => m.kind === "Solo Shuffle" && m.rounds?.length && m.rounds.length < 6 ? `${m.rounds.length} of 6 rounds` : "";
 
@@ -1081,7 +1083,7 @@ document.addEventListener("submit", async e => {
   e.preventDefault();
   const said = e.target.nextElementSibling, answer = await fetch("/api/wow", {method: "POST", headers: {"X-Arena": "1"}, body: JSON.stringify({path: e.target.path.value})}).catch(() => ({}));
   if (answer.ok) wowTodo = (await answer.json()).todo;
-  said.textContent = answer.ok ? wowTodo || "Found. If WoW is running, restart it once, so it knows the addon Slide Replay." : "There is no World of Warcraft with a folder _retail_ in there.";
+  said.textContent = answer.ok ? wowTodo || "Found. If WoW is running, restart it once, so it knows the addon Slide Replay Helper." : "There is no World of Warcraft with a folder _retail_ in there.";
 });
 const nothing = '<div class="empty">No matches fit these filters.<button type="button" class="pill" data-clear>Clear filters</button></div>';
 
@@ -2826,7 +2828,7 @@ const TAKEN = {1: ["ours", "yours"], 2: ["theirs", "theirs"], 3: ["ours taking",
 const count = n => n ? ` <span class="soft">${n}</span>` : "";
 function battlePart(m, go) {
   const deaths = m.events.filter(e => e.type === "death"), helped = m.events.filter(e => ["kill", "assist", "carry"].includes(e.type));
-  const missing = m.board || m.score ? "" : `<p class="card soft">${Date.now() / 1000 - m.start < 86400 ? "Score, bases and scoreboard come once you log out or type /reload." : "Without the addon Slide Replay there is no score and no scoreboard."}</p>`;
+  const missing = m.board || m.score ? "" : `<p class="card soft">${Date.now() / 1000 - m.start < 86400 ? "Score, bases and scoreboard come once you log out or type /reload." : "Without the addon Slide Replay Helper there is no score and no scoreboard."}</p>`;
   return `${battleScore(m, go)}${missing}<div class="mine-only">
       <section class="card">${heading(SHAPES.death, `Your deaths${count(deaths.length)}`)}${longList(deaths.map(e => fallRow(m, e, go)), "You did not die")}</section>
       <section class="card">${heading(ICONS.sword, `Kills and assists${count(helped.filter(e => e.type !== "carry").length)}`)}${longList(helped.map(e => helpRow(m, e, go)), "None")}</section></div>
@@ -3139,7 +3141,7 @@ async function refresh() {
     $("#newer").hidden = !status.newer; $("#newer").textContent = `Version ${status.newer} is out`; $("#release").textContent = status.release ? `Slide Replay ${status.release}` : "";
     /* The header has a few words, the settings the whole sentence. Whoever has no match yet reads about the test recording on the page instead. */
     const wrong = status.wow === false ? "wow" : !status.addon ? "addon" : asks && !kept.size ? "" : status.trouble || "";
-    const why = wrong === "addon" ? "Turn on the WoW addon Slide Replay, or Recording in Slide UI." : status.problem || "";
+    const why = wrong === "addon" ? "Turn on the WoW addon Slide Replay Helper, or Recording in Slide UI." : status.problem || "";
     box.className = status.recording || status.full || wrong && !status.saving ? "live small" : status.saving ? "working small" : "soft small";
     const words = status.recording ? `Recording ${status.recording}` : status.full ? "Disk almost full" : status.saving ? "Processing video" : BRIEF[wrong] || "Ready to record";
     const opens = !!wrong && words === BRIEF[wrong];
@@ -3179,7 +3181,10 @@ function showPlaces(s) {
   });
   const game = $("#game"), said = $("p", game), form = $("form", game);
   $("b", game).textContent = s.wow || "Not found yet";
-  said.textContent = s.wow ? wowTodo || "Found. If WoW is running, restart it once, so it knows the addon Slide Replay." : "Start the game, and it is found by itself. Or type in its folder:";
+  said.textContent = s.wow ? "Found, Retail" : "Start the game, and it is found by itself. Or type in its folder:";
+  const helper = $("#helper");
+  $("b", helper).textContent = s.helper || "Slide Replay Helper"; $(".done", helper).hidden = !s.helper;
+  $("p", helper).textContent = s.helper ? "Tells this app when a match starts. If WoW is running, restart it once." : s.wow ? s.todo : "Gets installed as soon as WoW is found.";
   if (s.wow && form) { form.nextElementSibling.remove(); form.remove(); }
   if (!s.wow && !form) said.insertAdjacentHTML("afterend", wowForm());
 }

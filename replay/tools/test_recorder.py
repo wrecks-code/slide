@@ -471,6 +471,16 @@ def wow_is_not_found(place):
     (game / "Interface").touch()
     code, said = place.ask("/api/wow", {"path": str(game.parent)})
     place.check("a folder that takes no addon: it says what to do", [code, "Copy the folder" in json.loads(said)["todo"], str(game / "Interface/AddOns") in json.loads(said)["todo"]], [200, True, True])
+    time.sleep(1.5)
+    place.until("it is back", place.status)
+    first, game = lambda: [json.loads(place.ask("/api/settings")[1])[key] for key in ("helper", "todo")], place.root / "nowhere"
+    place.check("without WoW the first page names no addon", first(), ["", ""])
+    game.mkdir()
+    place.check("WoW without the addon: the first page says what to do", [first()[0], str(game / "Interface/AddOns") in first()[1]], ["", True])
+    for name, called in (("SlideReplay", "Slide Replay Helper"), ("SlideUI", "Slide UI")):
+        (game / "Interface/AddOns" / name).mkdir(parents=True)
+        (game / "Interface/AddOns" / name / f"{name}.toc").touch()
+        place.check(f"with {called} in the game it names that", first(), [called, ""])
 
 
 def the_filters_fail(place):
