@@ -47,14 +47,14 @@ Goes into "Source code" of the editor there, all in one line.
 <p>A clean square minimap, and a world map with unexplored areas, portals and coordinates.</p>
 <h2>Chat</h2>
 <p>Short lines, names in class colors, and a tab for every whisper.</p>
-<p><img src="https://media.forgecdn.net/attachments/2548/143/chat-jpg.jpg" alt="Chat" width="800"></p>
+<p><img src="https://media.forgecdn.net/attachments/2554/76/chat-086-jpg.jpg" alt="Chat" width="800"></p>
 <h2>Tooltips</h2>
 <p>Players with spec, item level and ratings. Items with prices, and which of your characters have them.</p>
 <p><img src="https://media.forgecdn.net/attachments/2531/241/tooltips-jpg.jpg" alt="The tooltips of a player and an item" width="800"></p>
 <h2>Made with arena in mind</h2>
 <p><strong>Everyone has a fixed place.</strong> You choose if the enemy healer is 1, 2 or 3, and it is the same in every arena.</p>
 <p><strong>One key for the enemy healer, every game.</strong> The <strong>Macro builder</strong> makes macros for arena 1, 2, 3, your party, your focus, your mouse and more. Pick a spell, choose who it should hit, drag it onto a bar. They are normal macros and show up in the game's own macro window.</p>
-<p><img src="https://media.forgecdn.net/attachments/2548/144/macro-builder-jpg.jpg" alt="The Macro builder" width="800"></p>
+<p><img src="https://media.forgecdn.net/attachments/2554/85/macro-builder-086-jpg.jpg" alt="The Macro builder" width="800"></p>
 <p><strong>As much help as you want.</strong> No alerts, the important ones, or all of them.</p>
 <h2>Quality of life</h2>
 <ul><li>Faster looting, automatic repairs, selling junk</li><li>Skip dialogs and cinematics</li><li>Missing enchants and gems shown on your gear</li><li>Teleports in the Esc menu</li><li>Quick selling at the auction house</li><li>And a lot more</li></ul>
@@ -68,7 +68,7 @@ Goes into "Source code" of the editor there, all in one line.
 <p><img src="https://media.forgecdn.net/attachments/2520/682/fully-modular-jpg.jpg" alt="Slide UI asks which addon you want" width="800"></p>
 <h2>Make it yours</h2>
 <p>Every part has its own page. Or open the preview and click what you want to change.</p>
-<p><img src="https://media.forgecdn.net/attachments/2548/145/settings-gif.gif" alt="Four pages of the settings" width="800"></p>
+<p><img src="https://media.forgecdn.net/attachments/2554/98/settings-086-gif.gif" alt="Four pages of the settings" width="800"></p>
 <h2>Good to know</h2>
 <ul><li>For Retail and WoW Forever, and for every class</li><li>Color sets for color blindness, and nothing is told by color alone</li><li>In beta, with updates all the time</li><li>Found a bug or have an idea? Tell me on <a href="https://github.com/wrecks-code/slide/issues">GitHub</a></li></ul>
 <p><a href="https://wrecks-code.github.io/slide/">Website</a> · <a href="https://github.com/wrecks-code/slide">GitHub</a> · Free and open source</p>
