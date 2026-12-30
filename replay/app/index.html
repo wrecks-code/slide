@@ -1616,6 +1616,10 @@ function arena(m, box, got) {
     const part = b[0] > a[0] ? Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))) : 0, turn = ((b[3] - a[3]) % 360 + 540) % 360 - 180;
     return {x: a[1] + (b[1] - a[1]) * part, y: a[2] + (b[2] - a[2]) * part, look: a[3] + turn * part, unseen: Math.min(Math.abs(t - a[0]), Math.abs(b[0] - t)) > 2.5};
   };
+  /* The log knows a place only every third of a second and rounds the time, so straight lines between them jerk. The middle over half a second glides. A leap stays one. */
+  const glide = (i, t) => { const s = place(i, t); if (!s) return s; let x = 0, y = 0, n = 0;
+    for (let k = -5; k <= 5; k++) { const near = place(i, t + k * 0.06), much = 6 - Math.abs(k); if (Math.hypot(near.x - s.x, near.y - s.y) < 8) { x += near.x * much; y += near.y * much; n += much; } }
+    return {...s, x: x / n, y: y / n}; };
   const rank = {cc: 0, kick: 1, trinket: 2, def: 3, off: 4}, units = m.players.map((p, i) => {
     const el = document.createElement("div");
     el.className = `unit ${tone(p)} ${p === m.mine ? "me" : ""}`;
@@ -1649,7 +1653,7 @@ function arena(m, box, got) {
     const lay = picture => { pen.save(); if (turned) { pen.translate(wide / 2, high / 2); pen.rotate(turn); } pen.drawImage(picture, left, top, land.wide * scale, land.high * scale); pen.restore(); };
     pen.setTransform(sharp, 0, 0, sharp, 0, 0); pen.clearRect(0, 0, wide, high); pen.imageSmoothingQuality = "high";
     lay(land.picture);
-    const now = units.map((u, i) => { const s = place(i, t), dead = u.deaths.some(d => d <= t && !starts.some(g => g > d && g <= t)); return s && {...s, dead, at: on(s)}; });
+    const now = units.map((u, i) => { const s = glide(i, t), dead = u.deaths.some(d => d <= t && !starts.some(g => g > d && g <= t)); return s && {...s, dead, at: on(s)}; });
     const sides = units.map((u, i) => sideOf(i, t)), you = now[me], sees = got.walls && !localStorage.fogless && you && !you.dead;
     const tint = u => { const side = sides[units.indexOf(u)]; return color(side === "enemy" ? "--them" : side || u.p === m.mine ? "--us" : "--neutral"); };
     if (sees) {
@@ -1668,7 +1672,7 @@ function arena(m, box, got) {
     units.forEach((u, i) => {
       if (!now[i] || now[i].dead) return;
       pen.strokeStyle = tint(u); pen.lineWidth = 3;
-      for (let k = 0, from = on(place(i, t - 3)); k < 12; k++) { const next = on(place(i, t - 3 + (k + 1) / 4)); pen.globalAlpha = (k + 1) / 24; pen.beginPath(); pen.moveTo(...from); pen.lineTo(...next); pen.stroke(); from = next; }
+      for (let k = 0, from = on(glide(i, t - 3)); k < 12; k++) { const next = on(glide(i, t - 3 + (k + 1) / 4)); pen.globalAlpha = (k + 1) / 24; pen.beginPath(); pen.moveTo(...from); pen.lineTo(...next); pen.stroke(); from = next; }
     });
     for (const e of links) if (e.t <= t && t - e.t < 1 && now[e.by] && now[e.on]) { pen.globalAlpha = 1 - (t - e.t); pen.strokeStyle = tint(units[e.by]); pen.lineWidth = 4; pen.beginPath(); pen.moveTo(...now[e.by].at); pen.lineTo(...now[e.on].at); pen.stroke(); }
     pen.globalAlpha = 1; pen.font = `600 13px ${css.fontFamily}`; pen.textAlign = "center"; pen.textBaseline = "middle";
@@ -1697,11 +1701,16 @@ function arena(m, box, got) {
       const a = now[failed[2]], gone = i => now[i] && !now[i].dead && i !== failed[2] && cutOff(got.walls, a, now[i]), others = units.map((u, i) => i).filter(i => sides[i] === sides[failed[3]] && gone(i)), on = !a || a.dead ? -1 : gone(failed[3]) ? failed[3] : others.length === 1 ? others[0] : -1;
       if (on >= 0) spread(a, now[on], color("--gold"), `${m.spells[failed[1]] || "Cast"}: no sight`);
     }
-    /* In melee the icons would hide each other, so they step aside a little. */
-    const spots = now.map(s => s && [...s.at]), size = units[0].el.offsetWidth * 1.25;
-    for (let round = 0; round < 4; round++) for (let a = 0; a < spots.length; a++) for (let b = a + 1; b < spots.length; b++) { if (!spots[a] || !spots[b]) continue;
+    /* In melee the icons would hide each other, so they step aside a little. How far is the middle over a second, or two who pass each other would jump. */
+    const size = units[0].el.offsetWidth * 1.25, spots = now.map(s => s && [...s.at]);
+    const apart = spots => { for (let round = 0; round < 4; round++) for (let a = 0; a < spots.length; a++) for (let b = a + 1; b < spots.length; b++) { if (!spots[a] || !spots[b]) continue;
       const dx = spots[b][0] - spots[a][0] || 0.1, dy = (spots[b][1] - spots[a][1]) * 0.6, far = Math.hypot(dx, dy), push = (size - far) / 4;
       if (push > 0) { const px = dx / far * push, py = dy / far * push / 0.6; spots[a][0] -= px; spots[a][1] -= py; spots[b][0] += px; spots[b][1] += py; } }
+      return spots; };
+    for (let k = -7; k <= 7; k++) {
+      const then = now.map((s, i) => s && on(glide(i, t + k * 0.08))), aside = apart(then.map(s => s && [...s]));
+      spots.forEach((s, i) => { if (s) for (const way of [0, 1]) s[way] += (aside[i][way] - then[i][way]) * (8 - Math.abs(k)) / 64; });
+    }
     const seen = spots.filter(Boolean), middle = seen.reduce((n, s) => n + s[0], 0) / seen.length;
     units.forEach((u, i) => {
       const s = now[i];

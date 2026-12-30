@@ -105,7 +105,7 @@ Alts are found by battle pets, which an account shares: the service collects eve
 
 ![Three phones: pairing, the app when it is ready, and one that rings because a queue popped, with 34 seconds left](docs/phone.webp)
 
-**Slide Companion** is the app for your phone, Android or iPhone. It rings when a queue pops, says which one, and counts the seconds left to accept. It is a web page: no store, no account, nothing to install and no server of your own.
+**Slide Companion** is the part of Slide Replay on your phone, Android or iPhone. It rings when a queue pops, says which one, and counts the seconds left to accept. It is a web page: no store, no account, nothing to install and no server of your own.
 
 1. In Slide Replay, under the gear icon, choose which queues should ring and click **Add a phone**.
 2. Scan the picture with the phone's camera. Slide Companion opens, with the code already in it.

@@ -44,8 +44,8 @@ def cut():
     source = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", str(start), "-t", str(end - start), "-i", recording, "-vf", f"fps={RATE}", *raw, "-"], stdout=subprocess.PIPE)
     out = ["-an", "-vf", "scale=1920:-2:flags=lanczos", "-pix_fmt", "yuv420p"]
     sink = subprocess.Popen(["ffmpeg", "-v", "error", "-y", *raw, "-i", "-",
-        *out, "-c:v", "libsvtav1", "-crf", "34", "-preset", "4", "-g", "300", str(ROOT / "img/arena.webm"),
-        *out, "-c:v", "libx264", "-crf", "25", "-preset", "slow", "-movflags", "+faststart", str(ROOT / "img/arena.mp4")], stdin=subprocess.PIPE)
+        *out, "-c:v", "libsvtav1", "-crf", "50", "-pix_fmt", "yuv420p10le", "-preset", "4", "-g", "360", str(ROOT / "img/arena.webm"),
+        *out, "-c:v", "libx264", "-crf", "28", "-preset", "slower", "-movflags", "+faststart", str(ROOT / "img/arena.mp4")], stdin=subprocess.PIPE)
     names, frames = list(labels(CLIP)), 0
     while len(data := source.stdout.read(WIDTH * HEIGHT * 3)) == WIDTH * HEIGHT * 3:
         frame = numpy.frombuffer(data, numpy.uint8).reshape(HEIGHT, WIDTH, 3).copy()

@@ -8,7 +8,7 @@ What to paste there. The rules it follows: <https://support.curseforge.com/en/su
 - **Category:** PvP > Arena, also Unit Frames and Action Bars
 - **Licence:** GPL-3.0
 - **Source:** <https://github.com/wrecks-code/slide/tree/main/ui>
-- **Links beside the text:** the website, his GitHub profile (the project has the button "Source") and PayPal, so none of them stands in the text again. Donation method: PayPal, that button is at the very bottom.
+- **Links beside the text:** the website, and his GitHub profile (the project has the button "Source"), so neither stands in the text again. A PayPal link there is saved but never shown. The only place for donations is the button "Donate" at the very bottom, in the card of the author.
 - **Issues:** <https://github.com/wrecks-code/slide/issues>
 - **File:** a tag such as `v0.7.1` packs it on GitHub, which makes the release. CurseForge gets it only by hand: on GitHub under Actions start "CurseForge" with the version, such as `0.8.0`. It takes the zip and what is new from that release, for the patches of both games in `SlideUI.toc`. WoW Forever is in again since 0.8.5.
 - **Links in the text:** none to files outside of CurseForge. Our own website only at the bottom.

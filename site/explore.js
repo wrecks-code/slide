@@ -4,6 +4,14 @@ const explore = document.querySelector(".explore");
 const video = document.querySelector(".screen__video");
 const moving = root.classList.contains("moving");
 let seen = false, looking = false, still = false, dwell;
+// The still stands there until the whole clip has arrived: played while it loads, it stops again and again on a slow line. What this browser can't play is passed over.
+let clip;
+const load = () => clip ??= [...video.querySelectorAll("source")].filter((one) => matchMedia(one.media || "all").matches && video.canPlayType(one.type)).reduce((before, one) => before.catch(async () => {
+  const file = await fetch(one.src);
+  if (!file.ok) throw file.status;
+  video.src = URL.createObjectURL(await file.blob());
+  await new Promise((good, bad) => { video.oncanplay = good; video.onerror = bad; });
+}), Promise.reject());
 const look = (on) => {
   clearTimeout(dwell);
   looking = on || still || !moving;
@@ -11,7 +19,8 @@ const look = (on) => {
   const wide = innerWidth >= 1100;
   video.classList.toggle("over", looking && wide);
   if (!looking) open(null);
-  if (moving && seen && !(looking && wide)) video.play().catch(() => {});
+  const runs = () => moving && seen && !(looking && innerWidth >= 1100);
+  if (runs()) load().then(() => { if (runs()) return video.play(); }).catch(() => {});
   else video.pause();
 };
 new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; look(looking); }, { threshold: 0.15 }).observe(video);
