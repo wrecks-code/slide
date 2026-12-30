@@ -118,9 +118,12 @@ if PvPObjectiveBannerFrame then
         ZoneTextFrame:Hide()
         SubZoneTextFrame:Hide()
     end)
+    local QUIET = 8 -- seconds: the game may say it again just after the banner has gone
+    ns.nameSaid = -QUIET
+    banner:HookScript("OnHide", function() ns.nameSaid = GetTime() end)
     for _, frame in ipairs({ZoneTextFrame, SubZoneTextFrame}) do
         frame:HookScript("OnShow", function()
-            if banner:IsShown() then
+            if banner:IsShown() or GetTime() - ns.nameSaid < QUIET then
                 frame:Hide()
             end
         end)

@@ -909,6 +909,7 @@ local function drawSamples()
         samples = {newPlayer(true), newPlayer(true), look = look(), mate = samples and samples.mate or newMate(), mine = samples and samples.mine or newMine()}
     end
     local up = ns.forever and 75 or 0 -- the party frames are one higher there
+    local right = ns.isShowing() and 230 or 0 -- beside the dungeon and the queue, on the page beside the settings
     for i, frame in ipairs(samples) do
         frame.bar.fill:SetStatusBarColor(ns.classShade(i == 1 and "PALADIN" or "PRIEST"))
         frame.bar.fill:SetValue(i == 1 and 16 or 80)
@@ -940,7 +941,7 @@ local function drawSamples()
         frame:SetScale(768 / 1440 * ns.db.platesScale)
         frame:ClearAllPoints()
         -- Offsets count in the frame's own scale.
-        frame:SetPoint("CENTER", UIParent, "CENTER", -620 / ns.db.platesScale, ((i == 1 and 440 or 300) + up) / ns.db.platesScale)
+        frame:SetPoint("CENTER", UIParent, "CENTER", (right - 620) / ns.db.platesScale, ((i == 1 and 440 or 300) + up) / ns.db.platesScale)
         frame:SetShown(i == 1 or not ns.isShowing()) -- in the made-up fight only your target, on the page also what can be kicked
     end
     local mate = samples.mate
@@ -954,13 +955,13 @@ local function drawSamples()
     mate.name:SetText("Thessa")
     mate:SetScale(768 / 1440 * ns.db.platesMate)
     mate:ClearAllPoints()
-    mate:SetPoint("CENTER", UIParent, "CENTER", -860 / ns.db.platesMate, (370 + up) / ns.db.platesMate)
+    mate:SetPoint("CENTER", UIParent, "CENTER", (right - 860) / ns.db.platesMate, (370 + up) / ns.db.platesMate)
     mate:Show()
     local mine, size = samples.mine, ns.db.platesPetSize
     drawMine(mine)
     mine:SetScale(768 / 1440 * size)
     mine:ClearAllPoints()
-    mine:SetPoint("CENTER", UIParent, "CENTER", -930 / size, (370 + up) / size)
+    mine:SetPoint("CENTER", UIParent, "CENTER", (right - 930) / size, (370 + up) / size)
     mine:SetShown(ns.db.platesPet)
 end
 

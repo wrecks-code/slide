@@ -332,8 +332,14 @@ function press(what, dialog, word)
     is(what .. ": the word " .. word, false, true)
 end
 -- A battleground for real, queue to score, with bots on both sides. button: which of Slide's buttons is pressed (Join.lua, BRACKETS).
+function alone() -- a group left over from the scene before lets nobody queue or be invited
+    if GetNumGroupMembers() == 0 then return end
+    C_PartyInfo.LeaveParty()
+    till("alone again", 10, function() return GetNumGroupMembers() == 0 end)
+end
 function battleground(friends, foes, button)
     SetPVPRoles(false, false, true)
+    alone()
     if type(friends) == "table" then
         for _, side in ipairs({friends, foes}) do
             for _, who in ipairs(side) do server("bot add 1 " .. who) end
@@ -369,7 +375,9 @@ function battleground(friends, foes, button)
     local function name() ZoneTextString:SetText(GetZoneText()) FadingFrame_Show(ZoneTextFrame) end
     name() wait(0.5) shot()
     is("the name of the place is said once", ZoneTextFrame:IsShown(), false)
+    note("banner, seconds since it went, name still for", PvPObjectiveBannerFrame:IsShown(), GetTime() - SlideNS.nameSaid, ZoneTextFrame:IsShown() and FadingFrame_GetRemainingTime(ZoneTextFrame) or 0)
     till("the banner is through", 15, function() return not PvPObjectiveBannerFrame:IsShown() end)
+    SlideNS.nameSaid = -60 -- as if it came much later
     name()
     UIErrorsFrame:AddMessage("Discovered: " .. GetZoneText(), 1, 1, 0)
     wait(1)
@@ -410,7 +418,7 @@ function battleground(friends, foes, button)
     end
     if C_PvP.IsMatchComplete() then LeaveBattlefield() else hand("type .tele orgrimmar") end -- in a match only a click may leave, and only what is typed reaches the server
     till("outside again", 20, function() return not IsInInstance() end)
-    wait(2) server("bot gone")
+    wait(2) server("bot gone") alone()
 end
 function Scene(fn)
     local events = CreateFrame("Frame")

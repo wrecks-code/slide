@@ -7,6 +7,7 @@ Scene(function()
     StaticPopupDialogs.SLIDE_ONE = {text = "Abandon \"The Hunt\"?", button1 = YES, button2 = NO, timeout = 0, whileDead = 1}
     StaticPopupDialogs.SLIDE_LONG = {text = ("This takes all of your talents back and costs a lot of gold. "):rep(3), button1 = "Take them back", button2 = NO, timeout = 60, showAlert = 1, closeButton = 1}
     StaticPopupDialogs.SLIDE_TYPE = {text = "Type the word", button1 = YES, button2 = NO, hasEditBox = 1, timeout = 0}
+    alone()
     server("bot add 1") wait(5)
     server("bot invite")
     if till("the invitation is there", 8, function() return StaticPopup_Visible("PARTY_INVITE") ~= nil end) then
