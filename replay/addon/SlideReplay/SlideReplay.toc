@@ -1,7 +1,7 @@
 ## Interface: 120107
 ## Title: Slide Replay Helper
 ## Notes: For the free app Slide Replay on your PC, does nothing without it: combat log in arenas and battlegrounds, their scoreboard, queue pops. Not needed with Slide UI. /slidereplay
-## Version: 2.2.0
+## Version: 2.3.0
 ## IconTexture: Interface\AddOns\SlideReplay\icon
 ## AddonCompartmentFunc: SlideReplay_Open
 ## SavedVariables: SlideReplayDB, SlideReplayOptions

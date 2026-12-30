@@ -2729,12 +2729,6 @@ function ns.setUp(again)
             ns.tell("The layout is not on", "Press Esc, open Edit Mode and choose \"Slide UI\" at the top.")
         end
     end
-    ns.saved.replaced = ns.saved.replaced or {}
-    if not ns.saved.replaced["SlideReplay" .. me] and C_AddOns.GetAddOnEnableState("SlideReplay", me) > 0 then
-        ns.saved.replaced["SlideReplay" .. me] = true
-        switchAddon("SlideReplay", false) -- the same work twice, but whoever switches it on again keeps it
-        C_AddOns.SaveAddOns()
-    end
     local before = again and (all.setUp or {})[me]
     local whole = (ns.isOn("units") or given.units) and (ns.isOn("actionbars") or given.actionbars)
     if again and not whole or not ns.saved.welcomed and next(ns.saved.modules) == nil then
@@ -3253,12 +3247,6 @@ local function addonsBack()
         wanted[name] = (before[me] or {})[name]
         if wanted[name] == nil then
             wanted[name] = asked[name]
-        end
-    end
-    local small = "SlideReplay" .. me
-    for _, saved in pairs(all.list) do
-        if (saved.replaced or {})[small] then -- the app Slide Replay needs one of the two
-            wanted.SlideReplay, saved.replaced[small] = true, nil
         end
     end
     for name, on in pairs(wanted) do

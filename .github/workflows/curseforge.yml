@@ -1,5 +1,6 @@
 # Gives the addon of a release to CurseForge: the zip people download on GitHub, and what is new in Slide UI from its text. Only ever
-# started by hand. Needs the secret CURSEFORGE_TOKEN and the variable CURSEFORGE_PROJECT, the number of the project.
+# started by hand. Needs the secret CURSEFORGE_TOKEN and the variable CURSEFORGE_PROJECT, the number of the project. The small addon of
+# Slide Replay is a project of its own, CURSEFORGE_HELPER_PROJECT, and comes from the same released version.
 name: CurseForge
 
 on:
@@ -8,13 +9,18 @@ on:
       version:
         description: A released version, such as 0.8.0
         required: true
+      addon:
+        description: Which addon
+        type: choice
+        options: [Slide UI, Slide Replay Helper]
+        default: Slide UI
 
 permissions:
   contents: read
 
 jobs:
   upload:
-    name: Slide UI to CurseForge
+    name: ${{ inputs.addon }} to CurseForge
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ inputs.version }}
@@ -23,14 +29,25 @@ jobs:
         run: '[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Write the version as 0.8.0."; exit 1; }'
       - uses: actions/checkout@v7
         with: {ref: "refs/tags/v${{ inputs.version }}"}
-      - name: Take the addon and its news from the release
+      - name: Take Slide UI and its news from the release
+        if: inputs.addon == 'Slide UI'
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash ui/tools/released.sh "$VERSION" packed
-      - name: Upload
+      - name: Upload Slide UI
+        if: inputs.addon == 'Slide UI'
         env:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
           CURSEFORGE_PROJECT: ${{ vars.CURSEFORGE_PROJECT }}
         run: |
           [ -n "$CURSEFORGE_TOKEN" ] && [ -n "$CURSEFORGE_PROJECT" ] || { echo "There is no token or no project."; exit 1; }
           bash ui/tools/curseforge.sh "packed/SlideUI-$VERSION.zip" packed/notes.md
+      - name: Pack and upload Slide Replay Helper
+        if: inputs.addon == 'Slide Replay Helper'
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_PROJECT: ${{ vars.CURSEFORGE_HELPER_PROJECT }}
+        run: |
+          [ -n "$CURSEFORGE_TOKEN" ] && [ -n "$CURSEFORGE_PROJECT" ] || { echo "There is no token or no project."; exit 1; }
+          zip=$(replay/tools/addon.sh packed)
+          bash ui/tools/curseforge.sh "$zip" packed/addon-notes.md replay/addon/SlideReplay/SlideReplay.toc "Slide Replay Helper"

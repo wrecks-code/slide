@@ -68,15 +68,30 @@ ns.setOn("phone", true)
 pop()
 is("a picture for the phone", shots, 1)
 is("kept in our own settings", SlideUIOptions.phone, true)
--- With the companion there as well it goes, on every character once.
-local gone = {}
-C_AddOns.GetAddOnEnableState = function(name) return name == "SlideReplay" and not gone[name] and 2 or 0 end
-C_AddOns.DisableAddOn = function(name) gone[name] = (gone[name] or 0) + 1 end
+-- With the small addon there as well both stay on and share their switches, so either can go.
+local small, asked = 2, 0
+C_AddOns.DoesAddOnExist = function(name) return name == "SlideReplay" end
+C_AddOns.GetAddOnEnableState = function(name) return name == "SlideReplay" and small or 0 end
+C_AddOns.DisableAddOn = function(name) if name == "SlideReplay" then small = 0 end end
+C_AddOns.EnableAddOn = function(name, who) if name == "SlideReplay" and not who then small, asked = 2, asked + 1 end end
 C_AddOns.SaveAddOns = function() end
 SlideReplay.home, SlideReplayOptions, SlideUIOptions = "SlideReplay", {recording = true, phone = false}, nil
 ns.startModules()
-is("the companion goes", gone.SlideReplay, 1)
+is("the small addon stays on", small, 2)
 is("its switches stay as they were", SlideUIOptions.recording and not SlideUIOptions.phone, true)
-gone = {}
+ns.setOn("phone", true)
+is("a switch here is one there", SlideReplayOptions.phone, true)
+is("one place for the settings", SlashCmdList.SLIDEREPLAY == SlideUI_Open and SlideReplay_Open == SlideUI_Open, true)
+SlideReplayOptions, SlideUIOptions = {recording = true, phone = true, at = 5}, {recording = false, at = 9}
 ns.startModules()
-is("whoever switches it on again keeps it", gone.SlideReplay, nil)
+is("back after a while: what was chosen last counts", SlideReplayOptions.recording or not SlideReplayOptions.phone, false)
+SlideReplayOptions, SlideUIOptions = {recording = true, at = 9}, {recording = false, at = 5}
+ns.startModules()
+is("the other way round too", SlideUIOptions.recording, true)
+small, asked, ns.saved.replaced = 0, 0, {["SlideReplay" .. UnitGUID("player")] = true, SlideReplayElse = true, Other = true}
+ns.startModules()
+is("switched off by 0.8.6: on again for every character", small .. " " .. asked, "2 1")
+small = 0
+ns.startModules()
+is("but only once", small .. " " .. asked, "0 1")
+is("the rest of the list stays", ns.saved.replaced.Other, true)

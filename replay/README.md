@@ -26,7 +26,7 @@ Queue, play, look at the second screen. Slide Replay starts recording when the q
 
 1. Make the file executable, in your file manager under Properties or with `chmod +x`, and open it. It sets itself up, starts with your desktop from then on, and opens its window. The download can be deleted afterwards.
 2. The first time it shows where videos are saved, whether it found WoW, and the picture quality. Change what you like and click **Done**. If it didn't find WoW, start the game once or type in the folder.
-3. Restart WoW once, so it finds the addon **Slide Replay Helper**. The addon keeps the combat log on in arenas and battlegrounds, writes down everyone's rating change and the score, and signals queue pops. `/slidereplay` opens its two switches. With [Slide UI](../ui) it is not needed: the same two switches are in its settings under General.
+3. Restart WoW once, so it finds the addon **Slide Replay Helper**. The addon keeps the combat log on in arenas and battlegrounds, writes down everyone's rating change and the score, and signals queue pops. `/slidereplay` opens its two switches. With [Slide UI](../ui) it is not needed: the same two switches are in its settings under PvP > Slide Replay app. With both, they share them, and either one can be deleted.
 4. Under the gear icon, make a test recording while WoW runs. If your desktop asks what may be recorded, choose the screen with WoW. It asks only once.
 5. Only the game is recorded. If you want Discord and your voice in the video too, switch that on there. Tell the others that you do: in many countries they have to agree.
 

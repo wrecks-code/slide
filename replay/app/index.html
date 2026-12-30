@@ -3157,7 +3157,7 @@ async function refresh() {
     $("#newer").hidden = !status.newer; $("#newer").textContent = `Version ${status.newer} is out`; $("#release").textContent = status.release ? `Slide Replay ${status.release}` : "";
     /* The header has a few words, the settings the whole sentence. Whoever has no match yet reads about the test recording on the page instead. */
     const wrong = status.wow === false ? "wow" : !status.addon ? "addon" : asks && !kept.size ? "" : status.trouble || "";
-    const why = wrong === "addon" ? "Turn on the WoW addon Slide Replay Helper, or Recording in Slide UI." : status.problem || "";
+    const why = wrong === "addon" ? "Recording is off in WoW. Type /slidereplay there, or turn on the addon Slide Replay Helper." : status.problem || "";
     box.className = status.recording || status.full || wrong && !status.saving ? "live small" : status.saving ? "working small" : "soft small";
     const words = status.recording ? `Recording ${status.recording}` : status.full ? "Disk almost full" : status.saving ? "Processing video" : BRIEF[wrong] || "Ready to record";
     const opens = !!wrong && words === BRIEF[wrong];

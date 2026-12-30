@@ -16,7 +16,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 failed = False
 # The rest of what install.sh and share-picker.sh call.
-TOOLS = ["sh", "dirname", "readlink", "mkdir", "ln", "cat", "rm", "cp", "sed", "tail", "grep", "stat", "date", "awk", "find", "wc", "mv", "touch"]
+TOOLS = ["sh", "dirname", "readlink", "mkdir", "ln", "cat", "rm", "cp", "sed", "sort", "tail", "grep", "stat", "date", "awk", "find", "wc", "mv", "touch"]
 NEEDED = ["gpu-screen-recorder", "ffmpeg", "pgrep"]
 OLD_LINKS = [".local/bin/kill-window", ".config/systemd/user/kill-window.service", ".config/systemd/user/graphical-session.target.wants/kill-window.service",
              ".local/share/applications/kill-window.desktop", ".local/share/icons/hicolor/scalable/apps/kill-window.svg"]
@@ -323,6 +323,13 @@ def main(root):
     check("the folder above _retail_ will do", [code, (home.home / ".local/share/slide-replay/wow").read_text()], [0, f"{wow}\n"])
     check("an old version of the addon is replaced, others stay", [(wow / "Interface/AddOns" / file).exists() for file in ("SlideReplay/old.lua", "Other/Other.toc")], [False, True])
     check("a second time works without WOW", home.run()[0], 0)
+    toc = wow / "Interface/AddOns/SlideReplay/SlideReplay.toc"
+    kept = []
+    for version in ("99.0.1", "2.2.0"):
+        toc.write_text(f"## Version: {version}\n")
+        home.run()
+        kept.append(version in toc.read_text())
+    check("a newer addon from CurseForge stays, an older one is replaced", kept, [True, False])
 
     home = Home(root, "hyprland")
     home.wow("Games")

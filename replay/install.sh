@@ -129,8 +129,13 @@ before=$(cat "$data/wow" 2> /dev/null || true)
 if [ "$wow" ]; then
     mkdir -p "$addons"
     echo "$wow" > "$data/wow"
-    rm -rf "$addons/SlideReplay"
-    cp -r "$here/addon/SlideReplay" "$addons/"
+    number() { sed -n 's/^## Version: *\([0-9.]*\).*/\1/p' "$1/SlideReplay/SlideReplay.toc" 2> /dev/null || true; }
+    ours=$(number "$here/addon") theirs=$(number "$addons")
+    # A newer one came from CurseForge and stays.
+    if [ "$ours" = "$theirs" ] || [ "$(printf '%s\n%s\n' "$ours" "$theirs" | sort -V | tail -n 1)" = "$ours" ]; then
+        rm -rf "$addons/SlideReplay"
+        cp -r "$here/addon/SlideReplay" "$addons/"
+    fi
 fi
 
 if [ "$packed" ]; then link AppRun ~/.local/bin/slide-replay; else link slide-replay ~/.local/bin/slide-replay; fi

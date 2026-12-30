@@ -118,6 +118,14 @@ def running_wow():
     return None
 
 
+def addon_version(folder):
+    """Of the small addon in this folder, as numbers to compare."""
+    with suppress(OSError):
+        if found := re.search(r"^## Version: ([\d.]+)", (folder / "SlideReplay.toc").read_text(errors="replace"), re.M):
+            return [int(part) for part in found[1].split(".") if part]
+    return []
+
+
 def by_hand(retail):
     """What to do if the folder of WoW takes no files from us."""
     return f"Slide Replay may not save its addon in the folder of WoW. Copy the folder {APP.parent / 'addon/SlideReplay'} to {retail / 'Interface/AddOns'} yourself, then restart WoW."
@@ -133,6 +141,8 @@ def use_wow(path):
     DATA.mkdir(parents=True, exist_ok=True)
     (DATA / "wow").write_text(f"{folder}\n")
     addon = folder / "Interface/AddOns/SlideReplay"
+    if addon_version(addon) > addon_version(APP.parent / "addon/SlideReplay"):
+        return True  # CurseForge was faster
     shutil.rmtree(addon, ignore_errors=True)
     try:
         shutil.copytree(APP.parent / "addon/SlideReplay", addon, dirs_exist_ok=True)
@@ -453,15 +463,22 @@ def wow_running():
 
 
 def addon_ready():
-    """Whether an addon that switches the combat log on is in WoW and not disabled on the last played character:
-    the small one, or Slide UI with its recording switched on. Both count under their former names too."""
+    """Whether an addon that switches the combat log on is in WoW, not disabled on the last played character and has its
+    recording switched on: the small one or Slide UI. Both count under their former names too."""
     chosen = max(LOGS.parent.glob("WTF/Account/*/*/*/AddOns.txt"), key=lambda p: p.stat().st_mtime, default=None)
     listed = chosen.read_text(errors="replace") if chosen else ""
 
     def enabled(name):
         return (LOGS.parent / f"Interface/AddOns/{name}/{name}.toc").exists() and f"{name}: disabled" not in listed
-    return any(map(enabled, SMALL_ADDONS)) or any(enabled(name) and any(
-        re.search(name + r'Options = \{[^}]*\["recording"\] = true', file.read_text(errors="replace")) for file in saved_by_addon()) for name in INTERFACES)
+
+    def recording(names):
+        """What these say about it, None if they never saved anything."""
+        said = [found[1] == "true" for name in names if enabled(name) for file in saved_by_addon() if file.stem == name
+                for found in [re.search(name + r'Options = \{[^}]*\["recording"\] = (true|false)', file.read_text(errors="replace"))] if found]
+        return any(said) if said else None
+    own, whole = recording(SMALL_ADDONS), recording(INTERFACES)
+    # The small one records from the start, unless somebody switched it off, there or in Slide UI, which shares its switches.
+    return (whole if own is None else own) is not False if any(map(enabled, SMALL_ADDONS)) else bool(whole)
 
 
 def helper():
@@ -4347,7 +4364,7 @@ TRAY = """<node><interface name="org.kde.StatusNotifierItem">
 def doing(recorder):
     """What the recorder is doing, and whether that is recording a match."""
     match = recorder.match if recorder.capture else None
-    return f"Recording {PLACES.get(match.zone, 'arena')}" if match else recorder.problem() or ("Ready to record" if addon_ready() else "Turn on the WoW addon Slide Replay Helper, or Recording in Slide UI"), bool(match)
+    return f"Recording {PLACES.get(match.zone, 'arena')}" if match else recorder.problem() or ("Ready to record" if addon_ready() else "Recording is off in WoW. Type /slidereplay there, or turn on the addon Slide Replay Helper"), bool(match)
 
 
 # What Quit is called, by whether a match is recorded.

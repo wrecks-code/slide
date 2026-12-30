@@ -13,7 +13,7 @@ function SlideReplay.IsOn(key)
 end
 
 function SlideReplay.SetOn(key, on)
-    _G[OPTIONS][key] = on
+    _G[OPTIONS][key], _G[OPTIONS].at = on, time() -- the later choice counts if the other addon comes back with older ones
 end
 
 local function loadOptions()

@@ -19,18 +19,33 @@ end
 entry("recording", "Recording", "Records the combat log, ratings and scores in arenas and battlegrounds.")
 entry("phone", "Phone alert", "Slide Companion on your phone rings when a PvP queue is ready.")
 
--- At login, before the small addon goes: its switches move in here, and as long as both are there they share them.
+-- At login. With the small addon there as well both share one set of switches and each saves it, so either can be deleted and the other
+-- goes on as before. Up to 0.8.6 we switched the small one off, and without Slide UI nothing was recorded any more: that is undone once.
 function ns.adoptReplay()
+    local off
+    for _, saved in pairs(SlideUIProfiles.list) do
+        for key in pairs(saved.replaced or {}) do
+            if key:find("^SlideReplay") then
+                off, saved.replaced[key] = true, nil
+            end
+        end
+    end
+    if off and C_AddOns.DoesAddOnExist("SlideReplay") then
+        C_AddOns.EnableAddOn("SlideReplay")
+        C_AddOns.SaveAddOns()
+    end
     if SlideReplay.home == ADDON then
         SLASH_SLIDEREPLAY1, SLASH_SLIDEREPLAY2, SLASH_SLIDEREPLAY3 = "/slidereplay", unpack(ns.FORMER.appCommands)
         SlashCmdList.SLIDEREPLAY = SlideUI_Open
         return
     end
     SlideUIOptions = SlideUIOptions or {}
+    local later = (SlideReplayOptions.at or 0) > (SlideUIOptions.at or 0)
     for key, on in pairs(SlideReplayOptions) do
-        if SlideUIOptions[key] == nil then
+        if later or SlideUIOptions[key] == nil then
             SlideUIOptions[key] = on
         end
     end
     SlideReplayOptions = SlideUIOptions
+    SlashCmdList.SLIDEREPLAY, SlideReplay_Open = SlideUI_Open, SlideUI_Open -- one place for the settings
 end

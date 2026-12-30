@@ -4,6 +4,8 @@
 
 - **WoW is found in more places,** such as Proton and Battle.net prefixes on a second drive. If another WoW runs than the one that was found, Slide Replay changes over to it by itself and says so.
 - **The small addon is called Slide Replay Helper in the game,** so nobody takes it for the app. The first page now shows whether it is installed.
+- **Slide UI and the small addon get along.** Both share their settings, and you can delete either one: the other goes on recording as before. A newer addon from CurseForge is never replaced with an older one.
+- **It says so when Recording is off in WoW,** also with the small addon installed.
 - **A queue pop in the moment the app starts** is no longer missed.
 - **The map runs smoothly.** Players glide from place to place instead of jerking, also when they stand close together.
 - **A spell shows once on the map.** A defensive you press pops up above you, where it stays while it works, and no longer beside you as well.

@@ -166,4 +166,50 @@ is("ratings in its own file", #SlideUIDB == 1 and #SlideReplayDB, small)
 local function read(path) local file = io.open(path) return file and file:read("*a") end
 local theirs = read("../ui/SlideUI/Replay.lua")
 if theirs then is("Slide UI has the same file", theirs == read("addon/SlideReplay/Replay.lua"), true) end
+-- Slide UI there as well. Both files as they are, what WoW saves and loads in between, and either addon deleted.
+do
+    local kept, there, open = {}, nil, nil
+    local VARIABLES = {SlideReplay = "SlideReplayOptions", SlideUI = "SlideUIOptions"}
+    local function copy(value)
+        if type(value) ~= "table" then return value end
+        local new = {}
+        for key, one in pairs(value) do new[key] = copy(one) end
+        return new
+    end
+    local function play(...) -- log in with these addons
+        there, frames, SlideReplay, SlideReplay_Open, SlashCmdList, SlideUIProfiles, SlideUI_Open = {}, {}, nil, nil, {}, {list = {}}, function() open = "Slide UI" end
+        local ns = {module = function() end, FORMER = {appCommands = {}}}
+        for _, name in ipairs({...}) do
+            there[name] = true
+            for _, file in ipairs(name == "SlideUI" and {"../ui/SlideUI/Replay.lua", "../ui/SlideUI/App.lua"} or {"addon/SlideReplay/Replay.lua", "addon/SlideReplay/Options.lua"}) do
+                assert(loadfile(file))(name, ns)
+            end
+            _G[VARIABLES[name]] = copy(kept[name])
+            fire("ADDON_LOADED", name)
+        end
+        fire("PLAYER_LOGIN")
+        if there.SlideUI then ns.adoptReplay() end
+        return SlideReplay.IsOn("recording"), SlideReplay.IsOn("phone")
+    end
+    local function choose(key, on)
+        W.now = (W.now or 1800000000) + 10
+        SlideReplay.SetOn(key, on)
+    end
+    local function quit()
+        for name in pairs(there) do kept[name] = copy(_G[VARIABLES[name]]) end
+    end
+    local function both(name, on, phone, a, b) is(name, tostring(a) .. " " .. tostring(b), tostring(on) .. " " .. tostring(phone)) end
+    both("Slide UI alone: off", false, false, play("SlideUI")) quit()
+    both("the small one comes: it records", true, true, play("SlideReplay", "SlideUI"))
+    SlashCmdList.SLIDEREPLAY("") is("the settings are in Slide UI", open, "Slide UI")
+    choose("phone", false) quit()
+    both("Slide UI deleted: goes on as it was", true, false, play("SlideReplay"))
+    choose("phone", true) quit()
+    both("Slide UI is back: what was chosen without it stays", true, true, play("SlideReplay", "SlideUI")) quit()
+    both("the small one deleted: goes on as it was", true, true, play("SlideUI"))
+    choose("phone", false) quit()
+    both("the small one is back: what was chosen without it stays", true, false, play("SlideReplay", "SlideUI")) quit()
+    play("SlideReplay") W.inst, W.log = "arena", nil fire("PLAYER_ENTERING_WORLD") is("the log is on without Slide UI", W.log, true) W.inst = nil
+    play("SlideUI") W.inst, W.log = "arena", nil fire("PLAYER_ENTERING_WORLD") is("and without the small one", W.log, true) W.inst = nil
+end
 os.exit(failed and 1 or 0)

@@ -7,6 +7,7 @@
 
 Fixed:
 
+- **Slide Replay Helper,** the small addon of the app Slide Replay, stays on beside Slide UI and shares its settings. Before, nothing was recorded any more once Slide UI was deleted.
 - **Raid frames:** long names are read to the end with 40 players too.
 - **The tooltip** no longer covers the damage meter.
 

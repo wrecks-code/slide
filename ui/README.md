@@ -116,7 +116,7 @@ WOW="/path/to/World of Warcraft/_retail_" ./install.sh
 
 Profiles can be kept per character or per specialization and shared as text, under General. The whole interface uses one font. It, the bars and the colours can be changed under Look, with two colour sets for colour blindness.
 
-**[Slide Replay](../replay)** is a separate app for the PC that records arenas and battlegrounds, and **Slide Companion** its page on your phone that rings when a queue is ready. The two switches for them, Recording and Phone alert, are under PvP > Slide Replay app and off at first. With Slide UI the small addon *Slide Replay* is not needed.
+**[Slide Replay](../replay)** is a separate app for the PC that records arenas and battlegrounds, and **Slide Companion** its page on your phone that rings when a queue is ready. The two switches for them, Recording and Phone alert, are under PvP > Slide Replay app and off at first. With Slide UI the small addon *Slide Replay Helper* is not needed. With both, they share these switches, and either one can be deleted.
 
 ## Good to know
 

@@ -75,6 +75,30 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=os.name == "nt") as folde
     for name in ("SlideUI", "GatefallUI"):
         same(f"addon {name} counts with its recording on", [addon(app, name, options=f'["recording"] = {on},') for on in ("true", "false")], [(True, [name]), (False, [name])])
 
+    same("small addon with its recording off", addon(app, "SlideReplay", options='["recording"] = false,')[0], False)
+    addon(app, "SlideReplay", options='["recording"] = true,')
+    whole = {"Interface/AddOns/SlideUI/SlideUI.toc": "", "WTF/Account/A/SavedVariables/SlideUI.lua": 'SlideUIOptions = {\n["recording"] = true,\n}\n'}
+    for file, text in whole.items():
+        (app.LOGS.parent / file).parent.mkdir(parents=True, exist_ok=True)
+        (app.LOGS.parent / file).write_text(text)
+    ready = [app.addon_ready()]
+    for name in ("SlideUI", "SlideReplay"):  # either one deleted, the other goes on
+        shutil.move(app.LOGS.parent / f"Interface/AddOns/{name}", app.LOGS.parent / "away")
+        ready.append(app.addon_ready())
+        shutil.move(app.LOGS.parent / "away", app.LOGS.parent / f"Interface/AddOns/{name}")
+    same("both addons, and either one deleted", ready, [True] * 3)
+    (app.LOGS.parent / "WTF/Account/A/SavedVariables/SlideReplay.lua").unlink()
+    (app.LOGS.parent / "WTF/Account/A/SavedVariables/SlideUI.lua").write_text('SlideUIOptions = {\n["recording"] = false,\n}\n')
+    same("the small one is new and Slide UI has it off", app.addon_ready(), False)
+
+    toc = app.LOGS.parent / "Interface/AddOns/SlideReplay/SlideReplay.toc"
+    kept = []
+    for version in ("99.0.1", "2.2.0", ""):  # from CurseForge, older, none
+        toc.write_text(f"## Version: {version}\n")
+        app.use_wow(str(app.LOGS.parent))
+        kept.append(app.addon_version(toc.parent) == [99, 0, 1])
+    same("a newer addon stays, an older one is replaced", kept, [True, False, False])
+
     match, = read(app, "skirmish")
     players = match["players"]
     same("skirmish: match", [match[key] for key in ("id", "kind", "map", "result", "duration", "me")],
