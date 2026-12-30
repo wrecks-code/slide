@@ -4,6 +4,8 @@
 
 - **12-button layout:** whoever chooses it anew sees only the blocks for the keyboard and the first side buttons. The last one shows when the mouse is on it, and the experience line is only as wide as what you see. With "Show all" nothing hides. If you have the layout already, it stays as it is.
 - **Chat tabs:** whispers stand behind all channels now: General, Log, Party, Guild, then the people who wrote to you.
+- **Bags full** (WoW Forever): the reminder shows a bag now. It showed the item worth the least, which looked like a mistake. Its name still stands in the tooltip.
+- **Reminders above your character** (WoW Forever) can all be clicked now: full bags, reagents and food open your bags, damaged gear and ammunition your character window. A missing buff or a hungry pet works as before.
 
 ## 0.8.5
 

@@ -293,6 +293,11 @@ local function newKey()
     end)
 end
 
+-- The game's own button opens the window, so nothing of it is ours. What has no click of its own opens the bags.
+local function opens(name, what)
+    return {type = "click", clickbutton = _G[name]}, "Click to open your " .. what
+end
+
 local function addAmmo(list)
     if ns.class ~= "HUNTER" or not UnitUsesAmmo("player") then
         return
@@ -300,7 +305,8 @@ local function addAmmo(list)
     local item = GetInventoryItemID("player", AMMO)
     local count = item and C_Item.GetItemCount(item) or 0
     if count < ns.saved.needsArrows then
-        list[#list + 1] = {icon = C_Item.GetItemIconByID(item or ARROW), word = tostring(count), tip = "Ammunition runs low", from = "Ammunition"}
+        local act, says = opens("CharacterMicroButton", "character")
+        list[#list + 1] = {icon = C_Item.GetItemIconByID(item or ARROW), word = tostring(count), tip = "Ammunition runs low", from = "Ammunition", act = act, says = says}
     end
 end
 
@@ -345,7 +351,8 @@ local function addGear(list)
         end
     end
     if slot and worst < ns.saved.needsWear then
-        list[#list + 1] = {icon = GetInventoryItemTexture("player", slot), word = ("%d%%"):format(worst), tip = "Repair your gear", from = "Damaged gear"}
+        local act, says = opens("CharacterMicroButton", "character")
+        list[#list + 1] = {icon = GetInventoryItemTexture("player", slot), word = ("%d%%"):format(worst), tip = "Repair your gear", from = "Damaged gear", act = act, says = says}
     end
 end
 
@@ -354,7 +361,7 @@ local function addBags(list)
         return
     end
     local one = ns.cheapest()
-    list[#list + 1] = {icon = one and one.info.iconFileID or 133633, word = "Bags full", from = "Full bags", tip = one and "Worth the least: " .. one.info.itemName .. ", " .. GetMoneyString(one.worth) or "No free slot"}
+    list[#list + 1] = {icon = 133633, word = "Bags full", from = "Full bags", tip = one and "Worth the least: " .. one.info.itemName .. ", " .. GetMoneyString(one.worth) or "No free slot"}
 end
 
 local SAMPLES = {{icon = 135932, word = "Buff"}, {icon = 132165, word = "Feed"}, {icon = 132382, word = "120"}, {icon = 132341, word = "18%"}}
@@ -410,7 +417,7 @@ local function wanted()
     return list
 end
 
-local ACTS = {"type", "macrotext", "spell", "item", "unit", "target-bag", "target-slot"}
+local ACTS = {"type", "clickbutton", "macrotext", "spell", "item", "unit", "target-bag", "target-slot"}
 local function clear()
     for _, button in ipairs(buttons) do
         button:Hide()
@@ -443,9 +450,17 @@ local function update()
     for i, button in ipairs(buttons) do
         local one = named[names[i]]
         if one then
-            button.tip, button.does, button.from = one.tip, one.act ~= nil, one.from
+            local act, says = one.act, one.says or "Click"
+            if not act then
+                act, says = opens("MainMenuBarBackpackButton", "bags")
+            end
+            local news = button.tip ~= one.tip
+            button.tip, button.does, button.from = one.tip, says, one.from
+            if news and GameTooltip:IsOwned(button) then
+                button:GetScript("OnEnter")() -- the mouse rests there while another one takes the place
+            end
             for _, name in ipairs(ACTS) do
-                button:SetAttribute(name, one.act and one.act[name] or nil)
+                button:SetAttribute(name, act[name])
             end
             button:SetPoint("TOPLEFT", placeOf(i, #names), 0)
         end
@@ -472,9 +487,7 @@ local function newButton()
     button:SetScript("OnEnter", function()
         GameTooltip:SetOwner(button, "ANCHOR_TOP", 0, 6)
         GameTooltip:AddLine(button.tip or "", 1, 1, 1)
-        if button.does then
-            GameTooltip:AddLine("Click")
-        end
+        GameTooltip:AddLine(button.does or "Click")
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave", GameTooltip_Hide)
@@ -515,7 +528,7 @@ end, page = function(on)
     local hunter = ns.class == "HUNTER"
     local list = {{"needsBuffs", "auras", "Buffs", "Also poisons and weapon enchants. Not in cities and inns."},
         {"needsReagents", "vendor", "Reagents", "In cities and inns, where you can buy them."}, {"needsGear", "gear", "Damaged gear"},
-        {"needsBags", "bags", "Full bags", "Also shows your least valuable item."},
+        {"needsBags", "bags", "Full bags", "The tooltip names your least valuable item."},
         {"needsFood", "needs", "Food and water", "Low mana after a fight. In cities and inns when you carry less than 5."},
         {"needsSearch", "map", "Herbs and ore", "When you know Find Herbs or Find Minerals and search for nothing, as after a death. Not in cities and inns."}}
     if hunter then

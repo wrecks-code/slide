@@ -569,8 +569,38 @@ do
     W.known = {[6673] = true, [1459] = true, [1243] = true, [687] = true, [1126] = true, [13165] = true, [324] = true}
     local buff = ({MAGE = 1, PRIEST = 1, WARLOCK = 1, DRUID = 1, HUNTER = 1, SHAMAN = 1, WARRIOR = 1})[class]
     is("a buff is missing", needs(), (class == "HUNTER" and "0 " or "") .. (buff and "Buff" or "")) -- what was there keeps its place
+    local free, cheapest = C_Container.CalculateTotalNumberOfFreeBagSlots, ns.cheapest
+    C_Container.CalculateTotalNumberOfFreeBagSlots = function() return 0 end
+    ns.cheapest = function() return {worth = 7, info = {iconFileID = 4242, itemName = "Rusty Sword"}} end
+    is("bags full", needs():find("Bags full", 1, true) ~= nil, true)
+    local named
+    for _, o in ipairs(allobjs) do
+        if type(o.tip) == "string" and o.tip:find("Rusty Sword", 1, true) then
+            named = true
+            is("a click opens the bags", o:GetAttribute("type") == "click" and o:GetAttribute("clickbutton") == MainMenuBarBackpackButton, true)
+        end
+        if o.word and o.icon and o.word.text == "Bags full" then
+            is("with a bag, not with the item", o.icon.art.file, 133633)
+        end
+    end
+    is("which the tooltip names", named, true)
+    local owned, add, head, under = GameTooltip.IsOwned, GameTooltip.AddLine, nil, nil
+    GameTooltip.IsOwned = function(_, by) return by == under end
+    GameTooltip.AddLine = function(_, text) head = head or text end
+    for _, o in ipairs(allobjs) do
+        if type(o.tip) == "string" and o.tip:find("Rusty Sword", 1, true) then under, o.tip = o, "Another one" end
+    end
+    needs()
+    is("another one under a still mouse: the tooltip goes with it", (head or ""):find("Rusty Sword", 1, true) ~= nil, true)
+    GameTooltip.IsOwned, GameTooltip.AddLine = owned, add
+    C_Container.CalculateTotalNumberOfFreeBagSlots, ns.cheapest = free, cheapest
     W.worn = 10
     is("worn gear", needs():match("%d+%%"), "10%")
+    for _, o in ipairs(allobjs) do
+        if o.tip == "Repair your gear" and o.shown then
+            is("a click on it opens the character", CharacterMicroButton ~= nil and o:GetAttribute("clickbutton") == CharacterMicroButton, true)
+        end
+    end
     send("Needs", "PLAYER_REGEN_DISABLED") -- comes just before the lock
     W.combat = true
     is("never in a fight", needs(), "")
