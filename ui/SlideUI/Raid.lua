@@ -5,6 +5,7 @@ local readable, alphaFrom = ns.readable, ns.alphaFrom
 local GAP, MOST, ROW, POWER = 4, 40, 5, 4
 local TEND, SIDE, CORNER = 11, 13, 14 -- icons: your own heals, the two on the right, and in the corner
 local FEW, SMALL, LOW = 3, 64, 32 -- more groups than that are smaller
+local LEAST = 7.5 -- a long name is written smaller, down to this: twelve letters, the most a name has, fit then
 local EDGE, ABOVE_CHAT, CHAT = 16, 225, 178 -- the last: how high our layout puts its text
 local NUMBER = 12 -- for the number of the group before each row, which stands in the edge the frames keep to the screen
 local MANA = {PRIEST = true, PALADIN = true, SHAMAN = true, DRUID = true}
@@ -66,7 +67,7 @@ local function newBlock(index)
     back:SetPoint("BOTTOMLEFT")
     back:SetPoint("TOPRIGHT", 0, 2)
     block.mana:SetMinMaxValues(0, 100)
-    -- The name has the whole line and simply ends at the edge: dots would take the room of two more letters.
+    -- The name has the whole line, a long one is written smaller (fitName). What is too long even then ends at the edge without dots.
     block.line = CreateFrame("Frame", nil, top)
     block.line:SetClipsChildren(true)
     block.line:SetPoint("TOPLEFT", 3, -1)
@@ -125,9 +126,24 @@ local function newBlock(index)
     return block
 end
 
+local function fitName(block)
+    local most, wide = block.small and 10 or 12, block.line:GetWidth() - 2
+    local words = readable(block.name:GetText())
+    if words and words == block.fitted and wide == block.fittedTo and most == block.fittedFrom then
+        return
+    end
+    block.fitted, block.fittedTo, block.fittedFrom = words, wide, most
+    block.name:SetFont(ns.FONT, most, "OUTLINE")
+    local long = readable(block.name:GetStringWidth())
+    if long and long > wide then
+        block.name:SetFont(ns.FONT, math.max(LEAST, math.floor(most * wide / long * 2) / 2), "OUTLINE")
+    end
+end
+
 -- The name ends before a mark in the corner.
 local function room(block)
     block.line:SetSize(group.wide - 5 - (block.mark:IsShown() and (CORNER + 1) * block.scale or 0), (block.small and 10 or 12) + 5)
+    fitName(block)
     block.state:SetPoint("BOTTOMRIGHT", -5 - (block.role:IsShown() and (SIDE + 1) * block.scale or 0), 5)
 end
 
@@ -241,6 +257,7 @@ local function drawBlock(block)
         return
     end
     ns.nameUnit(block.name, unit)
+    fitName(block)
     ns.classColor(block.bar.fill, unit)
     block.mark:Draw(unit)
     drawHealth(block)
@@ -379,7 +396,6 @@ local function size(rows)
         block.click:SetSize(group.wide, group.high)
         if block.small ~= small or block.scale ~= scale then
             block.small, block.scale, block.low = small, scale, nil
-            block.name:SetFont(ns.FONT, small and 10 or 12, "OUTLINE")
             for _, part in ipairs({"left", "right", "corner"}) do
                 block[part]:SetScale(scale)
             end
@@ -490,6 +506,7 @@ local function drawSamples()
         block.click:SetShown(data ~= nil)
         if data then
             block.name:SetText(data[1])
+            fitName(block)
             if data.state == "Offline" then
                 block.bar.fill:SetStatusBarColor(unpack(OFFLINE))
             else

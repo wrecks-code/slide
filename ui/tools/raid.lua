@@ -63,6 +63,22 @@ do
     is("one icon stands beside the sign, not on it", tostring(blocks[1].beside) .. tostring(blocks[3].beside), "truefalse")
 end
 
+-- The longest names there can be, in small frames.
+do
+    local old, count, roster = UnitName, GetNumGroupMembers, W.roster
+    W.roster = {}
+    for i = 1, 40 do W.roster[i] = math.ceil(i / 5) end
+    GetNumGroupMembers = function() return 40 end
+    UnitName = function(unit) return ({"Shadowmourne", "Maximilianus", "Mia"})[number(unit)] or old(unit) end
+    anew()
+    local function whole(i) return blocks[i].name:GetStringWidth() <= blocks[i].line:GetWidth() - 2 end
+    is("twelve letters are read to the end with 40 players", tostring(whole(1)) .. tostring(whole(2)), "truetrue")
+    is("a short name keeps its size", blocks[3].name.size, 10)
+    UnitName, GetNumGroupMembers, W.roster = old, count, roster
+    anew()
+    is("and all are back at theirs", blocks[1].name.size, 12)
+end
+
 local function state(i) return blocks[i].state.text or "" end
 gone.raid3, dead.raid4, dead.raid5, rez.raid5, ghost.raid7 = true, true, true, true, true
 anew()
