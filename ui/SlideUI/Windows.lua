@@ -394,6 +394,23 @@ local function place(window)
     slider:SetScript("OnUpdate", slide)
 end
 
+-- A window that shows one fight stays on its number when all of them are deleted, and would be empty for good. Then it goes to the
+-- newest one, which is "Current".
+local function toNewest()
+    local saved, i = {}, 1
+    for _, fight in ipairs(C_DamageMeter.GetAvailableCombatSessions()) do
+        saved[fight.sessionID] = true
+    end
+    while _G["DamageMeterSessionWindow" .. i] do
+        local meter = _G["DamageMeterSessionWindow" .. i]
+        local chosen = dressed[meter] and meter:GetSessionID()
+        if chosen and not saved[chosen] then
+            DamageMeter:SetSessionWindowSessionID(meter, Enum.DamageMeterSessionType.Current, nil)
+        end
+        i = i + 1
+    end
+end
+
 -- Whoever was in your group stays in the list for good. Alone again, all of it starts anew with your first fight, so until then the
 -- numbers of the group are still there. In the moment before the fight, when nothing is secret yet.
 local COUNTED, mine = {Enum.DamageMeterType.DamageDone, Enum.DamageMeterType.HealingDone}, false
@@ -406,6 +423,7 @@ local function startAnew()
             for _, source in ipairs(C_DamageMeter.GetCombatSessionFromType(Enum.DamageMeterSessionType.Overall, kind).combatSources) do
                 if not source.isLocalPlayer then
                     C_DamageMeter.ResetAllCombatSessions()
+                    toNewest()
                     return
                 end
             end
@@ -413,7 +431,17 @@ local function startAnew()
     end
 end
 
+-- Not a single fight in any segment: then there is nothing to choose either, and the title goes too.
+local function isEmpty()
+    return not InCombatLockdown() and not ns.roundShown() and #C_DamageMeter.GetAvailableCombatSessions() == 0
+        and #C_DamageMeter.GetCombatSessionFromType(Enum.DamageMeterSessionType.Overall, Enum.DamageMeterType.DamageDone).combatSources == 0
+end
+
 local function watchMeters()
+    ns.meterEmpty = isEmpty()
+    if not InCombatLockdown() then
+        toNewest()
+    end
     local i = 1
     while _G["DamageMeterSessionWindow" .. i] do
         local meter = _G["DamageMeterSessionWindow" .. i]

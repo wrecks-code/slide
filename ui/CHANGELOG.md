@@ -8,6 +8,7 @@
 - **Scoreboard of a battleground** has a dark back now. The fight shone through its numbers.
 - **Tooltip with open bags:** it stands on top of the bags or beside them, no longer on your gold.
 - **Raid frames:** the game's small tab at the left edge lay on the numbers of the groups. It now comes when you point at it.
+- **Damage meter:** without a single fight in it its title is gone too. It comes with the first fight, or with the mouse on its place. After a dungeon or an arena everything stays, with all segments. If the fight you had chosen is deleted, it shows the newest one instead of nothing.
 - **Damage meter:** in a long list your own row lies exactly in the last place, no longer half on the one before.
 - **Quests by number:** when somebody has several quests, the number before each stays. It vanished as soon as anything changed in your quest log.
 - **The arrows at your target** stand right beside what is on its nameplate. With a level on the left, the right one stood too far out.

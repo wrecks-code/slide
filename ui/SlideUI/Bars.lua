@@ -422,6 +422,8 @@ end
 local function meterGoal(calm)
     if (ns.db.hideMeter or ns.roundShown()) and select(2, GetInstanceInfo()) == "arena" then
         return 0
+    elseif ns.meterEmpty and not overMeter() and not editing() and not ns.isShowing() then
+        return 0
     end
     return calm and ns.db.fadeMeter and ns.isOn("meter") and not overMeter() and ns.db.fadeTo or 1
 end

@@ -13,6 +13,7 @@ local window = DamageMeterSessionWindow1
 DamageMeter = CreateFrame("Frame", nil, UIParent)
 function DamageMeter:GetBarHeight() return BAR end
 function DamageMeter:GetBarSpacing() return SPACE end
+function DamageMeter:SetSessionWindowSessionID(one, kind, id) one:SetSession(kind, id) end
 local layout = {point = "BOTTOMRIGHT", relativeTo = "UIParent", relativePoint = "BOTTOMRIGHT", offsetX = -19, offsetY = 42.8}
 local function apply() -- as the game does when it loads a layout
     DamageMeter.systemInfo = {anchorInfo = layout}
@@ -124,8 +125,26 @@ is("nothing to clear, nothing cleared", fight(), 1)
 ns.db.meterAlone = false together = true fight() together = false sources(true, false)
 is("switched off", fight(), 1)
 ns.db.meterAlone, IsInGroup = true, group
+-- The fight you had chosen is gone: on to the newest. One that is still there stays.
+W.fights = {{sessionID = 6}, {sessionID = 7}} window:SetSession(nil, 7) tick(0.3)
+is("a chosen fight stays", window:GetSessionID(), 7)
+W.fights, W.combat = {{sessionID = 1}}, true tick(0.3)
+is("never in the middle of a fight", window:GetSessionID(), 7)
+W.combat = nil tick(0.3)
+is("deleted: the newest one", dropdown.SessionName.text, "Current")
+-- Nothing counted at all: no title either. One old segment is enough to keep it, it has to be reachable.
+local function shown() for _ = 1, 30 do tick(0.1) for _, one in ipairs(allobjs) do local step = one.shown and one.scripts.OnUpdate if step and debug.getinfo(step).source:find("Bars.lua") then step(one, 0.1) end end end return DamageMeter:GetAlpha() > 0 end
+W.meter, W.fights = nil, {{sessionID = 3}}
+is("one saved fight: the title stays", shown(), true)
+W.fights = {}
+is("nothing saved: it goes", shown(), false)
+W.over = window is("with the mouse it is there", shown(), true)
+W.over = nil is("and goes again", shown(), false)
+EditModeManagerFrame:Show() is("edit mode shows it", shown(), true) EditModeManagerFrame:Hide()
+W.combat = true is("a fight begins: it is there", shown(), true) W.combat = nil
 -- Further windows: the setup takes them above the chat, one on the other, and only the setup.
 local two, three = CreateFrame("Frame", "DamageMeterSessionWindow2", DamageMeter), CreateFrame("Frame", "DamageMeterSessionWindow3", DamageMeter)
+function two:GetSessionID() end function three:GetSessionID() end
 for i, one in ipairs({two, three}) do
     one:SetSize(295, 150) one:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 40 * i, -300) one:Show()
     one.SetUserPlaced = function(self, on) self.kept = on end
