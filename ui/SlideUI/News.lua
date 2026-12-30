@@ -1,23 +1,49 @@
 -- What's new: the handful of things a player wants to know about the coming version, each a few words and the way to it. Only real
--- features, never a fix or another order of something: rather two lines than five. Everything else stands in CHANGELOG.md. Only the
--- newest version. Written for somebody who only plays with it and knows none of our names: what they see and what they get from it.
+-- features, never a fix or another order of something: rather two lines than five. Everything else stands in CHANGELOG.md. Most
+-- people skip versions, so the lines of older ones stay and everybody sees what came since the version they read about last. Five
+-- lines per game at most: with a new one on top the oldest goes. Written for somebody who only plays with it and knows none of our names: what they see and what they get from it.
 -- A test compares the version with the change log.
 local _, ns = ...
 local news = {version = "0.8.6", everything = "https://github.com/wrecks-code/slide/blob/main/ui/CHANGELOG.md", rest = "Bug fixes and improvements"} -- rest: all that is no feature, in one line; nil if there is nothing
 ns.news = news
 
--- {page, name, a few words, its icon if it isn't that of the page, in which game only}
+-- {since which version, page, name, a few words, its icon if it isn't that of the page, in which game only}, the newest first
 local LIST = {
-    {"calls", "Save your team mates", "More alerts for when to stun or fear", nil, "retail"},
-    {"needs", "Icons above your character", "Click one to fix what is missing", nil, "forever"},
-    {"raid", "Raid frames", "Names are easier to read"},
+    {"0.8.6", "calls", "Save your team mates", "More alerts for when to stun or fear", nil, "retail"},
+    {"0.8.6", "needs", "Icons above your character", "Click one to fix what is missing", nil, "forever"},
+    {"0.8.6", "raid", "Raid frames", "Names are easier to read"},
+    {"0.8.5", "dungeon", "Dungeons", ns.forever and "Your time, loot and bosses" or "Bosses and Mythic+ timer"},
+    {"0.8.4", "overview", "Settings open?", "Click anything on your screen", "eye"},
+    {"0.8.3", "auction", "Price scan", "All prices at once", nil, "forever"},
+    {"0.8.3", "join", "Queue buttons", "Point at FPS and time", nil, "retail"},
 }
 
+local function isNewer(version, than)
+    local ours, theirs = version:gmatch("%d+"), than:gmatch("%d+")
+    while true do
+        local a, b = tonumber(ours() or ""), tonumber(theirs() or "")
+        if a ~= b then
+            return (a or 0) > (b or 0)
+        elseif not a then
+            return false
+        end
+    end
+end
+
+-- What they had read about before this version came. It has to outlast the reading, or the page would be empty the second time.
+local function readBefore()
+    local kept = SlideUIProfiles
+    if kept.newsFor ~= news.version then
+        kept.newsFor, kept.newsSince = news.version, kept.newsRead
+    end
+    return kept.newsSince
+end
+
 function news.list()
-    local list = {}
+    local list, before = {}, readBefore()
     for _, one in ipairs(LIST) do
-        if one[5] ~= (ns.forever and "retail" or "forever") then
-            list[#list + 1] = {page = one[1], name = one[2], text = one[3], sign = one[4] or ns.signOf(one[1])}
+        if one[6] ~= (ns.forever and "retail" or "forever") and (not before or one[1] == news.version or isNewer(one[1], before)) then
+            list[#list + 1] = {page = one[2], name = one[3], text = one[4], sign = one[5] or ns.signOf(one[2])}
         end
     end
     return list
@@ -101,7 +127,10 @@ function news.pop()
         return
     end
     SlideUIProfiles.newsTold = news.version
+    readBefore()
     if not ns.saved.welcomed and next(ns.saved.modules) == nil then
+        news.read()
+    elseif #news.list() == 0 then -- nothing but fixes: no reason to open a window
         news.read()
     elseif ns.saved.newsPop then
         if not card then

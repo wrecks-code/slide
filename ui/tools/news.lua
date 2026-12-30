@@ -83,3 +83,24 @@ SlideUIProfiles.newsTold, SlideUIProfiles.newsRead, ns.saved.newsPop = nil, nil,
 ns.saved.welcomed, ns.saved.modules = nil, {}
 ns.news.pop()
 is("nothing for somebody new", SlideUINews.shown or ns.news.unread(), false)
+
+-- Whoever skips versions sees what came in between, and no more than that.
+local function after(read, version)
+    ns.news.version = version or log:match("\n## (%S+)")
+    SlideUIProfiles.newsFor, SlideUIProfiles.newsSince, SlideUIProfiles.newsRead = nil, nil, read
+    local names = {}
+    for _, one in ipairs(ns.news.list()) do names[#names + 1] = one.name end
+    return table.concat(names, ", ")
+end
+local newest = FOREVER and "Icons above your character, Raid frames" or "Save your team mates, Raid frames"
+is("from the version before", after("0.8.5", "0.8.6"), newest)
+is("two versions skipped", after("0.8.3", "0.8.6"), newest .. ", Dungeons, Settings open?")
+is("far behind or never read: all of it", after("0.8.2", "0.8.6") == after(nil, "0.8.6") and #ns.news.list(), 5)
+ns.news.read()
+is("the page stays full after reading", #ns.news.list(), 5)
+is("0.8.10 is newer than 0.8.9", after("0.8.10", "0.8.11"), "")
+SlideUIProfiles.newsTold, SlideUIProfiles.newsRead, SlideUIProfiles.newsFor = "0.8.6", "0.8.6", "0.8.6"
+ns.news.version, ns.saved.welcomed, ns.saved.newsPop = "0.8.7", true, true
+SlideUINews:Hide()
+ns.news.pop()
+is("no window for nothing but fixes", SlideUINews.shown or ns.news.unread(), false)

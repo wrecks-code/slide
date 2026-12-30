@@ -24,7 +24,7 @@ Goes into "Source code" of the editor there, all in one line.
 <p><img src="https://media.forgecdn.net/attachments/2530/979/1-poster-jpg.jpg" alt="Slide UI: your whole UI in one addon" width="800"></p>
 <h2>Unit frames</h2>
 <p>Spec, trinket, casts and diminishing returns, right where you look.</p>
-<p><img src="https://media.forgecdn.net/attachments/2531/161/unit-frames-jpg.jpg" alt="The frames of three enemies in an arena" width="800"></p>
+<p><img src="https://media.forgecdn.net/attachments/2555/467/unit-frames-087-jpg.jpg" alt="The frames of three enemies in an arena" width="800"></p>
 <h2>Nameplates</h2>
 <p>Crowd control, defensives and your debuffs, right on the enemy. Arena numbers, spec icons, target marker and size are up to you.</p>
 <p><img src="https://media.forgecdn.net/attachments/2531/164/nameplates-jpg.jpg" alt="Three nameplates in an arena" width="800"></p>
