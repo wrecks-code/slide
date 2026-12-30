@@ -86,7 +86,7 @@ Slide UI is a beta in both games.
 
 <img src="docs/setup.webp" width="420" align="right" alt="The window of the first login: a small picture of the new interface, one large button, Quick start, and a smaller one, Customize">
 
-1. Search for [Slide UI](https://www.curseforge.com/wow/addons/slide-ui) in the CurseForge app, in Retail or in Forever, and press Install. Without the app: unzip [SlideUI.zip](https://github.com/wrecks-code/slide/releases/latest/download/SlideUI.zip) and move the folder `SlideUI` into `World of Warcraft/_retail_/Interface/AddOns`. For WoW Forever it is `_forever_` in place of `_retail_`.
+1. Search for [Slide UI](https://www.curseforge.com/wow/addons/slide-ui) in the CurseForge app, in Retail or in Forever, and press Install.
 2. Start WoW and log in. Press "Quick start": one click sets everything up and switches off the addons that do the same as Slide UI. All others stay on. "Customize" asks you first, one thing at a time.
 
 In the same window you can choose which addons stay on. `/slide setup` brings it back. If nothing happens, tick Slide UI in the addon list of the character screen.
