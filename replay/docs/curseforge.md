@@ -21,13 +21,17 @@ Goes into "Source code" of the editor there, all in one line.
 ```html
 <p><a href="https://wrecks-code.github.io/slide/replay/"><img src="replay/docs/badge.png" alt="Requires Slide Replay" width="230"></a></p>
 <p><strong>Slide Replay</strong> is a free app for your PC. It records your arenas and battlegrounds by itself and shows you what decided them. This small addon tells it what only the game knows, so <strong>you need the app as well</strong>.</p>
+<ul><li>Every match on video, with the arena from above beside it</li><li>Why you died, and what was still up</li><li>Your mistakes and good plays, each one click away in the video</li><li>Rating and mistakes from evening to evening</li><li>Your phone rings when the queue pops</li></ul>
+<h2>Watch every match again</h2>
+<p>Your video on the left, everyone from above on the right. Below it the rounds, and when the big cooldowns were used.</p>
 <p><img src="site/img/replay.webp" alt="Slide Replay: on the left the video, on the right the arena from above, below them the rounds" width="800"></p>
 <h2>See why you lost</h2>
-<p>What each death came from, who still had something up, and your mistakes with their time. One click shows the moment in the video.</p>
+<p>What each death came from, who still had something up, and your mistakes with their time.</p>
 <p><img src="site/img/replay-round.webp" alt="A lost round with what you died to, your mistakes and your good plays" width="800"></p>
 <h2>Get better every evening</h2>
-<p>Which mistakes get rarer, and which don't.</p>
+<p>Which mistakes get rarer, which don't, and where your rating goes.</p>
 <p><img src="site/img/replay-mistakes.webp" alt="Your mistakes by kind, with a bar for each evening" width="800"></p>
+<p><img src="site/img/replay-rating.webp" alt="Your rating and MMR over time" width="800"></p>
 <h2>Your phone rings when the queue pops</h2>
 <p>With the seconds left to accept. Nothing to install on the phone.</p>
 <p><img src="site/img/companion.webp" alt="A phone that rings: Solo Shuffle popped" width="320"></p>
