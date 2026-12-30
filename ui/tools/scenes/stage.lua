@@ -269,7 +269,6 @@ local function paint(what)
     strip:Show()
 end
 local waiting = {}
-function bare() strip:Hide() end -- before a picture for others: what the scene had to say stays on it otherwise
 local function muted() return C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown() end
 local function tell(what) waiting[#waiting + 1] = what:gsub("[|\n]", "/") end
 local quietUntil = 0
@@ -385,7 +384,7 @@ function alone() -- a group left over from the scene before lets nobody queue or
     C_PartyInfo.LeaveParty()
     till("alone again", 10, function() return GetNumGroupMembers() == 0 end)
 end
-function battleground(friends, foes, button, instead) -- instead: what happens in the fight in place of the usual pictures
+function battleground(friends, foes, button)
     SetPVPRoles(false, false, true)
     alone()
     if type(friends) == "table" then
@@ -450,10 +449,8 @@ function battleground(friends, foes, button, instead) -- instead: what happens i
         is("the other side is named before the gates open", GetNumArenaOpponentSpecs(), foes)
     end
     TogglePVPScoreboardOrResults() wait(3) shot() TogglePVPScoreboardOrResults()
-    if instead then instead()
-    else till("they fight", 40, InCombatLockdown) end
-    if instead then -- it has had its own
-    elseif button == "Arena" then -- the bots see to it that it comes to an end
+    till("they fight", 40, InCombatLockdown)
+    if button == "Arena" then -- the bots see to it that it comes to an end
         local seen = 0
         for _ = 1, 14 do
             wait(4) shot()
