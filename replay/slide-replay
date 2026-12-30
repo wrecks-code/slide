@@ -89,6 +89,8 @@ PREFIXES = ["~/.wine", "~/Games/*", "~/Games/umu/*", "~/.local/share/Steam/steam
             "~/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/compatdata/*/pfx",
             *(f"{drive}/{place}" for drive in DRIVES[1:] for place in BESIDE)]
 
+# With this file in its folder a running game is left alone, such as a second one only for tests.
+NOT_THIS = ".no-slide-replay"
 # The file is called Wow.exe, but Battle.net starts it as WoW.exe.
 PROGRAM = r"[Ww]o[Ww]\.exe"
 
@@ -4508,6 +4510,8 @@ def look_for_wow(recorder):
         there = LOGS.parent.is_dir()
         time.sleep(30 if there else 5)
         folder = running_wow()
+        if folder and (folder / NOT_THIS).exists():
+            continue
         if not folder or recorder.match or recorder.early or recorder.saving or there and folder.resolve() == LOGS.parent.resolve():
             continue
         if found := use_wow(str(folder)):

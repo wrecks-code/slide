@@ -282,6 +282,9 @@ def searches(root):
     check("the game that runs is where it was found: nothing happens", looks(first), [])
     check("no game runs: nothing happens", looks(None), [])
     check("another one runs: that is the one", looks(other), [str(other)])
+    (other / here.NOT_THIS).touch()
+    check("another one that is only for tests: left alone", looks(other), [])
+    (other / here.NOT_THIS).unlink()
     check("another one runs during a match: not now", looks(other, busy=True), [])
 
 
