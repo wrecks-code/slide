@@ -592,7 +592,7 @@ do
             if one.system == 7 then is("update: another layout is left alone", one.anchorInfo.offsetX, -33) end
         end
         -- The menu stands a little lower since 0.8.4, away from the experience. Moved by hand it stays.
-        if ns.forever then
+        do
             local function menu(x, y)
                 update(function(one, name)
                     if name == "13:0" then one.anchorInfo = {point = "TOP", relativeTo = "UIParent", relativePoint = "BOTTOM", offsetX = x, offsetY = y} end
@@ -609,7 +609,8 @@ do
             each(function(one, name) if name == "13:0" then one.anchorInfo = {point = "TOP", relativeTo = "UIParent", relativePoint = "BOTTOM", offsetX = 0, offsetY = 38} end end)
             ns.nameLayout()
             is("update: the menu only once", told()["13:0"], "TOP BOTTOM 0.0 38.0")
-        else -- the second bar for experience, honor and reputation lay on the first one
+        end
+        if not ns.forever then -- the second bar for experience, honor and reputation lay on the first one
             local function second(x, y)
                 update(function(one, name)
                     if name == "15:2" then one.anchorInfo = {point = "TOP", relativeTo = "UIParent", relativePoint = "TOP", offsetX = x, offsetY = y} end

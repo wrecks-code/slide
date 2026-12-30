@@ -1,10 +1,7 @@
 -- Experience as a thin line under the action bars, the rested part behind it, and a second line for the reputation that is
--- tracked in the character window. The numbers come with the mouse. Only in WoW
--- Forever, where levels are most of the game. In Retail the game's bar shows with the mouse, see Everyday.lua.
+-- tracked in the character window. In a match of Retail the first line is your honor. The numbers come with the mouse, those of
+-- the experience too where honor stands in its place.
 local _, ns = ...
-if not ns.forever then
-    return
-end
 local WIDTH, HEIGHT, GAP = 392, 6, 4
 -- Two lines move together, so that both end above the menu buttons.
 local SLIM, SLIM_GAP, BETWEEN = 4, 2, 1
@@ -35,17 +32,44 @@ local function percent(part, whole)
     return ("%d%%"):format(math.floor(part / whole * 100 + 0.5))
 end
 
+local function levels()
+    return not GameRulesUtil.IsPlayerAtEffectiveMaxLevel() and not IsXPUserDisabled()
+end
+
+-- Honor is what a match brings, experience only comes at its end. Outside it shows for whoever has nothing else there and either
+-- fights in the open world or has told the game to show it.
+local function honored()
+    if ns.forever or ns.isSample("experience") then
+        return false
+    end
+    local place = select(2, IsInInstance())
+    return place == "pvp" or place == "arena" or not levels() and (IsWatchingHonorAsXP() or IsInActiveWorldPVP())
+end
+
 local function showNumbers()
-    local now, most, extra = UnitXP("player"), math.max(UnitXPMax("player"), 1), GetXPExhaustion()
     GameTooltip:SetOwner(view, "ANCHOR_TOP", 0, 6)
+    if honored() then
+        local now, most = UnitHonor("player"), math.max(UnitHonorMax("player"), 1)
+        GameTooltip:AddLine("Honor level " .. UnitHonorLevel("player"), 1, 1, 1)
+        GameTooltip:AddDoubleLine(percent(now, most), BreakUpLargeNumbers(now) .. " / " .. BreakUpLargeNumbers(most))
+        GameTooltip:AddDoubleLine("To go", BreakUpLargeNumbers(most - now))
+        if not levels() then
+            GameTooltip:Show()
+            return
+        end
+        GameTooltip:AddLine(" ")
+    end
+    local now, most, extra = UnitXP("player"), math.max(UnitXPMax("player"), 1), GetXPExhaustion()
     GameTooltip:AddLine("Level " .. UnitLevel("player"), 1, 1, 1)
     GameTooltip:AddDoubleLine(percent(now, most), BreakUpLargeNumbers(now) .. " / " .. BreakUpLargeNumbers(most))
     GameTooltip:AddDoubleLine("To go", BreakUpLargeNumbers(most - now))
     if extra and extra > 0 then
         GameTooltip:AddDoubleLine("Rested", percent(extra, most))
     end
-    ns.trainerLines(GameTooltip)
-    ns.professionLines(GameTooltip)
+    if ns.forever then
+        ns.trainerLines(GameTooltip)
+        ns.professionLines(GameTooltip)
+    end
     GameTooltip:Show()
 end
 
@@ -56,10 +80,30 @@ local function tracked()
         return
     end
     local now, most = about.currentStanding - about.currentReactionThreshold, about.nextReactionThreshold - about.currentReactionThreshold
+    local label = _G["FACTION_STANDING_LABEL" .. about.reaction]
+    if not ns.forever then -- renown, friends, and the chests after the last step
+        local id = about.factionID
+        local friend = C_GossipInfo.GetFriendshipReputation(id)
+        local major = C_Reputation.IsMajorFaction(id) and C_MajorFactions.GetMajorFactionData(id)
+        if major then
+            label, now, most = "Renown " .. major.renownLevel, major.renownReputationEarned, major.renownLevelThreshold
+            if C_MajorFactions.HasMaximumRenown(id) then
+                now, most = 1, 1
+            end
+        elseif friend and friend.friendshipFactionID > 0 then
+            label, now, most = friend.reaction, friend.standing - friend.reactionThreshold, (friend.nextThreshold or 0) - friend.reactionThreshold
+        end
+        if C_Reputation.IsFactionParagonForCurrentPlayer(id) then
+            local earned, step, _, waits = C_Reputation.GetFactionParagonInfo(id)
+            if earned and step and step > 0 then
+                now, most = waits and step or earned % step, step
+            end
+        end
+    end
     if most <= 0 then -- as high as it goes
         now, most = 1, 1
     end
-    return about.name, _G["FACTION_STANDING_LABEL" .. about.reaction], now, most
+    return about.name, label, now, most
 end
 
 local function showFame()
@@ -111,13 +155,22 @@ local function place()
 end
 
 local function update()
-    local sample = ns.isSample("experience")
-    if not sample and (GameRulesUtil.IsPlayerAtEffectiveMaxLevel() or IsXPUserDisabled()) then
+    local honor = honored()
+    if not honor and not ns.isSample("experience") and not levels() then
         view:Hide()
         place()
         return
     end
     view:Show()
+    bar:SetStatusBarColor(unpack(honor and ns.COLORS.them or ns.COLORS.us))
+    if honor then
+        for _, line in ipairs({rested, bar}) do
+            line:SetMinMaxValues(0, math.max(UnitHonorMax("player"), 1))
+            line:SetValue(line == bar and UnitHonor("player") or 0)
+        end
+        place()
+        return
+    end
     local now, most = UnitXP("player"), math.max(UnitXPMax("player"), 1)
     bar:SetMinMaxValues(0, most)
     bar:SetValue(now)
@@ -158,8 +211,8 @@ local function start()
     view:SetScript("OnLeave", GameTooltip_Hide)
     -- The game's own is invisible then, and still would put its numbers under the mouse.
     for _, container in ipairs({MainStatusTrackingBarContainer, SecondaryStatusTrackingBarContainer}) do
-        for _, kind in ipairs({"Experience", "Reputation"}) do
-            local own = container.bars and container.bars[StatusTrackingBarInfo.BarsEnum[kind]]
+        for _, kind in ipairs({"Experience", "Reputation", "Honor"}) do
+            local own = container.bars and container.bars[StatusTrackingBarInfo.BarsEnum[kind] or 0]
             if own then
                 own:EnableMouse(false)
             end
@@ -169,9 +222,12 @@ local function start()
     for _, event in ipairs({"PLAYER_XP_UPDATE", "UPDATE_EXHAUSTION", "PLAYER_LEVEL_CHANGED", "PLAYER_ENTERING_WORLD", "ENABLE_XP_GAIN", "DISABLE_XP_GAIN", "UPDATE_FACTION"}) do
         events:RegisterEvent(event)
     end
+    for _, event in ipairs(ns.forever and {} or {"HONOR_XP_UPDATE", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "ZONE_CHANGED_NEW_AREA", "CVAR_UPDATE"}) do
+        events:RegisterEvent(event)
+    end
     events:SetScript("OnEvent", update)
     ns.every(1, place)
     ns.frameGroups.experience = {update = update}
     update()
 end
-ns.module({key = "experience", name = "Experience", text = "Thin lines below your action bars for experience and reputation.", start = start})
+ns.module({key = "experience", name = "Experience", text = ns.forever and "Thin lines below your action bars for experience and reputation." or "Thin lines below your action bars for experience, honor and reputation.", start = start})

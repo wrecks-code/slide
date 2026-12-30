@@ -84,14 +84,18 @@ local function muteDialog()
     end
 end
 
--- The name of the zone, with the lines that hang on it: high up in the world, small below "Select enemy healer" in arenas.
+-- The name of the zone, with the lines that hang on it: high up in the world, small below "Select enemy healer" in arenas and
+-- below the game's messages in battlegrounds, which stand below the countdown.
 local function zoneText()
-    local arena = select(2, IsInInstance()) == "arena"
-    local scale = arena and 0.65 or 1
+    local kind = select(2, IsInInstance())
+    local arena = kind == "arena"
+    local scale = (arena or kind == "pvp") and 0.65 or 1
     ZoneTextFrame:SetScale(scale)
     SubZoneTextFrame:SetScale(scale)
     ZoneTextFrame:ClearAllPoints()
-    if not arena then
+    if kind == "pvp" then
+        ZoneTextFrame:SetPoint("CENTER", UIErrorsFrame, "BOTTOM", 0, -14 / scale)
+    elseif not arena then
         ZoneTextFrame:SetPoint("CENTER", UIParent, "TOP", 0, -110)
     elseif ns.healerPlace then
         ZoneTextFrame:SetPoint("CENTER", ns.healerPlace, "BOTTOM", 0, -24 / scale)
@@ -102,7 +106,7 @@ end
 
 ZoneTextFrame:HookScript("OnShow", zoneText) -- the question for the healer may have come since
 
--- As you come in the game says the name of the place once more, on a banner that would lie on that question.
+-- As you come in the game says the name of the place once more, on a banner that would lie on that question. Once is enough.
 if PvPObjectiveBannerFrame then
     local banner = PvPObjectiveBannerFrame
     local seat = ns.borrow(banner, function() return select(2, IsInInstance()) == "arena" and ns.healerPlace ~= nil end, function()
@@ -111,7 +115,16 @@ if PvPObjectiveBannerFrame then
     banner:HookScript("OnShow", function()
         banner:SetScale(select(2, IsInInstance()) == "arena" and 0.65 or 1)
         seat()
+        ZoneTextFrame:Hide()
+        SubZoneTextFrame:Hide()
     end)
+    for _, frame in ipairs({ZoneTextFrame, SubZoneTextFrame}) do
+        frame:HookScript("OnShow", function()
+            if banner:IsShown() then
+                frame:Hide()
+            end
+        end)
+    end
 end
 
 function ns.updateArena()

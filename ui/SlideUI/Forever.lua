@@ -180,9 +180,9 @@ function ns.levelText(unit)
     return (level > 0 and level or "??") .. (SIGNS[readable(UnitClassification(unit)) or ""] or "")
 end
 
--- The colours the game has for quests: grey gives nothing any more, red is far above you. The number says the same, and who is
--- too far above you to have one gets a skull.
-local SKULL = "|TInterface\\TargetingFrame\\UI-TargetingFrame-Skull:0|t"
+-- The colours the game has for quests: grey gives nothing any more, red is far above you. Whose level the game keeps to itself gets a
+-- red "??" on a unit frame and a skull on a nameplate, where two question marks would be lost.
+local SKULL = "|TInterface\\TargetingFrame\\UI-TargetingFrame-Skull:24:24|t"
 local function levelColor(unit)
     if readable(UnitCanAttack("player", unit)) ~= true then
         return ns.COLORS.text
@@ -194,6 +194,9 @@ local function levelColor(unit)
         return ns.COLORS.text
     end
     local color = GetCreatureDifficultyColor(level > 0 and level or 99)
+    if color.r > 0.9 and color.g < 0.3 then
+        return ns.COLORS.attack -- the game's red is too dark on a picture
+    end
     return {color.r, color.g, color.b}
 end
 
@@ -221,7 +224,7 @@ function ns.levelBox(parent, height, framed)
     function box:Draw(unit)
         box.unit = unit
         local text = unit and not (framed and saysNothing(unit)) and ns.levelText(unit) or ""
-        box.text:SetText((text:gsub("^%?%?.*", SKULL)))
+        box.text:SetText((text:gsub("^%?%?.*", framed and "??" or SKULL)))
         ns.tint(box.text, text ~= "" and levelColor(unit) or ns.COLORS.text)
         box:SetShown(text ~= "")
         fit()

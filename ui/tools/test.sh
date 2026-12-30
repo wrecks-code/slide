@@ -13,6 +13,7 @@ if [ "$1" = shots ]; then
     SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/setup.lua" | grep '^FAIL' &
     SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/waiting.lua" | grep '^FAIL' &
     SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/parts.lua" | grep '^FAIL' &
+    SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/asks.lua" | grep '^FAIL' &
     SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/clicks.lua" | grep '^FAIL' &
     SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/found.lua" | grep '^FAIL' &
     SHOTS="$out/" luajit "$here/sim.lua" "$addon" "$here/showfight.lua" | grep '^FAIL' &
@@ -52,6 +53,9 @@ done
 { luajit "$here/sim.lua" "$addon" "$here/browse.lua" 2>&1 || echo "FAIL browsing broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/browse" &
 { FOREVER=1 CLASS=MAGE luajit "$here/sim.lua" "$addon" "$here/browse.lua" 2>&1 || echo "FAIL Forever browsing broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/browse-forever" &
 { SHOTS="$drawn/" luajit "$here/sim.lua" "$addon" "$here/waiting.lua" 2>&1 || echo "FAIL the waiting room broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/waiting" &
+{ luajit "$here/sim.lua" "$addon" "$here/lines.lua" 2>&1 || echo "FAIL the lines broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/lines" &
+{ luajit "$here/sim.lua" "$addon" "$here/asks.lua" 2>&1 || echo "FAIL the questions broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/asks" &
+{ FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/asks.lua" 2>&1 || echo "FAIL Forever the questions broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/asks-forever" &
 { luajit "$here/sim.lua" "$addon" "$here/builds.lua" 2>&1 || echo "FAIL builds broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/builds" &
 { SHOTS="$drawn/" luajit "$here/sim.lua" "$addon" "$here/shots.lua" 2>&1 || echo "FAIL the previews broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/shots" &
 # Turned off, everything has to be as it was before the addon came.

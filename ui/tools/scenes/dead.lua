@@ -1,5 +1,5 @@
 -- Dead, then a ghost: what the bars, the frames and the reminders say then.
--- covers: ActionBars Needs Reminders Units Errors
+-- covers: ActionBars Needs Reminders Units Errors Asks
 -- server: tele name Slidetest ValleyOfTrials
 -- after: .npc add temp 3098
 -- after: /target Slidetest

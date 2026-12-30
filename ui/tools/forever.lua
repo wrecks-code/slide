@@ -135,6 +135,11 @@ do -- the level in the corner of the icon, without a number for whoever has your
     box:Draw("player") is("none at the highest", box.shown, false)
     W.level.target, W.unitKind.target = 14, nil
     box:Draw("target") is("a creature always has one", box.shown and box.text.text, "14")
+    W.level.target, W.unitKind.target = -1, "elite"
+    box:Draw("target") is("far above you: two question marks where a face is", box.shown and box.text.text, "??")
+    local small = ns.levelBox(UIParent, 18)
+    small:Draw("target") is("and a skull at a nameplate", small.shown and small.text.text:find("Skull:24") ~= nil, true)
+    W.level.target, W.unitKind.target = 14, nil
     ns.saved.partyIcon = false ns.apply() play()
     local block = group.blocks[2]
     local _, y, _, h = rect(block.level)

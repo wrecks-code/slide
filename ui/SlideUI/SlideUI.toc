@@ -19,6 +19,7 @@ Spells.lua
 Blocks.lua
 Profiles.lua
 Reminders.lua
+Asks.lua
 Replay.lua
 App.lua
 Bars.lua
@@ -45,7 +46,7 @@ TrainerPages.lua [AllowLoadGameType camelot]
 QuestSign.lua
 Nearby.lua
 Needs.lua [AllowLoadGameType camelot]
-Experience.lua [AllowLoadGameType camelot]
+Experience.lua
 Professions.lua [AllowLoadGameType camelot]
 Talk.lua
 Words.lua

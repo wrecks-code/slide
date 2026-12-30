@@ -881,49 +881,6 @@ function ns.shine(button, wide, high, ears)
     end)
 end
 
--- For the few windows that come up by themselves and want one answer: a line at the top with its light falling into them.
-function ns.topLight(frame, high)
-    local light = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
-    light:SetPoint("TOPLEFT", 2, -2)
-    light:SetPoint("TOPRIGHT", -2, -2)
-    light:SetHeight(high)
-    light:SetColorTexture(1, 1, 1)
-    local r, g, b = unpack(ns.COLORS.blue)
-    light:SetGradient("VERTICAL", CreateColor(r, g, b, 0), CreateColor(r, g, b, 0.3))
-    light:SetAlpha(0.7)
-    local line = ns.block(frame, "blue", "OVERLAY")
-    line:SetPoint("TOPLEFT")
-    line:SetPoint("TOPRIGHT")
-    line:SetHeight(2)
-    return light
-end
-
--- The time that is left: a ring that empties, with the number in it.
-function ns.timeRing(parent, size)
-    local ring = CreateFrame("Frame", nil, parent)
-    ring:SetSize(size, size)
-    local track = ring:CreateTexture(nil, "BACKGROUND")
-    track:SetAllPoints()
-    track:SetTexture(FOLDER .. "circle_big")
-    ns.tint(track, ns.COLORS.track)
-    local swipe = CreateFrame("Cooldown", nil, ring, "CooldownFrameTemplate")
-    swipe:SetAllPoints()
-    swipe:SetDrawEdge(false)
-    swipe:SetDrawBling(false)
-    swipe:SetHideCountdownNumbers(true)
-    swipe:SetSwipeTexture(FOLDER .. "circle_big")
-    swipe:SetSwipeColor(unpack(ns.COLORS.lightblue))
-    local over = CreateFrame("Frame", nil, ring)
-    over:SetAllPoints()
-    over:SetFrameLevel(swipe:GetFrameLevel() + 1)
-    ring.number = ns.text(over, size * 0.36)
-    ring.number:SetPoint("CENTER")
-    function ring.run(left, full)
-        swipe:SetCooldown(GetTime() - full + left, full)
-    end
-    return ring
-end
-
 function ns.finish(button, seconds, word)
     if button:IsVisible() then
         button.done = button.done or newFinish(button)

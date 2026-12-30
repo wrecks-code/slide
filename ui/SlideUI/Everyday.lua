@@ -286,16 +286,16 @@ local function calmErrors()
     end)
 end
 
--- Whether this bar of the game stays away: experience and reputation have lines of their own, see Experience.lua, and your honor
--- isn't what you look for in the middle of a match.
+-- Whether this bar of the game stays away: experience, honor and reputation have lines of their own, see Experience.lua. Without
+-- those your honor still isn't what you look for in the middle of a match.
 function ns.ownExperience(container)
     local shown, kinds, place = container.shownBarIndex, StatusTrackingBarInfo and StatusTrackingBarInfo.BarsEnum, select(2, IsInInstance())
     if not shown then
         return false
-    elseif shown == kinds.Honor then
-        return place == "pvp" or place == "arena"
+    elseif ns.isOn("experience") then
+        return shown == kinds.Experience or shown == kinds.Reputation or shown == kinds.Honor
     end
-    return ns.forever and ns.isOn("experience") and (shown == kinds.Experience or shown == kinds.Reputation)
+    return shown == kinds.Honor and (place == "pvp" or place == "arena")
 end
 
 -- The game's bag bar lies in front of our frames and takes the mouse from them, unseen too. As long as one of them stands on it,
@@ -1159,6 +1159,7 @@ local function start()
         xpcall(dressQuests, geterrorhandler())
         xpcall(dressEvents, geterrorhandler())
         xpcall(dressSpecials, geterrorhandler())
+        xpcall(ns.dressAsks, geterrorhandler())
     end
     xpcall(stackSpecials, geterrorhandler())
     xpcall(clearWay, geterrorhandler())

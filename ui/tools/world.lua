@@ -161,16 +161,20 @@ for _, one in ipairs({GroupLootContainer, AlertFrame}) do
     is("loot is beside the bars", x > UIParent:GetWidth() / 2 + 246 and math.abs(y - ns.barsBottom()) < 1, true)
     is("and left of the damage meter", x + wide < UIParent:GetWidth() - 270, true)
 end
-do -- your honor stays away in a match, not elsewhere
-    local kinds, inside = StatusTrackingBarInfo, IsInInstance
-    StatusTrackingBarInfo = {BarsEnum = {Reputation = 1, Honor = 2, Experience = 4}}
-    for place, want in pairs({pvp = true, arena = true, none = false, party = false}) do
-        IsInInstance = function() return place ~= "none", place end
-        is("honor is away: " .. place, ns.ownExperience({shownBarIndex = 2}), want)
-        is("a reputation in " .. place, ns.ownExperience({shownBarIndex = 1}) == true, W.forever == true and ns.isOn("experience"))
-        is("no bar at all in " .. place, ns.ownExperience({}), false)
+do -- experience, honor and reputation have lines of their own; without those your honor stays away in a match
+    local kinds, inside, on = StatusTrackingBarInfo, IsInInstance, ns.isOn
+    StatusTrackingBarInfo = {BarsEnum = {Reputation = 1, Honor = 2, Experience = 4, HouseFavor = 5}}
+    for _, lines in ipairs({true, false}) do
+        ns.isOn = function(key) if key == "experience" then return lines end return on(key) end
+        for place, match in pairs({pvp = true, arena = true, none = false, party = false}) do
+            IsInInstance = function() return place ~= "none", place end
+            is("honor is away: " .. place, ns.ownExperience({shownBarIndex = 2}), lines or match)
+            is("a reputation in " .. place, ns.ownExperience({shownBarIndex = 1}), lines)
+            is("your house in " .. place, ns.ownExperience({shownBarIndex = 5}), false)
+            is("no bar at all in " .. place, ns.ownExperience({}), false)
+        end
     end
-    StatusTrackingBarInfo, IsInInstance = kinds, inside
+    StatusTrackingBarInfo, IsInInstance, ns.isOn = kinds, inside, on
 end
 do -- a wide damage meter at the right: loot goes above it
     local meter = DamageMeterSessionWindow1

@@ -571,7 +571,8 @@ local function page(on)
     end)
     ns.kit.toggle(on, "barPage", "Page of the first bar", "The number with two arrows, on every page but the first. Some keys turn the page.")
     if ns.isOn("everyday") then
-        ns.kit.toggle(on, "everydayCorners", "Hide bag bar and experience", "They show when the mouse is on them. The menu beside them only turns faint.")
+        ns.kit.toggle(on, "everydayCorners", "Hide bag bar", ns.isOn("experience") and "It shows when the mouse is on it. The menu beside it only turns faint."
+            or "It shows when the mouse is on it, and the game's experience bar too. The menu only turns faint.")
         ns.kit.toggle(on, "everydayMenu", "Slide UI look for the rest", "Menu, bags, quest list and special buttons. Off needs a reload.")
     end
     ns.kit.pictures(on, "barKeys", "Keybinds on the buttons", nil, {

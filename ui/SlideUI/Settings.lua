@@ -1602,7 +1602,7 @@ local GROUPS = {
     {"Alerts", {{"setup", "What to press now, one icon at a time."}, {"kick", "Casts you can interrupt."}, {"peel", "Your healer needs help."}}},
     {"Match", {{"countdown", "Time until the gates open, and who is ready."},
         {"shuffle", "Rounds won and lost, dampening, and when the eyes come."}, {"healer", "Select the enemy healer, if the game doesn't tell."}, {"score", "Who wins the battleground, and when."}}},
-    {"Screen", {{"minimap", "Minimap with its buttons."}, {"tooltip", "What the mouse is on."}, {"rolls", "Need or greed, and what you got."}, {"queue", "Time in the queue."}, {"fps", "Frames per second and ping."}, {"experience", "How far to the next level."}, {"bags", "Your bags."}, {"bank", "Your bank."}}},
+    {"Screen", {{"minimap", "Minimap with its buttons."}, {"tooltip", "What the mouse is on."}, {"rolls", "Need or greed, and what you got."}, {"queue", "Time in the queue."}, {"fps", "Frames per second and ping."}, {"experience", ns.forever and "How far to the next level." or "How far to the next level, your honor in a match."}, {"bags", "Your bags."}, {"bank", "Your bank."}}},
 }
 local LINE, HEAD, TOP, LOW = 24, 28, 92, 164
 local editBar, reopen

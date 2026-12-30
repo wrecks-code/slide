@@ -9,6 +9,7 @@
 --   apart(what, a, b)     a check: both frames are seen, on the screen, and not on each other
 --   SlideNS               what the files of Slide share: SlideNS.setBarShape("mouse"), SlideNS.setView("few")
 --   keep()                what this scene has set in Slide stays for the next one, else it is put back
+--   press(what, dialog, word)  a click on this word of the band that asks for that window
 --   server(command)       a command for the test server, as a game master: server("additem 2589 20")
 --   fake(event, ...)      an event of the game as if it had happened, for everybody who listens: chat, loot, invitations
 --   stand(name, value)    another answer of a function of the game for this scene: stand("IsResting", function() return true end)
@@ -192,6 +193,21 @@ function till(what, seconds, fn)
     return done
 end
 function hand(what) server("bot ready " .. what) wait(1.2 + #what * 0.03) end
+-- A click on a word of the band (Asks.lua) that stands for this window of the game, as a player does it.
+function press(what, dialog, word)
+    local band
+    for _, one in ipairs(SlideNS.bands) do if one.owner == dialog then band = one end end
+    is(what .. ": the band is there", band ~= nil and band:IsVisible(), true)
+    for _, answer in ipairs(band and band.answers or {}) do
+        if answer.word:IsShown() and answer.word:GetText() == word then
+            local scale = answer.word:GetEffectiveScale() / UIParent:GetEffectiveScale()
+            local x, y = answer.word:GetCenter()
+            hand(("click %.0f %.0f"):format(x * scale / UIParent:GetWidth() * 2560, 1440 - y * scale / UIParent:GetHeight() * 1440))
+            return till(what .. ": a click on " .. word .. " answers", 4, function() return not dialog:IsShown() end)
+        end
+    end
+    is(what .. ": the word " .. word, false, true)
+end
 -- A battleground for real, queue to score, with bots on both sides. button: which of Slide's buttons is pressed (Join.lua, BRACKETS).
 function battleground(friends, foes, button)
     SetPVPRoles(false, false, true)
@@ -220,10 +236,15 @@ function battleground(friends, foes, button)
     PVEFrame:Hide()
     if not till("the window asks", 40, function() return PVPReadyDialog:IsShown() or GetBattlefieldStatus(1) == "confirm" end) then shot() return end
     wait(0.5) shot()
-    hand("type /click PVPReadyDialogEnterBattleButton")
+    press("the queue", PVPReadyDialog, "Enter")
     if not till("inside", 20, function() return (IsInInstance()) end) then shot() return end
     till("the countdown", 20, function() return SlideNS.isCounting and SlideNS.isCounting() end)
     if button == "Arena" then till("the question for the healer", 10, function() return SlideNS.healerWindow and SlideNS.healerWindow:IsShown() end) end
+    if PvPObjectiveBannerFrame:IsShown() then
+        ZoneTextString:SetText(GetZoneText()) FadingFrame_Show(ZoneTextFrame) wait(0.2)
+        is("the banner says the name of the place, nothing else does", ZoneTextFrame:IsShown(), false)
+        shot() till("the banner is through", 15, function() return not PvPObjectiveBannerFrame:IsShown() end)
+    end
     ZoneTextString:SetText(GetZoneText()) FadingFrame_Show(ZoneTextFrame) -- both at once, however long the loading screen took
     UIErrorsFrame:AddMessage("Discovered: " .. GetZoneText(), 1, 1, 0)
     wait(1)
@@ -237,7 +258,9 @@ function battleground(friends, foes, button)
         for _, one in ipairs(SlideNS.elementFrame("countdown").below or {}) do
             if one:IsVisible() then apart("messages are not on who is ready", UIErrorsFrame, one) end
         end
-        note("the game's bar for honor", MainStatusTrackingBarContainer.shownBarIndex, "alpha", MainStatusTrackingBarContainer:GetAlpha())
+        apart("messages and the name of the place", UIErrorsFrame, ZoneTextString)
+        is("the game's bar for honor is away", MainStatusTrackingBarContainer:GetAlpha(), 0)
+        is("honor has a line below the bars", SlideNS.elementFrame("experience").body:GetNumChildren() >= 2 and SlideNS.elementFrame("experience"):IsVisible(), true)
     end
     shot()
     wait(friends > 9 and 12 or 6) shot()
@@ -260,7 +283,7 @@ function battleground(friends, foes, button)
     else
         for _ = 1, 4 do wait(4) shot() end
     end
-    LeaveBattlefield()
+    if C_PvP.IsMatchComplete() then LeaveBattlefield() else hand("type .tele orgrimmar") end -- in a match only a click may leave, and only what is typed reaches the server
     till("outside again", 20, function() return not IsInInstance() end)
     wait(2) server("bot gone")
 end
