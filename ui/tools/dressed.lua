@@ -94,6 +94,17 @@ local free = 0
 for bag = 0, NUM_BAG_SLOTS do local slots, kind = C_Container.GetContainerNumFreeSlots(bag) free = free + (kind == 0 and slots or 0) end
 local function written(frame, what) for _, o in ipairs(allobjs) do if o.kind == "text" and o.text ~= nil and tostring(o.text) == what and visible(o) then local at = o while at and at ~= frame do at = at.parent end if at then return true end end end return false end
 is("bags: how many slots are free", written(MainMenuBarBackpackButton, tostring(free)), true)
+do
+    local real, slots = C_Container.GetContainerNumFreeSlots, C_Container.GetContainerNumSlots
+    C_Container.GetContainerNumSlots = function(bag) return bag == 0 and 16 or 0 end
+    local function left(many) C_Container.GetContainerNumFreeSlots = function(bag) return bag == 0 and many or 0, 0 end pack.mark.parent.scripts.OnEvent(pack.mark.parent) return pack.mark:IsShown(), pack.mark.label.text end
+    for many, wants in pairs({[6] = false, [5] = "5", [1] = "1", [0] = "!"}) do
+        local there, label = left(many)
+        is("bags: " .. many .. " free, the dot", there and tostring(label), wants)
+    end
+    C_Container.GetContainerNumFreeSlots, C_Container.GetContainerNumSlots = real, slots
+    pack.mark.parent.scripts.OnEvent(pack.mark.parent)
+end
 for _, o in ipairs(allobjs) do
     if o.kind == "text" and o.text == free and visible(o) or o.kind == "text" and o.text == tostring(free) and visible(o) and o.parent.parent == pack then
         is("bags: the number is in front of the icon", o.parent:GetFrameLevel() > pack:GetFrameLevel(), true)

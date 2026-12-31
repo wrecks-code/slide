@@ -420,15 +420,28 @@ local function dressBags()
             clearLines()
         end
     end
-    -- How many slots are free, in front of the icon. With few left it warns and stays in sight.
+    -- How many slots are free, in front of the icon. With few left the number moves into a gold dot, which says "!" once the bags are full.
     pack.FreeSlots:SetAlpha(0)
     local top = CreateFrame("Frame", nil, pack)
     top:SetAllPoints()
     top:SetFrameLevel(pack:GetFrameLevel() + 10)
     local free = ns.text(top, 15, "text", "OUTLINE")
-    local mark = ns.edgedPicture(top, "quest", 20)
-    mark:SetPoint("TOPLEFT", -3, 3)
+    free:SetPoint("BOTTOMRIGHT", -1, 1)
+    local mark = CreateFrame("Frame", nil, top)
+    mark:SetSize(20, 20)
+    mark:SetPoint("CENTER", pack, 15, 15)
     mark:Hide()
+    local rim, dot = mark:CreateTexture(nil, "BACKGROUND"), mark:CreateTexture(nil, "ARTWORK")
+    rim:SetAllPoints()
+    rim:SetColorTexture(0, 0, 0)
+    dot:SetPoint("TOPLEFT", 1.5, -1.5)
+    dot:SetPoint("BOTTOMRIGHT", -1.5, 1.5)
+    dot:SetColorTexture(unpack(ns.COLORS.gold))
+    ns.rounded({rim, dot}, true)
+    mark.label = ns.text(mark, 14, "dark")
+    mark.label:SetPoint("CENTER", -0.3, -0.3)
+    local bold = ns.text(mark, 14, "dark") -- an outline would close the "!"
+    bold:SetPoint("CENTER", 0.3, -0.3)
     ns.appear(mark)
     pack.mark = mark
     local function count()
@@ -440,11 +453,11 @@ local function dressBags()
             end
         end
         tight = many <= FEW and all > 0
-        local full = many == 0 and all > 0
-        free:SetText(full and "Full" or many)
-        free:SetTextColor(unpack(ns.COLORS[tight and "gold" or "text"]))
-        free:ClearAllPoints()
-        free:SetPoint(full and "BOTTOM" or "BOTTOMRIGHT", full and 0 or -1, 1)
+        free:SetText(many)
+        free:SetShown(not tight)
+        for _, text in ipairs({mark.label, bold}) do
+            text:SetText(many == 0 and "!" or many)
+        end
         mark:SetShown(tight)
     end
     count()
