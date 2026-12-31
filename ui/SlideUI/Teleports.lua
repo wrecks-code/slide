@@ -11,8 +11,9 @@ if ns.forever then
     SPELLS = {556, 18960, 3561, 3562, 3563, 3565, 3566, 3567, 10059, 11416, 11417, 11418, 11419, 11420}
     LISTS = {}
 end
-local panel
+local panel, wave
 local buttons, homes = {}, {}
+ns.teleports = buttons
 
 local function ways()
     local list = {}
@@ -69,6 +70,7 @@ local function newButton(i)
     button:SetScript("OnEnter", function()
         button.line:Show()
         hint(button)
+        wave.come()
     end)
     button:SetScript("OnLeave", function()
         button.line:Hide()
@@ -120,6 +122,7 @@ local function place()
     if InCombatLockdown() or not panel:IsShown() then
         return
     end
+    wave.fresh()
     local left = ns.rectOf(GameMenuFrame)
     local rows = {}
     local function add(button)
@@ -162,11 +165,26 @@ local function open()
     C_Timer.After(0, place) -- the menu may still be arranging itself
 end
 
+-- They swell like a dock, away from the menu.
+local function newWave()
+    return ns.wave({along = "y", away = "left", on = panel, inside = panel, rest = place, may = function() return not InCombatLockdown() end, read = function()
+        local list = {}
+        for _, button in ipairs(buttons) do
+            if button:IsShown() then
+                local x, y, wide, high = ns.rectOf(button)
+                list[#list + 1] = {frame = button, x = x + wide / 2, y = y + high / 2, wide = wide, high = high}
+            end
+        end
+        return list
+    end})
+end
+
 local function start()
     panel = CreateFrame("Frame", nil, UIParent)
     panel:SetFrameStrata("DIALOG")
     panel:SetAllPoints()
     panel:Hide()
+    wave = newWave()
     GameMenuFrame:HookScript("OnShow", open)
     GameMenuFrame:HookScript("OnSizeChanged", place)
     GameMenuFrame:HookScript("OnHide", function()
@@ -184,6 +202,7 @@ local function start()
         if event == "PLAYER_HOUSE_LIST_UPDATED" then
             homes = houses or {}
         elseif event == "PLAYER_REGEN_DISABLED" then
+            wave.stop()
             panel:Hide()
         elseif panel:IsShown() and not InCombatLockdown() then
             HideUIPanel(GameMenuFrame) -- on the way

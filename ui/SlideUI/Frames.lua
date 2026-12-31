@@ -118,6 +118,44 @@ local function newReturn(view, HEIGHT)
     icon:Hide()
     return icon
 end
+ns.newReturn = newReturn
+
+-- On arena frames and nameplates alike. Says how many are seen.
+function ns.drawReturns(icons, running)
+    for i, icon in ipairs(icons) do
+        local entry = running[i]
+        icon:SetShown(entry ~= nil)
+        if entry then
+            icon.kinds:SetShown(entry.kind ~= nil)
+            if entry.kind ~= nil then
+                icon.kinds:Draw(entry.kind)
+            else
+                icon.art:SetTexture(entry.texture)
+            end
+            if entry.start then
+                icon.cooldown:SetCooldown(entry.start, entry.seconds)
+            else
+                icon.cooldown:Clear()
+            end
+            alphaFrom(icon.full, entry.immune, 1, 0)
+            alphaFrom(icon.half, entry.immune, 0, 1)
+        end
+    end
+    return math.min(#icons, #running)
+end
+
+function ns.sampleReturns(icons, list) -- {{kind, immune}, ...}
+    for i, icon in ipairs(icons) do
+        local entry = list and list[i]
+        icon:SetShown(entry ~= nil)
+        if entry then
+            icon.kinds:Draw(Enum.SpellDiminishCategory[entry[1]])
+            icon.cooldown:Clear()
+            icon.full:SetAlpha(entry[2] and 1 or 0)
+            icon.half:SetAlpha(entry[2] and 0 or 1)
+        end
+    end
+end
 
 -- Under the mouse the rim is bright, so it is clear whom a mouseover macro hits. The line for the target lies around it.
 function ns.hover(click, frame)
@@ -578,17 +616,7 @@ local function drawTrinket(block)
 end
 
 local function drawReturns(block)
-    local running = returns[block.index] or {}
-    for i, icon in ipairs(block.returns) do
-        local entry = running[i]
-        icon:SetShown(entry ~= nil)
-        if entry then
-            icon.kinds:Draw(entry.kind)
-            icon.cooldown:SetCooldown(entry.start, entry.seconds)
-            alphaFrom(icon.full, entry.immune, 1, 0)
-            alphaFrom(icon.half, entry.immune, 0, 1)
-        end
-    end
+    ns.drawReturns(block.returns, returns[block.index] or {})
 end
 
 -- Who is too far away gets fainter: a mate for your heals, an enemy for the spell your class reaches them with. By alpha: the click
@@ -691,6 +719,9 @@ local function drawIndex(index)
             drawReturns(block)
         end
     end
+    if ns.plateReturns then
+        ns.plateReturns(index)
+    end
 end
 
 local function startReturn(index, source, seconds)
@@ -731,11 +762,11 @@ end
 local ears = CreateFrame("Frame", nil, UIParent) -- shown but invisible: a hidden tray hears nothing
 ears:SetAlpha(0)
 local watched = {}
-local function watchReturns()
+local function watchReturns(only) -- only: listen, the game's own stay where they are
     for index = 1, 3 do
         local member = _G["CompactArenaFrameMember" .. index]
         local tray = member and member.SpellDiminishStatusTray
-        if tray and not sArena and tray:GetParent() ~= ears and not InCombatLockdown() then
+        if tray and not only and not sArena and tray:GetParent() ~= ears and not InCombatLockdown() then
             tray:SetParent(ears)
         end
         if tray and not watched[tray] then
@@ -759,6 +790,18 @@ local function watchReturns()
             hooksecurefunc(tray, "CreateTrayItemForCategory", look)
             look()
         end
+    end
+end
+
+-- For nameplates of those who don't use the arena frames.
+function ns.hearReturns()
+    if ns.isOn("enemies") then
+        return
+    end
+    watchReturns(true)
+    endReturns()
+    for _, running in ipairs(inArena() and {} or returns) do
+        wipe(running)
     end
 end
 
@@ -901,16 +944,7 @@ local function drawSample(group)
             if data.cast then
                 block.cast:Sample(C_Spell.GetSpellName(data.cast) or "", C_Spell.GetSpellTexture(data.cast), 0.55)
             end
-            for i, icon in ipairs(block.returns) do
-                local entry = data.returns and data.returns[i]
-                icon:SetShown(entry ~= nil)
-                if entry then
-                    icon.kinds:Draw(Enum.SpellDiminishCategory[entry[1]])
-                    icon.cooldown:Clear()
-                    icon.full:SetAlpha(entry[2] and 1 or 0)
-                    icon.half:SetAlpha(entry[2] and 0 or 1)
-                end
-            end
+            ns.sampleReturns(block.returns, data.returns)
         end
     end
 end

@@ -106,6 +106,10 @@ function ns.returnWords(spell)
     return WORDS[kindOf[spell] or ""]
 end
 
+function ns.returnKind(spell)
+    return Enum.SpellDiminishCategory[kindOf[spell] or ""]
+end
+
 function ns.returnTexture(kind)
     local spells = ns.db.enemiesReturns == "own" and RETURNS[kind or ""] or nil
     if not spells then

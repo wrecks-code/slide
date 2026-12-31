@@ -311,3 +311,8 @@ end
 function ns.returnWords(spell)
     return wordsOf[spell]
 end
+-- Those the game has a picture for. The others show the spell itself.
+local KINDS = {stuns = "Stun", incapacitates = "Incapacitate", fears = "Disorient", silences = "Silence", roots = "Root"}
+function ns.returnKind(spell)
+    return Enum.SpellDiminishCategory[KINDS[wordsOf[spell] or ""] or ""]
+end

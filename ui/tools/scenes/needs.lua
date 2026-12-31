@@ -1,4 +1,4 @@
--- The reminders above the character, clicked by hand: full bags open the bags, broken gear the character window.
+-- The reminders above the character, clicked by hand: full bags open the bags, broken gear shows the way (more in way.lua).
 -- covers: Needs
 -- games: forever
 Scene(function()
@@ -25,9 +25,10 @@ Scene(function()
     is("the game's lines stand below it", GameTooltip:NumLines() > 3, true)
     shot()
     hand(on("Damaged gear"))
-    till("the character window opens", 5, function() return CharacterFrame:IsShown() end)
+    till("the way is shown", 5, function() return SlideNS.wayLeft("r") ~= nil end)
     shot() wait(0.5)
-    HideUIPanel(CharacterFrame) wait(0.5)
+    hand(on("Damaged gear"))
+    till("a second click ends it", 5, function() return SlideNS.wayLeft("r") == nil end)
     hand(on("Full bags"))
     till("the bags open", 5, function() return SlideUIBags and SlideUIBags:IsShown() end)
     wait(0.5) shot()

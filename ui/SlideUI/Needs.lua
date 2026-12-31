@@ -4,6 +4,7 @@
 local _, ns = ...
 local readable = ns.readable
 local MOST, SIZE, GAP = 5, 38, 14
+local ARROW_SIZE = 22
 local FEED, FED, POISONS, AMMO, ARROW = 6991, 1539, 2842, 0, 2512
 -- What each class wears for longer than a fight, checked against all its spells there. Any of a line is enough, the first one you
 -- know is cast. Spells of any rank, compared by name. again: rather the one you wore last. pet: only while yours is there. tank:
@@ -357,7 +358,17 @@ local function addGear(list)
     end
     if slot and worst < ns.saved.needsWear then
         local act, says = opens("CharacterMicroButton", "character")
-        list[#list + 1] = {icon = GetInventoryItemTexture("player", slot) or 132341, word = ("%d%%"):format(worst), tip = "Repair your gear", about = {"Slot", slot}, from = "Damaged gear", act = act, says = says}
+        local one = {name = "gear", icon = GetInventoryItemTexture("player", slot) or 132341, word = ("%d%%"):format(worst), tip = "Repair your gear", about = {"Slot", slot}, from = "Damaged gear", act = act, says = says}
+        local yards, turn = ns.wayLeft("r")
+        local who, far = ns.nearest("r")
+        if yards then
+            one.word, one.turn, one.act, one.says, one.run = ("%d yd"):format(yards), turn, {}, "Click to end the way", ns.endWay
+        elseif who then
+            one.act, one.says, one.run, one.who = {}, "Click to show the way", function() ns.startWay("r") end, {who.name, ("%d yd"):format(far)}
+        end
+        list[#list + 1] = one
+    elseif ns.wayLeft("r") then
+        ns.endWay() -- it is repaired
     end
 end
 
@@ -440,7 +451,7 @@ local function update()
     end
     local names, named = {}, {}
     for i, one in ipairs(wanted()) do
-        local name = tostring(one.icon)
+        local name = one.name or tostring(one.icon)
         while named[name] do
             name = name .. "+" -- two with the same icon
         end
@@ -451,6 +462,7 @@ local function update()
     names = pictures.draw(names, placeOf, function(picture, name)
         picture.icon.art:SetTexture(named[name].icon or 134400) -- never black: the game may not know the item yet, the next look does
         picture.word:SetText(named[name].word)
+        picture.leads(named[name].turn)
     end)
     for i, button in ipairs(buttons) do
         local one = named[names[i]]
@@ -460,8 +472,9 @@ local function update()
                 act, says = opens("MainMenuBarBackpackButton", "bags")
             end
             local id, before = one.about and one.about[2], button.about and button.about[2]
-            local news = button.tip ~= one.tip or id ~= before
+            local news = button.tip ~= one.tip or id ~= before or button.does ~= says
             button.tip, button.does, button.from, button.about = one.tip, says, one.from, one.about
+            button.run, button.who, button.leads = one.run, one.who, one.turn ~= nil
             if news and GameTooltip:IsOwned(button) then
                 button:GetScript("OnEnter")() -- the mouse rests there while another one takes the place
             end
@@ -484,13 +497,30 @@ local function newPicture()
     picture.icon.cooldown:Hide()
     picture.word = ns.text(picture, 12, "text", "OUTLINE")
     picture.word:SetPoint("TOP", picture, "BOTTOM", 0, -3)
+    -- Where to go, once you asked for the way: above the icon, which stays where it is.
+    local arrow = ns.newWayArrow(picture, ARROW_SIZE)
+    arrow:SetPoint("BOTTOM", picture, "TOP", 0, 2)
+    arrow:Hide()
+    arrow:SetScript("OnUpdate", function()
+        local yards, turn = ns.wayLeft("r")
+        if turn then
+            arrow.turn(turn)
+            picture.word:SetText(("%d yd"):format(yards))
+        end
+    end)
+    function picture.leads(turn)
+        if turn then
+            arrow.turn(turn)
+        end
+        arrow:SetShown(turn ~= nil)
+    end
     return picture
 end
 
 -- Why it is there, and below that what the game says about the item or spell. An item it doesn't know yet comes later: it would
 -- begin its tooltip anew then, without our line.
 local function explain(button)
-    GameTooltip:SetOwner(button, "ANCHOR_TOP", 0, 6)
+    GameTooltip:SetOwner(button, "ANCHOR_TOP", 0, button.leads and ARROW_SIZE + 6 or 6)
     GameTooltip:AddLine(button.tip or "", 1, 0.82, 0)
     local kind, id = unpack(button.about or {})
     if kind == "Item" and not C_Item.IsItemDataCachedByID(id) then
@@ -504,6 +534,10 @@ local function explain(button)
     elseif kind then
         GameTooltip:AppendInfo("Get" .. kind .. "ByID", id)
     end
+    if button.who then
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddDoubleLine(button.who[1], button.who[2], 1, 1, 1, 1, 1, 1)
+    end
     GameTooltip:AddLine(button.does or "Click")
     GameTooltip:Show()
     GameTooltip_HideShoppingTooltips(GameTooltip) -- else what you wear stands beside itself
@@ -515,6 +549,12 @@ local function newButton()
     button:RegisterForClicks("LeftButtonDown", "LeftButtonUp")
     button:SetScript("OnEnter", function() explain(button) end)
     button:SetScript("OnLeave", GameTooltip_Hide)
+    button:SetScript("PostClick", function(_, _, down)
+        if button.run and not down then
+            button.run()
+            update()
+        end
+    end)
     button:Hide()
     return button
 end

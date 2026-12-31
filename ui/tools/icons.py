@@ -27,7 +27,7 @@ GLYPHS = dict(
     down="keyboard_arrow_down", won="trophy", lost="heart_broken", control="cyclone", guard="security", running="timelapse", about="info_i",
     crowd="crisis_alert", shuffle="shuffle", blitz="sports_score", two="counter_2", three="counter_3", power="power_settings_new",
     healer="", tank="", aggro="", friend="", calmed="", replay="", bnet="",
-    far="arrow_range", clicks="mouse", talk="forum", quest="priority_high", film="movie", blur="blur_on", undo="undo", add="add", person="person", book="menu_book", talents="account_tree", scroll="history_edu", help="help", dungeon="castle", epic="fort", brawl="sports_mma", calendar="calendar_month", more="more_horiz", flight="raven", trash="delete", off="toggle_off", vendor="storefront", warband="warehouse",
+    far="arrow_range", clicks="mouse", talk="forum", quest="priority_high", film="movie", blur="blur_on", undo="undo", add="add", person="person", book="menu_book", talents="account_tree", scroll="history_edu", help="help", dungeon="castle", epic="fort", brawl="sports_mma", calendar="calendar_month", more="more_horiz", flight="raven", trash="delete", off="toggle_off", vendor="storefront", warband="warehouse", way="arrow_upward",
 )
 # The same icons once more in colour, below the white ones: {colour of the lines, colour of what they enclose}.
 RED, ORANGE, YELLOW, GREEN, MINT, CYAN = "ff7b72", "ff9f45", "ffd23f", "7ddc6b", "4fe0b0", "45d6f0"
@@ -50,7 +50,7 @@ COLORS = dict(
     dungeon=(WHITE, VIOLET), calendar=(WHITE, RED), more=(WHITE, WHITE), flight=(WHITE, CYAN), epic=(WHITE, ORANGE), brawl=(WHITE, RED),
     trash=(WHITE, RED), talk=(WHITE, MINT), quest=(YELLOW, ORANGE), film=(WHITE, VIOLET), blur=(CYAN, INDIGO),
 )
-PLAIN = "far down power reload sort close play check undo add off github person book talents scroll help".split() # only ever in white
+PLAIN = "far down power reload sort close play check undo add off github person book talents scroll help way".split() # only ever in white
 CELL, ACROSS, DOWN = 64, 16, 8
 root = pathlib.Path(__file__).resolve().parent.parent / "SlideUI"
 order = re.search(r'local SIGNS = "([^"]+)"', (root / "Theme.lua").read_text()).group(1).split()

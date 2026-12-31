@@ -629,9 +629,22 @@ do
     is("worn gear", needs():match("%d+%%"), "10%")
     for _, o in ipairs(allobjs) do
         if o.tip == "Repair your gear" and o.shown then
-            is("a click on it opens the character", CharacterMicroButton ~= nil and o:GetAttribute("clickbutton") == CharacterMicroButton, true)
+            is("a click on it doesn't open the character while somebody near repairs", o:GetAttribute("clickbutton"), nil)
+            o.scripts.PostClick(o, "LeftButton")
+            is("it shows the way", W.waypoint ~= nil and needs():match("%d+ yd") ~= nil, true)
+            o.scripts.PostClick(o, "LeftButton")
+            is("and a second one ends it", W.waypoint == nil and needs():match("%d+%%"), "10%")
         end
     end
+    local at = W.stands
+    W.stands = nil
+    needs()
+    for _, o in ipairs(allobjs) do
+        if o.tip == "Repair your gear" and o.shown then
+            is("where the game tells no place it opens the character", CharacterMicroButton ~= nil and o:GetAttribute("clickbutton") == CharacterMicroButton, true)
+        end
+    end
+    W.stands = at
     send("Needs", "PLAYER_REGEN_DISABLED") -- comes just before the lock
     W.combat = true
     is("never in a fight", needs(), "")
@@ -1219,7 +1232,7 @@ do
                             local function gap(side) -- to the nearest thing between arrow and bar
                                 local x, _, w = rect(o.arrows[side == "left" and 1 or 2])
                                 local least = 1000
-                                for _, part in ipairs({o.bar, o.icon, o.level, o.calm}) do
+                                for _, part in ipairs({o.bar, o.icon, o.level, o.calm, unpack(o.returns)}) do
                                     if visible(part) and not (part == o.icon and not spec) then
                                         local px, _, pw = rect(part)
                                         least = math.min(least, side == "left" and px - x - w or x - px - pw)

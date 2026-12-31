@@ -847,16 +847,23 @@ end
 -- secret whom you aimed at. Then crowd control and kicks may have gone at anybody, everything else at the target.
 local HIT, LAID, PAUSE, LOST = 0.5, 3, 2, 15 -- seconds
 local immune = {}
+local grounds
+function ns.isGround(spell)
+    if not grounds then
+        grounds = {}
+        for one in (ns.AIMS.ground or ""):gmatch("%d+") do
+            grounds[tonumber(one)] = true
+        end
+    end
+    return grounds[spell] == true
+end
 function ns.onImmune(show)
     immune[#immune + 1] = show
     if #immune > 1 then
         return
     end
     local sent, casts, last = {}, {}, {}
-    local ground, anybody = {}, {}
-    for spell in (ns.AIMS.ground or ""):gmatch("%d+") do
-        ground[tonumber(spell)] = true
-    end
+    local anybody = {}
     for _, list in ipairs({"kick", "lock", "follow", "peel"}) do
         for _, spell in ipairs(ns.callSpells and ns.callSpells[list] or {}) do
             anybody[spell] = true
@@ -903,7 +910,7 @@ function ns.onImmune(show)
                 if readable(UnitExists(unit)) and readable(UnitCanAttack("player", unit)) ~= false then
                     sent[cast] = {at = now, spell = spell, enemy = who(unit)}
                 end
-            elseif hidden and not ground[spell] then
+            elseif hidden and not ns.isGround(spell) then
                 sent[cast] = {at = now, spell = spell, enemy = not anybody[spell] and not ns.returnWords(spell) and who("target") or nil}
             elseif ns.returnWords(spell) then
                 sent[cast] = {at = now, spell = spell, laid = true}

@@ -114,6 +114,9 @@ Before a change is done: looked at as a picture, readable without colours, a che
 - A new one-time change of settings (`if not saved.x`) also goes into `DONE` in `Profiles.lua`, else an imported profile gets it twice.
 - What only appears in one kind of place belongs in `PLACE_OF` in `Reminders.lua`, so edit mode shows it there.
 - `ns.isSample(key)` means preview, unlocked or the page of that module (or of the element) is open: show made-up players, so everything can be judged outside arenas.
+- Rows of pictures one clicks swell like a dock: `ns.wave` (`Wave.lua`) with `read`, `rest` and `may`. Never action bars, reminders or anything that is secure and shown in fights.
+- The way to somebody in WoW Forever is `ns.startWay(kind)` (`Way.lua`), always with the game's own golden mark. Who stands where is `Places.lua`, written by `tools/places.py` from ForeverDB, never by hand. Without an entry Slide works as before.
+- DRs look the same everywhere: `ns.newReturn`, `ns.drawReturns`. In arenas the game tells them, elsewhere `Returns.lua` counts your own crowd control: by the auras, else by their number, in fights by your cast.
 
 ## What the game allows (12.1)
 

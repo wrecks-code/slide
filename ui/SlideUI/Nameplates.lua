@@ -61,9 +61,17 @@ local function placeArrows(frame)
     local reach = ns.reach(frame.bar, BESIDE, 3)
     local around = line and ns.px(frame.bar, reach) or 0
     local first = level or frame.icon:IsShown() and ns.db.platesSpec and frame.icon or frame.bar
+    local beside = first == level and 0 or around
+    for _, icon in ipairs(frame.returns) do
+        if icon:IsShown() then
+            icon:ClearAllPoints()
+            icon:SetPoint("RIGHT", first, "LEFT", -BESIDE - beside, 0)
+            first, beside = icon, 0
+        end
+    end
     local last = frame.calm:IsShown() and frame.calm or frame.number:GetStringWidth() > 0 and frame.number or frame.bar
     left:ClearAllPoints()
-    left:SetPoint("RIGHT", first, "LEFT", -GAP - (first == level and 0 or around), 0)
+    left:SetPoint("RIGHT", first, "LEFT", -GAP - beside, 0)
     right:ClearAllPoints()
     right:SetPoint("LEFT", last, "RIGHT", GAP + (last == frame.bar and around or 0), 0)
     for _, arrow in ipairs(frame.arrows) do
@@ -178,6 +186,10 @@ local function newPlayer(sample)
     frame.calm:SetPoint("LEFT", frame.number, "RIGHT", 8, 0)
     frame.calm.art:SetTexture(C_Spell.GetSpellTexture(SAP))
     frame.calm:Hide()
+    frame.returns = {}
+    for i = 1, 4 do
+        frame.returns[i] = ns.newReturn(frame, height + 10)
+    end
     -- Your target: two arrows point at it from the sides, so it is found again in a crowd. placeArrows says where.
     frame.arrows = {}
     for i = 1, 2 do
@@ -578,6 +590,16 @@ local function follow(entry)
     end
 end
 
+local function drawReturns(entry, index)
+    local frame = entry.frame
+    local running = ns.db.platesReturns and (index and ns.returnsOf("arena" .. index) or not index and ns.ownReturns(entry.unit)) or {}
+    local many = ns.drawReturns(frame.returns, running)
+    if many ~= frame.returns.many then
+        frame.returns.many = many
+        placeArrows(frame)
+    end
+end
+
 local function identify(entry)
     local frame, unit = entry.frame, entry.unit
     if entry.kind == "none" then
@@ -620,6 +642,7 @@ local function identify(entry)
     end
     frame.quest:Draw(unit)
     drawCalm(frame, unit)
+    drawReturns(entry, index)
     placeArrows(frame)
     if ns.forever then
         ns.drawThreat(frame, unit)
@@ -925,6 +948,7 @@ local function drawSamples()
         end
         frame.quest:Sample(ns.forever and (i == 1 and "monster" or "item") or nil)
         frame.calm:SetShown(i == 2 and wantsCalm())
+        ns.sampleReturns(frame.returns, ns.db.platesReturns and (i == 1 and {{"Stun", false}} or {{"Incapacitate", false}, {"Stun", true}}))
         placeArrows(frame)
         if frame.opening then
             frame.opening:Sample(i == 1 and ns.db.opening)
@@ -1091,6 +1115,21 @@ local function start()
             end
         end
     end)
+    function ns.plateReturns(index)
+        for _, entry in pairs(attached) do
+            if entry.kind == "player" and opponent(entry.unit) == index then
+                drawReturns(entry, index)
+            end
+        end
+    end
+    ns.watchOwnReturns(function(unit)
+        for _, entry in pairs(attached) do
+            if entry.kind == "player" and (not unit or entry.unit == unit) then
+                drawReturns(entry, opponent(entry.unit))
+            end
+        end
+    end)
+    ns.every(0.5, ns.hearReturns)
     local events = CreateFrame("Frame")
     for _, event in ipairs({"NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "PLAYER_TARGET_CHANGED", "UNIT_FACTION",
             "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_ABSORB_AMOUNT_CHANGED", "UNIT_NAME_UPDATE", "UNIT_FLAGS", "ARENA_OPPONENT_UPDATE", "PLAYER_ENTERING_WORLD",
@@ -1306,7 +1345,7 @@ local function page(on)
     if not ns.forever then
         shows[#shows + 1] = {"platesNumber", "number", "Arena number", "1, 2 or 3 beside an enemy, the same as on frames and in macros."}
     end
-    tAppendAll(shows, {{"platesMine", "dots", "Your debuffs", "Below the health bar of an enemy."}, {"platesImmune", "guard", "Immune", "A crossed out shield on their icon."}, {"platesKick", "castbar", unpack(ns.KICK)}})
+    tAppendAll(shows, {{"platesMine", "dots", "Your debuffs", "Below the health bar of an enemy."}, {"platesImmune", "guard", "Immune", "A crossed out shield on their icon."}, {"platesReturns", "running", "DRs", "Which crowd control lasts shorter on an enemy. Outside arenas only your own counts."}, {"platesKick", "castbar", unpack(ns.KICK)}})
     if ns.forever then
         shows[#shows + 1] = {"platesThreat", "crowd", "Threat", "In groups: whether enemies attack you. Tanks see which ones they lost."}
     else

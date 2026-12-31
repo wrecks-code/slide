@@ -18,6 +18,7 @@ Errors.lua
 Spells.lua
 Blocks.lua
 Profiles.lua
+Wave.lua
 Reminders.lua
 Asks.lua
 Replay.lua
@@ -30,6 +31,7 @@ Arena.lua
 Order.lua
 Dots.lua
 Threat.lua [AllowLoadGameType camelot]
+Returns.lua
 Nameplates.lua
 Frames.lua
 Units.lua
@@ -45,6 +47,8 @@ Learning.lua [AllowLoadGameType camelot]
 TrainerPages.lua [AllowLoadGameType camelot]
 QuestSign.lua
 Nearby.lua
+Places.lua [AllowLoadGameType camelot]
+Way.lua [AllowLoadGameType camelot]
 Needs.lua [AllowLoadGameType camelot]
 Experience.lua
 Professions.lua [AllowLoadGameType camelot]

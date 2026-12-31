@@ -261,6 +261,7 @@ local function start()
     watch(WorldMapFrame)
     newCoords(WorldMapFrame)
     local drawPlaces = newPlaces(WorldMapFrame)
+    local drawWays = ns.newWayRow and ns.newWayRow(WorldMapFrame)
     WorldMapFrame:HookScript("OnShow", function()
         watch(WorldMapFrame)
         dress()
@@ -280,6 +281,9 @@ local function start()
     function ns.updateMap()
         dress()
         drawPlaces()
+        if drawWays then
+            drawWays()
+        end
         for pin in pairs(textures) do
             if pin:IsVisible() then
                 reveal(pin)
@@ -293,6 +297,7 @@ local function page(on)
     if ns.forever then
         kit.toggle(on, "mapPlaces", "Dungeons, ships and cities", "Entrances, stops of ships and zeppelins, and whose city it is.")
         kit.toggle(on, "mapFlights", "Flight points", "Those of your faction. Where you haven't been yet, they are marked.")
+        kit.toggle(on, "mapWays", "The way to the nearest", "Repair, trainers, inn and more, at the top. A click marks the nearest.")
     else
         kit.toggle(on, "mapPlaces", "Portals", "Point at one to see where it goes. Some only open with a quest.")
     end

@@ -350,6 +350,49 @@ local function dressMenu()
     end
 end
 
+-- The menu swells like a dock, away from the edge of the screen it lies at. Its buttons go back to the very points the game gave them.
+local function waveMenu()
+    if not (MicroMenu and MicroMenu.Layout) then
+        return
+    end
+    local row = {on = MicroMenu, inside = UIParent, edge = 2}
+    function row.may()
+        return not (EditModeManagerFrame and EditModeManagerFrame:IsShown())
+    end
+    function row.read()
+        local left, low, wide, high = ns.rectOf(MicroMenu)
+        local flat, icons = wide >= high, {}
+        row.along = flat and "x" or "y"
+        if flat then
+            row.away = low + high / 2 < UIParent:GetHeight() / 2 and "up" or "down"
+        else
+            row.away = left + wide / 2 > UIParent:GetWidth() / 2 and "left" or "right"
+        end
+        local onLeft, onLow = MicroMenu:GetRect()
+        for _, name in ipairs(MENU_BUTTONS) do
+            local button = _G[name .. "MicroButton"]
+            if button and button:IsShown() and button:GetParent() == MicroMenu then
+                local x, y, w, h = button:GetRect()
+                icons[#icons + 1] = {frame = button, x = x - onLeft + w / 2, y = y - onLow + h / 2, wide = w, high = h, point = {button:GetPoint()}}
+            end
+        end
+        return icons
+    end
+    function row.rest(icons)
+        for _, one in ipairs(icons) do
+            one.frame:ClearAllPoints()
+            one.frame:SetPoint(unpack(one.point))
+        end
+    end
+    local wave = ns.wave(row)
+    for _, name in ipairs(MENU_BUTTONS) do
+        if _G[name .. "MicroButton"] then
+            _G[name .. "MicroButton"]:HookScript("OnEnter", wave.come)
+        end
+    end
+    hooksecurefunc(MicroMenu, "Layout", wave.fresh)
+end
+
 local function dressBags()
     local pack = MainMenuBarBackpackButton
     single = ns.isOn("bags") -- there the bags themselves are in the window
@@ -1156,6 +1199,7 @@ local function start()
     trade()
     if ns.db.everydayMenu then
         dressMenu()
+        waveMenu()
         dressBags()
         xpcall(dressQuests, geterrorhandler())
         xpcall(dressEvents, geterrorhandler())

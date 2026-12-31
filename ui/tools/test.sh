@@ -100,6 +100,8 @@ done
 { FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/measure.lua" 2>&1 || echo "FAIL measure broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/measure_forever" &
 { luajit "$here/sim.lua" "$addon" "$here/plates.lua" 2>&1 || echo "FAIL plates broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/plates" &
 { FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/plates.lua" 2>&1 || echo "FAIL plates broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/plates_forever" &
+{ luajit "$here/sim.lua" "$addon" "$here/returns.lua" 2>&1 || echo "FAIL returns broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/returns" &
+{ FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/returns.lua" 2>&1 || echo "FAIL returns broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/returns_forever" &
 { luajit "$here/sim.lua" "$addon" "$here/healthtext.lua" 2>&1 || echo "FAIL health text broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/healthtext" &
 { FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/healthtext.lua" 2>&1 || echo "FAIL health text broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/healthtext_forever" &
 { MOTION=1 luajit "$here/sim.lua" "$addon" "$here/motion.lua" 2>&1 || echo "FAIL motion broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/motion" &
@@ -118,6 +120,7 @@ done
 { CLASS=PRIEST luajit "$here/sim.lua" "$addon" "$here/raid.lua" 2>&1 || echo "FAIL raid broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/raid" &
 { FOREVER=1 CLASS=PRIEST luajit "$here/sim.lua" "$addon" "$here/raid.lua" 2>&1 || echo "FAIL Forever raid broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/raid_forever" &
 { FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/nearby.lua" 2>&1 || echo "FAIL nearby broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/nearby" &
+{ FOREVER=1 luajit "$here/sim.lua" "$addon" "$here/way.lua" 2>&1 || echo "FAIL way broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/way" &
 for game in CLASS=HUNTER FOREVER=1 CLIQUE=1; do
     { env "$game" luajit "$here/sim.lua" "$addon" "$here/clicks.lua" 2>&1 || echo "FAIL click casting $game broke off"; } | grep -A3 '^FAIL\|^luajit' > "$parts/clicks_$game" &
 done
