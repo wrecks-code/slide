@@ -1,5 +1,9 @@
 # What is new in Slide UI
 
+## Next
+
+- **Macro builder:** the box shows only the macro itself, without a sentence that looked like a part of it. Macros for arena 1, 2 and 3 no longer offer Shift for your focus.
+
 ## 0.8.7
 
 - **Casts you can't interrupt** show their spell icon again. The colour and stripes from edge to edge say the rest, without a lock and without a frame.

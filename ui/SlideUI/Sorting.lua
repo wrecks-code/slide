@@ -597,11 +597,11 @@ local function isBurst(spell)
     local kit = ns.callSpells
     return kit and kit.burst and kit.burst[spell] or ns.spells("burst")[spell] or (" " .. ns.BURSTS .. " "):find(" " .. spell .. " ", 1, true)
 end
--- While Shift is held: a second one for the same button.
+-- While Shift is held: a second one for the same button. In arenas nobody needs the focus, there each enemy has a number.
 local function shifted(who, spell)
     local aim = aimOf(spell)
     if aim == "enemy" then
-        return who.name ~= "Focus" and "focus"
+        return who.name ~= "Focus" and not who.number and "focus"
     end
     return who.name ~= "You" and (" " .. FITS[aim] .. " "):find(" You ", 1, true) and "player"
 end
@@ -968,7 +968,6 @@ function ns.macroPage(on)
         lines[i]:SetJustifyH("LEFT")
         lines[i]:SetWordWrap(true)
     end
-    local swaps = ns.text(paper, 12, "soft")
     local function write(words) -- its height
         local i, y = 0, 9
         for line in words:gmatch("[^\n]+") do
@@ -976,11 +975,6 @@ function ns.macroPage(on)
             lines[i]:SetText(line)
             lines[i]:SetPoint("TOPLEFT", 12, -y)
             y = y + math.ceil(lines[i]:GetStringHeight()) + LINE_GAP
-        end
-        swaps:SetShown(picks.who.number ~= nil and words:find("@" .. picks.who.unit, 1, true) ~= nil)
-        if swaps:IsShown() then
-            swaps:SetPoint("TOPLEFT", 12, -y - 6)
-            y = y + 6 + math.ceil(swaps:GetStringHeight()) + LINE_GAP
         end
         for other, text in ipairs(lines) do
             text:SetShown(other <= i)
@@ -1013,14 +1007,6 @@ function ns.macroPage(on)
     end)
     local light = ns.COLORS.lightblue
     local blue = ("|cff%02x%02x%02x%%s|r"):format(light[1] * 255 + 0.5, light[2] * 255 + 0.5, light[3] * 255 + 0.5)
-
-    -- "@arena1" reads as if it were always the same one: what Slide fills in anew in every match is golden, and a line below says so.
-    local r, g, b = unpack(ns.COLORS.gold)
-    local gold = ("|cff%02x%02x%02x%%s|r"):format(r * 255 + 0.5, g * 255 + 0.5, b * 255 + 0.5)
-    local function told(body)
-        local who = picks.who
-        return body and (who.number and body:gsub("@" .. who.unit, function(words) return gold:format(words) end) or body)
-    end
 
     -- Whom it is for, in columns: everywhere, then the numbers. Where they end.
     local function drawPeople(y)
@@ -1068,9 +1054,6 @@ function ns.macroPage(on)
         icon.art:SetTexture(C_Spell.GetSpellTexture(picks.spell))
         mark(picks.who)
         local body = bodyOf(picks)
-        if picks.who.number then
-            swaps:SetText(gold:format("@" .. picks.who.unit) .. (picks.who.side == "T" and " is always your team mate " or " is always your enemy ") .. picks.who.number .. ", whoever that is. Slide UI fills it in.")
-        end
         local room = body and (findMacro(body) and "there" or roomFor() or "none")
         local says, more = sentenceOf(picks)
         title:SetText(says .. more)
@@ -1097,7 +1080,7 @@ function ns.macroPage(on)
         -- As high as with every tick, so none of them moves away from the mouse.
         local high = write(bodyOf(all) or "#showtooltip")
         high = math.max(high, write(room == "none" and "You have all the macros the game allows. Type /macro, delete one you no longer use, and this one can be dragged out."
-            or told(bodyOf(picks, function(words) return blue:format(words) end)) or "This is just the spell, it needs no macro."))
+            or bodyOf(picks, function(words) return blue:format(words) end) or "This is just the spell, it needs no macro."))
         paper:SetHeight(high)
         copy:SetShown(body ~= nil and room ~= "none")
         take:SetAlpha(room == "none" and 0.35 or 1)
