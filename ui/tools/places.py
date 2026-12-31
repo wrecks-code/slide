@@ -15,14 +15,37 @@ with urllib.request.urlopen(urllib.request.Request(SOURCE, headers={"User-Agent"
 def table(name):
     return json.loads(pack.read(next(one for one in pack.namelist() if one.endswith(f"/{name}.json") or one == f"{name}.json")))
 names, serves, sides, spots, more = map(table, ("npc", "nsvc", "nfac", "spw", "spf"))
+sold, items, effects, spells = map(table, ("vend", "item", "ieff", "spell"))
+
+# What a character runs out of: food and water by what it says they do, arrows and bullets, each with the level of the best one, and
+# the reagents Needs.lua asks for.
+needs = open(os.path.join(os.path.dirname(PATH), "Needs.lua")).read()
+reagents = set(re.findall(r"\d+", " ".join(re.findall(r"\{\{([\d, ]+)\}, \d+, \d+\}", needs[needs.index("local REAGENTS"):needs.index("local anchor")]))))
+assert len(reagents) > 8, "the reagents in Needs.lua look different"
+wares = collections.defaultdict(dict)
+for item, sellers in sold.items():
+    if item not in items:
+        continue
+    kind, sub, level = items[item][4], items[item][5], items[item][2]
+    does = {spells.get(str(one[0]), {}).get("n") for one in effects.get(item) or []}
+    what = "f" if "Food" in does else "w" if "Drink" in does else {2: "o", 3: "u"}.get(sub) if kind == 6 else None
+    for npc in map(str, sellers):
+        if item in reagents:
+            wares[npc]["g" + item] = ""
+        elif what:
+            wares[npc][what] = max(wares[npc].get(what, 0), level)
+TEACHES = {"Apprentice": 75, "Journeyman": 150, "Expert": 225, "Artisan": 300, "Master": 300}
 
 lines, left = [], collections.Counter()
-for npc, does in serves.items():
+for npc in serves.keys() | wares.keys():
+    does = serves.get(npc, "")
     kinds = [one for one in KINDS if one in does]
     if "t" in does and npc in more["ClassTrainers"]:
         kinds.append(f"c{more['ClassTrainers'][npc]}/{more['ClassTrainerCaps'].get(npc, 60)}")
     if "t" in does and npc in more["ProfessionTrainers"]:
-        kinds.append(f"p{more['ProfessionTrainers'][npc]}")
+        cap = TEACHES.get(((names.get(npc) or [0, ""])[1] or "").split(" ")[0], 300)
+        kinds.append(f"p{more['ProfessionTrainers'][npc]}/{cap}")
+    kinds += [one + str(level) for one, level in sorted(wares.get(npc, {}).items())]
     if not kinds:
         continue
     places = [(row[0], row[i], row[i + 1]) for row in spots.get("c" + npc, []) if row[0] < 2 for i in range(1, len(row) - 1, 2)]
@@ -41,7 +64,7 @@ lines = sorted(set(":".join(map(str, one)) for one in lines))
 
 counts = collections.Counter(kind[0] for one in lines for kind in one.split(":")[4].split(","))
 print(len(lines), "places,", dict(counts), "left out:", dict(left))
-assert all(counts[kind] > 20 for kind in KINDS + "cpm"), "that can't be all"
+assert all(counts[kind] > 20 for kind in KINDS + "cpmfwoug"), "that can't be all"
 if "--check" in sys.argv:
     before = set(re.findall(r"^\d:.*$", open(PATH).read(), re.M))
     print(len(before ^ set(lines)), "lines differ from Places.lua")
@@ -51,5 +74,5 @@ with open(PATH, "w") as out:
               "-- (github.com/foreverfraddons/forever-db), GNU General Public License 3, which has it from QuestieDB, VMaNGOS, cMaNGOS,\n"
               "-- AllTheThings, Shortest Path Forever and players.\n"
               "-- continent:x:y:side (1 Alliance, 2 Horde, 0 both):what they do:name. r repairs, i inn, s stable, a auctions, b bank, m mailbox,\n"
-              "-- c class and up to which level, p profession.\nlocal _, ns = ...\nns.STANDS = [[\n" + "\n".join(lines) + "\n]]\n")
+              "-- c class and up to which level, p profession and up to which skill, f food, w water, o arrows, u bullets and the level of the best, g reagent.\nlocal _, ns = ...\nns.STANDS = [[\n" + "\n".join(lines) + "\n]]\n")
 print(os.path.getsize(PATH) // 1024, "KB")

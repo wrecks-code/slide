@@ -4,8 +4,8 @@
 
 - **Macro builder:** the box shows only the macro itself, without a sentence that looked like a part of it. Macros for arena 1, 2 and 3 no longer offer Shift for your focus.
 - **DRs on nameplates,** left of the class icon and drawn like those on the arena frames: half dark lasts half as long, all dark is immune. Outside arenas the game only lets Slide UI count your own crowd control.
-- **The way to the nearest repair** in WoW Forever: a click on the worn gear above your character sets the game's golden mark. An arrow above the icon and the distance below it lead you there.
-- **On the world map** of WoW Forever a row of icons at the top: repair, trainers, inn, mailbox, bank, auction house, and a stable for hunters. A click marks the nearest one.
+- **The way to the nearest vendor** in WoW Forever: a click on the worn gear above your character sets the game's golden mark. An arrow above the icon and the distance below it lead you there. Missing food, water, ammunition and reagents lead you to who sells them.
+- **On the world map** of WoW Forever a row of icons at the top: repair, trainers, inn, mailbox, bank, auction house, and a stable for hunters. A click marks the nearest one. Trainers only count if they have something for you: your class, your professions, your skill.
 - **Icons swell under the mouse** like in a dock: the micro menu, the teleports beside the Esc menu and the row on the map.
 
 ## 0.8.7

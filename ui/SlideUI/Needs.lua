@@ -264,12 +264,31 @@ local function addDrink(list)
     end
 end
 
+-- A click shows the way to who has it: icon, arrow above it, distance below. Where nobody is known what the click did before stays.
+local led = {} -- the kinds asked for in this round
+local leading
+local function leads(one, kind)
+    local yards, turn = ns.wayLeft(kind)
+    local who, far = ns.nearest(kind)
+    led[kind] = true
+    if yards then
+        one.word, one.turn, one.kind, one.act, one.says, one.run = ("%d yd"):format(yards), turn, kind, {}, "Click to end the way", ns.endWay
+    elseif who then
+        one.act, one.says, one.who = {}, "Click to show the way", {who.name, ("%d yd"):format(far)}
+        one.run = function()
+            leading = kind
+            ns.startWay(kind)
+        end
+    end
+    return one
+end
+
 local function addSupplies(list)
-    for _, one in ipairs({{FOOD, true, "Food"}, {DRINK, usesMana() and ns.class ~= "MAGE", "Water"}}) do
+    for _, one in ipairs({{FOOD, true, "Food", "f"}, {DRINK, usesMana() and ns.class ~= "MAGE", "Water", "w"}}) do
         local item, icon, count = meal(one[1])
         if one[2] and count < FEW then
-            list[#list + 1] = {icon = icon or C_Spell.GetSpellTexture(one[1][1]), word = tostring(count), tip = ("%s runs low: %d of %d"):format(one[3], count, FEW),
-                about = item and {"Item", item} or nil, from = "Food and water"}
+            list[#list + 1] = leads({name = one[3], icon = icon or C_Spell.GetSpellTexture(one[1][1]), word = tostring(count), tip = ("%s runs low: %d of %d"):format(one[3], count, FEW),
+                about = item and {"Item", item} or nil, from = "Food and water", act = {}, says = false}, one[4])
         end
     end
 end
@@ -310,8 +329,10 @@ local function addAmmo(list)
     local count = item > 0 and C_Item.GetItemCount(item) or 0
     if count < ns.saved.needsArrows then
         local act, says = opens("CharacterMicroButton", "character")
-        list[#list + 1] = {icon = C_Item.GetItemIconByID(item > 0 and item or ARROW), word = tostring(count), from = "Ammunition", act = act, says = says,
-            tip = ("Ammunition runs low: %d of %d"):format(count, ns.saved.needsArrows), about = item > 0 and {"Item", item} or nil}
+        local gun = GetInventoryItemID("player", INVSLOT_RANGED)
+        local bullets = gun and select(7, C_Item.GetItemInfoInstant(gun)) == Enum.ItemWeaponSubclass.Guns
+        list[#list + 1] = leads({name = "ammo", icon = C_Item.GetItemIconByID(item > 0 and item or ARROW), word = tostring(count), from = "Ammunition", act = act, says = says,
+            tip = ("Ammunition runs low: %d of %d"):format(count, ns.saved.needsArrows), about = item > 0 and {"Item", item} or nil}, bullets and "u" or "o")
     end
 end
 
@@ -323,8 +344,8 @@ local function addReagents(list)
             count = count + C_Item.GetItemCount(item)
         end
         if count < least and knows(spell) then
-            list[#list + 1] = {icon = C_Item.GetItemIconByID(items[1]), word = tostring(count), about = {"Item", items[1]}, from = "Reagents",
-                tip = ("For %s: %d of %d"):format(C_Spell.GetSpellName(spell) or "", count, least)}
+            list[#list + 1] = leads({name = "reagent" .. items[1], icon = C_Item.GetItemIconByID(items[1]), word = tostring(count), about = {"Item", items[1]}, from = "Reagents",
+                tip = ("For %s: %d of %d"):format(C_Spell.GetSpellName(spell) or "", count, least), act = {}, says = false}, "g" .. items[1])
         end
     end
 end
@@ -359,16 +380,8 @@ local function addGear(list)
     if slot and worst < ns.saved.needsWear then
         local act, says = opens("CharacterMicroButton", "character")
         local one = {name = "gear", icon = GetInventoryItemTexture("player", slot) or 132341, word = ("%d%%"):format(worst), tip = "Repair your gear", about = {"Slot", slot}, from = "Damaged gear", act = act, says = says}
-        local yards, turn = ns.wayLeft("r")
-        local who, far = ns.nearest("r")
-        if yards then
-            one.word, one.turn, one.act, one.says, one.run = ("%d yd"):format(yards), turn, {}, "Click to end the way", ns.endWay
-        elseif who then
-            one.act, one.says, one.run, one.who = {}, "Click to show the way", function() ns.startWay("r") end, {who.name, ("%d yd"):format(far)}
-        end
+        leads(one, "r")
         list[#list + 1] = one
-    elseif ns.wayLeft("r") then
-        ns.endWay() -- it is repaired
     end
 end
 
@@ -384,6 +397,7 @@ local SAMPLES = {{icon = 135932, word = "Buff"}, {icon = 132165, word = "Feed"},
 local PLACES = {none = "needsWorld", party = "needsDungeon", raid = "needsRaid", pvp = "needsPvp"}
 
 local function wanted()
+    wipe(led)
     if ns.isSample("needs") then
         return ns.isBattleSample() and not ns.isUnlocked() and {} or SAMPLES
     end
@@ -430,6 +444,12 @@ local function wanted()
     if saved.needsBags then
         addBags(list)
     end
+    if leading and not led[leading] then -- you have it now
+        if ns.wayLeft(leading) then
+            ns.endWay()
+        end
+        leading = nil
+    end
     return list
 end
 
@@ -462,12 +482,12 @@ local function update()
     names = pictures.draw(names, placeOf, function(picture, name)
         picture.icon.art:SetTexture(named[name].icon or 134400) -- never black: the game may not know the item yet, the next look does
         picture.word:SetText(named[name].word)
-        picture.leads(named[name].turn)
+        picture.leads(named[name].turn, named[name].kind)
     end)
     for i, button in ipairs(buttons) do
         local one = named[names[i]]
         if one then
-            local act, says = one.act, one.says or "Click"
+            local act, says = one.act, one.says == nil and "Click" or one.says
             if not act then
                 act, says = opens("MainMenuBarBackpackButton", "bags")
             end
@@ -502,13 +522,14 @@ local function newPicture()
     arrow:SetPoint("BOTTOM", picture, "TOP", 0, 2)
     arrow:Hide()
     arrow:SetScript("OnUpdate", function()
-        local yards, turn = ns.wayLeft("r")
+        local yards, turn = ns.wayLeft(arrow.kind)
         if turn then
             arrow.turn(turn)
             picture.word:SetText(("%d yd"):format(yards))
         end
     end)
-    function picture.leads(turn)
+    function picture.leads(turn, kind)
+        arrow.kind = kind or "r"
         if turn then
             arrow.turn(turn)
         end
@@ -538,7 +559,9 @@ local function explain(button)
         GameTooltip:AddLine(" ")
         GameTooltip:AddDoubleLine(button.who[1], button.who[2], 1, 1, 1, 1, 1, 1)
     end
-    GameTooltip:AddLine(button.does or "Click")
+    if button.does ~= false then
+        GameTooltip:AddLine(button.does or "Click")
+    end
     GameTooltip:Show()
     GameTooltip_HideShoppingTooltips(GameTooltip) -- else what you wear stands beside itself
 end

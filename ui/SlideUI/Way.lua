@@ -7,7 +7,7 @@ local THERE, MOST = 8, 300 -- yards: arrived, and the end of every profession
 local KINDS = {{"r", 136465, "Repair"}, {"c", 136455, "Class trainer"}, {"p", 136463, "Profession trainer"}, {"i", 136458, "Inn"},
     {"m", 136459, "Mailbox"}, {"b", 136453, "Bank"}, {"a", 136452, "Auction house"}, {"s", 136466, "Stable"}}
 
-local places
+local places -- {[kind] = {{continent, x, y, name, value, cap}, ...}}, kinds as Places.lua explains them
 local function read()
     places = {}
     local side, class = UnitFactionGroup("player") == "Horde" and "2" or "1", tostring((select(3, UnitClass("player"))))
@@ -15,8 +15,8 @@ local function read()
         if whose == "0" or whose == side then
             for kind, value, cap in does:gmatch("(%l)(%d*)/?(%d*)") do
                 if kind ~= "c" or value == class then
-                    places[#places + 1] = {continent = tonumber(continent), x = tonumber(x), y = tonumber(y), kind = kind, name = name,
-                        line = kind == "p" and tonumber(value) or nil, cap = tonumber(cap)}
+                    places[kind] = places[kind] or {}
+                    table.insert(places[kind], {continent = tonumber(continent), x = tonumber(x), y = tonumber(y), name = name, value = tonumber(value), cap = tonumber(cap)})
                 end
             end
         end
@@ -31,20 +31,24 @@ local function where()
     end
 end
 
--- Those of your professions that aren't at their end. Without any, whoever teaches one will do.
-local function lines()
-    local mine
+-- Your professions that aren't at their end: {line, name, skill}
+local function professions()
+    local mine = {}
     for _, index in pairs({GetProfessions()}) do
         local name, _, skill, _, _, _, line = GetProfessionInfo(index)
         if line and skill < MOST then
-            mine = mine or {}
-            mine[line] = name
+            mine[#mine + 1] = {line, name, skill}
         end
     end
     return mine
 end
 
--- The nearest of a kind as the crow flies, and how many yards. A class trainer who has nothing more for your level doesn't count.
+-- What is sold has a level: the best of it you may use has to be there.
+local LEVELS = {f = {1, 5, 15, 25, 35, 45}, o = {1, 10, 25, 40}}
+LEVELS.w, LEVELS.u = LEVELS.f, LEVELS.o
+
+-- The nearest of a kind as the crow flies, and how many yards. A trainer who has nothing more for you doesn't count.
+-- "g17020" is who sells that item, "p164" who teaches that profession.
 function ns.nearest(kind)
     local x, y, continent = where()
     if not x then
@@ -53,16 +57,46 @@ function ns.nearest(kind)
     if not places then
         read()
     end
-    local best, yards, mine, level = nil, math.huge, kind == "p" and lines(), UnitLevel("player")
-    for _, one in ipairs(places) do
-        if one.kind == kind and one.continent == continent and (not one.cap or one.cap >= level) and (not mine or mine[one.line]) then
-            local far = math.sqrt((one.x - x) ^ 2 + (one.y - y) ^ 2)
-            if far < yards then
-                best, yards = one, far
-            end
+    local what, value = kind:match("^(%l)(%d*)$")
+    value = tonumber(value)
+    local level, skill, wanted = UnitLevel("player"), 0, 0
+    for _, one in ipairs(what == "p" and professions() or {}) do
+        skill = one[1] == value and one[3] or skill
+    end
+    for _, one in ipairs(LEVELS[what] or {}) do
+        wanted = one <= level and one or wanted
+    end
+    local best, yards = nil, math.huge
+    for _, one in ipairs(places[what] or {}) do
+        local fits = one.continent == continent
+        if what == "c" then
+            fits = fits and one.cap >= level
+        elseif what == "p" then
+            fits = fits and one.value == value and one.cap > skill
+        elseif what == "g" then
+            fits = fits and one.value == value
+        elseif LEVELS[what] then
+            fits = fits and one.value >= wanted
+        end
+        local far = fits and math.sqrt((one.x - x) ^ 2 + (one.y - y) ^ 2)
+        if far and far < yards then
+            best, yards = one, far
         end
     end
-    return best, best and yards, best and mine and mine[best.line]
+    return best, best and yards
+end
+
+-- What one icon of the row leads to, the nearest first: {kind, name of the profession, who, yards}.
+local function targets(kind)
+    local list = {}
+    for _, one in ipairs(kind == "p" and professions() or {{""}}) do
+        local who, yards = ns.nearest(kind .. one[1])
+        if who then
+            list[#list + 1] = {kind .. one[1], one[2], who, yards}
+        end
+    end
+    table.sort(list, function(one, other) return one[4] < other[4] end)
+    return list
 end
 
 local way -- where to, once it was asked for
@@ -161,28 +195,36 @@ local function newIcon(row, kind)
     light:SetBlendMode("ADD")
     light:SetAlpha(0.45)
     icon.light = light
-    local function tell(done)
-        local one, yards, what = ns.nearest(kind[1])
+    local marked
+    local function tell()
         GameTooltip:SetOwner(icon, "ANCHOR_NONE")
         GameTooltip:SetPoint("TOP", icon, "BOTTOM", 0, -8)
         GameTooltip:AddLine(kind[3])
-        if one then
-            GameTooltip:AddDoubleLine(what and one.name .. ", " .. what or one.name, ("%d yd"):format(yards), 1, 1, 1, 1, 1, 1)
-        else
-            GameTooltip:AddLine("None on this continent", 1, 1, 1)
+        local list = targets(kind[1])
+        for _, one in ipairs(list) do
+            local name = one[2] and one[2] .. ": " .. one[3].name or one[3].name
+            GameTooltip:AddDoubleLine((marked == one[1] and ns.signText("check", 13, true) .. " " or "") .. name, ("%d yd"):format(one[4]), 1, 1, 1, 1, 1, 1)
         end
-        if done then
-            GameTooltip:AddLine(ns.signText("check", 13, true) .. " On your map", unpack(ns.COLORS.text))
+        if #list == 0 then
+            GameTooltip:AddLine("None on this continent", 1, 1, 1)
         end
         GameTooltip:Show()
     end
-    icon:SetScript("OnEnter", function() tell(false) end)
+    icon:SetScript("OnEnter", function()
+        marked = nil
+        tell()
+    end)
     icon:SetScript("OnLeave", GameTooltip_Hide)
-    icon:SetScript("OnClick", function()
-        local map = ns.startWay(kind[1])
+    icon:SetScript("OnClick", function() -- once more: the next of your professions
+        local list, next = targets(kind[1]), 1
+        for i, one in ipairs(list) do
+            next = one[1] == marked and i % #list + 1 or next
+        end
+        local map = list[next] and ns.startWay(list[next][1])
         if map then
+            marked = list[next][1]
             PlaySound(SOUNDKIT.UI_MAP_WAYPOINT_CLICK_TO_PLACE)
-            tell(true)
+            tell()
             local shown = row.map:GetMapID()
             local info = C_Map.GetMapInfo(shown or 0)
             if shown ~= map and info and info.mapType >= Enum.UIMapType.Zone and not InCombatLockdown() then
@@ -205,9 +247,17 @@ function ns.newWayRow(map)
         end
     end
     row.icons = icons
-    row:SetSize(#icons * STEP - STEP + ICON, ICON)
+    local function shown()
+        local list = {}
+        for _, icon in ipairs(icons) do
+            list[#list + 1] = icon:IsShown() and icon or nil
+        end
+        return list
+    end
     local function rest()
-        for i, icon in ipairs(icons) do
+        local list = shown()
+        row:SetSize(#list * STEP - STEP + ICON, ICON)
+        for i, icon in ipairs(list) do
             icon:ClearAllPoints()
             icon:SetPoint("CENTER", row, "BOTTOMLEFT", ICON / 2 + (i - 1) * STEP, ICON / 2)
         end
@@ -215,7 +265,7 @@ function ns.newWayRow(map)
     rest()
     local wave = ns.wave({along = "x", away = "down", on = row, inside = map.ScrollContainer, rest = rest, read = function()
         local list = {}
-        for i, icon in ipairs(icons) do
+        for i, icon in ipairs(shown()) do
             list[i] = {frame = icon, x = ICON / 2 + (i - 1) * STEP, y = ICON / 2, wide = ICON, high = ICON}
         end
         return list
@@ -227,10 +277,12 @@ function ns.newWayRow(map)
     local function draw()
         row:SetShown(ns.db.mapWays and where() ~= nil and not IsInInstance())
         for _, icon in ipairs(icons) do
-            local there = ns.nearest(icon.kind) ~= nil
+            icon:SetShown(icon.kind ~= "p" or #professions() > 0) -- which one should it be otherwise?
+            local there = #targets(icon.kind) > 0
             icon.art:SetDesaturated(not there)
             icon:SetAlpha(there and 1 or 0.4)
         end
+        rest()
     end
     map:HookScript("OnShow", draw)
     return draw

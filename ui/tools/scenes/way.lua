@@ -36,4 +36,22 @@ Scene(function()
         is("a mark on the inn", C_Map.HasUserWaypoint(), true)
     end
     C_Map.ClearUserWaypoint()
+    if WorldMapFrame:IsShown() then ToggleWorldMap() end
+    wait(0.5)
+    -- Two professions: the row says for which, and a second click takes the next.
+    stand("GetProfessions", function() return 1, 2 end)
+    stand("GetProfessionInfo", function(index)
+        if index == 1 then return "Blacksmithing", 1, 80, 150, 0, 0, 164 end
+        return "Tailoring", 1, 20, 75, 0, 0, 197
+    end)
+    ToggleWorldMap() wait(1)
+    local trainer
+    for _, icon in ipairs(row and row.icons or {}) do if icon.kind == "p" then trainer = icon end end
+    is("the profession trainer is there", trainer ~= nil and trainer:IsVisible(), true)
+    if trainer then
+        hand("move " .. spot(trainer)) wait(1) shot()
+        hand("click " .. spot(trainer)) wait(1) shot()
+        is("a mark on a trainer", C_Map.HasUserWaypoint(), true)
+    end
+    C_Map.ClearUserWaypoint()
 end)

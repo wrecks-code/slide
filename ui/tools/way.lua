@@ -3,12 +3,12 @@ local function is(what, got, want)
     print((got == want and "ok\t" or "FAIL\t") .. "way " .. what .. (got == want and "" or ": " .. tostring(got) .. " ~= " .. tostring(want)))
 end
 geterrorhandler = function() return function(text) print("FAIL way " .. tostring(text)) end end
-fire("PLAYER_LOGIN") fire("PLAYER_ENTERING_WORLD") tick(1)
 local horde, level = UnitFactionGroup, UnitLevel
 UnitFactionGroup = function() return "Horde", "Horde" end
 ns.STANDS = table.concat({"1:1700:-4400:2:r:Near", "1:1650:-4400:1:r:Of the others", "1:1600:-4000:0:r:Far", "0:1600:-4400:0:r:Another continent",
-    "1:1600:-4500:2:c1/5:For beginners", "1:1600:-4700:2:c1:For everybody", "1:1600:-4450:2:c2:Another class"}, "\n") .. "\n"
+    "1:1600:-4500:2:c1/5:For beginners", "1:1600:-4700:2:c1/60:For everybody", "1:1600:-4450:2:c2/60:Another class", "1:1605:-4400:2:f1,g17020:Cheap food", "1:1650:-4400:2:f45,w45:Good food", "1:1610:-4400:2:p164/150:Journeyman", "1:1700:-4400:2:p164/300:Artisan", "1:1620:-4400:2:p171/300:Alchemist"}, "\n") .. "\n"
 UnitClass = function() return "Warrior", "WARRIOR", 1 end
+fire("PLAYER_LOGIN") fire("PLAYER_ENTERING_WORLD") tick(1)
 UnitLevel = function() return 20 end
 W.facing = 0
 local one, yards = ns.nearest("r")
@@ -36,6 +36,19 @@ is("a mark you set yourself stays", W.waypoint, own)
 W.waypoint = nil
 W.stands = nil
 is("no place, no way", ns.nearest("r"), nil)
+W.stands = {1600, -4400, 1}
+UnitLevel = function() return 60 end
+is("food for your level", ns.nearest("f").name, "Good food")
+is("who sells a reagent", ns.nearest("g17020").name, "Cheap food")
+is("a reagent nobody sells", ns.nearest("g17031"), nil)
+GetProfessions = function() return 1 end
+local skill = 200
+GetProfessionInfo = function() return "Blacksmithing", 1, skill, 300, 0, 0, 164 end
+is("a trainer who still teaches you something", ns.nearest("p164").name, "Artisan")
+skill = 20
+is("a beginner goes to the nearest", ns.nearest("p164").name, "Journeyman")
+UnitLevel = function() return 3 end
+is("a beginner eats what is there", ns.nearest("f").name, "Cheap food")
 UnitFactionGroup, UnitLevel = horde, level
 
 -- The wave: they make room for each other, also when the game has placed them a fraction beside each other.
