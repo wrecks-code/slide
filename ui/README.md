@@ -21,10 +21,10 @@ Slide UI replaces the standard World of Warcraft interface with one clean design
 | | |
 |---|---|
 | **Unit frames** | You, target, focus, pet, party and raid, all in the same look, with shields and incoming heals. |
-| **Nameplates** | Crowd control, big cooldowns, shields, casts and your debuffs, right on the enemy. A sign on quest enemies. Totems and a Psyfiend are icons, the ones to kill at once are big. |
+| **Nameplates** | Crowd control, diminishing returns, big cooldowns, shields, casts and your debuffs, right on the enemy. A sign on quest enemies. Totems and a Psyfiend are icons, the ones to kill at once are big. |
 | **Action bars** | Two layouts, one of them for a mouse with 12 buttons. A small sign on each macro says whom it is for: mouseover, focus, a team mate or an enemy. Charges are lines, and keys can hide until the mouse is there. |
 | **Alerts and cooldowns** | Procs, your running cooldowns and defensives, a spell that isn't ready yet, class resource, health, cast bar, crowd control on you and your healer. |
-| **Bags** | Everything in one window, sorted, with item levels. The bank too. |
+| **Bags** | Everything in one window, sorted, with item levels. The bank too. The bag shows when it gets full, and one click makes room. |
 | **Minimap and world map** | A clean square minimap. The world map shows unexplored areas and your coordinates. The flight map says how long a flight takes, and the time runs below the clock until you land. |
 | **Dungeons** | Below the clock: your time, what the loot is worth and every boss, with a tick once it is dead. In a Mythic+ key the timer, enemy forces and deaths. |
 | **Chat** | Short lines, whispers and groups in tabs of their own. |
@@ -73,6 +73,7 @@ The same folder runs in both games and notices which one it is in. In WoW Foreve
 |---|---|
 | **Groups** | Threat on nameplates, who has aggro, party frames with level and power, raid frames for up to 40. |
 | **Before a fight** | Missing buffs, poisons and stones for your weapon, an unhappy pet, ammunition, reagents, worn gear, low mana, little food or water. Point at one to see why it is there. A click casts, feeds, drinks, puts it on or opens the right window. One key eats and drinks the best you carry. |
+| **Finding your way** | A click on a reminder leads you to the nearest vendor for repairs, food or reagents, with an arrow and the distance. On the world map one click marks the nearest trainer, inn, mailbox, bank or auction house. |
 | **Levelling** | New ranks go onto the bars by themselves. The spellbook button and the experience line show what you can learn now and next. |
 | **Trainer pages** | A tab in the spellbook with everything: later levels, pets, grimoires, weapons and where to learn them. |
 | **Enemies** | The level beside the nameplate in the game's colours, `+` for an elite, a skull for what is far above you. Hunters see when a target is too close to shoot and too far to strike. |

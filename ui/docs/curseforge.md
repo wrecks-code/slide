@@ -28,7 +28,7 @@ Goes into "Source code" of the editor there, all in one line.
 <p>Spec, trinket, casts and diminishing returns, right where you look.</p>
 <p><img src="https://media.forgecdn.net/attachments/2555/992/unit-frames-087b-jpg.jpg" alt="The frames of three enemies in an arena" width="800"></p>
 <h2>Nameplates</h2>
-<p>Crowd control, defensives and your debuffs, right on the enemy. Arena numbers, spec icons, target marker and size are up to you.</p>
+<p>Crowd control, DRs, defensives and your debuffs, right on the enemy. Arena numbers, spec icons, target marker and size are up to you.</p>
 <p><img src="https://media.forgecdn.net/attachments/2531/164/nameplates-jpg.jpg" alt="Three nameplates in an arena" width="800"></p>
 <h2>Action bars</h2>
 <p>Two finished layouts, one of them for 12-button mice. Or build your own.</p>
@@ -46,7 +46,7 @@ Goes into "Source code" of the editor there, all in one line.
 <p>Your time, every boss, what the loot is worth. In a key the timer, enemy forces and deaths.</p>
 <p><img src="https://media.forgecdn.net/attachments/2548/113/dungeon-jpg.jpg" alt="The time in a dungeon with its bosses, and the timer of a Mythic+ key" width="800"></p>
 <h2>Minimap and world map</h2>
-<p>A clean square minimap, and a world map with unexplored areas, portals and coordinates.</p>
+<p>A clean square minimap, and a world map with unexplored areas, portals and coordinates. In Forever one click finds the nearest vendor, trainer or inn.</p>
 <h2>Chat</h2>
 <p>Short lines, names in class colors, and a tab for every whisper.</p>
 <p><img src="https://media.forgecdn.net/attachments/2554/76/chat-086-jpg.jpg" alt="Chat" width="800"></p>

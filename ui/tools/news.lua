@@ -11,7 +11,7 @@ fire("PLAYER_LOGIN")
 local log = io.open((debug.getinfo(1, "S").source:gsub("^@", ""):gsub("tools/news.lua$", "")) .. "CHANGELOG.md"):read("*a")
 is("of the coming version", ns.news.version, log:match("\n## (%S+)"))
 local list = ns.news.list()
-is("more than one page of it", #list > 5 and #list <= 10, true)
+is("more than one page of it", #list > 5, true)
 
 for _, one in ipairs(list) do
     is(one.name .. ": fits before the arrow", #one.text <= 38, true)
@@ -51,8 +51,8 @@ ns.news.pop()
 is("and only once", SlideUINews.shown, false)
 IsInInstance = place
 SlideUINews:Show()
-for _, o in ipairs(allobjs) do if o.parent == SlideUINews and o.name and o.name.text == "Raid frames" then o.scripts.OnClick(o) break end end
-is("a line leads to its page", visible(SlideUIWindow) and ns.page, "raid")
+for _, o in ipairs(allobjs) do if o.parent == SlideUINews and o.name and o.name.text == list[1].name then o.scripts.OnClick(o) break end end
+is("a line leads to its page", visible(SlideUIWindow) and ns.page, list[1].page)
 is("and closes it", SlideUINews.shown, false)
 
 -- Five at a time, the rest behind a click.
@@ -71,6 +71,9 @@ local function press(what)
     end
     error("nothing to press: " .. what)
 end
+local function turnTo(at)
+    for turned = 1, math.ceil(at / 5) - 1 do press(#list - turned * 5 .. " more") end
+end
 SlideUIWindow:Hide()
 SlideUIProfiles.newsRead, SlideUIProfiles.newsFor = nil, nil
 SlashCmdList.SLIDEUI("new")
@@ -81,13 +84,16 @@ local tall = SlideUINews:GetHeight()
 if os.getenv("PIC") then SlideUINews.alpha = 1 svg(os.getenv("PIC") .. (FOREVER and "newsone_forever" or "newsone") .. ".svg", 2) end
 checkPicture("the first page")
 press(#list - 5 .. " more")
-is("then the others", #page() .. page()[1], #list - 5 .. list[6].name)
+is("then the others", #page() .. page()[1], math.min(#list - 5, 5) .. list[6].name)
 is("and back", shows("Back") and not shows(#list - 5 .. " more"), true)
-is("no taller than it has to be", SlideUINews:GetHeight() < tall, #list < 10)
 if os.getenv("PIC") then svg(os.getenv("PIC") .. (FOREVER and "newstwo_forever" or "newstwo") .. ".svg", 2) end
 checkPicture("the second page")
 press("Back")
 is("the first page again", page()[1], list[1].name)
+turnTo(#list)
+is("the last page has the rest", #page() .. page()[#page()], (#list - 1) % 5 + 1 .. list[#list].name)
+is("no taller than it has to be", SlideUINews:GetHeight() < tall, #list % 5 ~= 0)
+for _ = 1, math.ceil(#list / 5) - 1 do press("Back") end
 is("nobody has read it yet", ns.news.unread(), true)
 SlideUINews:Hide()
 tick(0.1)
@@ -112,7 +118,7 @@ is("a fight: nothing comes back", SlideUINews.shown or SlideUIWindow.shown, fals
 for i, one in ipairs(list) do
     ns.openPage("about")
     ns.news.show()
-    if i > 5 then press(#list - 5 .. " more") end
+    turnTo(i)
     press(one.name)
     tick(0.1)
     if one.page == "preview" then
@@ -142,21 +148,22 @@ local function after(read, version)
     for _, one in ipairs(ns.news.list()) do names[#names + 1] = one.name end
     return table.concat(names, ", ")
 end
-local newest = "Casts you can't kick, " .. (FOREVER and "Icons above your character, Raid frames" or "Save your team mates, Raid frames")
-is("from the version before", after("0.8.6"), "Casts you can't kick")
+local latest = "Last 3 seconds, DRs on nameplates, Full bags" .. (FOREVER and ", Find a vendor, World map" or "")
+local newest = latest .. ", Casts you can't kick, " .. (FOREVER and "Icons above your character, Raid frames" or "Save your team mates, Raid frames")
+is("from the version before", after("0.8.7"), latest)
 is("one version skipped", after("0.8.5"), newest)
 is("two versions skipped", after("0.8.3"), newest .. ", Dungeons, Settings open?" .. (FOREVER and ", Reminders" or ""))
 is("far behind or never read: all of it", after("0.8.2") == after(nil) and #ns.news.list(), #list)
 ns.news.read()
 is("it stays full after reading", #ns.news.list(), #list)
-after("0.8.5")
+after("0.8.7")
 ns.news.show()
-is("few: nothing to turn", #page() == 3 and not shows("Back"), true)
+is("few: nothing to turn", #page() == (FOREVER and 5 or 3) and not shows("Back"), true)
 if os.getenv("PIC") then svg(os.getenv("PIC") .. (FOREVER and "newsfew_forever" or "newsfew") .. ".svg", 2) end
 SlideUINews:Hide()
 is("0.8.10 is newer than 0.8.9", after("0.8.10", "0.8.11"), "")
-SlideUIProfiles.newsTold, SlideUIProfiles.newsRead, SlideUIProfiles.newsFor = "0.8.7", "0.8.7", "0.8.7"
-ns.news.version, ns.saved.welcomed, ns.saved.newsPop = "0.8.8", true, true
+SlideUIProfiles.newsTold, SlideUIProfiles.newsRead, SlideUIProfiles.newsFor = "0.8.8", "0.8.8", "0.8.8"
+ns.news.version, ns.saved.welcomed, ns.saved.newsPop = "0.8.9", true, true
 SlideUINews:Hide()
 ns.news.pop()
 is("no window for nothing but fixes", SlideUINews.shown or ns.news.unread(), false)

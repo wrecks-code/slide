@@ -9,6 +9,11 @@ ns.news = news
 
 -- {since which version, page, name, a few words, its icon if it isn't that of the page, in which game only}, the newest first
 local LIST = {
+    {"0.8.8", "look", "Last 3 seconds", "Numbers turn gold and grow", "queue"},
+    {"0.8.8", "plates", "DRs on nameplates", "See if your next stun lasts shorter"},
+    {"0.8.8", "bags", "Full bags", "A warning, and one click makes room"},
+    {"0.8.8", "needs", "Find a vendor", "Click a reminder, follow the arrow", nil, "forever"},
+    {"0.8.8", "map", "World map", "One click finds trainer, inn or bank", nil, "forever"},
     {"0.8.7", "plates", "Casts you can't kick", "Striped, and you see which spell it is", "castbar"},
     {"0.8.6", "calls", "Save your team mates", "More alerts for when to stun or fear", nil, "retail"},
     {"0.8.6", "needs", "Icons above your character", "Click one to fix what is missing", nil, "forever"},
@@ -19,7 +24,7 @@ local LIST = {
     {"0.8.3", "auction", "Price scan", "All prices at once", nil, "forever"},
     {"0.8.3", "join", "Queue buttons", "Point at FPS and time", nil, "retail"},
     {"0.8.3", "calm", "How much you see", "All, balanced or minimal"},
-    {"0.8.3", "bags", "Full bags", "What to sell first"},
+    {"0.8.3", "bags", "What to sell", "The cheapest item in your bags"},
     {"0.8.3", "preview", "Preview", "Click anything to change it", "eye"},
     {"0.8.3", "party", "Party and raid frames", "Now everywhere", nil, "retail"},
 }
