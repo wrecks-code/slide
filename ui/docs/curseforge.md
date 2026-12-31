@@ -56,7 +56,7 @@ Goes into "Source code" of the editor there, all in one line.
 <h2>Made with arena in mind</h2>
 <p><strong>Everyone has a fixed place.</strong> You choose if the enemy healer is 1, 2 or 3, and it is the same in every arena.</p>
 <p><strong>One key for the enemy healer, every game.</strong> The <strong>Macro builder</strong> makes macros for arena 1, 2, 3, your party, your focus, your mouse and more. Pick a spell, choose who it should hit, drag it onto a bar. They are normal macros and show up in the game's own macro window.</p>
-<p><img src="https://media.forgecdn.net/attachments/2554/85/macro-builder-086-jpg.jpg" alt="The Macro builder" width="800"></p>
+<p><img src="https://media.forgecdn.net/attachments/2558/605/macro-builder-088-jpg.jpg" alt="The Macro builder" width="800"></p>
 <p><strong>As much help as you want.</strong> No alerts, the important ones, or all of them.</p>
 <h2>Quality of life</h2>
 <ul><li>Faster looting, automatic repairs, selling junk</li><li>Skip dialogs and cinematics</li><li>Missing enchants and gems shown on your gear</li><li>Teleports in the Esc menu</li><li>Quick selling at the auction house</li><li>And a lot more</li></ul>

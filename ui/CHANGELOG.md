@@ -1,6 +1,6 @@
 # What is new in Slide UI
 
-## Next
+## 0.8.8
 
 - **Macro builder:** the box shows only the macro itself, without a sentence that looked like a part of it. Macros for arena 1, 2 and 3 no longer offer Shift for your focus.
 
