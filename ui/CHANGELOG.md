@@ -3,7 +3,7 @@
 ## 0.8.8
 
 - **Macro builder:** the box shows only the macro itself, without a sentence that looked like a part of it. Macros for arena 1, 2 and 3 no longer offer Shift for your focus.
-- **DRs on nameplates,** left of the class icon and drawn like those on the arena frames: half dark lasts half as long, all dark is immune. Outside arenas the game only lets Slide UI count your own crowd control.
+- **DRs on nameplates,** left of the class icon and drawn like those on the arena frames: half dark lasts half as long, all dark is immune. Your own crowd control counts.
 - **The way to the nearest vendor** in WoW Forever: a click on the worn gear above your character sets the game's golden mark. An arrow above the icon and the distance below it lead you there. Missing food, water, ammunition and reagents lead you to who sells them.
 - **On the world map** of WoW Forever a row of icons at the top: repair, trainers, inn, mailbox, bank, auction house, and a stable for hunters. A click marks the nearest one. Trainers only count if they have something for you: your class, your professions, your skill.
 - **Full bags** show at the bag itself: from 5 free slots on their number stands in a gold dot, and a "!" once nothing fits in, in place of a reminder above your character. In the open bags one click deletes the grey item worth the least, a white one asks first, and the next one takes its place until you close them. At a merchant they are sold instead.

@@ -720,9 +720,6 @@ local function drawIndex(index)
             drawReturns(block)
         end
     end
-    if ns.plateReturns then
-        ns.plateReturns(index)
-    end
 end
 
 local function startReturn(index, source, seconds)
@@ -763,11 +760,11 @@ end
 local ears = CreateFrame("Frame", nil, UIParent) -- shown but invisible: a hidden tray hears nothing
 ears:SetAlpha(0)
 local watched = {}
-local function watchReturns(only) -- only: listen, the game's own stay where they are
+local function watchReturns()
     for index = 1, 3 do
         local member = _G["CompactArenaFrameMember" .. index]
         local tray = member and member.SpellDiminishStatusTray
-        if tray and not only and not sArena and tray:GetParent() ~= ears and not InCombatLockdown() then
+        if tray and not sArena and tray:GetParent() ~= ears and not InCombatLockdown() then
             tray:SetParent(ears)
         end
         if tray and not watched[tray] then
@@ -791,18 +788,6 @@ local function watchReturns(only) -- only: listen, the game's own stay where the
             hooksecurefunc(tray, "CreateTrayItemForCategory", look)
             look()
         end
-    end
-end
-
--- For nameplates of those who don't use the arena frames.
-function ns.hearReturns()
-    if ns.isOn("enemies") then
-        return
-    end
-    watchReturns(true)
-    endReturns()
-    for _, running in ipairs(inArena() and {} or returns) do
-        wipe(running)
     end
 end
 

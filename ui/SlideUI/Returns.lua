@@ -145,6 +145,12 @@ local function aimedAt(name)
     return "target"
 end
 
+-- In the open and in battlegrounds: in arenas they stand on the arena frames, in dungeons there is nobody to count them on.
+local PLACES = {none = true, pvp = true}
+function ns.wantsReturns()
+    return ns.db.platesReturns and PLACES[select(2, IsInInstance())]
+end
+
 -- What runs on somebody: drawn like what the game tells in arenas.
 function ns.ownReturns(unit)
     local person = people[who(unit) or ""]
@@ -171,7 +177,7 @@ end
 -- changed(unit) once something is new on that unit, changed() if it may be anybody.
 function ns.watchOwnReturns(changed)
     local function counts(unit)
-        return unit and ns.db.platesReturns and select(2, IsInInstance()) ~= "arena" and readable(UnitIsPlayer(unit))
+        return unit and ns.wantsReturns() and readable(UnitIsPlayer(unit))
             and readable(UnitCanAttack("player", unit)) ~= false
     end
     local sent

@@ -27,6 +27,23 @@ is("nothing yet", first(), nil)
 land(1)
 is("it is there at once", first() ~= nil, true)
 is("the next one is shorter", first().immune, false)
+-- Only in the open and in battlegrounds.
+local place = IsInInstance
+local function drawn(where)
+    IsInInstance = function() return where ~= "none", where end
+    plates.scripts.OnEvent(plates, "NAME_PLATE_UNIT_REMOVED", "nameplate1")
+    plates.scripts.OnEvent(plates, "NAME_PLATE_UNIT_ADDED", "nameplate1")
+    IsInInstance = place
+    local many = 0
+    for _, o in ipairs(allobjs) do
+        if type(o.returns) == "table" and o.returns[1] and visible(o) then
+            for _, icon in ipairs(o.returns) do many = many + (icon.shown and 1 or 0) end
+        end
+    end
+    return many
+end
+for _, one in ipairs({{"arena", 0}, {"party", 0}, {"pvp", 1}, {"none", 1}, {"arena", 0}}) do is("drawn: " .. one[1], drawn(one[1]), one[2]) end
+drawn("none")
 is("no time while it holds", first().start, nil)
 over()
 is("the time runs once it is over", first().seconds, 20)

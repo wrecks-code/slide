@@ -590,9 +590,9 @@ local function follow(entry)
     end
 end
 
-local function drawReturns(entry, index)
+local function drawReturns(entry)
     local frame = entry.frame
-    local running = ns.db.platesReturns and (index and ns.returnsOf("arena" .. index) or not index and ns.ownReturns(entry.unit)) or {}
+    local running = ns.wantsReturns() and ns.ownReturns(entry.unit) or {}
     local many = ns.drawReturns(frame.returns, running)
     if many ~= frame.returns.many then
         frame.returns.many = many
@@ -642,7 +642,7 @@ local function identify(entry)
     end
     frame.quest:Draw(unit)
     drawCalm(frame, unit)
-    drawReturns(entry, index)
+    drawReturns(entry)
     placeArrows(frame)
     if ns.forever then
         ns.drawThreat(frame, unit)
@@ -938,7 +938,7 @@ local function drawSamples()
         frame.bar.fill:SetValue(i == 1 and 16 or 80)
         ns.sampleIcon(frame.icon.art, i == 1 and "PALADIN" or "PRIEST", i == 1 and 70 or 257)
         frame.healer:SetShown(i == 2)
-        frame.number:SetText((ns.forever or not ns.db.platesNumber) and "" or i == 1 and 2 or 1)
+        frame.number:SetText((ns.forever or i == 2 or not ns.db.platesNumber) and "" or 2)
         frame.shield:SetValue(i == 2 and 0.6 or 0)
         frame.name:SetText(i == 1 and "Grodan" or "Selwyn")
         dressPlayer(frame)
@@ -948,7 +948,7 @@ local function drawSamples()
         end
         frame.quest:Sample(ns.forever and (i == 1 and "monster" or "item") or nil)
         frame.calm:SetShown(i == 2 and wantsCalm())
-        ns.sampleReturns(frame.returns, ns.db.platesReturns and (i == 1 and {{"Stun", false}} or {{"Incapacitate", false}, {"Stun", true}}))
+        ns.sampleReturns(frame.returns, ns.db.platesReturns and (i == 2 and {{"Incapacitate", false}, {"Stun", true}} or ns.forever and {{"Stun", false}})) -- in Retail the first one stands in an arena
         placeArrows(frame)
         if frame.opening then
             frame.opening:Sample(i == 1 and ns.db.opening)
@@ -1115,21 +1115,13 @@ local function start()
             end
         end
     end)
-    function ns.plateReturns(index)
-        for _, entry in pairs(attached) do
-            if entry.kind == "player" and opponent(entry.unit) == index then
-                drawReturns(entry, index)
-            end
-        end
-    end
     ns.watchOwnReturns(function(unit)
         for _, entry in pairs(attached) do
             if entry.kind == "player" and (not unit or entry.unit == unit) then
-                drawReturns(entry, opponent(entry.unit))
+                drawReturns(entry)
             end
         end
     end)
-    ns.every(0.5, ns.hearReturns)
     local events = CreateFrame("Frame")
     for _, event in ipairs({"NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "PLAYER_TARGET_CHANGED", "UNIT_FACTION",
             "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_ABSORB_AMOUNT_CHANGED", "UNIT_NAME_UPDATE", "UNIT_FLAGS", "ARENA_OPPONENT_UPDATE", "PLAYER_ENTERING_WORLD",
@@ -1345,7 +1337,7 @@ local function page(on)
     if not ns.forever then
         shows[#shows + 1] = {"platesNumber", "number", "Arena number", "1, 2 or 3 beside an enemy, the same as on frames and in macros."}
     end
-    tAppendAll(shows, {{"platesMine", "dots", "Your debuffs", "Below the health bar of an enemy."}, {"platesImmune", "guard", "Immune", "A crossed out shield on their icon."}, {"platesReturns", "running", "DRs", "Which crowd control lasts shorter on an enemy. Outside arenas only your own counts."}, {"platesKick", "castbar", unpack(ns.KICK)}})
+    tAppendAll(shows, {{"platesMine", "dots", "Your debuffs", "Below the health bar of an enemy."}, {"platesImmune", "guard", "Immune", "A crossed out shield on their icon."}, {"platesReturns", "running", "DRs", "Which crowd control of yours lasts shorter on an enemy now."}, {"platesKick", "castbar", unpack(ns.KICK)}})
     if ns.forever then
         shows[#shows + 1] = {"platesThreat", "crowd", "Threat", "In groups: whether enemies attack you. Tanks see which ones they lost."}
     else
