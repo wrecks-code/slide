@@ -90,6 +90,7 @@ local function newReturn(view, HEIGHT)
     icon.kinds = newKinds(icon)
     local above = icon:GetFrameLevel() + 2 + #kinds
     icon.cooldown:SetFrameLevel(above + 1)
+    icon.cooldown.bare = true
     icon.cooldown:SetDrawSwipe(false)
     -- What is still bright is what is left: half of it, cut across, when the next one lasts half as long, nothing when they are immune.
     for _, name in ipairs({"half", "full"}) do

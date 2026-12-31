@@ -280,6 +280,19 @@ function ns.fitBacks()
     end
 end
 
+-- The shade that runs round an icon while its time passes. Whoever switches it off keeps the number.
+local swipes = {}
+function ns.swipe(cooldown)
+    swipes[#swipes + 1] = cooldown
+    cooldown:SetDrawSwipe(ns.saved.swipe)
+end
+
+function ns.fitSwipes()
+    for _, cooldown in ipairs(swipes) do
+        cooldown:SetDrawSwipe(ns.saved.swipe and not cooldown.bare)
+    end
+end
+
 local function newCooldown(parent, size)
     local cooldown = CreateFrame("Cooldown", nil, parent, "CooldownFrameTemplate")
     cooldown:SetAllPoints()
@@ -287,6 +300,7 @@ local function newCooldown(parent, size)
     cooldown:SetDrawBling(false)
     cooldown:SetSwipeTexture(WHITE)
     cooldown:SetSwipeColor(0, 0, 0, 0.6)
+    ns.swipe(cooldown)
     cooldown:SetReverse(true) -- bright when fresh, darker as it runs out
     cooldown:SetHideCountdownNumbers(false)
     local number = cooldown:GetCountdownFontString()

@@ -69,6 +69,12 @@ spec = 1 send("Profiles.lua", "PLAYER_SPECIALIZATION_CHANGED", "player") is("bac
 W.combat = true spec = 2 send("Profiles.lua", "PLAYER_SPECIALIZATION_CHANGED", "player") is("not in a fight", asked, nil) W.combat = false send("Profiles.lua", "PLAYER_REGEN_ENABLED") is("but after it", asked ~= nil, true)
 is("next login: the right one", ns.openProfile({}) == SlideUIProfiles.list.Default and ns.profile(), "Default")
 spec = 1 ns.openProfile({}) ns.setPerSpec(false) spec = 2 ns.openProfile({}) is("one for all again", ns.profile(), "Heal")
+-- The shade round icons goes and comes at once; where only the number belongs it never does.
+local icon, bare = ns.flatIcon(UIParent, 40), ns.flatIcon(UIParent, 40)
+bare.cooldown.bare = true
+ns.fitSwipes() is("shade from the start", icon.cooldown.swiped, true) is("none where only the number belongs", bare.cooldown.swiped, false)
+ns.saved.swipe = false ns.fitSwipes() is("switched off", icon.cooldown.swiped, false) is("also on what comes later", ns.flatIcon(UIParent, 40).cooldown.swiped, false)
+ns.saved.swipe = true ns.fitSwipes() is("on again", icon.cooldown.swiped, true) is("still none there", bare.cooldown.swiped, false)
 local old = ns.saved
 local taken = {modules = {middle = true, everyday = false, bars = false}} ns.openSettings(taken) local m = taken.modules
 is("split pages keep their switch", m.match == true and m.combat == true and m.auras == false and m.macros == false, true)

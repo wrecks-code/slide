@@ -42,7 +42,7 @@ local DEFAULTS = {
     gameTotemsArena = true, gameTotemsWorld = true,
     gameRangeArena = 60, gameRangeWorld = 44, gameDamageArena = false, gameDamageWorld = true, gameDotsArena = false, gameDotsWorld = true, gameHealingArena = false, gameHealingWorld = false,
     bagsOpen = true, bagsCheapest = true, bagsSort = true, bagsNew = true, bagsRow = false, bagsBoxes = "new", bagsColumns = 12, bagsScale = 0.95, bagsAlpha = 1, bankColumns = 12, bankScale = 0.95, bankAlpha = 1,
-    glass = 0.8, tooltipGlass = 0.85, editPlace = "arena", newsPop = true, mapZone = "hover", mapTools = "hover", fpsClock = true, queueSmall = true, mapCoords = "hover",
+    glass = 0.8, swipe = true, tooltipGlass = 0.85, editPlace = "arena", newsPop = true, mapZone = "hover", mapTools = "hover", fpsClock = true, queueSmall = true, mapCoords = "hover",
     practice = false, buttonGlow = true, petBarFade = true, petBarFight = 0, hideMacroNames = true,
     barKeys = "always", barPage = true, barCharges = "dashes", blocksGap = 16, blocksWay = "columns", rowsGap = 4, blocksDown = true,
     blockMainActionBar = 1, blockMultiBarBottomLeft = 1, blockMultiBarBottomRight = 2, blockMultiBarRight = 3, blockMultiBarLeft = 4,
@@ -2067,7 +2067,7 @@ function ns.apply()
         drawHandle(key, frame)
     end
     -- One by one: what fails in one of them must not leave the others in the preview.
-    for _, step in ipairs({stepAside, ns.fitBoxes, ns.fitBacks, ns.fitGlass, updateGrid, updateEdge, updatePet, updateProcs, updateQueue,
+    for _, step in ipairs({stepAside, ns.fitBoxes, ns.fitBacks, ns.fitSwipes, ns.fitGlass, updateGrid, updateEdge, updatePet, updateProcs, updateQueue,
             updateNames, updateHealth, ns.updateCalls or false, ns.updateArena or false, ns.updateBars or false, ns.updatePlates or false,
             ns.updateFrames, ns.updateActionBars or false, ns.updateMiddle, ns.updateChat or false, ns.updateMap or false, fitTexts,
             function() ns.fitDoors(preview == true and not unlocked) end}) do

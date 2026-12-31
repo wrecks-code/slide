@@ -1134,6 +1134,7 @@ local function buildLook(on)
         {{"flat", "Flat", lookOf("flat")}, {"soft", "Soft", lookOf("soft")}})
     pictures(on, "alertMotion", "Alert animation", "How icons for abilities, procs, crowd control and your pet appear. Point at one to see it.",
         {{"fade", "Fade", ns.scenes.comes("fade")}, {"pop", "Pop", ns.scenes.comes("pop")}, {"off", "None", ns.scenes.comes("off")}}, 58)
+    toggle(on, "swipe", "Cooldown swipe", "The dark shade running round an icon. The number always stays.")
     heading(on, "Colours")
     owns(on, "colors", ns.applyColors)
     pictures(on, "colorSet", "Colour set", "Where a colour tells something, a sign or a word says the same.", {{"standard", "Standard", colorsOf("standard"), "Full colour vision"},
@@ -2282,7 +2283,7 @@ local MEANT = {transparency = "opacity|see-through", transparent = "opacity|see-
     disable = "turn off|hide", uninstall = "turn off", lag = "latency", ms = "latency|ping", combat = "combat|fight", raidframes = "raid frames", minimal = "minimal", whisper = "whispers", percent = "health text", percentage = "health text", value = "health text|prices"}
 -- What else a setting is looked for by, for those whose own words don't say it.
 local ALSO = {["Alert animation"] = "animations effects appear disappear pop up flash blink speed procs", ["Fade things"] = "opacity hide out of combat", ["How visible they stay"] = "opacity amount", ["Look of bars"] = "texture statusbar style gradient theme health bar",
-    ["Panel background"] = "opacity see-through dark window glass", ["Text size everywhere"] = "font bigger smaller", ["Colour set"] = "theme colours", ["Camera distance"] = "zoom max", ["Render scale"] = "performance graphics", ["Spell effects"] = "particle density performance graphics fps",
+    ["Cooldown swipe"] = "spiral clock dial darken countdown timer", ["Panel background"] = "opacity see-through dark window glass", ["Text size everywhere"] = "font bigger smaller", ["Colour set"] = "theme colours", ["Camera distance"] = "zoom max", ["Render scale"] = "performance graphics", ["Spell effects"] = "particle density performance graphics fps",
     ["Damage numbers"] = "floating scrolling combat text", ["Nameplate range"] = "distance", ["Keybinds on the buttons"] = "hotkeys keybindings text", ["Names of macros"] = "macro text", ["Glow on the spell to press now"] = "highlight proc", ["Hide bag bar and experience"] = "xp micro bagbar",
     ["Slide UI look for the rest"] = "micro menu tracker objectives skin", ["Order of the bars"] = "layout rows position setup standard twelve button mouse switch change", ["Charges of a spell"] = "stacks count", ["Auto repair"] = "vendor armor durability", ["Sell junk"] = "vendor trash gray autosell", ["Faster loot"] = "autoloot auto quick",
     ["Easy delete"] = "destroy confirm item", ["Auto quests"] = "accept turn in", ["Skip dialogs"] = "gossip npc talk", ["Skip cinematics"] = "movie cutscene video", ["Auto accept"] = "invite summon resurrect party", ["Hide errors"] = "text out of range not ready", ["No screen glow"] = "bloom death effect",

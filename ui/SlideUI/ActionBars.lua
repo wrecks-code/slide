@@ -295,6 +295,9 @@ local function skin(button)
         cooldown:ClearAllPoints()
         cooldown:SetAllPoints(button.icon)
         cooldown:SetSwipeColor(0, 0, 0, 0.6)
+        if cooldown ~= button.chargeCooldown then -- that one never has any
+            ns.swipe(cooldown)
+        end
     end
     button.lossOfControlCooldown:SetDrawEdge(false)
     local number = button.cooldown:GetCountdownFontString()
