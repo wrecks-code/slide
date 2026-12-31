@@ -1,4 +1,4 @@
--- The reminders above the character, clicked by hand: full bags open the bags, broken gear shows the way (more in way.lua).
+-- The reminders above the character, clicked by hand: broken gear shows the way (more in way.lua).
 -- covers: Needs
 -- games: forever
 Scene(function()
@@ -11,13 +11,11 @@ Scene(function()
             end
         end
     end
-    local full = C_Container.CalculateTotalNumberOfFreeBagSlots
-    C_Container.CalculateTotalNumberOfFreeBagSlots = function() return 0 end
     local worn = INVSLOT_CHEST
     for slot = 1, 18 do if GetInventoryItemLink("player", slot) and GetInventoryItemDurability(slot) then worn = slot end end
     note("worn", GetInventoryItemLink("player", worn))
     stand("GetInventoryItemDurability", function(slot) if slot == worn then return 1, 100 end end)
-    till("both reminders are there", 5, function() return on("Full bags") and on("Damaged gear") end)
+    till("the reminder is there", 5, function() return on("Damaged gear") end)
     shot()
     hand((on("Damaged gear"):gsub("click", "move"))) -- why it is there, and below it what the game says
     till("the reason stands in the tooltip", 3, function() return GameTooltip:IsVisible() and GameTooltipTextLeft1:GetText() == "Repair your gear" end)
@@ -29,8 +27,4 @@ Scene(function()
     shot() wait(0.5)
     hand(on("Damaged gear"))
     till("a second click ends it", 5, function() return SlideNS.wayLeft("r") == nil end)
-    hand(on("Full bags"))
-    till("the bags open", 5, function() return SlideUIBags and SlideUIBags:IsShown() end)
-    wait(0.5) shot()
-    C_Container.CalculateTotalNumberOfFreeBagSlots = full
 end)

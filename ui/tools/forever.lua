@@ -589,18 +589,7 @@ do
     local free, cheapest = C_Container.CalculateTotalNumberOfFreeBagSlots, ns.cheapest
     C_Container.CalculateTotalNumberOfFreeBagSlots = function() return 0 end
     ns.cheapest = function() return {worth = 7, info = {iconFileID = 4242, itemName = "Rusty Sword"}} end
-    is("bags full", needs():find("Bags full", 1, true) ~= nil, true)
-    local named
-    for _, o in ipairs(allobjs) do
-        if type(o.tip) == "string" and o.tip:find("Rusty Sword", 1, true) then
-            named = true
-            is("a click opens the bags", o:GetAttribute("type") == "click" and o:GetAttribute("clickbutton") == MainMenuBarBackpackButton, true)
-        end
-        if o.word and o.icon and o.word.text == "Bags full" then
-            is("with a bag, not with the item", o.icon.art.file, 133633)
-        end
-    end
-    is("which the tooltip names", named, true)
+    is("bags full: said at the bag, not here", needs():find("Bags full", 1, true), nil)
     -- Every reminder says why it is there, and those of an item or a spell what it is.
     needs()
     for _, button in ipairs(allobjs) do
@@ -615,14 +604,14 @@ do
             end
         end
     end
-    local owned, add, head, under = GameTooltip.IsOwned, GameTooltip.AddLine, nil, nil
+    local owned, add, head, under, was = GameTooltip.IsOwned, GameTooltip.AddLine, nil, nil, nil
     GameTooltip.IsOwned = function(_, by) return by == under end
     GameTooltip.AddLine = function(_, text) head = head or text end
     for _, o in ipairs(allobjs) do
-        if type(o.tip) == "string" and o.tip:find("Rusty Sword", 1, true) then under, o.tip = o, "Another one" end
+        if not under and type(o.tip) == "string" and o.does and visible(o) then under, was, o.tip = o, o.tip, "Another one" end
     end
     needs()
-    is("another one under a still mouse: the tooltip goes with it", (head or ""):find("Rusty Sword", 1, true) ~= nil, true)
+    is("another one under a still mouse: the tooltip goes with it", under and head, was)
     GameTooltip.IsOwned, GameTooltip.AddLine = owned, add
     C_Container.CalculateTotalNumberOfFreeBagSlots, ns.cheapest = free, cheapest
     W.worn = 10

@@ -72,7 +72,7 @@ The same folder runs in both games and notices which one it is in. In WoW Foreve
 | | |
 |---|---|
 | **Groups** | Threat on nameplates, who has aggro, party frames with level and power, raid frames for up to 40. |
-| **Before a fight** | Missing buffs, poisons and stones for your weapon, an unhappy pet, ammunition, reagents, worn gear, full bags, low mana, little food or water. Point at one to see why it is there. A click casts, feeds, drinks, puts it on or opens the right window. One key eats and drinks the best you carry. |
+| **Before a fight** | Missing buffs, poisons and stones for your weapon, an unhappy pet, ammunition, reagents, worn gear, low mana, little food or water. Point at one to see why it is there. A click casts, feeds, drinks, puts it on or opens the right window. One key eats and drinks the best you carry. |
 | **Levelling** | New ranks go onto the bars by themselves. The spellbook button and the experience line show what you can learn now and next. |
 | **Trainer pages** | A tab in the spellbook with everything: later levels, pets, grimoires, weapons and where to learn them. |
 | **Enemies** | The level beside the nameplate in the game's colours, `+` for an elite, a skull for what is far above you. Hunters see when a target is too close to shoot and too far to strike. |

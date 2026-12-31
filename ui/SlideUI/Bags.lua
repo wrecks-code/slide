@@ -957,8 +957,8 @@ local function newStrip(window)
     window.unfold(ns.db.bagsRow)
 end
 
--- Full bags: a line above the foot names what you lose the least by selling. At a merchant a button sells it, and the line stays there
--- for the next one until you leave.
+-- Full bags: a line above the foot names what you lose the least by selling. At a merchant a button sells it, elsewhere it
+-- deletes it: grey things at once, anything else asks for a second click. The next one takes the same place, until the bags close.
 local OFFER, AGAIN = 44, 0.5
 local merchant = false
 local function newOffer(window)
@@ -980,10 +980,28 @@ local function newOffer(window)
     offer.sell = ns.kit.button(offer, "Sell", 56, 26, function()
         local one = offer.one
         local now = one and C_Container.GetContainerItemInfo(one.bag, one.slot)
-        if merchant and now and now.itemID == one.info.itemID and GetTime() >= (offer.till or 0) then
-            offer.till = GetTime() + AGAIN -- a double click means only this one
-            C_Container.UseContainerItem(one.bag, one.slot)
+        if not now or now.itemID ~= one.info.itemID or now.isLocked or GetTime() < (offer.till or 0) then
+            return
         end
+        offer.till = GetTime() + AGAIN -- a double click means only this one
+        if merchant then
+            C_Container.UseContainerItem(one.bag, one.slot)
+        elseif now.quality > 0 and offer.asked ~= C_Item.GetItemGUID(ItemLocation:CreateFromBagAndSlot(one.bag, one.slot)) then
+            offer.asked = C_Item.GetItemGUID(ItemLocation:CreateFromBagAndSlot(one.bag, one.slot))
+            offer.sell.label:SetText("Sure?")
+        elseif not GetCursorInfo() then
+            C_Container.PickupContainerItem(one.bag, one.slot)
+            local kind, item = GetCursorInfo()
+            if kind == "item" and item == one.info.itemID then
+                DeleteCursorItem()
+            else
+                ClearCursor()
+            end
+        end
+    end)
+    offer.sell:HookScript("OnLeave", function()
+        offer.asked = nil
+        offer.sell.label:SetText(merchant and "Sell" or "Delete")
     end)
     offer.sell:SetPoint("RIGHT")
     offer:EnableMouse(true)
@@ -995,17 +1013,18 @@ local function newOffer(window)
     end
     offer:SetScript("OnEnter", function()
         point(true)
-        tell(offer, window, "Your bags are full", merchant and "Sell this first" or "Sell this at a merchant")
+        tell(offer, window, "Your bags are full", merchant and "Sell this first" or "Delete this or sell it at a merchant")
     end)
     offer:SetScript("OnLeave", function()
         point(false)
         GameTooltip:Hide()
     end)
     offer:Hide()
+    window:HookScript("OnHide", function() offer.stays = nil end)
     window.offer = offer
     function window.fitOffer()
         local full = C_Container.CalculateTotalNumberOfFreeBagSlots() == 0
-        offer.stays = merchant and (offer.stays or full)
+        offer.stays = window:IsShown() and (offer.stays or full)
         local one = ns.db.bagsCheapest and (full or offer.stays) and ns.cheapest() or nil
         offer.one = one
         offer:SetShown(one ~= nil)
@@ -1013,12 +1032,13 @@ local function newOffer(window)
             return 0
         end
         offer.icon.art:SetTexture(one.info.iconFileID)
-        offer.sell:SetShown(merchant)
+        offer.asked = nil
+        offer.sell.label:SetText(merchant and "Sell" or "Delete")
         offer.worth:SetText(GetMoneyString(one.worth, true))
         offer.worth:ClearAllPoints()
-        offer.worth:SetPoint("RIGHT", merchant and -66 or 0, 0)
+        offer.worth:SetPoint("RIGHT", -66, 0)
         offer.name:SetText(one.info.itemName .. (one.info.stackCount > 1 and " x" .. one.info.stackCount or ""))
-        offer.name:SetWidth(columnsOf(window) * STEP - GAP - 38 - offer.worth:GetStringWidth() - (merchant and 66 or 0) - 10)
+        offer.name:SetWidth(columnsOf(window) * STEP - GAP - 38 - offer.worth:GetStringWidth() - 76)
         return OFFER
     end
 end
@@ -1390,7 +1410,7 @@ local function page(on)
     kit.choice(on, "bagsBoxes", "Open boxes automatically", "New: only boxes you just got.", {{"never", "Never"}, {"new", "New"}, {"all", "All"}})
     kit.toggle(on, "bagsSort", "Sort bags automatically", "Sorts when you close the bags, so nothing moves while you click.")
     kit.toggle(on, "bagsOpen", "Open bags automatically", "At merchants, mail, bank and auction house.")
-    kit.toggle(on, "bagsCheapest", "When full, offer what to sell", "The item worth the least. Never tools, quest items or gear sets.")
+    kit.toggle(on, "bagsCheapest", "When full, offer what to drop", "The item worth the least, to sell or delete. Never tools, quest items or gear.")
     for _, key in ipairs({"bags", "bank"}) do
         kit.slider(on, key .. "Columns", key == "bags" and "Bag slots per row" or "Bank slots per row", LEAST[key], 20, 1, whole)
     end
