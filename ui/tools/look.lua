@@ -75,6 +75,24 @@ bare.cooldown.bare = true
 ns.fitSwipes() is("shade from the start", icon.cooldown.swiped, true) is("none where only the number belongs", bare.cooldown.swiped, false)
 ns.saved.swipe = false ns.fitSwipes() is("switched off", icon.cooldown.swiped, false) is("also on what comes later", ns.flatIcon(UIParent, 40).cooldown.swiped, false)
 ns.saved.swipe = true ns.fitSwipes() is("on again", icon.cooldown.swiped, true) is("still none there", bare.cooldown.swiped, false)
+-- The number: as the game writes it, and in the last three seconds gold, larger each time, never two at once.
+local count = ns.flatIcon(UIParent, 40).cooldown
+local function said(cooldown, left) return cooldown.formatter:Text(left) end
+for left, want in pairs({[3.5] = "4", [59] = "59", [59.5] = "1:00", [89] = "1:29", [119.2] = "2:00", [121] = "3m", [3500] = "59m", [3599] = "1h", [3650] = "2h", [86000] = "1d", [90000] = "2d"}) do is("long " .. left, said(count, left), want) end
+local lasts, short = {}, CreateFrame("Cooldown", nil, UIParent)
+short:GetCountdownFontString():SetFont(ns.FONT, 10) ns.countLast(short, true)
+is("short", said(short, 59.5) .. " " .. said(short, 61) .. " " .. said(short, 59), "1m 2m 59")
+count:SetCooldown(GetTime(), 6)
+for _, o in ipairs(allobjs) do if o.parent == count and o.follows then lasts[#lasts + 1] = o end end
+local function sized(left) for _, last in ipairs(lasts) do if said(last, left) ~= "" then return math.floor(last.number.size / count:GetCountdownFontString().size * 100 + 0.5) end end end
+is("larger each time", sized(2.5) .. " " .. sized(1.5) .. " " .. sized(0.5), "125 160 195")
+is("each lands", sized(2.98) .. " " .. sized(2.93) .. " " .. sized(2.88) .. ", " .. sized(0.98) .. " " .. sized(0.93) .. " " .. sized(0.88), "160 140 125, 230 210 195")
+for _, left in ipairs({0.2, 0.92, 0.97, 1, 1.2, 1.93, 1.99, 2, 2.7, 2.91, 2.96, 3, 3.2, 30}) do
+    local seen = {said(count, left)}
+    for _, last in ipairs(lasts) do seen[#seen + 1] = said(last, left) end
+    is("only one number with " .. left, (table.concat(seen):gsub("|c%x%x%x%x%x%x%x%x", "!"):gsub("|r", "")), (left <= 3 and "!" or "") .. math.ceil(left))
+end
+is("running", lasts[1].running, true) count:Clear() is("gone with it", lasts[1].running, false)
 local old = ns.saved
 local taken = {modules = {middle = true, everyday = false, bars = false}} ns.openSettings(taken) local m = taken.modules
 is("split pages keep their switch", m.match == true and m.combat == true and m.auras == false and m.macros == false, true)

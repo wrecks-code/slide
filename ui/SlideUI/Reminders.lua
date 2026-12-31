@@ -647,7 +647,7 @@ local function sizeTexts(frame, factor)
     end
     for _, child in ipairs({frame:GetChildren()}) do
         -- Rows of auras belong to the game once they are secret.
-        if child:CanBeAccessedInContext() and child:GetObjectType() ~= "AuraContainer" then
+        if child:CanBeAccessedInContext() and not child.follows and child:GetObjectType() ~= "AuraContainer" then
             sizeTexts(child, factor)
         end
     end

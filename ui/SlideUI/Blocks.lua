@@ -293,6 +293,125 @@ function ns.fitSwipes()
     end
 end
 
+-- The last three seconds of a number are gold and larger with each one, and each lands: it comes larger and settles. The time is mostly
+-- secret, so the game itself picks the text by rules, and as one text has one size, each size has a Cooldown of its own over the first,
+-- which is empty by then.
+local LANDS = {{2.3, 2.1, 1.95}, {1.95, 1.75, 1.6}, {1.6, 1.4, 1.25}} -- how large with 1, 2 and 3 seconds left, one after the other
+local BEAT = 0.05 -- seconds for each but the last
+local LAST = {} -- {size, {from, to, number} ...}, the soonest first
+do
+    local known = {}
+    for number, sizes in ipairs(LANDS) do
+        for i = #sizes, 1, -1 do
+            local size = sizes[i]
+            if not known[size] then
+                known[size] = {size}
+                LAST[#LAST + 1] = known[size]
+            end
+            table.insert(known[size], {i == #sizes and number - 1 or number - i * BEAT, number - (i - 1) * BEAT, number})
+        end
+    end
+end
+local SOON = 1.6 -- the one size there is on an aura
+local rules = {}
+local function rulesFor(which)
+    if rules[which] then
+        return rules[which]
+    end
+    local up, list = Enum.NumericRuleFormatRounding.Up, {{threshold = 0, format = ""}}
+    local function add(above, rule)
+        rule.threshold, rule.rounding = above + 0.0001, up
+        list[#list + 1] = rule
+    end
+    local gold = ("|cff%02x%02x%02x%%s|r"):format(ns.COLORS.gold[1] * 255, ns.COLORS.gold[2] * 255, ns.COLORS.gold[3] * 255)
+    if which == "soon" then
+        add(0, {step = 1, format = gold:format("%d")})
+        add(#LANDS, {format = ""})
+    elseif type(which) == "number" then
+        for i = 2, #LAST[which] do
+            local from, to, number = unpack(LAST[which][i])
+            add(from, {format = gold:format(number)})
+            add(to, {format = ""})
+        end
+    else -- as the game writes them without rules, always rounded up; "short" has no 1:33
+        add(#LANDS, {step = 1, format = "%d"})
+        if which ~= "short" then
+            add(59, {step = 1, format = "%d:%02d", components = {{div = 60, step = 1, rounding = Enum.NumericRuleFormatRounding.Down}, {mod = 60}}})
+        end
+        for _, unit in ipairs({{which == "short" and 59 or 120, 60, "m"}, {3540, 3600, "h"}, {82800, 86400, "d"}}) do
+            add(unit[1], {step = unit[2], format = "%d" .. unit[3], components = {{div = unit[2]}}})
+        end
+    end
+    rules[which] = C_StringUtil.CreateNumericRuleFormatter()
+    rules[which]:SetBreakpoints(list)
+    return rules[which]
+end
+
+local function newLast(cooldown, i)
+    local last = CreateFrame("Cooldown", nil, cooldown, "CooldownFrameTemplate")
+    last.follows = true -- its size comes from the number, not from the settings
+    last:SetAllPoints()
+    last:SetDrawSwipe(false)
+    last:SetDrawEdge(false)
+    last:SetDrawBling(false)
+    last:SetHideCountdownNumbers(cooldown:GetHideCountdownNumbers())
+    last:SetCountdownFormatter(rulesFor(i))
+    last.number = last:GetCountdownFontString()
+    return last
+end
+
+-- cooldown.shift: how far its number stands from the middle. Returns start(method, ...) for whoever has to give it another time.
+function ns.countLast(cooldown, short)
+    local lasts
+    cooldown:SetCountdownFormatter(rulesFor(short and "short" or "long"))
+    local function start(method, ...)
+        if not lasts then
+            lasts = {}
+            for i = 1, #LAST do
+                lasts[i] = newLast(cooldown, i)
+            end
+        end
+        local file, size, flags = cooldown:GetCountdownFontString():GetFont()
+        for i, last in ipairs(lasts) do
+            if last.size ~= size or last.shift ~= cooldown.shift then
+                last.size, last.shift = size, cooldown.shift
+                last.number:SetFont(file, size * LAST[i][1], flags)
+                last.number:ClearAllPoints()
+                last.number:SetPoint("CENTER", 0, cooldown.shift or 0)
+            end
+            last[method](last, ...)
+        end
+    end
+    hooksecurefunc(cooldown, "Clear", function()
+        for _, last in ipairs(lasts or {}) do
+            last:Clear()
+        end
+    end)
+    hooksecurefunc(cooldown, "SetHideCountdownNumbers", function(_, hide)
+        for _, last in ipairs(lasts or {}) do
+            last:SetHideCountdownNumbers(hide)
+        end
+    end)
+    return start
+end
+
+-- The time of an aura is the game's alone. It fills one number and one text there, so the last seconds have one size.
+local function countAura(button, cooldown)
+    cooldown:SetCountdownFormatter(rulesFor("long"))
+    local file, size, flags = cooldown:GetCountdownFontString():GetFont()
+    local top = CreateFrame("Frame", nil, button)
+    top:SetAllPoints()
+    top:SetFrameLevel(cooldown:GetFrameLevel() + 1)
+    local number = top:CreateFontString(nil, "OVERLAY")
+    number:SetFont(file, size * SOON, flags)
+    number:SetPoint("CENTER")
+    local binding = C_DurationUtil.CreateDurationTextBinding()
+    binding:SetFormatter(rulesFor("soon"))
+    binding:SetZeroDurationText("")
+    binding:SetExpiredText("")
+    button:SetDurationText(number, {binding = binding})
+end
+
 local function newCooldown(parent, size)
     local cooldown = CreateFrame("Cooldown", nil, parent, "CooldownFrameTemplate")
     cooldown:SetAllPoints()
@@ -322,6 +441,12 @@ function ns.flatIcon(parent, size)
     back(frame)
     frame.art = newArt(frame)
     frame.cooldown = newCooldown(frame, size)
+    local start = ns.countLast(frame.cooldown)
+    for _, method in ipairs({"SetCooldown", "SetCooldownFromDurationObject"}) do
+        hooksecurefunc(frame.cooldown, method, function(_, ...)
+            start(method, ...)
+        end)
+    end
     return frame
 end
 
@@ -638,6 +763,7 @@ function ns.auras(parent, size, grow, groups, tip)
                 end
                 local cooldown = newCooldown(button, size)
                 button:SetDurationCooldown(cooldown)
+                countAura(button, cooldown)
                 if group.stacks then
                     local top = CreateFrame("Frame", nil, button)
                     top:SetAllPoints()

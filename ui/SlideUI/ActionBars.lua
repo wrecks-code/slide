@@ -108,7 +108,8 @@ local function fit(button)
     local width = button:GetWidth()
     local number = button.cooldown:GetCountdownFontString()
     number:ClearAllPoints()
-    number:SetPoint("CENTER", 0, ns.db.barKeys == "always" and -width * 0.12 or 0) -- clear of the key above
+    button.cooldown.shift = ns.db.barKeys == "always" and -width * 0.12 or 0 -- clear of the key above
+    number:SetPoint("CENTER", 0, button.cooldown.shift)
     if button.Name then
         -- The number of a macro stands above the dashes, below the middle otherwise.
         local side = ns.db.barCharges == "dashes" and "RIGHT" or ""
@@ -303,7 +304,18 @@ local function skin(button)
     local number = button.cooldown:GetCountdownFontString()
     number:SetFont(ns.FONT, math.max(width * 0.45, 8), "OUTLINE")
     number:SetTextColor(1, 1, 1)
-    button.cooldown:SetCountdownAbbrevThreshold(0) -- "2m" and never "1:33", which is as wide as the button and runs into the charges
+    local start = ns.countLast(button.cooldown, true) -- "2m" and never "1:33", which is as wide as the button and runs into the charges
+    hooksecurefunc(button.cooldown, "SetCooldown", function(_, from, seconds, rate)
+        if not (issecretvalue(from) or issecretvalue(seconds) or issecretvalue(rate)) then
+            if seconds > 2 then -- the global cooldown has no number
+                start("SetCooldown", from, seconds, rate)
+            else
+                start("Clear")
+            end
+        elseif button.action then
+            start("SetCooldownFromDurationObject", C_ActionBar.GetActionCooldownDuration(button.action, true))
+        end
+    end)
     for _, name in ipairs(DOUBLES) do
         button[name]:SetAlpha(0)
     end
