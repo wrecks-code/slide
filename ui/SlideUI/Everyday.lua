@@ -302,7 +302,7 @@ end
 -- it neither shows nor hears a click; the key for the bags still works.
 local BAG_BUTTONS = {"MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot", "CharacterBag3Slot",
     "CharacterReagentBag0Slot", "KeyRingButton", "BagBarExpandToggle"}
-local onBags, covered, fading, single, full = {}, false, false, false, false
+local onBags, covered, fading, single, tight = {}, false, false, false, false
 local function bagBar() -- with our bags only the one button is left of it
     return single and MainMenuBarBackpackButton or BagsBar
 end
@@ -393,7 +393,7 @@ local function waveMenu()
     hooksecurefunc(MicroMenu, "Layout", wave.fresh)
 end
 
-local WIDE = 5 -- of the level beside the bag
+local FEW = 5 -- free slots: from here on the bag warns, as a few things often come at once
 local function dressBags()
     local pack = MainMenuBarBackpackButton
     single = ns.isOn("bags") -- there the bags themselves are in the window
@@ -420,26 +420,17 @@ local function dressBags()
             clearLines()
         end
     end
-    -- How many slots are free, in front of the icon, and beside it how full the bags are. Full, it says so and stays in sight.
+    -- How many slots are free, in front of the icon. With few left it warns and stays in sight.
     pack.FreeSlots:SetAlpha(0)
     local top = CreateFrame("Frame", nil, pack)
     top:SetAllPoints()
     top:SetFrameLevel(pack:GetFrameLevel() + 10)
     local free = ns.text(top, 15, "text", "OUTLINE")
-    local track = top:CreateTexture(nil, "BACKGROUND")
-    track:SetColorTexture(0, 0, 0)
-    track:SetWidth(WIDE + 2)
-    local side, off = single and "LEFT" or "RIGHT", single and -2 or 2 -- the game's other bags stand to the left
-    track:SetPoint("TOP" .. (single and "RIGHT" or "LEFT"), top, "TOP" .. side, off, -1)
-    track:SetPoint("BOTTOM" .. (single and "RIGHT" or "LEFT"), top, "BOTTOM" .. side, off, 1)
-    local ground = top:CreateTexture(nil, "BORDER")
-    ground:SetColorTexture(unpack(ns.COLORS.track))
-    ground:SetPoint("TOPLEFT", track, 1, -1)
-    ground:SetPoint("BOTTOMRIGHT", track, -1, 1)
-    local level = top:CreateTexture(nil, "ARTWORK")
-    level:SetPoint("BOTTOMLEFT", ground)
-    level:SetPoint("BOTTOMRIGHT", ground)
-    pack.level = level
+    local mark = ns.edgedPicture(top, "quest", 20)
+    mark:SetPoint("TOPLEFT", -3, 3)
+    mark:Hide()
+    ns.appear(mark)
+    pack.mark = mark
     local function count()
         local many, all = 0, 0
         for bag = 0, NUM_BAG_SLOTS do
@@ -448,19 +439,17 @@ local function dressBags()
                 many, all = many + slots, all + C_Container.GetContainerNumSlots(bag)
             end
         end
-        full = many == 0 and all > 0
-        local color = ns.COLORS[full and "gold" or "text"]
+        tight = many <= FEW and all > 0
+        local full = many == 0 and all > 0
         free:SetText(full and "Full" or many)
-        free:SetTextColor(unpack(color))
+        free:SetTextColor(unpack(ns.COLORS[tight and "gold" or "text"]))
         free:ClearAllPoints()
         free:SetPoint(full and "BOTTOM" or "BOTTOMRIGHT", full and 0 or -1, 1)
-        level:SetColorTexture(unpack(color))
-        level:SetShown(many < all)
-        level:SetHeight(math.max((pack:GetHeight() - 4) * (all - many) / math.max(all, 1), 1))
+        mark:SetShown(tight)
     end
     count()
     pack:HookScript("OnEnter", function()
-        local one = full and ns.cheapest()
+        local one = tight and ns.cheapest()
         if one and GameTooltip:IsOwned(pack) then
             GameTooltip:AddLine("Worth the least: " .. one.info.itemName .. ", " .. GetMoneyString(one.worth), 1, 1, 1)
             GameTooltip:Show()
@@ -505,7 +494,7 @@ local function fadeCorners()
             local shows = editing or not gone and (not ns.db.everydayCorners and faint == 1 or (corner.frame == BagsBar and bagBar() or corner.frame):IsMouseOver())
             corner.left = shows and not ns.ownExperience(corner.frame) and LINGER or corner.left - elapsed
             local low = gone and 0 or math.max(corner.low, ns.db.everydayCorners and 0 or faint, ns.isShowing() and ns.FAINT or 0)
-            if full and corner.frame == BagsBar and not gone and not ns.isShowing() and not InCombatLockdown() then
+            if tight and corner.frame == BagsBar and not gone and not ns.isShowing() and not InCombatLockdown() then
                 low = 1
             end
             local goal = corner.left > 0 and 1 or low

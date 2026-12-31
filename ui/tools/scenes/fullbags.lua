@@ -13,6 +13,13 @@ Scene(function()
     if room == 0 then server("additem " .. AXE .. " -1") server("additem 4865 -5") wait(2) room, had = free(), C_Item.GetItemCount(AXE) end
     note("free", room)
     shot()
+    if room > 5 then
+        is("room enough: no warning", pack.mark:IsShown(), false)
+        server("additem " .. AXE .. " " .. room - 5)
+        till("five left: it warns", 8, function() return free() == 5 and pack.mark:IsShown() end)
+        wait(0.5) shot()
+        room = free()
+    end
     server("additem " .. FANG .. " 1")
     if room > 1 then server("additem " .. AXE .. " " .. room - 1) end
     wait(2)
@@ -20,7 +27,7 @@ Scene(function()
     till("the bags are full", 10, function() return free() == 0 end)
     wait(1.5)
     is("the bag stays in sight", BagsBar:GetAlpha(), 1)
-    is("the level is at the top", math.abs(pack.level:GetHeight() - pack:GetHeight() + 4) < 0.1, true)
+    is("and warns", pack.mark:IsShown(), true)
     shot()
     hand("move " .. spot(pack)) wait(1) shot()
     ToggleAllBags() wait(1)
