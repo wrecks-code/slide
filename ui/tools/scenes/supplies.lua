@@ -1,4 +1,4 @@
--- In a city: no food, no reagents, and a click on them shows the way to who sells them.
+-- In a city, for a mage (./who.sh forever MAGE): no food, no reagents, and a click on them shows the way to who sells them.
 -- covers: Needs Way Places
 -- games: forever
 -- server: tele name Slidetest Orgrimmar
@@ -15,6 +15,16 @@ Scene(function()
         end
     end
     C_Map.ClearUserWaypoint()
+    if select(2, UnitClass("player")) ~= "MAGE" then note("only for a mage", "./who.sh forever MAGE") return end
+    for bag = 0, 4 do -- what other scenes left in the bags
+        for slot = 1, C_Container.GetContainerNumSlots(bag) do
+            local item = C_Container.GetContainerItemInfo(bag, slot)
+            if item and (item.itemID == 17020 or select(6, C_Item.GetItemInfoInstant(item.itemID)) == Enum.ItemClass.Consumable) then
+                server("additem " .. item.itemID .. " -" .. item.stackCount) wait(0.3)
+            end
+        end
+    end
+    wait(1)
     for _, from in ipairs({"Food and water", "Reagents"}) do
         if till(from .. " is lacking", 8, function() return lacking(from) end) then
             local button = lacking(from)

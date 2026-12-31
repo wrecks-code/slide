@@ -23,7 +23,7 @@ Scene(function()
     note("mouse on the bags", SlideUIBags and SlideUIBags:IsMouseOver())
     ToggleAllBags() wait(0.5)
 
-    hand("type /target Slidetest") wait(1)
+    hand("type /target " .. UnitName("player")) wait(1)
     server("die") till("dead", 5, function() return UnitIsDeadOrGhost("player") end) wait(1)
     local colors = {}
     for i = 1, 12 do

@@ -13,8 +13,8 @@ Scene(function()
         for i = 1, 4 do
             local roll = _G["GroupLootFrame" .. i]
             apart("roll " .. i .. " is on none of the bars", roll, MainActionBar or MainMenuBar)
-            if DamageMeterSessionWindow1 and DamageMeterSessionWindow1:IsVisible() then apart("roll " .. i .. " is not on the damage meter", roll, DamageMeterSessionWindow1) end
-            apart("roll " .. i .. " is not on the quests", roll, ObjectiveTrackerFrame.Header)
+            if DamageMeterSessionWindow1 and DamageMeterSessionWindow1:IsVisible() and DamageMeter:GetAlpha() > 0 then apart("roll " .. i .. " is not on the damage meter", roll, DamageMeterSessionWindow1) end
+            if ObjectiveTrackerFrame.Header:IsVisible() then apart("roll " .. i .. " is not on the quests", roll, ObjectiveTrackerFrame.Header) end
             if TargetFrame:IsVisible() then apart("roll " .. i .. " is not on the target", roll, TargetFrame) end
             if i > 1 then apart("roll " .. i .. " is not on the one before", roll, _G["GroupLootFrame" .. i - 1]) end
         end
