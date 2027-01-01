@@ -1,0 +1,6 @@
+| Download | What it is | How to start |
+|---|---|---|
+| **SlideUI.zip** | [Slide UI](https://github.com/wreckscode/slide/tree/main/ui), the addon. A beta for Retail and Forever | Best with the CurseForge app: [Slide UI](https://www.curseforge.com/wow/addons/slide-ui), then it updates by itself. By hand, unzip it into `World of Warcraft/_retail_/Interface/AddOns` (`_forever_` for WoW Forever) |
+
+## What is new in Slide UI
+

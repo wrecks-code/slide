@@ -1,0 +1,41 @@
+# Slide UI has releases and numbers of its own: a tag ui-v0.8.9 makes one with the addon as a zip. It never becomes the "latest" release,
+# that is where the app Slide Replay looks for a newer version of itself (release.yml). Started by hand it only tests and packs.
+# CurseForge gets the addon by hand, see curseforge.yml.
+name: Release Slide UI
+
+on:
+  push:
+    tags: ["ui-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ui:
+    name: Slide UI
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy luajit
+          ui/tools/test.sh
+      - name: Pack
+        run: |
+          version=; [ "$GITHUB_REF_TYPE" != tag ] || version=${GITHUB_REF_NAME#ui-v}
+          ui/tools/pack.sh packed "$version"
+      - uses: actions/upload-artifact@v7
+        with: {name: ui, path: packed}
+      - name: Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#ui-v}
+          cp "packed/SlideUI-$version.zip" SlideUI.zip
+          cat .github/release-ui.md packed/notes.md > notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false --title "Slide UI $version (beta)" --notes-file notes.md SlideUI.zip

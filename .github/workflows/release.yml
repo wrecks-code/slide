@@ -1,7 +1,8 @@
-# A tag v0.7.0 becomes a release with each part as a download of its own: the addon as a zip and Slide Replay as an AppImage. Started by
-# hand or by a pull request it only builds and tests. The installer for Windows is an alpha: it is
-# built and tried here, but never ran on a real PC with a graphics card and WoW. CurseForge gets the addon by hand, see curseforge.yml.
-name: Release
+# Slide Replay has releases and numbers of its own, Slide UI too (release-ui.yml). A tag v0.8.9 makes one with the AppImage and the installer
+# for Windows. Its tags are the plain ones and it is always the "latest" release: every installed app looks there for a newer version.
+# Started by hand or by a pull request it only builds and tests. The installer for Windows is an alpha: it is built and tried here, but
+# never ran on a real PC with a graphics card and WoW.
+name: Release Slide Replay
 
 on:
   push:
@@ -19,23 +20,6 @@ env:
   PYTHONUTF8: 1
 
 jobs:
-  ui:
-    name: Slide UI
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Test
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -qy luajit
-          ui/tools/test.sh
-      - name: Pack
-        run: |
-          version=; [ "$GITHUB_REF_TYPE" != tag ] || version=${GITHUB_REF_NAME#v}
-          ui/tools/pack.sh packed "$version"
-      - uses: actions/upload-artifact@v7
-        with: {name: ui, path: packed}
-
   checks:
     name: Slide Replay's checks on Linux
     runs-on: ubuntu-latest
@@ -175,14 +159,12 @@ jobs:
   release:
     name: Release
     if: github.ref_type == 'tag'
-    needs: [ui, checks, try, install, windows-install]
+    needs: [checks, try, install, windows-install]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with: {name: ui, path: packed}
       - uses: actions/download-artifact@v8
         with: {name: replay, path: packed}
       - uses: actions/download-artifact@v8
@@ -192,6 +174,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=${GITHUB_REF_NAME#v}
-          cp "packed/SlideUI-$version.zip" SlideUI.zip
-          { cat .github/release.md; echo; cat packed/notes.md; awk -v head="## $version" '$0 == head { on = 1; print "\n## What is new in Slide Replay"; next } /^## / { on = 0 } on' replay/CHANGELOG.md; } > notes.md
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Slide UI and Slide Replay $version (beta)" --notes-file notes.md SlideUI.zip packed/Slide-Replay-x86_64.AppImage packed/Slide-Replay-Setup.exe
+          new=$(awk -v head="## $version" '$0 == head { on = 1; next } /^## / { on = 0 } on' replay/CHANGELOG.md)
+          [ -n "$new" ] || { echo "replay/CHANGELOG.md says nothing about $version."; exit 1; }
+          { cat .github/release-replay.md; printf "\n## What is new in Slide Replay\n%s\n" "$new"; } > notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest --title "Slide Replay $version (beta)" --notes-file notes.md packed/Slide-Replay-x86_64.AppImage packed/Slide-Replay-Setup.exe

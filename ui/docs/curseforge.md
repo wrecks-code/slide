@@ -10,7 +10,7 @@ What to paste there. The rules it follows: <https://support.curseforge.com/en/su
 - **Source:** <https://github.com/wreckscode/slide/tree/main/ui>
 - **Links beside the text:** the website, and his GitHub profile (the project has the button "Source"), so neither stands in the text again. A donation link there is saved but never shown. Donations go to Ko-fi (<https://ko-fi.com/wreckscode>): the button "Donate" in the card of the author, and the last line of the text, the only place where CurseForge allows it.
 - **Issues:** <https://github.com/wreckscode/slide/issues>
-- **File:** a tag such as `v0.7.1` packs it on GitHub, which makes the release. CurseForge gets it only by hand: on GitHub under Actions start "CurseForge" with the version, such as `0.8.0`. It takes the zip and what is new from that release, for the patches of both games in `SlideUI.toc`. WoW Forever is in again since 0.8.5.
+- **File:** a tag such as `ui-v0.8.9` packs it on GitHub, which makes the release. CurseForge gets it only by hand: on GitHub under Actions start "CurseForge" with the version, such as `0.8.0`. It takes the zip and what is new from that release, for the patches of both games in `SlideUI.toc`. WoW Forever is in again since 0.8.5.
 - **Links in the text:** none to files outside of CurseForge. Our own website only at the bottom.
 - **Gallery:** 15 pictures of at most 2 MB each, the arena first, **none of them featured (no star)**: as soon as one is, CurseForge puts it above the text and a second headline "Description" below it. They lie on CurseForge, their addresses stand in the description below. The summary always stands above the description and says what Slide UI is, so the description starts with the picture, without another sentence.
 
