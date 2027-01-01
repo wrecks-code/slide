@@ -154,7 +154,7 @@ def gather(work, app, version):
         shutil.copy(HERE / "windows" / name, app / "windows")
     shutil.copytree(HERE / "licenses", licenses / "slide-replay")
     shutil.copy(HERE.parent / "LICENSE", licenses / "slide-replay")
-    (licenses / "packages.txt").write_text("Slide Replay is GPL-3.0, see slide-replay/LICENSE: https://github.com/wrecks-code/slide\n"
+    (licenses / "packages.txt").write_text("Slide Replay is GPL-3.0, see slide-replay/LICENSE: https://github.com/wreckscode/slide\n"
         "The programs beside it are unchanged and each under its own licence, the texts are in this folder:\n\n"
         + "".join(f"{name} ({licence}), source: {source}\n" for _, _, name, licence, source in PARTS.values() if name), encoding="utf-8")
 

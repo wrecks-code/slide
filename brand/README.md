@@ -32,8 +32,8 @@ Both sides rely on these, so nobody changes one alone. Until 0.6 Slide UI was Ga
 | `/kwc`, `/killwindow` | `/slidereplay`. The old ones keep working and are not mentioned |
 | `kill-window`, `KILL_WINDOW_…`, `~/.local/share/kill-window` | `slide-replay`, `SLIDE_REPLAY_…`, `~/.local/share/slide-replay` |
 | Page `/kill-window` | `/slide-replay`, the old address leads there. Port 47810 stays |
-| `wrecks-code.github.io/gatefall-ui/` | `wrecks-code.github.io/slide/`, nothing leads there from the old address |
-| `wrecks-code/gatefall-ui-issues` | The issues of `wrecks-code/slide` |
+| `wreckscode.github.io/gatefall-ui/` | `wreckscode.github.io/slide/`, nothing leads there from the old address |
+| `wreckscode/gatefall-ui-issues` | The issues of `wreckscode/slide` |
 
 Old names only stay where old settings and data are taken over.
 

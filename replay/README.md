@@ -6,7 +6,7 @@
 
 </div>
 
-[Website](https://wrecks-code.github.io/slide/replay/) · [Install](#install) · [What it shows](#what-it-shows) · [What counts as a mistake](#what-counts-as-a-mistake)
+[Website](https://wreckscode.github.io/slide/replay/) · [Install](#install) · [What it shows](#what-it-shows) · [What counts as a mistake](#what-counts-as-a-mistake)
 
 ![A match from above: positions, cooldowns and health of everyone, and beside it what to work on](docs/match.webp)
 
@@ -22,7 +22,7 @@ Queue, play, look at the second screen. Slide Replay starts recording when the q
 
 ### Linux
 
-**[Download Slide Replay](https://github.com/wrecks-code/slide/releases/latest/download/Slide-Replay-x86_64.AppImage)**, one file with everything in it. It needs a 64-bit Linux with systemd and PipeWire, and World of Warcraft (retail) running on it.
+**[Download Slide Replay](https://github.com/wreckscode/slide/releases/latest/download/Slide-Replay-x86_64.AppImage)**, one file with everything in it. It needs a 64-bit Linux with systemd and PipeWire, and World of Warcraft (retail) running on it.
 
 1. Make the file executable, in your file manager under Properties or with `chmod +x`, and open it. It sets itself up, starts with your desktop from then on, and opens its window. The download can be deleted afterwards.
 2. The first time it shows where videos are saved, whether it found WoW, and the picture quality. Change what you like and click **Done**. If it didn't find WoW, start the game once or type in the folder.
@@ -34,7 +34,7 @@ Later you find Slide Replay in the app menu and as an icon in the bar. A right c
 
 A sign in the top bar says when there is a newer version. To update, download the newer file and open it. Your matches stay.
 
-Tested on Arch with Hyprland and an NVIDIA card, where only the WoW window is recorded; on other desktops it is the whole screen. If something goes wrong on yours, [tell us](https://github.com/wrecks-code/slide/issues).
+Tested on Arch with Hyprland and an NVIDIA card, where only the WoW window is recorded; on other desktops it is the whole screen. If something goes wrong on yours, [tell us](https://github.com/wreckscode/slide/issues).
 
 <details>
 <summary><b>If the file doesn't open, and how to remove it</b></summary>
@@ -64,7 +64,7 @@ Your matches are in `~/.local/share/slide-replay`.
 It needs `gpu-screen-recorder`, `ffmpeg` and Python 3.12 or newer. `install.sh` names everything that is missing, on Arch with the command that installs it. Clone it to where it can stay, because what gets installed are links into this folder:
 
 ```sh
-git clone https://github.com/wrecks-code/slide.git
+git clone https://github.com/wreckscode/slide.git
 cd slide/replay
 ./install.sh
 ```
@@ -81,7 +81,7 @@ To update, run `git pull` and `./install.sh` again.
 
 ### Windows
 
-**[Download Slide Replay for Windows](https://github.com/wrecks-code/slide/releases/latest/download/Slide-Replay-Setup.exe)**, an alpha. Every version is installed and tried on Windows by a script, but nobody has used it on a real PC with a graphics card and WoW so far. [How to install it](docs/windows.md), and [tell me](https://github.com/wrecks-code/slide/issues) how it goes.
+**[Download Slide Replay for Windows](https://github.com/wreckscode/slide/releases/latest/download/Slide-Replay-Setup.exe)**, an alpha. Every version is installed and tried on Windows by a script, but nobody has used it on a real PC with a graphics card and WoW so far. [How to install it](docs/windows.md), and [tell me](https://github.com/wreckscode/slide/issues) how it goes.
 
 <details>
 <summary><b>Record only the WoW window</b></summary>
@@ -255,7 +255,7 @@ Videos, matches and notes stay on your computer, and the app answers on `127.0.0
 
 ## Something wrong, or missing?
 
-[Tell it here](https://github.com/wrecks-code/slide/issues), in English or German. It helps most if you say what you did and add what `journalctl --user -u slide-replay -n 50` prints. Everything there is public, so cover the names of other players.
+[Tell it here](https://github.com/wreckscode/slide/issues), in English or German. It helps most if you say what you did and add what `journalctl --user -u slide-replay -n 50` prints. Everything there is public, so cover the names of other players.
 
 ## Working on it
 

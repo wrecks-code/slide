@@ -4,9 +4,9 @@
 AppId={{E00C3A80-0192-4510-8607-2B04625E069C}
 AppName=Slide Replay
 AppVersion={#Version}
-AppPublisher=wrecks-code
-AppPublisherURL=https://github.com/wrecks-code/slide
-AppSupportURL=https://github.com/wrecks-code/slide/issues
+AppPublisher=wreckscode
+AppPublisherURL=https://github.com/wreckscode/slide
+AppSupportURL=https://github.com/wreckscode/slide/issues
 VersionInfoVersion={#Numbers}
 VersionInfoDescription=Installs Slide Replay
 DefaultDirName={autopf}\Slide Replay

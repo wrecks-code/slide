@@ -8,7 +8,7 @@ What to paste there. The rules are the same as for Slide UI, see `ui/docs/cursef
 - **Picture:** `docs/curseforge.png` (400 x 400)
 - **Category:** PvP > Arena, also Battleground
 - **Licence:** GPL-3.0
-- **Source:** <https://github.com/wrecks-code/slide/tree/main/replay/addon>
+- **Source:** <https://github.com/wreckscode/slide/tree/main/replay/addon>
 - **Game:** Retail
 - **File:** by hand, on GitHub under Actions "CurseForge" with the released version and "Slide Replay Helper". It has the same number as the app. What is new comes from `docs/addon-changes.md`, a version without a line there isn't packed.
 - **Link at the top:** CurseForge wants own websites at the bottom of the page, but allows a small badge at the top for what an addon needs, without advertising. So the top has only the badge "Requires Slide Replay", the link in words stands at the end. If they refuse the badge, leave it out: the first sentences say that one needs the app.
@@ -19,7 +19,7 @@ What to paste there. The rules are the same as for Slide UI, see `ui/docs/cursef
 Goes into "Source code" of the editor there, all in one line.
 
 ```html
-<p><a href="https://wrecks-code.github.io/slide/replay/"><img src="https://raw.githubusercontent.com/wrecks-code/slide/60fede0/replay/docs/badge.png" alt="Requires Slide Replay" width="230"></a></p>
+<p><a href="https://wreckscode.github.io/slide/replay/"><img src="https://raw.githubusercontent.com/wreckscode/slide/60fede0/replay/docs/badge.png" alt="Requires Slide Replay" width="230"></a></p>
 <p><strong>Slide Replay</strong> is a free app for your PC. It records your arenas and battlegrounds by itself and shows you what decided them. This small addon tells it what only the game knows, so <strong>you need the app as well</strong>.</p>
 <ul><li>Every match on video, with the arena from above beside it</li><li>Why you died, and what was still up</li><li>Your mistakes and good plays, each one click away in the video</li><li>Rating and mistakes from evening to evening</li><li>Your phone rings when the queue pops</li></ul>
 <h2>Watch every match again</h2>
@@ -42,5 +42,5 @@ Goes into "Source code" of the editor there, all in one line.
 <p>Then this addon is already built in, you only need the app. If you have both, they share their settings, and you can delete either one.</p>
 <h2>Good to know</h2>
 <ul><li>The app brings this addon along. From here it stays up to date after every patch</li><li>For Retail. The app is a beta on Linux and an early alpha on Windows, not yet tried on a real PC there</li><li>Free and open source</li><li>Your videos stay on your PC</li></ul>
-<p><a href="https://wrecks-code.github.io/slide/replay/">Get Slide Replay and see how it works</a></p>
+<p><a href="https://wreckscode.github.io/slide/replay/">Get Slide Replay and see how it works</a></p>
 ```

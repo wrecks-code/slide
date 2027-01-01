@@ -6,7 +6,7 @@
 
 Retail 12.1.7 · WoW Forever 1.60.1 · free · [GPL-3.0](SlideUI/LICENSE)
 
-[CurseForge](https://www.curseforge.com/wow/addons/slide-ui) · [Website](https://wrecks-code.github.io/slide/) · [Install](#install) · [Use](#use) · [WoW Forever](#wow-forever) · [Mistakes and wishes](#mistakes-and-wishes)
+[CurseForge](https://www.curseforge.com/wow/addons/slide-ui) · [Website](https://wreckscode.github.io/slide/) · [Install](#install) · [Use](#use) · [WoW Forever](#wow-forever) · [Mistakes and wishes](#mistakes-and-wishes)
 
 ![A Solo Shuffle round: your team on the left, the enemies on the right, their nameplates above, your action bars below](docs/arena.webp)
 
@@ -125,7 +125,7 @@ Profiles can be kept per character or per specialization and shared as text, und
 
 ## Mistakes and wishes
 
-[Here](https://github.com/wrecks-code/slide/issues), in English or German. You miss something or have an idea? That is just as welcome. For a mistake it helps most to have the version (at the bottom left of `/slide`), what you did, and the text from `/slide errors`. A picture says a lot too; please cover the names of other players.
+[Here](https://github.com/wreckscode/slide/issues), in English or German. You miss something or have an idea? That is just as welcome. For a mistake it helps most to have the version (at the bottom left of `/slide`), what you did, and the text from `/slide errors`. A picture says a lot too; please cover the names of other players.
 
 ## Working on it
 

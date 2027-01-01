@@ -67,13 +67,13 @@ begin() W.combat = true click("See everything") is("no preview in a fight, the w
 click("Set your keys") is("no keys either", QuickKeybindFrame.shown and true or false, false) W.combat = false
 local copied, copy = nil, ns.copyText
 ns.copyText = function(text) copied = text end
-for word, address in pairs({Website = "https://wrecks-code.github.io/slide/", GitHub = "https://github.com/wrecks-code/slide", ["Mistake or wish"] = "https://github.com/wrecks-code/slide/issues/new/choose"}) do
+for word, address in pairs({Website = "https://wreckscode.github.io/slide/", GitHub = "https://github.com/wreckscode/slide", ["Mistake or wish"] = "https://github.com/wreckscode/slide/issues/new/choose"}) do
     ns.openPage("about") copied = nil click(word)
     is(word, copied, address)
 end
 ns.openPage("about") copied = nil
-for _, o in ipairs(allobjs) do if o.kind == "text" and o.text == "Made by wrecks-code" and visible(o) then o.parent.scripts.OnClick(o.parent) end end
-is("who made it", copied, "https://github.com/wrecks-code")
+for _, o in ipairs(allobjs) do if o.kind == "text" and o.text == "Made by wreckscode" and visible(o) then o.parent.scripts.OnClick(o.parent) end end
+is("who made it", copied, "https://github.com/wreckscode")
 ns.copyText = copy
 ns.openPage("about") click("What's new") is("what's new", SlideUINews.shown, true) SlideUINews:Hide()
 -- Blizzard's rules for addons: none may ask for money in the game.

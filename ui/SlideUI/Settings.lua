@@ -1318,25 +1318,25 @@ local function newMaker(parent, words, size)
     end
     by:SetScript("OnEnter", function() brighten(true) end)
     by:SetScript("OnLeave", function() brighten(false) end)
-    by:SetScript("OnClick", function() ns.copyText("https://github.com/wrecks-code", 80) end)
+    by:SetScript("OnClick", function() ns.copyText("https://github.com/wreckscode", 80) end)
     return by
 end
 
-local PROJECT = "https://github.com/wrecks-code/slide"
+local PROJECT = "https://github.com/wreckscode/slide"
 local function buildAbout(on)
     local name = ns.brandName(on.content, 84)
     name:SetPoint("TOP", 0, -14)
     local version = ns.text(on.content, 14)
     version:SetPoint("TOP", 0, -112)
     version:SetText("Version " .. C_AddOns.GetAddOnMetadata("SlideUI", "Version") .. (ns.forever and " for WoW Forever" or " for Retail"))
-    newMaker(on.content, "Made by wrecks-code", 13):SetPoint("TOP", 0, -131)
+    newMaker(on.content, "Made by wreckscode", 13):SetPoint("TOP", 0, -131)
     on.y = 162
     local function address(url)
         return function() ns.copyText(url, 80) end
     end
     doors(on, {
         {"everyday", "What's new", "In short", ns.news.show},
-        {"all_screen", "Website", "Copy address", address("https://wrecks-code.github.io/slide/")},
+        {"all_screen", "Website", "Copy address", address("https://wreckscode.github.io/slide/")},
         {"github", "GitHub", "Copy address", address(PROJECT)},
         {"chat", "Mistake or wish", "Copy address", address(PROJECT .. "/issues/new/choose")},
     }, 4, 100)
@@ -2600,7 +2600,7 @@ function build()
     table.insert(UISpecialFrames, "SlideUIWindow")
 
     ns.brandName(window, 36):SetPoint("TOPLEFT", 18, -15)
-    newMaker(window, "by wrecks-code", 12):SetPoint("BOTTOMLEFT", 18, 11)
+    newMaker(window, "by wreckscode", 12):SetPoint("BOTTOMLEFT", 18, 11)
     local version = ns.text(window, 12, "soft")
     version:SetPoint("BOTTOMLEFT", 18, 32)
     version:SetText("Version " .. C_AddOns.GetAddOnMetadata("SlideUI", "Version"))

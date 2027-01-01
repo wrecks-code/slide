@@ -4,7 +4,7 @@
 set -e
 stop() { echo "Not taken: $1" >&2; exit 1; }
 [ -n "$2" ] || stop "say which version and into which folder."
-repo=${GITHUB_REPOSITORY:-wrecks-code/slide}
+repo=${GITHUB_REPOSITORY:-wreckscode/slide}
 mkdir -p "$2"
 about=$(gh release view "v$1" -R "$repo" --json body,isDraft)
 [ "$(printf "%s\n" "$about" | jq .isDraft)" = false ] || stop "$1 isn't released yet."
