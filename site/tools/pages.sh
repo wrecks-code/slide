@@ -35,8 +35,8 @@ take() {
 take "$site" "$page" index.html replay phone style.css script.js explore.js img fonts
 take "$replay/phone" "$page/companion"
 
-at=$(git -C "$ui" tag --list "v*" --sort=-v:refname | head -n 1)
-[ -n "$at" ] || stop "$ui has no release, a tag such as v0.7.1."
+at=$(git -C "$ui" tag --list "ui-v*" --sort=-v:refname | head -n 1)
+[ -n "$at" ] || stop "$ui has no release, a tag such as ui-v0.8.9."
 take "$ui" "$package" SlideUI
 license=LICENSE
 has "$ui" LICENSE || license=../LICENSE
