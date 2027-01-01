@@ -1,5 +1,9 @@
 # What is new in Slide UI
 
+## 0.8.9
+
+- **New addresses:** the website is slide.wreckscode.com, and on GitHub I am wreckscode now. The links under About and the name in the settings lead there. Nothing else changed.
+
 ## 0.8.8
 
 - **The last three seconds** of a number on an icon are gold and larger with each one: your cooldowns, crowd control, trinkets, DRs. On buffs and debuffs they have one size.

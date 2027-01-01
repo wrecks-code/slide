@@ -1,5 +1,12 @@
 # What is new in Slide Replay
 
+## 0.8.9
+
+Fixed:
+
+- **Adding a phone works again.** The website moved to slide.wreckscode.com, and up to 0.8.8 the code to scan led to the old address, where nothing is any more. A phone you added before has to be added once more: gear icon, then "Add a phone".
+- **Links in the app** lead to the new place on GitHub.
+
 ## 0.8.7
 
 - **Slide Replay for Windows, as an alpha.** Scripts have tried it, nobody has used it on a real PC with WoW yet. Tell me how it goes.
