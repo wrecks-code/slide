@@ -170,7 +170,7 @@ SETTINGS, MATCHUPS = DATA / "settings.json", DATA / "matchups.json"
 PORT = int(os.environ.get("SLIDE_REPLAY_PORT", 47810))
 # The phone app is a page of our website. To pair, it hands one message to this computer through a public mailbox, see Pairing. The page knows the
 # address of the mailbox too (phone/pairing.js), but the picture to scan carries this one along. Paired phones never need it again.
-COMPANION = os.environ.get("SLIDE_REPLAY_COMPANION", "https://wreckscode.github.io/slide/companion/")
+COMPANION = os.environ.get("SLIDE_REPLAY_COMPANION", "https://slide.wreckscode.com/companion/")
 MAILBOX = os.environ.get("SLIDE_REPLAY_MAILBOX", "ppng.io")
 PHONES, PAIR_TIME = DATA / "phones.json", 600
 

@@ -6,7 +6,7 @@
 
 Retail 12.1.7 · WoW Forever 1.60.1 · free · [GPL-3.0](SlideUI/LICENSE)
 
-[CurseForge](https://www.curseforge.com/wow/addons/slide-ui) · [Website](https://wreckscode.github.io/slide/) · [Install](#install) · [Use](#use) · [WoW Forever](#wow-forever) · [Mistakes and wishes](#mistakes-and-wishes)
+[CurseForge](https://www.curseforge.com/wow/addons/slide-ui) · [Website](https://slide.wreckscode.com/) · [Install](#install) · [Use](#use) · [WoW Forever](#wow-forever) · [Mistakes and wishes](#mistakes-and-wishes)
 
 ![A Solo Shuffle round: your team on the left, the enemies on the right, their nameplates above, your action bars below](docs/arena.webp)
 

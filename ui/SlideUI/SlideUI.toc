@@ -5,7 +5,7 @@
 ## Version: 0.8.8
 ## IconTexture: Interface\AddOns\SlideUI\icon
 ## X-Curse-Project-ID: 1907500
-## X-Website: https://wreckscode.github.io/slide/
+## X-Website: https://slide.wreckscode.com/
 ## AddonCompartmentFunc: SlideUI_Open
 ## SavedVariables: SlideUISettings, SlideUIProfiles, SlideUIStock, SlideUIOptions, SlideUIDB
 ## OptionalDeps: SlideReplay, SlideBuilds, GatefallUI, KillWindowCompanion

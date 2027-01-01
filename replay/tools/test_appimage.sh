@@ -17,7 +17,7 @@ import ctypes, ssl, sqlite3, sys, urllib.request
 import cryptography.hazmat.primitives.asymmetric.x25519, gi
 gi.require_version("Dbusmenu", "0.4")
 from gi.repository import Dbusmenu, Gio, GLib
-print("python", sys.version.split()[0], urllib.request.urlopen("https://wreckscode.github.io/slide/").status)
+print("python", sys.version.split()[0], urllib.request.urlopen("https://slide.wreckscode.com/").status)
 for name in ("libEGL.so.1", "libGL.so.1", "libEGL_mesa.so.0", "libgbm.so.1", "libva-drm.so.2"):
     ctypes.CDLL(name)
 P

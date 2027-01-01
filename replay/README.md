@@ -6,7 +6,7 @@
 
 </div>
 
-[Website](https://wreckscode.github.io/slide/replay/) · [Install](#install) · [What it shows](#what-it-shows) · [What counts as a mistake](#what-counts-as-a-mistake)
+[Website](https://slide.wreckscode.com/replay/) · [Install](#install) · [What it shows](#what-it-shows) · [What counts as a mistake](#what-counts-as-a-mistake)
 
 ![A match from above: positions, cooldowns and health of everyone, and beside it what to work on](docs/match.webp)
 

@@ -67,7 +67,7 @@ begin() W.combat = true click("See everything") is("no preview in a fight, the w
 click("Set your keys") is("no keys either", QuickKeybindFrame.shown and true or false, false) W.combat = false
 local copied, copy = nil, ns.copyText
 ns.copyText = function(text) copied = text end
-for word, address in pairs({Website = "https://wreckscode.github.io/slide/", GitHub = "https://github.com/wreckscode/slide", ["Mistake or wish"] = "https://github.com/wreckscode/slide/issues/new/choose"}) do
+for word, address in pairs({Website = "https://slide.wreckscode.com/", GitHub = "https://github.com/wreckscode/slide", ["Mistake or wish"] = "https://github.com/wreckscode/slide/issues/new/choose"}) do
     ns.openPage("about") copied = nil click(word)
     is(word, copied, address)
 end

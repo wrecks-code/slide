@@ -1336,7 +1336,7 @@ local function buildAbout(on)
     end
     doors(on, {
         {"everyday", "What's new", "In short", ns.news.show},
-        {"all_screen", "Website", "Copy address", address("https://wreckscode.github.io/slide/")},
+        {"all_screen", "Website", "Copy address", address("https://slide.wreckscode.com/")},
         {"github", "GitHub", "Copy address", address(PROJECT)},
         {"chat", "Mistake or wish", "Copy address", address(PROJECT .. "/issues/new/choose")},
     }, 4, 100)

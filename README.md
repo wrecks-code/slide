@@ -4,7 +4,7 @@
 
 **Your whole World of Warcraft interface in one addon, a recorder for your arenas, and an alert on your phone when a queue pops.**
 
-[Website](https://wreckscode.github.io/slide/) · [Slide UI on CurseForge](https://www.curseforge.com/wow/addons/slide-ui) · [Downloads](https://github.com/wreckscode/slide/releases/latest) · [Mistakes and wishes](https://github.com/wreckscode/slide/issues)
+[Website](https://slide.wreckscode.com/) · [Slide UI on CurseForge](https://www.curseforge.com/wow/addons/slide-ui) · [Downloads](https://github.com/wreckscode/slide/releases/latest) · [Mistakes and wishes](https://github.com/wreckscode/slide/issues)
 
 </div>
 
