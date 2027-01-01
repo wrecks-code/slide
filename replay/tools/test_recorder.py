@@ -40,7 +40,7 @@ if "-o" not in sys.argv:
     sys.exit()
 how = json.load(open(place + "/recorder"))
 open(place + "/recorders", "a").write(" ".join(sys.argv[1:]) + "\\n")
-signal.signal(signal.SIGINT, signal.SIG_IGN if how.get("hangs") else lambda *_: sys.exit())
+signal.signal(signal.SIGINT, signal.SIG_IGN if how.get("hangs") else lambda *_: os._exit(0)) # sys.exit() gets lost where Python ignores exceptions
 out = sys.argv[sys.argv.index("-o") + 1]
 if how.get("refused"):
     sys.exit(1)
