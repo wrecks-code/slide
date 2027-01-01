@@ -43,4 +43,5 @@ Goes into "Source code" of the editor there, all in one line.
 <h2>Good to know</h2>
 <ul><li>The app brings this addon along. From here it stays up to date after every patch</li><li>For Retail. The app is a beta on Linux and an early alpha on Windows, not yet tried on a real PC there</li><li>Free and open source</li><li>Your videos stay on your PC</li></ul>
 <p><a href="https://slide.wreckscode.com/replay/">Get Slide Replay and see how it works</a></p>
+<p>If you like Slide, you can leave a tip on <a href="https://ko-fi.com/wreckscode">Ko-fi</a>.</p>
 ```

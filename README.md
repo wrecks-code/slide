@@ -25,7 +25,7 @@
 
 Each works without the others. Together they know of each other: Slide UI has the switches of Slide Replay in its settings, and Slide Replay brings the numbers of the best players into Slide UI.
 
-Slide UI is a beta for Retail and Forever. All of it is free and stays free.
+Slide UI is a beta for Retail and Forever. All of it is free and stays free. If you like it, you can leave a tip on [Ko-fi](https://ko-fi.com/wreckscode).
 
 ## What is where
 
