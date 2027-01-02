@@ -4113,7 +4113,7 @@ class Browser(BaseHTTPRequestHandler):
                 "setup": settings()["setup"] and not changed, "release": Release.mine, "newer": Release.newer(),
                 "version": f"{len(changed)}-{max(changed, default=0)}",
             }).encode())
-        elif re.fullmatch(r"/(?:icon|name|sign|stroke)\.svg|/(?:manrope|slide-brush)\.woff2|/maps/\d+\.(?:webp|sight)|/spells\.json|/cooldowns\.json|/procs\.json|/(?:rules|practice)\.js|/ranks/\d\.jpg|/talents/\w+-\w+\.webp|/art/\d+\.jpg|/crests/[\w-]+\.webp|/icons/(?:i?\d+|race_[a-z]+_[a-z]+|spec_\d+)\.jpg", path):
+        elif re.fullmatch(r"/(?:icon|name|sign|stroke)\.svg|/(?:manrope|slide-brush)\.woff2|/maps/\d+\.(?:webp|sight)|/spells\.json|/cooldowns\.json|/procs\.json|/(?:rules|practice|film)\.js|/ranks/\d\.jpg|/talents/\w+-\w+\.webp|/art/\d+\.jpg|/crests/[\w-]+\.webp|/icons/(?:i?\d+|race_[a-z]+_[a-z]+|spec_\d+)\.jpg", path):
             file = (DATA if path.startswith(("/icons/", "/art/", "/crests/")) else APP) / path[1:]
             if path.startswith("/art/") and not file.exists():
                 talent_tree(int(file.stem))
