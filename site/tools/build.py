@@ -1,5 +1,5 @@
 """Writes the pages: index.html out of page.html, replay/index.html out of replay.html, phone/index.html out of phone.html,
-help/index.html out of help.html. Run after changing one of them or SCENES.
+help/index.html out of help.html, replay/help/index.html out of replay-help.html. Run after changing one of them or SCENES.
 The version and size of the download are written in by pages.sh.
 A new scene of the game is a 2560x1440 picture tools/<key>.png and an entry in SCENES, its parts are cut out here; the buttons to switch
 come with the second one. The pictures of Slide Replay are made by app.py."""
@@ -157,3 +157,4 @@ write("page.html", "index.html", SCENES)
 write("replay.html", "replay/index.html", {}, "../")
 write("phone.html", "phone/index.html", {}, "../")
 write("help.html", "help/index.html", {}, "../")
+write("replay-help.html", "replay/help/index.html", {}, "../../")

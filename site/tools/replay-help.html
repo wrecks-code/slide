@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help with Slide Replay, the recorder for WoW arenas</title>
+<meta name="description" content="It doesn’t open, World of Warcraft isn’t found, nothing gets recorded, queue pops on your phone, Discord in the video, and how to remove it.">
+<meta name="theme-color" content="#dadde2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1d21" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://slide.wreckscode.com/replay/help/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Slide">
+<meta property="og:url" content="https://slide.wreckscode.com/replay/help/">
+<meta property="og:title" content="Help with Slide Replay">
+<meta property="og:description" content="It doesn’t open, World of Warcraft isn’t found, nothing gets recorded, queue pops on your phone, Discord in the video, and how to remove it.">
+<meta property="og:image" content="https://slide.wreckscode.com/img/card-replay.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A recorded Solo Shuffle in Slide Replay, and in the corner its name">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../img/touch.png">
+<link rel="preload" href="../../fonts/archivo-expanded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../fonts/slide-brush.woff2" as="font" type="font/woff2" crossorigin>
+<script>if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.className = "moving"; try { document.documentElement.dataset.theme = localStorage.theme || "" } catch {}</script>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../script.js" defer></script>
+<script src="../../help.js" defer></script>
+</head>
+<body>
+<header class="bar" id="top">
+  <a class="bar__home" href="../../" aria-label="Slide, to the first page"><!-- sign --></a>
+  <nav aria-label="Pages">
+    <a href="../../"><span class="name">Slide <i>UI</i></span></a>
+    <a aria-current="true" href="../"><span class="name">Slide <i>Replay</i></span></a>
+  </nav>
+  <a class="bar__github bar__help" aria-current="page" href="#top"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21Zm-1.3 14.6h2.6v2.6h-2.6v-2.6ZM12 5.2c2.5 0 4.3 1.6 4.3 3.8 0 1.6-.9 2.5-1.8 3.2-.8.6-1.2 1-1.2 1.8v.5h-2.6v-.7c0-1.8 1-2.7 1.9-3.4.7-.5 1.1-.8 1.1-1.5 0-.8-.7-1.3-1.7-1.3s-1.8.6-1.9 1.7H7.5c.1-2.5 2-4.1 4.5-4.1Z"/></svg>Help</a>
+  <a class="bar__github" href="https://ko-fi.com/wreckscode"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54z"/></svg>Donate</a>
+  <a class="bar__github" href="https://www.curseforge.com/members/wreckscode/projects"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.326 9.2145S23.2261 8.4418 24 6.1882h-7.5066V4.4H0l2.0318 2.3576V9.173s5.1267-.2665 7.1098 1.2372c2.7146 2.516-3.053 5.917-3.053 5.917L5.0995 19.6c1.5465-1.4726 4.494-3.3775 9.8983-3.2857-2.0565.65-4.1245 1.6651-5.7344 3.2857h10.9248l-1.0288-3.2726s-7.918-4.6688-.8336-7.1127z"/></svg>CurseForge</a>
+  <a class="bar__github" href="https://github.com/wreckscode/slide/tree/main/replay"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .7z"/></svg>GitHub</a>
+  <button class="bar__theme only-script" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2.2v15.6a7.8 7.8 0 0 1 0-15.6Z" fill-rule="evenodd"/></svg></button>
+</header>
+
+<main class="wrap help">
+  <h1>Help with <span class="name">Slide <i>Replay</i></span></h1>
+  <div class="asks">
+      <button class="ask" type="button" id="open" aria-expanded="true" aria-controls="open-answer">It doesn’t open</button>
+      <div class="answer answer--both" id="open-answer">
+        <div class="answer__text">
+          <h2>Windows</h2>
+          <ol class="steps">
+            <li>Open the file.</li>
+            <li>Click <b>More info</b>, then <b>Run anyway</b>.</li>
+          </ol>
+          <p>Edge holds it back: in the list of downloads, click the three dots and <b>Keep</b>, then the arrow beside Delete and <b>Keep anyway</b>.</p>
+          <p>If Smart App Control blocks it, it can’t run on this computer.</p>
+        </div>
+        <div class="answer__text">
+          <h2>Linux</h2>
+          <ol class="steps">
+            <li>Make the file executable, in your file manager under Properties.</li>
+            <li>Open it.</li>
+          </ol>
+          <p>Still nothing? Start it in a terminal and add <code>--appimage-extract-and-run</code>.</p>
+        </div>
+      </div>
+      <button class="ask" type="button" id="wow" aria-expanded="false" aria-controls="wow-answer">World of Warcraft isn’t found</button>
+      <div class="answer" id="wow-answer" hidden>
+        <div class="answer__text">
+          <ol class="steps">
+            <li>Start the game. It is found by itself.</li>
+            <li>If not, type in its folder and press <b>Use it</b>.</li>
+            <li>Restart the game once.</li>
+          </ol>
+          <p>Only Retail is recorded.</p>
+        </div>
+        <div class="answer__picture" style="max-width:440px"><div><img src="../../img/help-first.webp" width="1920" height="2448" loading="lazy" alt="The first window of Slide Replay, with a field for the folder of World of Warcraft"></div></div>
+      </div>
+      <button class="ask" type="button" id="nothing" aria-expanded="false" aria-controls="nothing-answer">Nothing gets recorded</button>
+      <div class="answer" id="nothing-answer" hidden>
+        <div class="answer__text">
+          <ol class="steps">
+            <li>Restart the game and tick <b>Slide Replay Helper</b> in its addon list. With <span class="name">Slide <i>UI</i></span> you don’t need it.</li>
+            <li>While the game runs, click the gear and press <b>Test recording</b>.</li>
+            <li>If your desktop asks, choose the screen with the game.</li>
+          </ol>
+          <p>If you see your game, you are done. Arenas and battlegrounds record themselves.</p>
+        </div>
+        <div class="answer__picture" style="max-width:330px"><div><img src="../../img/help-recording.webp" width="1074" height="2109" loading="lazy" alt="The settings under the gear, with Test recording at the bottom"><i style="border-radius:99px;left:3.35%;top:91.61%;width:38.83%;height:7.25%"></i></div></div>
+      </div>
+      <button class="ask" type="button" id="phone" aria-expanded="false" aria-controls="phone-answer">I want my phone to ring for a queue</button>
+      <div class="answer" id="phone-answer" hidden>
+        <div class="answer__text">
+          <ol class="steps">
+            <li>Click the gear, tick your queues and press <b>Add a phone</b>.</li>
+            <li>Scan the picture with your phone’s camera.</li>
+            <li>Tap <b>Pair</b> and allow the notifications.</li>
+          </ol>
+          <p>iPhone: in Safari, tap Share and <b>Add to Home Screen</b> first. Open it there and type the code.</p>
+        </div>
+        <div class="answer__picture" style="max-width:330px"><div><img src="../../img/help-queue.webp" width="1074" height="733" loading="lazy" alt="The queues to choose from, and the button Add a phone"></div></div>
+      </div>
+      <button class="ask" type="button" id="discord" aria-expanded="false" aria-controls="discord-answer">I want Discord in the video</button>
+      <div class="answer" id="discord-answer" hidden>
+        <div class="answer__text">
+          <ol class="steps">
+            <li>Click the gear and tick <b>Discord and your voice</b>.</li>
+            <li>Pick your microphone below.</li>
+            <li>Press <b>Test recording</b> to see how loud both are.</li>
+          </ol>
+          <p>Tell the others. In many countries they have to agree.</p>
+        </div>
+        <div class="answer__picture" style="max-width:330px"><div><img src="../../img/help-discord.webp" width="1074" height="1353" loading="lazy" alt="The settings under the gear, with Discord and your voice"><i style="left:2.51%;top:56.76%;width:95.25%;height:8.43%"></i></div></div>
+      </div>
+      <button class="ask" type="button" id="space" aria-expanded="false" aria-controls="space-answer">The videos take too much room</button>
+      <div class="answer" id="space-answer" hidden>
+        <div class="answer__text">
+          <ol class="steps">
+            <li>Click the gear and scroll to <b>Old videos</b>.</li>
+            <li>Move them to another disk by themselves, or delete the old ones now.</li>
+          </ol>
+          <p>Your matches and stats stay. So do videos with a star.</p>
+        </div>
+        <div class="answer__picture" style="max-width:330px"><div><img src="../../img/help-videos.webp" width="1074" height="729" loading="lazy" alt="Old videos: move elsewhere, or delete now"></div></div>
+      </div>
+      <button class="ask" type="button" id="remove" aria-expanded="false" aria-controls="remove-answer">I want to remove it</button>
+      <div class="answer answer--both" id="remove-answer" hidden>
+        <div class="answer__text">
+          <h2>Windows</h2>
+          <ol class="steps">
+            <li>Open the Windows settings, <b>Apps</b>, <b>Installed apps</b>.</li>
+            <li>Uninstall Slide Replay.</li>
+          </ol>
+        </div>
+        <div class="answer__text">
+          <h2>Linux</h2>
+          <ol class="steps">
+            <li>Open the instructions on <a href="https://github.com/wreckscode/slide/tree/main/replay#install"><svg class="logo logo--text" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .7z"/></svg>GitHub</a>. The two commands are under “how to remove it”.</li>
+            <li>Copy them into a terminal.</li>
+          </ol>
+        </div>
+        <p class="answer__both">Your videos and matches stay.</p>
+      </div>
+      <button class="ask" type="button" id="broken" aria-expanded="false" aria-controls="broken-answer">Something is broken</button>
+      <div class="answer answer--both" id="broken-answer" hidden>
+        <div class="answer__text">
+          <h2>Windows</h2>
+          <ol class="steps">
+            <li>Open <code>%LOCALAPPDATA%\slide-replay\log.txt</code>.</li>
+            <li>Copy the end of it.</li>
+          </ol>
+        </div>
+        <div class="answer__text">
+          <h2>Linux</h2>
+          <ol class="steps">
+            <li>Type <code>journalctl --user -u slide-replay -n 50</code> in a terminal.</li>
+            <li>Copy what it says.</li>
+          </ol>
+        </div>
+        <p class="answer__both">Paste it on <a href="https://github.com/wreckscode/slide/issues"><svg class="logo logo--text" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .7z"/></svg>GitHub</a> and say what you did. Cover the names of other players first, as everybody can read it.</p>
+      </div>
+  </div>
+</main>
+
+<footer class="wrap">
+  <nav class="foot" aria-label="More">
+    <a href="https://www.curseforge.com/members/wreckscode/projects"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.326 9.2145S23.2261 8.4418 24 6.1882h-7.5066V4.4H0l2.0318 2.3576V9.173s5.1267-.2665 7.1098 1.2372c2.7146 2.516-3.053 5.917-3.053 5.917L5.0995 19.6c1.5465-1.4726 4.494-3.3775 9.8983-3.2857-2.0565.65-4.1245 1.6651-5.7344 3.2857h10.9248l-1.0288-3.2726s-7.918-4.6688-.8336-7.1127z"/></svg>CurseForge</a>
+    <a href="https://github.com/wreckscode/slide"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .7z"/></svg>GitHub</a>
+    <a href="https://github.com/wreckscode/slide/releases">What is new</a>
+    <a href="https://github.com/wreckscode/slide/issues">Report a mistake</a>
+    <a href="https://ko-fi.com/wreckscode"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54z"/></svg>Donate</a>
+    <a href="https://github.com/wreckscode/slide/blob/main/LICENSE">License</a>
+  </nav>
+  <p>Made by wreckscode. The player names in the pictures are made up. World of Warcraft and its artwork belong to Blizzard Entertainment. This is a fan project and not connected with Blizzard.</p>
+</footer>
+</body>
+</html>
