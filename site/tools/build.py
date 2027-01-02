@@ -1,5 +1,5 @@
 """Writes the pages: index.html out of page.html, replay/index.html out of replay.html, phone/index.html out of phone.html,
-help/index.html out of help.html, replay/help/index.html out of replay-help.html. Run after changing one of them or SCENES.
+ui/help/index.html out of help.html, replay/help/index.html out of replay-help.html. Run after changing one of them or SCENES.
 The version and size of the download are written in by pages.sh.
 A new scene of the game is a 2560x1440 picture tools/<key>.png and an entry in SCENES, its parts are cut out here; the buttons to switch
 come with the second one. The pictures of Slide Replay are made by app.py."""
@@ -138,7 +138,7 @@ def write(page, to, scenes, up=""):
     for mark, value in {"scenes": "\n".join(lists), "switch": f'<div class="scenes" role="group" aria-label="Scene">{"".join(buttons)}</div>',
                         "alt": escape(next(iter(scenes.values()))[1]) if scenes else "", "sign": sign()}.items():
         text = text.replace(f"<!-- {mark} -->", value)
-    (ROOT / to).parent.mkdir(exist_ok=True)
+    (ROOT / to).parent.mkdir(parents=True, exist_ok=True)
     (ROOT / to).write_text(text)
 
 
@@ -156,5 +156,5 @@ phones()
 write("page.html", "index.html", SCENES)
 write("replay.html", "replay/index.html", {}, "../")
 write("phone.html", "phone/index.html", {}, "../")
-write("help.html", "help/index.html", {}, "../")
+write("help.html", "ui/help/index.html", {}, "../../")
 write("replay-help.html", "replay/help/index.html", {}, "../../")

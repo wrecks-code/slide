@@ -1,4 +1,4 @@
-// One answer at a time. Each question has an address of its own, such as help/#macro, to send to somebody.
+// One answer at a time. Each question has an address of its own, such as ui/help/#macro, to send to somebody.
 const asks = all(".ask");
 const open = (ask) => asks.forEach((one) => {
   one.setAttribute("aria-expanded", one === ask);
