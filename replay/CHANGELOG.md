@@ -1,5 +1,9 @@
 # What is new in Slide Replay
 
+## Not released yet
+
+- **A session as a film.** The play button beside a session in the list shows its heaviest mistakes one after another, a minute and a half at most, with a good play at the end. What went wrong stands below the video, so nothing of the game is covered.
+
 ## 0.8.9
 
 Fixed:
