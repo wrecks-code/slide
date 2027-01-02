@@ -774,12 +774,14 @@ td .score { padding: 2px 12px; border-radius: var(--r-pill); font-size: var(--t-
 .lesson-head span:nth-child(n + 3), .lesson summary > :is(b, .soft) { text-align: right; }
 /* Practise: the video fills the window, and the question stands below its middle, clear of the health frames and the action bars. */
 #film { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; padding: 0; overflow: clip; background: var(--black); color: inherit; outline: 0; }
-#film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; visibility: hidden; } #film video.on { visibility: visible; }
-#film .bars { position: absolute; top: 14px; left: 16px; right: 80px; display: flex; gap: 6px; } #film .bars i { flex: 1; height: 5px; border-radius: var(--r-pill); background: var(--veil); overflow: hidden; } #film .bars b { display: block; height: 100%; width: 0; background: var(--text); }
-#film > .icon { position: absolute; top: 8px; right: 16px; background: var(--veil); }
-#film .line { position: absolute; left: 50%; top: 7%; translate: -50% 0; display: grid; justify-items: center; gap: 4px; width: max-content; max-width: calc(100% - 32px); padding: 12px 22px; border-radius: var(--r-m); background: var(--veil); }
-#film h2 { display: flex; align-items: center; gap: 10px; font-size: var(--t-xl); } #film h2 svg { width: 24px; height: 24px; fill: currentColor; flex: none; } #film h2 .spell { width: 34px; height: 34px; }
-#film.over .line { top: 40%; } #film.over video { opacity: 0.25; } #film .foot { display: flex; gap: 12px; margin-top: 12px; }
+/* The words have a strip of their own below the video, so nothing of the game is covered. */
+#film { --strip: 76px; } #film video { position: absolute; inset: 0 0 auto; width: 100%; height: calc(100% - var(--strip)); object-fit: contain; visibility: hidden; } #film video.on { visibility: visible; }
+#film .bars { position: absolute; bottom: calc(var(--strip) - 14px); left: 16px; right: 16px; display: flex; gap: 6px; } #film .bars i { flex: 1; height: 5px; border-radius: var(--r-pill); background: var(--veil); overflow: hidden; } #film .bars b { display: block; height: 100%; width: 0; background: var(--text); }
+#film > .icon { position: absolute; bottom: 10px; right: 16px; background: var(--veil); }
+#film .line { position: absolute; left: 16px; right: 80px; bottom: 0; height: calc(var(--strip) - 18px); display: flex; align-items: center; gap: 4px 16px; } #film .line p { white-space: nowrap; }
+#film h2 { display: flex; align-items: center; gap: 10px; font-size: var(--t-l); } #film h2 svg { width: 24px; height: 24px; fill: currentColor; flex: none; } #film h2 .spell { width: 34px; height: 34px; }
+#film.over .line { inset: 40% auto auto 50%; translate: -50% 0; height: auto; display: grid; justify-items: center; width: max-content; max-width: calc(100% - 32px); padding: 12px 22px; border-radius: var(--r-m); background: var(--veil); } #film.over video { opacity: 0.25; } #film .foot { display: flex; gap: 12px; margin-top: 12px; }
+@media (max-width: 800px) { #film { --strip: 120px; } #film .line { flex-direction: column; align-items: start; justify-content: center; } }
 #practice { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; padding: 0; overflow: clip; background: var(--black); color: inherit; outline: 0; }
 #practice video { display: block; width: 100%; height: 100%; object-fit: contain; }
 #practice .count, #practice > .icon { position: absolute; top: 16px; background: var(--veil); }
